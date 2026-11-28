@@ -127,6 +127,28 @@ mise en production de la version qui n'utilise plus que la nouvelle — *contrac
 Un rollback vers la version immédiatement précédente est ainsi toujours sûr : les
 colonnes ajoutées restent présentes et sans effet sur l'ancien code.
 
+## 4 bis. Audit P0 en lecture seule avant toute mise à jour
+
+Depuis le clone de production sur le VPS, sans déployer :
+
+```bash
+cd ~/kora-production/deploy/vps
+bash ./preflight-readonly.sh
+```
+
+La commande ne modifie pas la configuration ni les données. Elle vérifie
+la présence d'une release cohérente, l'obligation MFA dans l'environnement
+(sans en afficher les secrets), la configuration Compose, les conteneurs,
+les timers systemd et la sonde HTTPS. Un code de sortie non nul bloque
+la décision humaine de déployer.
+
+**Les contrôles restent partiels :** ils ne prouvent pas que tous les
+administrateurs sont enrôlés en TOTP, ni qu'une sauvegarde distante
+récente est restaurable. Compléter avec la requête MFA de la section
+6 bis, `./backup-status.sh` (qui lance un conteneur ponctuel) et
+un exercice de restauration dans une base isolée. Ne jamais lancer
+`./restore.sh` sur la production pour effectuer ce contrôle.
+
 ## 5. Sauvegardes et restauration
 
 - Chaque nuit (02:30 UTC) : `pg_dump`, chiffrement (AES-256-GCM, clés `KORA_ENCRYPTION_KEYS`),
