@@ -48,27 +48,26 @@ def test_liste_et_retrait_cible_ne_supprime_pas_le_membre(
     assert all(
         set(row)
         == {
-            "id", "firm_membership_id", "company_id", "user_id",
-            "full_name", "email", "company_legal_name",
+            "id",
+            "firm_membership_id",
+            "company_id",
+            "user_id",
+            "full_name",
+            "email",
+            "company_legal_name",
         }
         for row in rows
     )
 
     worker_headers = collaborator.headers(client)
-    assert client.get(
-        f"/api/v1/companies/{first.id}", headers=worker_headers
-    ).status_code == 200
-    assert client.get(
-        f"/api/v1/companies/{second.id}", headers=worker_headers
-    ).status_code == 200
+    assert client.get(f"/api/v1/companies/{first.id}", headers=worker_headers).status_code == 200
+    assert client.get(f"/api/v1/companies/{second.id}", headers=worker_headers).status_code == 200
 
     deleted = client.delete(f"{url}/{created[0]}", headers=headers)
     assert deleted.status_code == 204, deleted.text
     assert deleted.content == b""
     assert client.delete(f"{url}/{created[0]}", headers=headers).status_code == 404
-    assert client.get(
-        f"/api/v1/companies/{first.id}", headers=worker_headers
-    ).status_code == 404
+    assert client.get(f"/api/v1/companies/{first.id}", headers=worker_headers).status_code == 404
     assert client.get(
         f"/api/v1/companies/{second.id}", headers=worker_headers
     ).status_code == 200
@@ -80,13 +79,12 @@ def test_liste_et_retrait_cible_ne_supprime_pas_le_membre(
     assert client.get(f"/api/v1/firms/{firm['id']}/members", headers=headers).status_code == 200
     bind_tenant(db, second.id)
     # L'événement de retrait est rattaché au dossier retiré, pas au second.
-    assert db.scalar(
-        select(AuditEvent).where(AuditEvent.action == "firm.collaborator_unassigned")
-    ) is None
-    bind_tenant(db, first.id)
-    event = db.scalar(
-        select(AuditEvent).where(AuditEvent.action == "firm.collaborator_unassigned")
+    assert (
+        db.scalar(select(AuditEvent).where(AuditEvent.action == "firm.collaborator_unassigned"))
+        is None
     )
+    bind_tenant(db, first.id)
+    event = db.scalar(select(AuditEvent).where(AuditEvent.action == "firm.collaborator_unassigned"))
     assert event is not None
     assert event.payload["user_id"] == str(collaborator.id)
 
