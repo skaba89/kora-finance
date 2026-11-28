@@ -4,10 +4,11 @@ import { notFound } from "next/navigation";
 
 import { ActionForm } from "@/components/forms/action-form";
 import { SelectField } from "@/components/forms/field";
+import { InlineAction } from "@/components/forms/inline-action";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { assignFirmCollaboratorAction } from "@/lib/actions/firms";
-import { getFirmMembers, getFirmPortfolio, getFirms } from "@/lib/dal";
+import { assignFirmCollaboratorAction, revokeFirmAssignmentAction } from "@/lib/actions/firms";
+import { getFirmAssignments, getFirmMembers, getFirmPortfolio, getFirms } from "@/lib/dal";
 
 export const metadata: Metadata = { title: "Affectations des collaborateurs" };
 
@@ -20,9 +21,10 @@ export default async function FirmAssignmentsPage({
   // Masquage UX uniquement : le backend impose également CABINET_ADMIN.
   if (!firm || firm.role !== "CABINET_ADMIN") notFound();
 
-  const [members, companies] = await Promise.all([
+  const [members, companies, assignments] = await Promise.all([
     getFirmMembers(firmId),
     getFirmPortfolio(firmId),
+    getFirmAssignments(firmId),
   ]);
   const collaborators = members.filter((member) => member.role === "CABINET_COLLABORATEUR");
 
@@ -88,6 +90,41 @@ export default async function FirmAssignmentsPage({
           )}
         </CardContent>
       </Card>
+      <section className="mt-8" aria-labelledby="active-assignments-title">
+        <h2 id="active-assignments-title" className="mb-3 text-base font-semibold">
+          Affectations actives ({assignments.length})
+        </h2>
+        {assignments.length === 0 ? (
+          <p className="text-muted-foreground text-sm">
+            Aucun dossier n’est actuellement affecté à un collaborateur.
+          </p>
+        ) : (
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {assignments.map((assignment) => (
+              <li key={assignment.id}>
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="text-base">{assignment.company_legal_name}</CardTitle>
+                    <p className="text-muted-foreground break-words text-sm">
+                      {assignment.full_name} — {assignment.email}
+                    </p>
+                  </CardHeader>
+                  <CardContent>
+                    <InlineAction
+                      action={revokeFirmAssignmentAction.bind(null, firmId, assignment.id)}
+                      label="Retirer cet accès"
+                      pendingLabel="Retrait en cours…"
+                      variant="destructive"
+                      confirm={`Retirer l'accès de ${assignment.full_name} au dossier ${assignment.company_legal_name} ? Le collaborateur restera membre du cabinet.`}
+                      showSuccess
+                    />
+                  </CardContent>
+                </Card>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </main>
   );
 }
