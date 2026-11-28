@@ -133,7 +133,19 @@ def main() -> int:
         read(notify_path),
         ["KORA_ALERT_EMAIL", "def notify("],
     )
-    for name in ("alert.sh", "backup-status.sh", "probe.sh"):
+    preflight = read(VPS / "preflight-readonly.sh")
+    require(
+        "deploy/vps/preflight-readonly.sh",
+        preflight,
+        [
+            "KORA_PLATFORM_ADMIN_REQUIRE_MFA=true",
+            "docker compose config --quiet",
+            "kora-backup.timer kora-freshness.timer kora-probe.timer",
+            "/health/ready",
+            "(( failures == 0 ))",
+        ],
+    )
+    for name in ("alert.sh", "backup-status.sh", "probe.sh", "preflight-readonly.sh"):
         bash_syntax(VPS / name)
 
     print("Supervision vérifiée (KF-12) : alerte OnFailure, fraîcheur quotidienne, sonde externe.")
