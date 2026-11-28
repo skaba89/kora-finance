@@ -40,6 +40,14 @@ export default async function FirmPortfolioPage({
           Gérer les affectations des collaborateurs
         </Link>
       ) : null}
+      {firm.role === "CABINET_ADMIN" ? (
+        <Link
+          href={`/cabinets/${firmId}/membres`}
+          className="text-primary mb-6 ml-4 inline-block text-sm font-medium underline"
+        >
+          Gérer les membres du cabinet
+        </Link>
+      ) : null}
       {companies.length === 0 ? (
         <p className="rounded-lg border border-dashed p-8 text-center text-sm">
           Aucun dossier client accessible pour le moment.
