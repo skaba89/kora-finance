@@ -73,7 +73,10 @@ def test_liste_et_retrait_cible_ne_supprime_pas_le_membre(
         f"/api/v1/companies/{second.id}", headers=worker_headers
     ).status_code == 200
     assert len(client.get(url, headers=headers).json()) == 1
-    assert client.get(f"/api/v1/firms/{firm['id']}/portfolio", headers=worker_headers).status_code == 200
+    assert (
+        client.get(f"/api/v1/firms/{firm['id']}/portfolio", headers=worker_headers).status_code
+        == 200
+    )
     assert client.get(f"/api/v1/firms/{firm['id']}/members", headers=headers).status_code == 200
     bind_tenant(db, second.id)
     # L'événement de retrait est rattaché au dossier retiré, pas au second.
