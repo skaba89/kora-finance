@@ -17700,6 +17700,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
+
     assign_collaborator_api_v1_firms__firm_id__assignments_post: {
         parameters: {
             query?: never;
