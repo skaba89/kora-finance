@@ -36,6 +36,15 @@ export async function getFirmMembers(firmId: string) {
   );
 }
 
+/** Affectations existantes, lecture exclusivement autorisée aux administrateurs. */
+export async function getFirmAssignments(firmId: string) {
+  return read(
+    (await api()).GET("/api/v1/firms/{firm_id}/assignments", {
+      params: { path: { firm_id: firmId } },
+    }),
+  );
+}
+
 
 export const getCompany = cache(async (companyId: string) =>
   read(
