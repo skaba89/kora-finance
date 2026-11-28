@@ -7,7 +7,7 @@ import { PageHeader, PageSkeleton } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getCompanies } from "@/lib/dal";
+import { getCompanies, getFirms } from "@/lib/dal";
 import { getDictionary } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -56,15 +56,22 @@ async function CompanyList({ searchParams }: { searchParams: PageProps<"/[lang]/
 }
 
 export default async function CompaniesPage({ searchParams }: PageProps<"/[lang]/dossiers">) {
-  const { t } = await getDictionary();
+  const [{ t }, firms] = await Promise.all([getDictionary(), getFirms()]);
   return (
     <main id="main-content" tabIndex={-1}>
       <PageHeader
         title={t.companies.listTitle}
         actions={
-          <Button asChild>
-            <Link href="/dossiers/nouveau">{t.companies.newCompany}</Link>
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            {firms.length > 0 ? (
+              <Button asChild variant="outline">
+                <Link href="/cabinets">Mes cabinets</Link>
+              </Button>
+            ) : null}
+            <Button asChild>
+              <Link href="/dossiers/nouveau">{t.companies.newCompany}</Link>
+            </Button>
+          </div>
         }
       />
       <Suspense fallback={<PageSkeleton />}>
