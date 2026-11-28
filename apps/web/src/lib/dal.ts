@@ -15,6 +15,19 @@ export const getCurrentUser = cache(async () => read((await api()).GET("/api/v1/
 
 export const getCompanies = cache(async () => read((await api()).GET("/api/v1/companies")));
 
+/** Cabinets accessibles à l'utilisateur (rôle appliqué par l'API). */
+export const getFirms = cache(async () => read((await api()).GET("/api/v1/firms")));
+
+/** Vue autorisée des dossiers d'un cabinet, filtrée côté API par affectation. */
+export async function getFirmPortfolio(firmId: string) {
+  return read(
+    (await api()).GET("/api/v1/firms/{firm_id}/portfolio", {
+      params: { path: { firm_id: firmId } },
+    }),
+  );
+}
+
+
 export const getCompany = cache(async (companyId: string) =>
   read(
     (await api()).GET("/api/v1/companies/{company_id}", {
