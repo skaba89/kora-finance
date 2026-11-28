@@ -27,6 +27,15 @@ export async function getFirmPortfolio(firmId: string) {
   );
 }
 
+/** Seul un administrateur du cabinet peut accéder à cette liste. */
+export async function getFirmMembers(firmId: string) {
+  return read(
+    (await api()).GET("/api/v1/firms/{firm_id}/members", {
+      params: { path: { firm_id: firmId } },
+    }),
+  );
+}
+
 
 export const getCompany = cache(async (companyId: string) =>
   read(
