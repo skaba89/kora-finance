@@ -12,7 +12,10 @@ export default async function FirmsPage() {
   const firms = await getFirms();
   return (
     <main id="main-content" tabIndex={-1}>
-      <PageHeader title="Mes cabinets comptables" subtitle="Accédez aux dossiers autorisés de chaque cabinet." />
+      <PageHeader
+        title="Mes cabinets comptables"
+        subtitle="Accédez aux dossiers autorisés de chaque cabinet."
+      />
       {firms.length === 0 ? (
         <div className="rounded-lg border border-dashed p-8 text-center">
           <p className="font-medium">Aucun cabinet associé à ce compte.</p>
