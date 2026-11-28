@@ -68,6 +68,15 @@ class AssignmentOut(BaseModel):
     company_id: uuid.UUID
 
 
+class AssignmentDetail(AssignmentOut):
+    """Affectation lisible par un administrateur, sans données financières."""
+
+    user_id: uuid.UUID
+    full_name: str
+    email: str
+    company_legal_name: str
+
+
 @router.post("", status_code=status.HTTP_201_CREATED, responses=WRITE_ERRORS)
 def create_firm(body: FirmCreate, user: CurrentUser, db: DbSession, ctx: Ctx) -> FirmOut:
     firm = firms.create_firm(db, user, body.name, ctx)
@@ -154,3 +163,36 @@ def revoke_firm_collaborator(
     ctx: Ctx,
 ) -> None:
     firms.revoke_firm_collaborator(db, user, firm_id, membership_id, ctx)
+
+
+@router.get("/{firm_id}/assignments", responses=WRITE_ERRORS)
+def list_firm_assignments(
+    firm_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> list[AssignmentDetail]:
+    return [
+        AssignmentDetail(
+            id=row.assignment.id,
+            firm_membership_id=row.membership.id,
+            company_id=row.company.id,
+            user_id=row.member.id,
+            full_name=row.member.full_name,
+            email=row.member.email,
+            company_legal_name=row.company.legal_name,
+        )
+        for row in firms.list_firm_assignments(db, user, firm_id)
+    ]
+
+
+@router.delete(
+    "/{firm_id}/assignments/{assignment_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    responses=WRITE_ERRORS,
+)
+def revoke_firm_assignment(
+    firm_id: uuid.UUID,
+    assignment_id: uuid.UUID,
+    user: CurrentUser,
+    db: DbSession,
+    ctx: Ctx,
+) -> None:
+    firms.revoke_firm_assignment(db, user, firm_id, assignment_id, ctx)
