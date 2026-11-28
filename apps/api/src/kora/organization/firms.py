@@ -248,3 +248,68 @@ def revoke_firm_collaborator(
         ctx=ctx,
     )
     session.commit()
+
+
+@dataclass(frozen=True)
+class FirmAssignmentRow:
+    assignment: FirmAssignment
+    membership: FirmMembership
+    member: User
+    company: Company
+
+
+def list_firm_assignments(
+    session: Session, user: User, firm_id: uuid.UUID
+) -> list[FirmAssignmentRow]:
+    """Liste les affectations, uniquement pour l'administrateur du cabinet."""
+    firm = _require_firm_admin(session, user, firm_id)
+    rows = session.execute(
+        select(FirmAssignment, FirmMembership, User, Company)
+        .join(FirmMembership, FirmMembership.id == FirmAssignment.firm_membership_id)
+        .join(User, User.id == FirmMembership.user_id)
+        .join(Company, Company.id == FirmAssignment.company_id)
+        .where(FirmMembership.firm_id == firm.id, Company.firm_id == firm.id)
+        .order_by(Company.legal_name, User.full_name, FirmAssignment.id)
+    ).all()
+    return [
+        FirmAssignmentRow(assignment, membership, member, company)
+        for assignment, membership, member, company in rows
+    ]
+
+
+def revoke_firm_assignment(
+    session: Session,
+    user: User,
+    firm_id: uuid.UUID,
+    assignment_id: uuid.UUID,
+    ctx: RequestContext,
+) -> None:
+    """Retire un seul dossier au collaborateur, sans supprimer son adhésion."""
+    firm = _require_firm_admin(session, user, firm_id)
+    row = session.execute(
+        select(FirmAssignment, FirmMembership, Company)
+        .join(FirmMembership, FirmMembership.id == FirmAssignment.firm_membership_id)
+        .join(Company, Company.id == FirmAssignment.company_id)
+        .where(
+            FirmAssignment.id == assignment_id,
+            FirmMembership.firm_id == firm.id,
+            Company.firm_id == firm.id,
+        )
+        .with_for_update(of=FirmAssignment)
+    ).one_or_none()
+    if row is None:
+        raise NotFoundError("Affectation introuvable dans ce cabinet.")
+    assignment, membership, company = row
+    session.delete(assignment)
+    session.flush()
+    bind_tenant(session, company.id)
+    record_event(
+        session,
+        action="firm.collaborator_unassigned",
+        entity_type="firm_assignment",
+        entity_id=assignment_id,
+        payload={"user_id": str(membership.user_id)},
+        actor_user_id=user.id,
+        ip_address=ctx.ip_address,
+    )
+    session.commit()
