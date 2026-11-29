@@ -196,6 +196,8 @@ export const en: typeof fr = {
     open: "Open",
     identity: "Company details",
     managedByFirm: "Managed by an accounting firm",
+    clientFirm: "Managing firm",
+    clientFirmNone: "No — my own company",
   },
   cabinets: {
     listTitle: "My accounting firms",

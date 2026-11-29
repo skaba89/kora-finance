@@ -35,6 +35,9 @@ export async function createCompanyAction(_: ActionState, formData: FormData): P
       city: optionalField(formData, "city"),
       phone: optionalField(formData, "phone"),
       currency: "GNF",
+      // Cabinet gestionnaire facultatif : le backend recontrôle le rôle
+      // CABINET_ADMIN avant de rattacher le dossier au cabinet.
+      firm_id: field(formData, "firm_id") || undefined,
       first_fiscal_year: start && end ? { start_date: start, end_date: end } : null,
     },
   });

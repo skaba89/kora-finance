@@ -194,6 +194,8 @@ export const fr = {
     open: "Ouvrir",
     identity: "Identité de l'entreprise",
     managedByFirm: "Dossier géré par un cabinet",
+    clientFirm: "Cabinet gestionnaire",
+    clientFirmNone: "Non — dossier de mon entreprise",
   },
   cabinets: {
     listTitle: "Mes cabinets comptables",
