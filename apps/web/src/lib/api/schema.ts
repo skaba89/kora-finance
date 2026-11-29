@@ -2783,6 +2783,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/module-clients/{client_id}/licenses/{license_id}/activation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Platform License Activation
+         * @description Convertit une période d'essai en période payée, sans paiement ni dates modifiées.
+         *
+         *     Une licence déjà payée répond 200 avec `changed: false` (demande déjà
+         *     satisfaite) ; une licence suspendue exige une réactivation d'abord (422).
+         *     Aucun paiement n'est constaté et aucune donnée comptable n'est touchée.
+         */
+        put: operations["platform_license_activation_api_v1_platform_module_clients__client_id__licenses__license_id__activation_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/module-clients/{client_id}/licenses/{license_id}/renewals": {
         parameters: {
             query?: never;
@@ -5053,6 +5077,22 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** LicenseActivationIn */
+        LicenseActivationIn: {
+            /** Reason */
+            reason: string;
+        };
+        /** LicenseActivationOut */
+        LicenseActivationOut: {
+            /** Changed */
+            changed: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["LicenseKind"];
         };
         /**
          * LicenseKind
@@ -18447,6 +18487,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_license_activation_api_v1_platform_module_clients__client_id__licenses__license_id__activation_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+                license_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenseActivationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenseActivationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

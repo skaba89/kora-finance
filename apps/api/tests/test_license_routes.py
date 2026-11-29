@@ -90,6 +90,11 @@ def test_aucune_mutation_http_licence_exposee_sans_revue_securite() -> None:
             "/platform/module-clients/{client_id}/licenses/{license_id}/renewals",
             frozenset({"POST"}),
         ),
+        # M6c10 : activation essai → payé, après les mêmes preuves RBAC/IDOR.
+        (
+            "/platform/module-clients/{client_id}/licenses/{license_id}/activation",
+            frozenset({"PUT"}),
+        ),
     }
 
 
