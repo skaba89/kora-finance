@@ -2748,9 +2748,9 @@ un daemon setsid orphelin ; validation reportée sur le job API CI.
 
 Suivi : `AUDIT_SUIVI_20261129.md`.
 
-## 2026-11-29 — M6c10 : activation essai → payé, cycle commercial complet (#241, en revue CI)
+## 2026-11-29 — M6c10 : activation essai → payé, cycle commercial complet (#241, fusionnée 9/9)
 
-Branche `feat/m6-license-activation` (base `cca7708`). Même gabarit que la
+Ref `ee326c7` (main après fusion de #241). Branche `feat/m6-license-activation` (base `cca7708`). Même gabarit que la
 suspension (M6c6) et le renouvellement (M6c9) : aucune régression possible
 (fichiers disjoints de #240).
 
@@ -2770,7 +2770,15 @@ suspension (M6c6) et le renouvellement (M6c9) : aucune régression possible
   envoi idempotent (200 `changed:false`) ; test d'exposition des routes
   étendu après revue explicite (M6c10).
 - **Contrat** : `openapi.json` + `schema.ts` régénérés (145 chemins).
-- Validations locales : ruff check + format verts, **mypy strict 0 erreur
-  (275 fichiers)**, export OpenAPI 145 chemins ; pytest ciblé non exécuté
-  en local (Redis de recette indisponible, voir ci-dessus) — le job API de
-  la CI (vraie base `kora_test`) reste l'arbitre avant fusion.
+- Premier tour de CI **7/8** : le job API (pytest intégral) a attrapé
+  deux vraies fautes de test, l'app restait saine — la contrainte
+  d'exclusion refuse deux périodes de mêmes dates sur un même dossier
+  (deuxième seed du test idempotence → dates décalées) et la lecture
+  d'audit de la chaîne du dossier exige le contexte de ce dossier
+  (`bind_tenant` mémorise le tenant dans `session.info`, état qui survit
+  au rollback SQL ; RLS fermée en contexte plateforme). Corrections
+  `10437b4` + `c1296bf`, validées en local après réparation de la pile
+  de recette (backend zombie en boucle CPU → redémarrage PG, base
+  `kora_test` recréée, extension `btree_gist` rendue à `kora_owner`,
+  GRANTs du bootstrap réappliqués) : **8/8 activation + 43/43
+  voisinage licences** ; second tour **9/9 vert**, fusion.
