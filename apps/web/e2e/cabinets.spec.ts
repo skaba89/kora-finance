@@ -17,6 +17,7 @@ async function createFirm(page: Page, name: string): Promise<string> {
 }
 
 test("un administrateur crée son cabinet et en voit le portefeuille vide", async ({ page }) => {
+  await registerAndLogin(page);
   const name = `Cabinet ${uniqueSuffix()}`;
   const firmId = await createFirm(page, name);
   expect(firmId).toMatch(/^[0-9a-f-]{36}$/);
@@ -37,6 +38,7 @@ test("l'administrateur ajoute un collaborateur qui voit le cabinet sans écrans 
   page,
   browser,
 }) => {
+  await registerAndLogin(page);
   const name = `Cabinet ${uniqueSuffix()}`;
   const firmId = await createFirm(page, name);
 
@@ -77,6 +79,7 @@ test("les écrans d'administration restent interdits au collaborateur membre et 
   page,
   browser,
 }) => {
+  await registerAndLogin(page);
   const name = `Cabinet ${uniqueSuffix()}`;
   const firmId = await createFirm(page, name);
 
@@ -106,6 +109,7 @@ test("le retrait d'un collaborateur coupe ses accès après confirmation", async
   page,
   browser,
 }) => {
+  await registerAndLogin(page);
   const name = `Cabinet ${uniqueSuffix()}`;
   const firmId = await createFirm(page, name);
 
@@ -129,6 +133,7 @@ test("le retrait d'un collaborateur coupe ses accès après confirmation", async
 });
 
 test("la page d'affectations présente des états vides explicites", async ({ page, browser }) => {
+  await registerAndLogin(page);
   const name = `Cabinet ${uniqueSuffix()}`;
   const firmId = await createFirm(page, name);
 
