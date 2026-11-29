@@ -6,6 +6,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { Field, SelectField } from "@/components/forms/field";
 import { PageHeader, PageSkeleton } from "@/components/page-header";
 import { createCompanyAction } from "@/lib/actions/companies";
+import { getFirms } from "@/lib/dal";
 import { getDictionary } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,8 +17,11 @@ export async function generateMetadata(): Promise<Metadata> {
 async function CreateCompanyForm() {
   // Exercice proposé par défaut : l'année civile en cours (calculée à la requête).
   await connection();
-  const { t } = await getDictionary();
+  const [{ t }, firms] = await Promise.all([getDictionary(), getFirms()]);
   const year = new Date().getFullYear();
+  // Seuls les cabinets dont l'utilisateur est administrateur sont proposés :
+  // le backend refuse toute autre valeur (recontrôle CABINET_ADMIN à chaque requête).
+  const managedFirms = firms.filter((firm) => firm.role === "CABINET_ADMIN");
   return (
     <ActionForm
       action={createCompanyAction}
@@ -33,6 +37,17 @@ async function CreateCompanyForm() {
         options={Object.entries(t.legalForms).map(([value, label]) => ({ value, label }))}
       />
       <Field label={`${t.companies.tradeName} (${t.common.optional})`} name="trade_name" maxLength={200} />
+      {managedFirms.length > 0 ? (
+        <SelectField
+          label={t.companies.clientFirm}
+          name="firm_id"
+          defaultValue=""
+          options={[
+            { value: "", label: t.companies.clientFirmNone },
+            ...managedFirms.map((firm) => ({ value: firm.id, label: firm.name })),
+          ]}
+        />
+      ) : null}
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={`${t.companies.rccm} (${t.common.optional})`} name="rccm" maxLength={64} />
         <Field label={`${t.companies.nif} (${t.common.optional})`} name="nif" maxLength={64} />
