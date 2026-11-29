@@ -197,6 +197,21 @@ export const en: typeof fr = {
     identity: "Company details",
     managedByFirm: "Managed by an accounting firm",
   },
+  cabinets: {
+    listTitle: "My accounting firms",
+    listSubtitle: "Access the files you are allowed to see in each firm.",
+    newFirm: "Create a firm",
+    empty: "No firm is linked to this account.",
+    emptyHint:
+      "A firm administrator must add you to give you access to their files, or you can create your own firm.",
+    backToCompanies: "Back to my companies",
+    roleAdmin: "Administrator",
+    roleCollaborator: "Collaborator",
+    createTitle: "Create an accounting firm",
+    createSubtitle:
+      "You will be the firm administrator: you can add collaborators and assign client files to them.",
+    name: "Firm name",
+  },
   dashboard: {
     title: "Dashboard",
     setupTitle: "Getting started",

@@ -195,6 +195,21 @@ export const fr = {
     identity: "Identité de l'entreprise",
     managedByFirm: "Dossier géré par un cabinet",
   },
+  cabinets: {
+    listTitle: "Mes cabinets comptables",
+    listSubtitle: "Accédez aux dossiers autorisés de chaque cabinet.",
+    newFirm: "Créer un cabinet",
+    empty: "Aucun cabinet associé à ce compte.",
+    emptyHint:
+      "Un administrateur de cabinet doit vous ajouter pour vous donner accès à ses dossiers, ou créez votre propre cabinet.",
+    backToCompanies: "Retour à mes dossiers",
+    roleAdmin: "Administrateur",
+    roleCollaborator: "Collaborateur",
+    createTitle: "Créer un cabinet comptable",
+    createSubtitle:
+      "Vous serez administrateur du cabinet : vous pourrez y ajouter des collaborateurs et leur affecter des dossiers clients.",
+    name: "Nom du cabinet",
+  },
   dashboard: {
     title: "Tableau de bord",
     setupTitle: "Mise en route du dossier",

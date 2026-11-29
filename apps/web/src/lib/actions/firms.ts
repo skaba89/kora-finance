@@ -1,11 +1,21 @@
 "use server";
 
 import { refresh } from "next/cache";
+import { redirect } from "next/navigation";
 
 import { api } from "@/lib/api/server";
 
 import type { ActionState } from "./state";
 import { failure, field } from "./support";
+
+/** Création d'un cabinet : le créateur en devient administrateur (contrôle backend). */
+export async function createFirmAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  const name = field(formData, "name");
+  if (!name) return { status: "error", message: "Renseignez le nom du cabinet." };
+  const { data, error } = await (await api()).POST("/api/v1/firms", { body: { name } });
+  if (!data) return failure(error);
+  redirect(`/cabinets/${data.id}`);
+}
 
 /** Le backend recontrôle l'appartenance et le rôle administrateur à chaque requête. */
 export async function assignFirmCollaboratorAction(
