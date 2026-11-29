@@ -2,6 +2,7 @@
 
 import uuid
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import date
 
 import pytest
@@ -26,6 +27,8 @@ def _seed_license(
     *,
     kind: str = "trial",
     suspended: bool = False,
+    starts_on: date = date(2027, 1, 1),
+    ends_on: date = date(2028, 1, 1),
 ) -> uuid.UUID:
     identifier = uuid.uuid4()
     code = f"test-{uuid.uuid4().hex}"
@@ -40,8 +43,8 @@ def _seed_license(
                 offer_code=code,
                 offer_version=1,
                 kind=kind,
-                starts_on=date(2027, 1, 1),
-                ends_on=date(2028, 1, 1),
+                starts_on=starts_on,
+                ends_on=ends_on,
                 suspended=suspended,
             )
         )
@@ -49,18 +52,38 @@ def _seed_license(
     return identifier
 
 
-def _activated_events(db: Session, license_id: uuid.UUID) -> list[AuditEvent]:
-    bind_tenant(db, None)
-    events = list(
-        db.scalars(
-            select(AuditEvent).where(
-                AuditEvent.action == "commercial.license_activated",
-                AuditEvent.entity_id == str(license_id),
-            )
-        ).all()
-    )
+@dataclass(frozen=True)
+class _AuditRow:
+    """Copie des attributs lus avant rollback : les objets ORM expirés ne
+    se rafraîchissent plus une fois le contexte tenant restitué (RLS)."""
+
+    action: str
+    tenant_id: uuid.UUID | None
+    actor_user_id: uuid.UUID | None
+    payload: dict
+
+
+def _activated_events(db: Session, tenant_id: uuid.UUID, license_id: uuid.UUID) -> list[_AuditRow]:
+    # La RLS est fermée : les événements de la chaîne du dossier ne sont
+    # visibles qu'en contexte de ce dossier (jamais en contexte plateforme).
+    bind_tenant(db, tenant_id)
+    events = db.scalars(
+        select(AuditEvent).where(
+            AuditEvent.action == "commercial.license_activated",
+            AuditEvent.entity_id == str(license_id),
+        )
+    ).all()
+    rows = [
+        _AuditRow(
+            action=event.action,
+            tenant_id=event.tenant_id,
+            actor_user_id=event.actor_user_id,
+            payload=dict(event.payload),
+        )
+        for event in events
+    ]
     db.rollback()
-    return events
+    return rows
 
 
 def test_activation_service_autorisation_idempotence_et_audit(
@@ -71,7 +94,11 @@ def test_activation_service_autorisation_idempotence_et_audit(
 ) -> None:
     company = make_company()
     trial = _seed_license(owner_engine, company.id, kind="trial")
-    paid = _seed_license(owner_engine, company.id, kind="paid")
+    # La contrainte d'exclusion interdit deux périodes chevauchantes d'un même
+    # dossier : la période déjà payée vit sur une année ultérieure.
+    paid = _seed_license(
+        owner_engine, company.id, kind="paid", starts_on=date(2029, 1, 1), ends_on=date(2030, 1, 1)
+    )
     admin = make_user()
     db.get_one(User, admin.id).is_platform_admin = True
     db.commit()
@@ -95,6 +122,9 @@ def test_activation_service_autorisation_idempotence_et_audit(
             license_id=uuid.uuid4(),
             reason="Conversion après démo",
         )
+    # bind_tenant mémorise le tenant dans session.info : cet état survit au
+    # rollback SQL, il faut restituer explicitement le contexte plateforme.
+    bind_tenant(db, None)
     db.rollback()
     # Idempotence : une période déjà payée est un succès sans effet ni audit.
     assert (
@@ -108,7 +138,10 @@ def test_activation_service_autorisation_idempotence_et_audit(
         is False
     )
     db.commit()
-    assert _activated_events(db, paid) == []
+    assert _activated_events(db, company.id, paid) == []
+    # La lecture d'audit a lié la session au dossier : restituer le contexte
+    # plateforme exigé par l'intervention suivante.
+    bind_tenant(db, None)
 
     # Activation de l'essai : un seul événement, dans la chaîne du dossier.
     assert (
@@ -126,7 +159,7 @@ def test_activation_service_autorisation_idempotence_et_audit(
     assert period.kind == "paid"
     # Les dates et l'offre ne bougent jamais : pas de chevauchement créé.
     assert (period.starts_on, period.ends_on) == (date(2027, 1, 1), date(2028, 1, 1))
-    events = _activated_events(db, trial)
+    events = _activated_events(db, company.id, trial)
     assert len(events) == 1
     assert events[0].payload == {
         "previous_kind": "trial",
@@ -134,6 +167,7 @@ def test_activation_service_autorisation_idempotence_et_audit(
         "reason": "Conversion après démo",
     }
     assert events[0].actor_user_id == admin.id
+    assert events[0].tenant_id == company.id  # chaîne du dossier, pas la plateforme
     bind_tenant(db, company.id)
     assert verify_chain(db).ok
 
@@ -157,9 +191,10 @@ def test_activation_refuse_essai_suspendu(
             license_id=suspended_trial,
             reason="Conversion après démo",
         )
+    bind_tenant(db, company.id)
     db.rollback()
     assert db.get_one(CommercialLicensePeriod, suspended_trial).kind == "trial"
-    assert _activated_events(db, suspended_trial) == []
+    assert _activated_events(db, company.id, suspended_trial) == []
 
 
 @pytest.mark.parametrize("reason", ["", "  ab  ", "x" * 501, "motif\x00nul", 12])
