@@ -70,7 +70,15 @@ def test_revocation_retirer_tous_les_acces_et_preserver_l_audit(
         ).all()
         == []
     )
-    audit = db.scalar(select(AuditEvent).where(AuditEvent.action == "firm.collaborator_revoked"))
+    # Le journal plateforme est partagé par tous les tests de la session : viser
+    # l'événement de CE cabinet, sinon une révocation d'un test antérieur (#235)
+    # serait lue à la place.
+    audit = db.scalar(
+        select(AuditEvent).where(
+            AuditEvent.action == "firm.collaborator_revoked",
+            AuditEvent.entity_id == firm["id"],
+        )
+    )
     assert audit is not None
     assert audit.payload["user_id"] == str(worker.id)
     assert audit.payload["membership_id"] == member_id
