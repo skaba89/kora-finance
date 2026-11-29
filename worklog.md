@@ -2712,3 +2712,65 @@ base `f5df450`). Branche `feature/import-batch-cancel` puis
 
 Suivi : `AUDIT_SUIVI_20261128B.md` (maturité 87/100 ; reste CAB-1 puis
 CAB-2 ; PROD-1 attend l'autorisation opérateur).
+
+## 2026-11-29 — CAB-2 clôturé : écrans cabinet, parcours E2E, révocation et journaux d'audit (#236–#240)
+
+Ref `b5e4a9e` (main après fusion de #240). Quatre PR fusionnées en
+parallèle contrôlé, aucune régression : CI 9/9 sur chaque fusion.
+
+- **#236 — révocation effective après renouvellement de session (CAB-2)** :
+  les tests prouvent qu'une session révoquée ne survit pas à un
+  renouvellement (chaîne de cookies `kora_at`/`kora_rt`, fraîcheur
+  `exp - now > 60 s`).
+- **#237 — écran de création d'un cabinet comptable (CAB-2)** : formulaire
+  serveur, label `t.cabinets.name`, création via `POST /api/v1/firms`,
+  retour portefeuille.
+- **#239 — dossier client rattaché à son cabinet (CAB-2)** : création d'un
+  dossier `company.firm_id` depuis l'espace cabinet.
+- **#238 — parcours E2E cabinets** : création, membres (ajout/retrait via
+  dialogue natif), interdits, états vides. Premier tour rouge **à cause du
+  test, pas de l'app** : les 5 parcours naviguaient sans se connecter
+  (proxy → 307 `/connexion`, champ jamais rendu) ; diagnostic par artefacts
+  Playwright (rapport zip + trace : `newPage`→`goto` sans login, cookie
+  absent), correction `1bfe91a` (`registerAndLogin` en tête de chaque
+  parcours), second tour **9/9 vert**, fusion.
+- **#240 — journaux d'audit du volet cabinet** : `firm.created`
+  (`tenant_id NULL`, payload `{"nom"}`, acteur créateur) et
+  `firm.member_added` (`{"user_id", "role"}`) lus via `bind_tenant(db,
+  None)` ; un doublon d'ajout répond 409 **sans second événement**.
+  Premier tour **9/9 vert** (le job API de la CI rejoue la suite intégrale
+  sur la vraie base `kora_test`), fusion immédiate.
+
+Recette : le bac à sable a recyclé pendant le diagnostic (perte du fichier
+non commité d'audit, recréé à l'identique) ; Redis de recette
+(`fakeredis TcpFakeServer`) refusait de se lier sur 63790 — port occupé par
+un daemon setsid orphelin ; validation reportée sur le job API CI.
+
+Suivi : `AUDIT_SUIVI_20261129.md`.
+
+## 2026-11-29 — M6c10 : activation essai → payé, cycle commercial complet (#241, en revue CI)
+
+Branche `feat/m6-license-activation` (base `cca7708`). Même gabarit que la
+suspension (M6c6) et le renouvellement (M6c9) : aucune régression possible
+(fichiers disjoints de #240).
+
+- **Migration 0035** : `GRANT UPDATE (kind)` sur
+  `commercial_license_periods` — colonne seule, symétrique de `suspended`
+  (0032) ; dates, tenant, offre et DELETE toujours verrouillées (test de
+  privilèges étendu : `kind=True`, tout le reste `False`).
+- **Service `license_activation.py`** : conversion auditée sous RLS +
+  verrou `FOR UPDATE` + relecture `populate_existing` ; motif obligatoire
+  (3–500 car., partagé avec la suspension) ; déjà payé = succès sans effet
+  ni audit (`False`) ; essai suspendu refusé (422, réactiver d'abord) ;
+  irréversible (pas de retour paid → trial) ; **aucun paiement constaté**,
+  aucune date ni offre modifiée ; audit `commercial.license_activated`
+  (`previous_kind`, `kind`, `reason`) dans la chaîne du dossier.
+- **Route** `PUT /platform/module-clients/{client_id}/licenses/{license_id}/activation`
+  : admin plateforme (RBAC), IDOR par paire client+licence (404), double
+  envoi idempotent (200 `changed:false`) ; test d'exposition des routes
+  étendu après revue explicite (M6c10).
+- **Contrat** : `openapi.json` + `schema.ts` régénérés (145 chemins).
+- Validations locales : ruff check + format verts, **mypy strict 0 erreur
+  (275 fichiers)**, export OpenAPI 145 chemins ; pytest ciblé non exécuté
+  en local (Redis de recette indisponible, voir ci-dessus) — le job API de
+  la CI (vraie base `kora_test`) reste l'arbitre avant fusion.
