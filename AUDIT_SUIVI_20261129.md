@@ -1,9 +1,8 @@
 # Audit de suivi — 29 novembre 2026 (CAB-2 clôturé, M6c10 en revue)
 
 Prolongement de `AUDIT_SUIVI_20261128B.md` (état figé sur PR #219/#220,
-référence `5fad681`). Référence courante : `main` = `b5e4a9e` après fusion
-de **#240** ; **#241** (M6c10) en revue CI sur branche dédiée, fusion
-conditionnée au 9/9. Périmètre : clôture du volet cabinet (CAB-1/CAB-2 :
+référence `5fad681`). Référence courante : `main` = `ee326c7` après fusion de **#240** puis
+de **#241** (M6c10, 9/9 au second tour). Périmètre : clôture du volet cabinet (CAB-1/CAB-2 :
 écrans, parcours E2E, révocation de session, journaux d'audit plateforme)
 et ouverture du cycle commercial minimal (activation essai → payé).
 Audit réalisé depuis un bac à sable d'exécution : **aucun accès au VPS de
@@ -32,7 +31,7 @@ couvert : création, ajout de membre, révocation et affectations
 (`firm.collaborator_assigned` déjà testé), chaîne append-only vérifiée à
 chaque cas.
 
-## 2. M6c10 — activation essai → payé (#241, en revue CI)
+## 2. M6c10 — activation essai → payé (#241, fusionnée 9/9)
 
 Troisième intervention commerciale du moteur M6, même gabarit que la
 suspension (M6c6) et le renouvellement (M6c9) ; fichiers disjoints de #240
@@ -57,10 +56,15 @@ PSP (sous-lots indépendants, aucune invention de tarification).
 - **#240** : ruff (check + format) verts, premier tour de CI **9/9 verts**
   (le job API rejoue la suite pytest intégrale sur la vraie base
   `kora_test` avec couverture ≥ 90 %), fusion `b5e4a9e`.
-- **#241** : validations locales `ruff` verts, **mypy strict 0 erreur
-  (275 fichiers)**, export OpenAPI 145 chemins ; pytest ciblé non exécuté
-  en local — voir limite 2 ; le job API de la CI est l'arbitre.
-- CI post-fusion de `b5e4a9e` relancée automatiquement (9 jobs).
+- **#241** : premier tour **7/8** — le job API a attrapé deux vraies
+  fautes de test (l'app restait saine) : anti-chevauchement (second seed
+  à dates décalées) et lecture d'audit sous le tenant du dossier
+  (RLS fermée ; état `session.info` qui survit au rollback). Corrigé et
+  prouvé en local après réparation de la pile de recette (base
+  `kora_test` recréée, `btree_gist` à `kora_owner`, GRANTs du bootstrap) :
+  **8/8 activation + 43/43 voisinage**, second tour **9/9**, fusion
+  `ee326c7`.
+- CI post-fusion de `ee326c7` relancée automatiquement (9 jobs).
 
 ## 4. Reste mis à jour
 
@@ -70,7 +74,7 @@ PSP (sous-lots indépendants, aucune invention de tarification).
 | P0 | SEC-2 vérifier l'activation réelle du MFA admin sur l'environnement déployé | Dépend de PROD-1 |
 | P0 | Protection de branche `main` (permission explicite opérateur) | À proposer ; jamais modifiée sans permission |
 | P1 | ~~CAB-1 frontend espace cabinet ; CAB-2 tests séparation/révocation/journaux~~ | **Fait (#236, #237, #239, #238, #240)** |
-| P1 | ~~M6c10 activation essai → payé~~ (moteur) | **#241 en revue CI** ; reste écrans SaaS, quotas, webhooks en sous-lots indépendants |
+| P1 | ~~M6c10 activation essai → payé~~ (moteur) | **Fait (#241, fusionnée 9/9)** ; reste écrans SaaS, quotas, webhooks en sous-lots indépendants |
 | P1 | SAAS-1 abonnements/factures SaaS | Tarifs/entité facturante/PSP restent **bloqués métier** ; le moteur M6 avance sans eux |
 | P1 | MOMO-1 imports Orange Money / MTN MoMo dédiés | Ouvert ; connecteurs réels interdits sans contrat opérateur |
 | P2 | IA-1 OCR/IA contrôlé ; FIN-1 dossier de financement ; UX-1 accessibilité/réseaux lents ; HYG-1 outbox + réconciliation S3 | Ouvert |
@@ -80,18 +84,21 @@ PSP (sous-lots indépendants, aucune invention de tarification).
 
 | Dimension | État |
 |---|---|
-| Maturité | **89/100** (+2 : le volet cabinet est clôturé de bout en bout — écrans, dossiers clients, parcours E2E réels, révocation de session prouvée et journal d'audit plateforme complet avec preuve de non-doublon ; et le moteur commercial M6 couvre désormais tout le cycle licence sans toucher aux droits métier) |
+| Maturité | **90/100** (+3 : le volet cabinet est clôturé de bout en bout — écrans, dossiers clients, parcours E2E réels, révocation de session prouvée et journal d'audit plateforme complet avec preuve de non-doublon ; et le moteur commercial M6 couvre désormais tout le cycle licence — attribution, essai, **activation essai → payé**, suspension, renouvellement — sans toucher aux droits métier, aux prix ni aux données comptables) |
 | Prochaine action | PROD-1 (opérateur, autorisation requise) + protection `main` — en parallèle dev : sous-lots M6 suivants (écrans SaaS de consultation, puis quotas) et reprise des P2 |
 
 ## 6. Limites
 
-- Le score ne vaut que pour l'état fusionné `b5e4a9e` (#241 non encore
-  fusionnée à la rédaction) ; la CI (9 jobs) reste l'arbitre avant chaque
-  fusion.
-- La suite pytest intégrale n'a pas été rejouée en local cette session :
-  le Redis de recette du bac à sable (`fakeredis` sur 63790) refusait de
-  se lier (daemon orphelin sur le port) ; compensé par le job API de la CI
-  sur chaque PR (même suite, vraie base `kora_test`, couverture ≥ 90 %).
+- Le score ne vaut que pour l'état fusionné `ee326c7` et les preuves
+  citées ; la CI (9 jobs) reste l'arbitre avant chaque fusion.
+- La suite pytest intégrale n'a pas été rejouée en une seule passe locale
+  (fenêtre d'exécution du bac à sable) ; les voisinages ciblés l'ont été
+  après réparation de la pile de recette — backend PostgreSQL zombie en
+  boucle CPU après un timeout (SIGKILL → crash recovery), base
+  `kora_test` recréée, `btree_gist` rendue à `kora_owner` (le downgrade
+  0003 la détruit : elle ne doit pas appartenir à l'admin), GRANTs du
+  bootstrap réappliqués ; le job API de la CI reste l'arbitre (même
+  suite, vraie base, couverture ≥ 90 %).
 - Pas d'accès VPS/REC ; aucune donnée de production consultée.
 - PRs ouvertes à re-vérifier à chaque session avec un jeton à périmètre
   limité, détruit après usage.
