@@ -28,6 +28,21 @@ export async function assignFirmCollaboratorAction(
 }
 
 
+/** Révoque une seule affectation, sans retirer le membre du cabinet. */
+export async function revokeFirmAssignmentAction(
+  firmId: string,
+  assignmentId: string,
+  _: ActionState,
+): Promise<ActionState> {
+  const { error, response } = await (await api()).DELETE(
+    "/api/v1/firms/{firm_id}/assignments/{assignment_id}",
+    { params: { path: { firm_id: firmId, assignment_id: assignmentId } } },
+  );
+  if (!response.ok) return failure(error);
+  refresh();
+  return { status: "success", message: "Accès au dossier retiré pour ce collaborateur." };
+}
+
 /** Ajout d'un collaborateur existant, validé par l'administrateur du cabinet. */
 export async function addFirmMemberAction(
   firmId: string,
