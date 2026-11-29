@@ -46,7 +46,8 @@ def test_retrait_d_un_cabinet_preserve_les_acces_du_second(
         firm_b["id"],
     }
     for company in (company_a, company_b):
-        assert client.get(f"/api/v1/companies/{company.id}", headers=worker_headers).status_code == 200
+        response = client.get(f"/api/v1/companies/{company.id}", headers=worker_headers)
+        assert response.status_code == 200
 
     # Un administrateur externe ne peut ni consulter ni révoquer Alpha.
     url_a = f"/api/v1/firms/{firm_a['id']}"
@@ -57,21 +58,20 @@ def test_retrait_d_un_cabinet_preserve_les_acces_du_second(
     )
     assert client.get(f"{url_a}/assignments", headers=headers_b).status_code == 404
 
-    removed = client.delete(
-        f"{url_a}/members/{memberships[0]}",
-        headers=headers_a,
-    )
+    removed = client.delete(f"{url_a}/members/{memberships[0]}", headers=headers_a)
     assert removed.status_code == 204, removed.text
     assert client.get(f"{url_a}/portfolio", headers=worker_headers).status_code == 404
-    assert client.get(f"/api/v1/companies/{company_a.id}", headers=worker_headers).status_code == 404
-    assert client.get(f"/api/v1/companies/{company_b.id}", headers=worker_headers).status_code == 200
-    assert [firm["id"] for firm in client.get("/api/v1/firms", headers=worker_headers).json()] == [
-        firm_b["id"]
-    ]
+    res_a = client.get(f"/api/v1/companies/{company_a.id}", headers=worker_headers)
+    res_b = client.get(f"/api/v1/companies/{company_b.id}", headers=worker_headers)
+    assert res_a.status_code == 404
+    assert res_b.status_code == 200
+    visible = client.get("/api/v1/firms", headers=worker_headers).json()
+    assert [firm["id"] for firm in visible] == [firm_b["id"]]
 
     url_b = f"/api/v1/firms/{firm_b['id']}"
-    assert [row["company_id"] for row in client.get(f"{url_b}/assignments", headers=headers_b).json()] == [
-        str(company_b.id)
-    ]
-    assert [row["id"] for row in client.get(f"{url_b}/members", headers=headers_b).json()
-            if row["role"] == "CABINET_COLLABORATEUR"] == [memberships[1]]
+    assignments_b = client.get(f"{url_b}/assignments", headers=headers_b).json()
+    assert [row["company_id"] for row in assignments_b] == [str(company_b.id)]
+    members_b = client.get(f"{url_b}/members", headers=headers_b).json()
+    assert [
+        row["id"] for row in members_b if row["role"] == "CABINET_COLLABORATEUR"
+    ] == [memberships[1]]
