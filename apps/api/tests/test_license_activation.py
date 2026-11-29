@@ -60,7 +60,7 @@ class _AuditRow:
     action: str
     tenant_id: uuid.UUID | None
     actor_user_id: uuid.UUID | None
-    payload: dict
+    payload: dict[str, object]
 
 
 def _activated_events(db: Session, tenant_id: uuid.UUID, license_id: uuid.UUID) -> list[_AuditRow]:
