@@ -52,10 +52,7 @@ def test_retrait_d_un_cabinet_preserve_les_acces_du_second(
     # Un administrateur externe ne peut ni consulter ni révoquer Alpha.
     url_a = f"/api/v1/firms/{firm_a['id']}"
     assert client.get(f"{url_a}/members", headers=headers_b).status_code == 404
-    assert (
-        client.delete(f"{url_a}/members/{memberships[0]}", headers=headers_b).status_code
-        == 404
-    )
+    assert client.delete(f"{url_a}/members/{memberships[0]}", headers=headers_b).status_code == 404
     assert client.get(f"{url_a}/assignments", headers=headers_b).status_code == 404
 
     removed = client.delete(f"{url_a}/members/{memberships[0]}", headers=headers_a)
@@ -72,6 +69,6 @@ def test_retrait_d_un_cabinet_preserve_les_acces_du_second(
     assignments_b = client.get(f"{url_b}/assignments", headers=headers_b).json()
     assert [row["company_id"] for row in assignments_b] == [str(company_b.id)]
     members_b = client.get(f"{url_b}/members", headers=headers_b).json()
-    assert [
-        row["id"] for row in members_b if row["role"] == "CABINET_COLLABORATEUR"
-    ] == [memberships[1]]
+    assert [row["id"] for row in members_b if row["role"] == "CABINET_COLLABORATEUR"] == [
+        memberships[1]
+    ]
