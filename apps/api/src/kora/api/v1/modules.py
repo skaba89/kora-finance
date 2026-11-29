@@ -11,6 +11,7 @@ from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Limit, Offset, Reque
 from kora.auth.deps import CurrentUser, DbSession
 from kora.models.licenses import CommercialLicensePeriod
 from kora.tenancy.deps import CompanyRead
+from kora.tenancy.license_activation import activate_license
 from kora.tenancy.license_query import list_license_periods
 from kora.tenancy.license_renewal_assignment import renew_license
 from kora.tenancy.license_suspension import (
@@ -80,6 +81,16 @@ class LicenseSuspensionOut(BaseModel):
     changed: bool
 
 
+class LicenseActivationIn(RequestBody):
+    reason: Reason
+
+
+class LicenseActivationOut(BaseModel):
+    id: uuid.UUID
+    kind: LicenseKind
+    changed: bool
+
+
 class ModuleCapability(BaseModel):
     module: Module
     configured_status: ModuleStatus
@@ -136,6 +147,36 @@ def platform_license_suspension(
     )
     db.commit()
     return LicenseSuspensionOut(id=license_id, suspended=body.suspended, changed=changed)
+
+
+@router.put(
+    "/platform/module-clients/{client_id}/licenses/{license_id}/activation",
+    responses=WRITE_ERRORS,
+)
+def platform_license_activation(
+    client_id: uuid.UUID,
+    license_id: uuid.UUID,
+    body: LicenseActivationIn,
+    user: CurrentUser,
+    db: DbSession,
+) -> LicenseActivationOut:
+    """Convertit une période d'essai en période payée, sans paiement ni dates modifiées.
+
+    Une licence déjà payée répond 200 avec `changed: false` (demande déjà
+    satisfaite) ; une licence suspendue exige une réactivation d'abord (422).
+    Aucun paiement n'est constaté et aucune donnée comptable n'est touchée.
+    """
+    changed = activate_license(
+        db,
+        actor_id=user.id,
+        company_id=client_id,
+        license_id=license_id,
+        reason=body.reason,
+    )
+    kind = LicenseKind(db.get_one(CommercialLicensePeriod, license_id).kind)
+    result = LicenseActivationOut(id=license_id, kind=kind, changed=changed)
+    db.commit()
+    return result
 
 
 @router.post(

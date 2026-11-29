@@ -127,12 +127,17 @@ def test_privileges_suspension_colonne_seule(db: Session) -> None:
     rights = db.execute(
         text("""
         SELECT has_column_privilege('commercial_license_periods', 'suspended', 'UPDATE'),
+               has_column_privilege('commercial_license_periods', 'kind', 'UPDATE'),
                has_column_privilege('commercial_license_periods', 'starts_on', 'UPDATE'),
+               has_column_privilege('commercial_license_periods', 'ends_on', 'UPDATE'),
                has_column_privilege('commercial_license_periods', 'tenant_id', 'UPDATE'),
+               has_column_privilege('commercial_license_periods', 'offer_code', 'UPDATE'),
                has_table_privilege('commercial_license_periods', 'DELETE')
         """)
     ).one()
-    assert tuple(rights) == (True, False, False, False)
+    # Seules les interventions commerciales auditées modifient leur colonne :
+    # suspension (drapeau) et activation essai → payé (kind, migration 0035).
+    assert tuple(rights) == (True, True, False, False, False, False, False)
 
 
 @pytest.mark.parametrize("reason", ["", "  ab  ", "x" * 501, "motif\x00nul", 12])
