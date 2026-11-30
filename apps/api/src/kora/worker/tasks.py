@@ -52,29 +52,37 @@ def deliver_email(message: SerializedEmail) -> None:
     logger.info("email envoyé", extra={"sujet": email.subject})
 
 
-def _prepare_and_deliver(prepare: Callable[[Session], OutgoingEmail | None]) -> None:
-    """Prépare l'email (jeton en base) puis le confie à `deliver_email`, qui réessaie.
+def _enqueue_with_outbox(message: SerializedEmail) -> None:
+    """Enfile le message déjà doublé dans l'outbox (HYG-1).
 
-    HYG-1 : le message est d'abord doublé dans l'outbox durable (`email_outbox`)
-    avant l'enfilage — si Redis est indisponible à cet instant, la ligne reste
-    `pending` et le balayage périodique `sweep_email_outbox` la re-enfile :
-    aucune notification n'est perdue à la frontière base/file."""
-    with get_sessionmaker()() as session:
-        email = prepare(session)
-    if email is None:
-        return
-    message = email.to_dict()
-    with get_sessionmaker()() as session:
-        row = outbox.record_pending(session, message)
-        session.commit()
-    message = cast(SerializedEmail, {**message, "outbox_id": str(row.id)})
+    La file est un appel réseau comme un autre : si elle est injoignable,
+    l'échec est avalé — la ligne d'outbox (persistée par l'appelant, souvent
+    dans la même transaction que l'acte métier) attend le balayage du
+    planificateur, qui ré-enfilera au prochain tick."""
     try:
         deliver_email.send(message)
     except Exception:
-        # La file est un appel réseau comme un autre : l'échec n'annule ni le
-        # jeton ni la ligne d'outbox (attempts=0, pending) — le balayage du
-        # planificateur rattrape l'envoi au prochain tick.
         logger.exception("enfilage impossible ; reprise par le balayage de l'outbox")
+
+
+def _prepare_and_deliver(prepare: Callable[[Session], OutgoingEmail | None]) -> None:
+    """Prépare l'email (jeton en base) puis le confie à `deliver_email`, qui réessaie.
+
+    HYG-1 étape 2 : la ligne d'outbox est écrite dans la MÊME transaction que
+    le jeton — un crash du worker entre « jeton committé » et « notification
+    durable » ne peut plus exister. Si Redis est indisponible à l'enfilage,
+    la ligne reste `pending` et le balayage périodique `sweep_email_outbox` la
+    ré-enfile : aucune notification n'est perdue à la frontière base/file.
+    Les `prepare_*` ne commettent plus le chemin de succès : le commit unique
+    ci-dessous porte jeton, audit et outbox (les refus comme le bridage gardent
+    leur commit propre, sans aucun email)."""
+    with get_sessionmaker()() as session:
+        email = prepare(session)
+        if email is None:
+            return
+        row = outbox.record_pending(session, email.to_dict())
+        session.commit()
+    _enqueue_with_outbox(cast(SerializedEmail, {**email.to_dict(), "outbox_id": str(row.id)}))
 
 
 @dramatiq.actor(max_retries=0)
@@ -148,7 +156,13 @@ def send_sales_reminder(tenant_id: str, reminder_id: str) -> None:
         # La relance a disparu (dossier supprimé) : aucun envoi, aucun réessai.
         logger.info("relance disparue, envoi abandonné", extra={"relance": reminder_id})
         return
-    deliver_email.send(email.to_dict())
+    # HYG-1 étape 2 : l'email est doublé dans l'outbox avant l'enfilage — une
+    # file injoignable ici ne perd plus la notification (avant ce lot, un
+    # Redis indisponible au tick d'envoi perdait la relance sans trace).
+    # Fenêtre résiduelle documentée : un crash entre la création de la relance
+    # et ce point reste possible — la relance reste renvoyable depuis
+    # l'historique, mécanisme existant.
+    _enqueue_with_outbox(_doubler_outbox(email))
 
 
 @dramatiq.actor(max_retries=_RETRIES, min_backoff=_MIN_BACKOFF_MS, max_backoff=_MAX_BACKOFF_MS)
@@ -173,7 +187,18 @@ def send_sales_document_email(tenant_id: str, document_email_id: str) -> None:
         # (facture annulée…) : abandon sans réessai — renvoyer serait trompeur.
         logger.info("envoi abandonné : %s", exc, extra={"envoi": document_email_id})
         return
-    deliver_email.send(email.to_dict())
+    # HYG-1 étape 2 : même discipline que la relance — l'email est doublé dans
+    # l'outbox avant l'enfilage, le balayage rattrape une file injoignable.
+    _enqueue_with_outbox(_doubler_outbox(email))
+
+
+def _doubler_outbox(email: OutgoingEmail) -> SerializedEmail:
+    """Doublé durable du message (HYG-1) : ligne `pending` committée avant l'enfilage."""
+    message = email.to_dict()
+    with get_sessionmaker()() as session:
+        row = outbox.record_pending(session, message)
+        session.commit()
+    return cast(SerializedEmail, {**message, "outbox_id": str(row.id)})
 
 
 # --- Relances automatiques (Phase B, lot 2) ------------------------------------
