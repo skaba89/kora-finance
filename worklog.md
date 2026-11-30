@@ -2849,3 +2849,32 @@ Leçon retenue : tout nouveau helper Playwright qui lit le DOM doit poller
 comme les états d'écran existants — une lecture immédiate peut passer
 plusieurs tours de CI (pile chaude) et n'éclater qu'au premier run sur
 pile fraîche.
+
+## 2026-11-30 — Tour parallèle : quatre PRs fusionnées sans conflit de contrat (#259, #260, #261, #262)
+
+Ref `1e6f7a8` (main après les quatre fusions). Périmètres strictement
+disjoints, contrat `openapi.json`/`schema.ts` intouché par les quatre lots
+(le job « Contrat d'API à jour » passé 4 fois sans diff) :
+
+- **#259** HYG-1 étape 2 (`80eb9a3`) : outbox écrite dans la transaction du
+  jeton (`prepare_*` ne commettent plus le succès) et chemins 4D doublés
+  durablement — une file Redis injoignable ne perd plus une relance ni un
+  envoi de document. 2 tests nouveaux (atomicité tout-ou-rien ; relance
+  perdue rattrapée par le balayage sur chaîne réelle).
+- **#260** UX-2 (`9801083`) : 5 `loading.tsx` (PageSkeleton) sur les
+  segments lourds — plus d'écran blanc sur balance/grand-livre/ventes/
+  achats/trésorerie. Fichiers nouveaux uniquement.
+- **#261** (`1e6f7a8`) : 6 fichiers de test vitest nouveaux sur les
+  composants transverses (NavLink, SkipLink, DataTable, TableDensitySelect,
+  ErrorScreen, EmailsDisabledNotice) — 16 assertions, aucun composant
+  modifié. Le lot « e2e annulation d'import » prévu a été recalibré avant
+  toute écriture : le parcours existait déjà dans `imports.spec.ts`.
+- **#262** (`8cd5398`) : `docs/M6_QUOTAS_CADRAGE.md` — option recommandée
+  (plafonds nullables par offre versionnée), garanties, découpage Q1/Q2/Q3,
+  questions ouvertes opérateur. Rien d'implémenté, aucun seuil inventé.
+
+Leçon de robustesse réaffirmée : le bac à sable a recyclé le working tree
+en pleine session (modifications du lot A perdues et réécrites) — tout lot
+est commité et poussé immédiatement après validation locale, la CI 9/9
+arbitre avant fusion. Prochaine étape dev : arbitrage M6-quotas puis Q1 ;
+P2.2 en lot web indépendant.
