@@ -100,7 +100,10 @@ def prepare_password_reset(session: Session, email: str) -> OutgoingEmail | None
     ttl = settings.password_reset_ttl_minutes
     token = _issue(session, user, EmailTokenPurpose.PASSWORD_RESET, timedelta(minutes=ttl))
     audit_auth_event(session, "auth.password_reset_requested", user.id, RequestContext())
-    session.commit()
+    # HYG-1 étape 2 : pas de commit ici — le jeton et l'audit attendent dans la
+    # session ; l'appelant (`_prepare_and_deliver`) commet jeton + ligne d'outbox
+    # en UNE transaction, pour qu'aucun crash ne laisse un jeton vivant sans
+    # notification durable.
     return templates.render(
         "password_reset",
         user.locale,
@@ -152,7 +155,8 @@ def prepare_email_verification(session: Session, user_id: uuid.UUID) -> Outgoing
         return None
     ttl = get_settings().email_verification_ttl_hours
     token = _issue(session, user, EmailTokenPurpose.EMAIL_VERIFICATION, timedelta(hours=ttl))
-    session.commit()
+    # HYG-1 étape 2 : jeton et outbox committés ensemble par l'appelant
+    # (voir `prepare_password_reset`).
     return templates.render(
         "email_verification",
         user.locale,

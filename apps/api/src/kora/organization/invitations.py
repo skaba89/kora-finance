@@ -245,7 +245,10 @@ def prepare_email(session: Session, invitation_id: uuid.UUID) -> OutgoingEmail |
     token, digest = new_token()
     invitation.token_hash = digest
     invitation.sent_at = utcnow()
-    session.commit()
+    # HYG-1 étape 2 : pas de commit ici — le hachage du jeton et la ligne
+    # d'outbox sont committés ensemble par l'appelant (`_prepare_and_deliver`)
+    # en UNE transaction : un crash du worker ne peut plus laisser une
+    # invitation « envoyée » sans notification durable.
     locale = invitation.locale
     return templates.render(
         "invitation",

@@ -13,6 +13,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 
 import pytest
+from fastapi.testclient import TestClient
 from redis.exceptions import RedisError
 from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session
@@ -20,10 +21,20 @@ from sqlalchemy.orm import Session
 from kora.email import outbox
 from kora.email.sender import OUTBOX, SerializedEmail
 from kora.models.email_outbox import EmailOutbox, OutboxStatus
+from kora.models.identity import EmailToken, EmailTokenPurpose
 from kora.worker import tasks
-from tests.conftest import UserFixture
+from tests.conftest import CompanyFixture, UserFixture
+from tests.test_sales import Sales, _dossier
+from tests.test_sales_reminders import (
+    Reminders,
+    _au_jour,
+    _facture_echue,
+    _relance,
+    _tier_avec_email,
+)
 
 MakeUser = Callable[..., UserFixture]
+MakeCompany = Callable[..., CompanyFixture]
 
 # Le délai de sécurité par défaut (120 s) protège les messages tout juste
 # enfilés : les tests rétrodent `created_at` pour traverser ce délai.
@@ -266,3 +277,89 @@ def test_un_message_sans_outbox_id_rest_livre_sans_outbox(db: Session, mailbox: 
     sent = mailbox.deliver()
     assert [email.to for email in sent] == ["ancien@exemple.gn"]
     assert _lignes(db) == []
+
+
+def test_le_jeton_et_l_outbox_sont_atomiques(
+    db: Session, make_user: MakeUser, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """HYG-1 étape 2 : si l'écriture de l'outbox échoue, la transaction entière
+    est annulée — un jeton vivant ne peut plus exister sans notification durable.
+    Aucun état corrompu : l'utilisateur peut redemander, aucune ligne fantôme."""
+    user = make_user(verified=True)
+
+    def outbox_en_panne(_session: Session, _message: SerializedEmail) -> EmailOutbox:
+        raise RuntimeError("écriture de l'outbox impossible (simulation de panne)")
+
+    monkeypatch.setattr(outbox, "record_pending", outbox_en_panne)
+    with pytest.raises(RuntimeError):
+        tasks.request_password_reset(user.email)
+    monkeypatch.undo()
+
+    db.expire_all()
+    # Ni la ligne durable, ni le jeton, ni l'audit : tout ou rien.
+    assert _lignes(db) == []
+    jetons = list(
+        db.scalars(
+            select(EmailToken).where(
+                EmailToken.user_id == user.id,
+                EmailToken.purpose == EmailTokenPurpose.PASSWORD_RESET.value,
+            )
+        )
+    )
+    assert jetons == []
+
+
+def test_la_relance_perdue_est_retrouvee_par_le_balayage(
+    client: TestClient,
+    db: Session,
+    make_company: MakeCompany,
+    mailbox: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """HYG-1 étape 2, chemin 4D : Redis indisponible au tick d'envoi d'une
+    relance de facture — avant ce lot, la notification partait sans doublon
+    durable : une file injoignable la perdait sans trace. Désormais la ligne
+    attend le balayage, qui livre une seule fois et confirme durablement."""
+    company = _dossier(make_company)
+    sales = Sales(client, company)
+    relances = Reminders(client, company)
+    tier = _tier_avec_email(client, company, email="awa@client.gn")
+    invoice_id = _facture_echue(sales, client, company, partner_id=tier)
+
+    def file_injoignable(message: SerializedEmail) -> None:
+        raise RedisError("connexion perdue")
+
+    with _au_jour(client, company) as jour:
+        # La panne est posée avant la création : le worker réel qui consomme
+        # l'actor d'envoi compose l'email, écrit le doublon durable, puis
+        # avale l'échec de file.
+        monkeypatch.setattr(tasks.deliver_email, "send", file_injoignable)
+        response = _relance(relances, invoice_id, jour)
+        assert response.status_code == 201, response.text
+        mailbox.deliver()  # fin de l'actor d'envoi (échec de file avalé)
+
+        db.expire_all()
+        (row,) = _lignes(db)
+        assert row.status == OutboxStatus.PENDING
+        assert row.attempts == 0
+        assert row.payload["to"] == "awa@client.gn"
+        assert "outbox_id" not in row.payload
+
+        # Le balayage rattrape : livraison unique, confirmation durable.
+        monkeypatch.undo()
+        _retrodater(db)
+        tasks.sweep_email_outbox()
+        sent = mailbox.deliver()
+        assert [email.to for email in sent] == ["awa@client.gn"]
+
+        db.expire_all()
+        (row,) = _lignes(db)
+        assert row.status == OutboxStatus.DISPATCHED
+        assert row.attempts == 1
+        assert row.dispatched_at is not None
+
+        # Idempotence de bout en bout : un second balayage ne livre rien.
+        OUTBOX.clear()
+        tasks.sweep_email_outbox()
+        assert mailbox.deliver() == []
+        assert len(_lignes(db)) == 1
