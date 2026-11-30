@@ -107,13 +107,20 @@ async function openFirstMatching(
  * dossiers « Activation {n} » et fournit une nouvelle vague quand aucune
  * période d'essai du préfixe reste disponible. Le tri de la liste étant
  * alphabétique (« 10 » avant « 2 »), le numéro le plus haut se détermine
- * numériquement.
+ * numériquement. Le rendu de la liste est différé (Server Component en
+ * Suspense) : `allTextContents` sur une page non encore rendue renvoie une
+ * liste vide sans attendre — la collecte est donc pollée jusqu'au premier
+ * lien visible, comme les autres états d'écran.
  */
 async function openLatestActivation(page: Page): Promise<void> {
   await page.goto("/administration/licences");
   const links = page.getByRole("link", { name: new RegExp(`^${ACTIVATION} \\d+$`) });
-  const names = await links.allTextContents();
-  if (names.length === 0) {
+  let names: string[] = [];
+  const rendu = await waitForState(async () => {
+    names = await links.allTextContents();
+    return names.length > 0;
+  }, 8_000);
+  if (!rendu) {
     throw new Error(`Aucun dossier « ${ACTIVATION} {n} » ; relancez le seed plateforme.`);
   }
   const latest = Math.max(...names.map((name) => Number(name.split(" ").pop())));
@@ -191,12 +198,13 @@ test("activation : conversion définitive d'une période d'essai en payante", as
   // État attendu : une période d'essai active, avec son bouton de conversion.
   // La vague la plus récente peut avoir déjà été consommée par une exécution
   // interrompue : le seed fournira une vague fraîche à la prochaine relance.
+  // Premier chargement de la pile post-fusion : rendu lent, délai élargi.
   const pret = await waitForState(async () =>
     Boolean(
       (await page.getByText("Type : Essai").isVisible())
         && (await page.getByRole("button", { name: "Activer", exact: true }).isVisible()),
     ),
-  );
+  8_000);
   test.skip(!pret, "aucune période d'essai disponible dans la vague courante");
 
   await page.getByLabel("Motif de l’activation").fill("Paiement d'ouverture reçu — activation recette.");
