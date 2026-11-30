@@ -2831,3 +2831,21 @@ verts, mypy strict **0 erreur**. CI : #254 et #255 **9/9**, fusions
 `642039d` puis `1bb89d3`, CI post-fusion relancée.
 
 Suivi : `AUDIT_SUIVI_20261130.md`.
+
+## 2026-11-30 — Hotfix E2E : rendu différé de la liste des vagues d'activation (#257, fusionnée 9/9)
+
+Ref `cb18074` (main après fusion de #257). Le run CI **post-fusion** de
+`1bb89d3` a exposé une course au rendu que les CI des PR (#255, 9/9)
+n'avaient pas vu : `allTextContents()` sur une page Server Component pas
+encore rendue (Suspense) renvoie une liste vide **sans attendre** — le
+parcours d'activation levait « Aucun dossier » alors que le seed avait
+créé la vague (journaux du job). Correctif : collecte des noms pollée via
+`waitForState` (8 s), délai élargi pour le contrôle « Type : Essai » +
+bouton « Activer » (premier démarrage lent de la pile). Fichier unique
+`administration-licences.spec.ts`, aucun code applicatif. Job E2E réel
+vert sur la PR, fusion ; CI post-fusion relancée sur `cb18074`.
+
+Leçon retenue : tout nouveau helper Playwright qui lit le DOM doit poller
+comme les états d'écran existants — une lecture immédiate peut passer
+plusieurs tours de CI (pile chaude) et n'éclater qu'au premier run sur
+pile fraîche.
