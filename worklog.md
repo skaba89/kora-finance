@@ -2782,3 +2782,52 @@ suspension (M6c6) et le renouvellement (M6c9) : aucune régression possible
   `kora_test` recréée, extension `btree_gist` rendue à `kora_owner`,
   GRANTs du bootstrap réappliqués) : **8/8 activation + 43/43
   voisinage licences** ; second tour **9/9 vert**, fusion.
+
+## 2026-11-30 — Deux lots parallèles disjoints : écran d'activation (M6c10-UI) et outbox durable des emails (HYG-1/KF-22) (#254, #255)
+
+Ref `1bb89d3` (main après fusions de #254 puis #255, chacune 9/9 avant
+fusion). Deux PR lancées en même temps sur des fichiers complètement
+disjoints (worker/email vs console web) : zéro conflit, zéro régression
+croisée, arbitrage CI intégral sur chaque PR.
+
+- **#254 — outbox durable (HYG-1, KF-22)** : chaque email préparé par le
+  worker est doublé dans `email_outbox` (JSONB, même forme que la file
+  Dramatiq) AVANT l'enfilage — une coupure de Redis entre commit et
+  enfilage ne perd plus la notification. Migration **0036** (status
+  pending/dispatched/dead, attempts, index status+created_at ; **ajout
+  seul pour kora_app** : DELETE/TRUNCATE révoqués, la purge est un choix
+  d'exploitation) ; service `email/outbox.py` (`record_pending`,
+  `sweep_pending` : délai de sécurité 120 s, plafond 20 tentatives,
+  `FOR UPDATE SKIP LOCKED`, lots bornés ; `mark_dispatched` idempotent) ;
+  nouvel acteur `sweep_email_outbox` branché sur le tick du planificateur ;
+  `deliver_email` confirme `dispatched` après envoi ; messages pré-outbox
+  (sans `outbox_id`) restent livrables sans écriture. **Aucune route,
+  aucun changement de contrat, aucun service `prepare_*` modifié.**
+  Correctif de revue : les acteurs commitent explicitement les marqueurs
+  (sinon rollback implicite à la fermeture de session = compteur perdu,
+  attrapé par le test KF-22).
+- **#255 — écran d'activation (M6c10-UI)** : bouton « Activer » sur les
+  périodes d'essai de la console licences ; action serveur `activateLicenseAction`
+  (PUT activation : idempotent côté API `changed:false`, suspendu → 422,
+  aucun paiement enregistré) ; composant `LicenseActivationForm` (gabarit
+  suspension : motif 3–500, confirmation native sur l'irréversibilité) ;
+  note FR/EN « Réactiver la période avant de la convertir. » ; seed
+  recette : **vagues consommables** « A Recette Licences Activation {n} »
+  (nouvelle vague seulement si aucune période d'essai du préfixe reste
+  disponible) ; parcours E2E de conversion définitive avec skip propre si
+  la vague courante est déjà consommée. Contrat inchangé (route déjà dans
+  `openapi.json`/`schema.ts` depuis #241).
+
+Recette locale : pile sans Docker reconstruite après recyclage du bac à
+sable — la roue `pgserver` ne livre plus `btree_gist` ; le module a été
+**recompilé depuis les sources officielles 16.2** contre le `pg_config`
+embarqué (le .so PGDG 16.15 était incompatible : symbole `pg_mblen_range`
+absent du serveur 16.2). Validations : `test_email_outbox.py` **11/11**
+dont le scénario KF-22 de bout en bout (file coupée → balayage → livraison
+unique → confirmation durable), voisinage **87 verts** (worker, audit,
+licences, emails ; les 2 erreurs `test_email_smtp` exigent Mailpit du
+compose CI, préexistantes), vitest **13/13**, `tsc --noEmit` et eslint
+verts, mypy strict **0 erreur**. CI : #254 et #255 **9/9**, fusions
+`642039d` puis `1bb89d3`, CI post-fusion relancée.
+
+Suivi : `AUDIT_SUIVI_20261130.md`.
