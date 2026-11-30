@@ -36,7 +36,7 @@ dev = [
     "pypdf>=6.19,<8",
     "time-machine>=3.5,<3.7",
     "types-openpyxl==3.1.5.20261122",
-    "types-reportlab==5.1.0.20261104",
+    "types-reportlab==5.1.0.20261122",
     "types-boto3[s3]==1.44.12",
 ]
 
