@@ -47,6 +47,7 @@ def deliver_email(message: SerializedEmail) -> None:
     if outbox_id:
         with get_sessionmaker()() as session:
             outbox.mark_dispatched(session, uuid.UUID(outbox_id))
+            session.commit()
     # Jamais le contenu : il contient des liens à usage unique ou des données client.
     logger.info("email envoyé", extra={"sujet": email.subject})
 
@@ -65,6 +66,7 @@ def _prepare_and_deliver(prepare: Callable[[Session], OutgoingEmail | None]) -> 
     message = email.to_dict()
     with get_sessionmaker()() as session:
         row = outbox.record_pending(session, message)
+        session.commit()
     message = cast(SerializedEmail, {**message, "outbox_id": str(row.id)})
     try:
         deliver_email.send(message)
@@ -85,6 +87,10 @@ def sweep_email_outbox() -> None:
     les lots (SKIP LOCKED). Un échec de file au balayage attend le tick suivant."""
     with get_sessionmaker()() as session:
         rows = outbox.sweep_pending(session, now=datetime.now(UTC))
+        # Le balayage persiste ses marqueurs (attempts, lettres mortes) : sans
+        # commit, un rollback implicite à la fermeture perdrait le compteur et
+        # re-enfilerait indéfiniment les mêmes messages.
+        session.commit()
     for row in rows:
         message = cast(SerializedEmail, {**row.payload, "outbox_id": str(row.id)})
         try:

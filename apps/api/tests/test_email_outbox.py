@@ -18,7 +18,7 @@ from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session
 
 from kora.email import outbox
-from kora.email.sender import SerializedEmail
+from kora.email.sender import OUTBOX, SerializedEmail
 from kora.models.email_outbox import EmailOutbox, OutboxStatus
 from kora.worker import tasks
 from tests.conftest import UserFixture
@@ -30,8 +30,11 @@ MakeUser = Callable[..., UserFixture]
 _ANCIEN = timedelta(minutes=10)
 
 
-def _purge_outbox(owner_engine: Engine) -> None:
-    """La table est en ajout seul pour kora_app : la purge de test passe par le propriétaire."""
+@pytest.fixture(autouse=True)
+def _outbox_vide(owner_engine: Engine) -> None:
+    """La table est en ajout seul pour kora_app : la purge de test passe par le
+    propriétaire. Le schéma n'est recréé qu'une fois par session pytest : sans
+    cette purge, les lignes commitées par les acteurs d'un test fuient au suivant."""
     with owner_engine.begin() as conn:
         conn.execute(text("DELETE FROM email_outbox"))
 
@@ -99,6 +102,7 @@ def test_le_balayage_ignore_les_messages_trop_recents(db: Session) -> None:
     assert row.status == OutboxStatus.PENDING
     # Une fois le délai traversé, la ligne est claimée et son compteur incrémenté.
     assert len(outbox.sweep_pending(db, now=now, delay_seconds=0)) == 1
+    db.commit()
     db.expire_all()
     (row,) = _lignes(db)
     assert row.attempts == 1
@@ -114,6 +118,7 @@ def test_le_balayage_respecte_le_plafond_de_lot(db: Session) -> None:
     rows = outbox.sweep_pending(db, now=now, limit=2)
     assert len(rows) == 2
     assert all(row.attempts == 1 for row in rows)
+    db.commit()
     db.expire_all()
     restants = _lignes(db)
     assert len(restants) == 3
@@ -129,6 +134,7 @@ def test_lettre_morte_apres_le_plafond_de_tentatives(db: Session) -> None:
     # La ligne au plafond passe lettre morte sans être re-enfilée ; l'autre
     # part pour un dernier essai.
     assert len(rows) == 1
+    db.commit()
     db.expire_all()
     statuts = {row.status for row in _lignes(db)}
     assert statuts == {OutboxStatus.DEAD, OutboxStatus.PENDING}
@@ -140,8 +146,10 @@ def test_lettre_morte_sans_dernier_essai_dans_le_meme_tour(db: Session) -> None:
 
     now = datetime.now(UTC)
     assert len(outbox.sweep_pending(db, now=now)) == 1
+    db.commit()
     db.expire_all()
     assert len(outbox.sweep_pending(db, now=now)) == 0
+    db.commit()
     db.expire_all()
     (row,) = _lignes(db)
     assert row.status == OutboxStatus.DEAD
@@ -163,10 +171,7 @@ def test_la_confirmation_est_idempotente(db: Session) -> None:
     assert outbox.mark_dispatched(db, dead.id) is False
 
 
-def test_prepare_et_deliver_n_ecrit_pas_d_outbox_sans_email(
-    db: Session, owner_engine: Engine
-) -> None:
-    _purge_outbox(owner_engine)
+def test_prepare_et_deliver_n_ecrit_pas_d_outbox_sans_email(db: Session) -> None:
     tasks._prepare_and_deliver(lambda _session: None)
     assert _lignes(db) == []
 
@@ -175,13 +180,11 @@ def test_une_coupure_de_file_ne_perd_pas_l_email(
     db: Session,
     make_user: MakeUser,
     mailbox: Any,
-    owner_engine: Engine,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """KF-22 : Redis indisponible entre commit et enfilage — la notification
     est retrouvée par le balayage et livrée une seule fois (chaîne réelle :
     worker réel, backend email mémoire, confirmation durable)."""
-    _purge_outbox(owner_engine)
     user = make_user(verified=True)
 
     def file_injoignable(message: SerializedEmail) -> None:
@@ -214,6 +217,7 @@ def test_une_coupure_de_file_ne_perd_pas_l_email(
     assert row.dispatched_at is not None
 
     # Idempotence de bout en bout : un second balayage ne livre rien.
+    OUTBOX.clear()
     tasks.sweep_email_outbox()
     assert mailbox.deliver() == []
     assert len(_lignes(db)) == 1
@@ -239,11 +243,8 @@ def test_le_balayage_survit_a_une_file_encore_injoignable(
     assert stored.attempts == 1
 
 
-def test_le_worker_confirme_l_outbox_apres_envoi(
-    db: Session, mailbox: Any, owner_engine: Engine
-) -> None:
+def test_le_worker_confirme_l_outbox_apres_envoi(db: Session, mailbox: Any) -> None:
     """Un message enfilié avec `outbox_id` est confirmé par le worker réel."""
-    _purge_outbox(owner_engine)
     row = _ligne(db, age=timedelta(seconds=0))
     message = cast(SerializedEmail, {**row.payload, "outbox_id": str(row.id)})
     tasks.deliver_email(message)
