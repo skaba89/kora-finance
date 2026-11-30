@@ -13,7 +13,11 @@ des dossiers clients à états déterministes :
 - « A Recette Licences Conflit Suspension 1..N » : état actif, pour le 409
   d'état obsolète (double onglet) ;
 - « A Recette Licences Conflit Renouvellement 1..N » : période renouvelable,
-  pour le 409 de chevauchement (double onglet).
+  pour le 409 de chevauchement (double onglet) ;
+- « A Recette Licences Activation {vague} » : période d'essai active à
+  convertir (M6c10) ; la conversion étant définitive, une nouvelle vague est
+  créée par le seed uniquement quand aucune période d'essai du préfixe reste
+  disponible.
 
 Idempotent : réexécutable à tout moment. Les états de suspension sont remis à
 leur valeur attendue via le service audité `change_license_suspension` ; les
@@ -62,6 +66,7 @@ REACTIVATION = "A Recette Licences Réactivation"
 RENEWAL = "A Recette Licences Renouvellement"
 CONFLICT_SUSPENSION = "A Recette Licences Conflit Suspension"
 CONFLICT_RENEWAL = "A Recette Licences Conflit Renouvellement"
+ACTIVATION = "A Recette Licences Activation"
 FISCAL_YEAR = (date(2026, 1, 1), date(2026, 12, 31))
 RESET_REASON = "Remise à l'état initial du jeu de recette E2E (SEC-1)."
 CTX = RequestContext(user_agent="seed-recette-plateforme")
@@ -199,6 +204,48 @@ def reset_suspension(session: Session, admin: User, company: Company, target: bo
     bind_tenant(session, None)
 
 
+def ensure_activation_slot(session: Session, admin: User) -> int | None:
+    """Fournit une vague fraîche d'essai à convertir, si besoin.
+
+    La conversion essai → payé est définitive (aucun retour à l'essai) : un
+    dossier converti est consommé. Le seed crée un nouveau dossier numéroté
+    (« Activation {n+1} ») uniquement quand aucun dossier du préfixe ne garde
+    de période d'essai active à convertir — la croissance reste d'un dossier
+    par consommation, pas par exécution. Renvoie le numéro créé (ou None).
+    """
+    bind_tenant(session, None)
+    companies = list(
+        session.scalars(select(Company).where(Company.legal_name.like(f"{ACTIVATION} %")))
+    )
+    highest = 0
+    for company in companies:
+        suffix = company.legal_name.rsplit(" ", 1)[-1]
+        if suffix.isdigit():
+            highest = max(highest, int(suffix))
+        rows = periods_of(session, company)
+        if rows and rows[0].kind == LicenseKind.TRIAL.value:
+            # Un slot déjà disponible : aucune nouvelle vague nécessaire.
+            bind_tenant(session, None)
+            return None
+    number = highest + 1
+    company = ensure_company(session, admin, f"{ACTIVATION} {number}")
+    assign_periods(
+        session,
+        admin,
+        company,
+        [
+            paid_period(
+                company,
+                today=datetime.now(UTC).date(),
+                starts_in=-10,
+                ends_in=350,
+                kind=LicenseKind.TRIAL,
+            )
+        ],
+    )
+    return number
+
+
 def main() -> None:
     session = get_sessionmaker()()
     try:
@@ -262,6 +309,10 @@ def main() -> None:
                 conflict_r,
                 [paid_period(conflict_r, today, starts_in=-10, ends_in=90)],
             )
+
+        activation = ensure_activation_slot(session, admin)
+        if activation is not None:
+            print(f"  - vague d'activation « {ACTIVATION} {activation} » (essai à convertir)")
 
         print("Jeu de recette plateforme prêt :")
         print(

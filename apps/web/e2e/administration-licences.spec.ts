@@ -21,6 +21,7 @@ const REACTIVATION = "A Recette Licences Réactivation";
 const RENEWAL = "A Recette Licences Renouvellement";
 const CONFLICT_SUSPENSION = "A Recette Licences Conflit Suspension";
 const CONFLICT_RENEWAL = "A Recette Licences Conflit Renouvellement";
+const ACTIVATION = "A Recette Licences Activation";
 const SLOTS = 4;
 const SUSPENSION_409 = "État de licence modifié ; actualisez avant de réessayer.";
 const RENEWAL_409 = "Une période commerciale chevauche déjà ces dates.";
@@ -100,6 +101,27 @@ async function openFirstMatching(
   );
 }
 
+/**
+ * Ouvre la vague d'activation la plus récente. La conversion essai → payé
+ * étant définitive, les vagues sont consommables : le seed numérote les
+ * dossiers « Activation {n} » et fournit une nouvelle vague quand aucune
+ * période d'essai du préfixe reste disponible. Le tri de la liste étant
+ * alphabétique (« 10 » avant « 2 »), le numéro le plus haut se détermine
+ * numériquement.
+ */
+async function openLatestActivation(page: Page): Promise<void> {
+  await page.goto("/administration/licences");
+  const links = page.getByRole("link", { name: new RegExp(`^${ACTIVATION} \\d+$`) });
+  const names = await links.allTextContents();
+  if (names.length === 0) {
+    throw new Error(`Aucun dossier « ${ACTIVATION} {n} » ; relancez le seed plateforme.`);
+  }
+  const latest = Math.max(...names.map((name) => Number(name.split(" ").pop())));
+  const link = page.getByRole("link", { name: `${ACTIVATION} ${latest}` });
+  await link.click();
+  await expect(page.getByRole("heading", { level: 2, name: `${ACTIVATION} ${latest}` })).toBeVisible();
+}
+
 test("l'administrateur plateforme consulte les licences et filtre par état", async ({ page }) => {
   await loginAdmin(page);
   await expect(page.getByRole("link", { name: "Administration", exact: true })).toBeVisible();
@@ -159,6 +181,33 @@ test("renouvellement : période adjacente créée, période actuelle inchangée"
   await expect(page.getByText("Déjà renouvelée.")).toBeVisible();
   await expect(page.getByText("Périodes affichées : 2 / 2")).toBeVisible();
   await expect(page.getByRole("button", { name: "Renouveler", exact: true })).toBeVisible();
+});
+
+test("activation : conversion définitive d'une période d'essai en payante", async ({ page }) => {
+  await loginAdmin(page);
+  acceptDialogs(page);
+  await openLatestActivation(page);
+
+  // État attendu : une période d'essai active, avec son bouton de conversion.
+  // La vague la plus récente peut avoir déjà été consommée par une exécution
+  // interrompue : le seed fournira une vague fraîche à la prochaine relance.
+  const pret = await waitForState(async () =>
+    Boolean(
+      (await page.getByText("Type : Essai").isVisible())
+        && (await page.getByRole("button", { name: "Activer", exact: true }).isVisible()),
+    ),
+  );
+  test.skip(!pret, "aucune période d'essai disponible dans la vague courante");
+
+  await page.getByLabel("Motif de l’activation").fill("Paiement d'ouverture reçu — activation recette.");
+  await page.getByRole("button", { name: "Activer", exact: true }).click();
+
+  // La conversion est définitive : la période devient payante, le bouton
+  // disparaît et la suspension reste disponible sur la période convertie.
+  await expect(page.getByText("Type : Payante")).toBeVisible();
+  await expect(page.getByText("Périodes affichées : 1 / 1")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Activer", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Suspendre", exact: true })).toBeVisible();
 });
 
 test("suspension concurrente : l'onglet obsolète reçoit un 409 explicite", async ({ page }) => {

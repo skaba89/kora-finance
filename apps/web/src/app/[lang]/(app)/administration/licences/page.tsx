@@ -2,13 +2,18 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { LicenseActivationForm } from "@/components/licenses/license-activation-form";
 import { LicenseRenewalForm } from "@/components/licenses/license-renewal-form";
 import { LicenseSuspensionForm } from "@/components/licenses/license-suspension-form";
 import { PlatformMfaNotice } from "@/components/admin/platform-mfa-notice";
 import { PageHeader, PageSkeleton } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { changeLicenseSuspensionAction, renewLicenseAction } from "@/lib/actions/licenses";
+import {
+  activateLicenseAction,
+  changeLicenseSuspensionAction,
+  renewLicenseAction,
+} from "@/lib/actions/licenses";
 import { api, read, readOrForbidden } from "@/lib/api/server";
 import { nextDay, renewalAvailability } from "@/lib/licenses";
 import { getCurrentUser } from "@/lib/dal";
@@ -92,6 +97,21 @@ async function LicenseList({ searchParams }: { searchParams: Query }) {
     ),
     pending: t.common.pending,
   };
+
+  const activationLabels = {
+    activate: label("Activer", "Activate"),
+    reason: label("Motif de l’activation", "Reason for this activation"),
+    reasonHint: suspensionLabels.reasonHint,
+    confirm: label(
+      "Convertir cette période d’essai en période payante ? La conversion est définitive (aucun retour à l’essai) et aucun paiement n’est enregistré.",
+      "Convert this trial period into a paid period? The conversion is final (no return to trial) and no payment is recorded.",
+    ),
+    pending: t.common.pending,
+  };
+  const activationNoteSuspended = label(
+    "Réactiver la période avant de la convertir.",
+    "Reactivate the period before converting it.",
+  );
 
   const renewalLabels = (previousEndsOn: string) => ({
     submit: label("Renouveler", "Renew"),
@@ -260,6 +280,18 @@ async function LicenseList({ searchParams }: { searchParams: Query }) {
                         labels={suspensionLabels}
                         fieldId={license.id}
                       />
+                      {license.kind === "trial"
+                        ? license.suspended
+                          ? <p className="text-muted-foreground text-xs">{activationNoteSuspended}</p>
+                          : (
+                            <LicenseActivationForm
+                              key={`activation-${license.id}`}
+                              action={activateLicenseAction.bind(null, selected.id, license.id)}
+                              labels={activationLabels}
+                              fieldId={license.id}
+                            />
+                          )
+                        : null}
                       {(() => {
                         const availability = renewalAvailability(license, licenses, today);
                         return availability === "available" ? (
