@@ -76,13 +76,15 @@ class OutgoingEmail:
 class SerializedEmail(TypedDict, total=False):
     """Forme sérialisée d'un email dans la file Dramatiq (JSON) : les champs
     obligatoires d'un message complet sont présents à l'envoi ; `attachments`
-    est absent d'un message composé avant l'introduction des pièces jointes."""
+    est absent d'un message composé avant l'introduction des pièces jointes ;
+    `outbox_id` (HYG-1) identifie la ligne durable à confirmer après envoi."""
 
     to: str
     subject: str
     text: str
     html: str
     attachments: list[dict[str, str]]
+    outbox_id: str
 
 
 # Boîte d'envoi du backend « memory » (KORA_ENV=test uniquement).

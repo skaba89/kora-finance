@@ -3,6 +3,8 @@
 import logging
 import uuid
 from collections.abc import Callable
+from datetime import UTC, datetime
+from typing import cast
 
 import dramatiq
 from sqlalchemy.orm import Session
@@ -12,7 +14,7 @@ from kora.core.config import get_settings
 from kora.core.logging import configure_logging
 from kora.db.session import get_sessionmaker
 from kora.db.tenant import bind_tenant
-from kora.email import sender
+from kora.email import outbox, sender
 from kora.email.sender import OutgoingEmail, SerializedEmail
 from kora.organization import invitations
 from kora.storage import objects
@@ -38,16 +40,61 @@ def ping(token: str) -> str:
 def deliver_email(message: SerializedEmail) -> None:
     email = OutgoingEmail.from_dict(message)
     sender.send(email)
+    # Confirmation de l'outbox (HYG-1) : la ligne durable passe `dispatched`,
+    # le balayage ne re-enfilera plus ce message. Idempotent : un doublon de
+    # file ne réécrit pas l'historique.
+    outbox_id = message.get("outbox_id")
+    if outbox_id:
+        with get_sessionmaker()() as session:
+            outbox.mark_dispatched(session, uuid.UUID(outbox_id))
     # Jamais le contenu : il contient des liens à usage unique ou des données client.
     logger.info("email envoyé", extra={"sujet": email.subject})
 
 
 def _prepare_and_deliver(prepare: Callable[[Session], OutgoingEmail | None]) -> None:
-    """Prépare l'email (jeton en base) puis le confie à `deliver_email`, qui réessaie."""
+    """Prépare l'email (jeton en base) puis le confie à `deliver_email`, qui réessaie.
+
+    HYG-1 : le message est d'abord doublé dans l'outbox durable (`email_outbox`)
+    avant l'enfilage — si Redis est indisponible à cet instant, la ligne reste
+    `pending` et le balayage périodique `sweep_email_outbox` la re-enfile :
+    aucune notification n'est perdue à la frontière base/file."""
     with get_sessionmaker()() as session:
         email = prepare(session)
-    if email is not None:
-        deliver_email.send(email.to_dict())
+    if email is None:
+        return
+    message = email.to_dict()
+    with get_sessionmaker()() as session:
+        row = outbox.record_pending(session, message)
+    message = cast(SerializedEmail, {**message, "outbox_id": str(row.id)})
+    try:
+        deliver_email.send(message)
+    except Exception:
+        # La file est un appel réseau comme un autre : l'échec n'annule ni le
+        # jeton ni la ligne d'outbox (attempts=0, pending) — le balayage du
+        # planificateur rattrape l'envoi au prochain tick.
+        logger.exception("enfilage impossible ; reprise par le balayage de l'outbox")
+
+
+@dramatiq.actor(max_retries=0)
+def sweep_email_outbox() -> None:
+    """Balayage de l'outbox (HYG-1) : lettres mortes puis ré-enfilage des
+    messages durables jamais confirmés (Redis indisponible au premier envoi,
+    worker mort entre commit et enfilage…). Idempotent de bout en bout : une
+    ligne confirmée `dispatched` n'est plus touchée — un message survécu à une
+    coupure est livré une seule fois ; deux balayages simultanés se partagent
+    les lots (SKIP LOCKED). Un échec de file au balayage attend le tick suivant."""
+    with get_sessionmaker()() as session:
+        rows = outbox.sweep_pending(session, now=datetime.now(UTC))
+    for row in rows:
+        message = cast(SerializedEmail, {**row.payload, "outbox_id": str(row.id)})
+        try:
+            deliver_email.send(message)
+        except Exception:
+            # La ligne reste `pending` (compteur déjà incrémenté) : le tick
+            # suivant la re-enfile, jusqu'à la lettre morte.
+            logger.exception("ré-enfilage de l'outbox impossible ; réessai au prochain tick")
+    if rows:
+        logger.info("balayage de l'outbox", extra={"reenfiles": len(rows)})
 
 
 @dramatiq.actor(max_retries=_RETRIES, min_backoff=_MIN_BACKOFF_MS, max_backoff=_MAX_BACKOFF_MS)
