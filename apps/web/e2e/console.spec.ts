@@ -13,3 +13,17 @@ test("pas d'erreur dans la console du navigateur", async ({ page }) => {
   }
   expect(errors).toEqual([]);
 });
+
+/** Le logo public ne doit pas être redirigé vers /connexion par le proxy. */
+test("logo KFG public : image accessible et affichée sans session", async ({ page, request }) => {
+  const response = await request.get("/brand/kfg-officiel.webp", { maxRedirects: 0 });
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toContain("image/webp");
+
+  await page.goto("/connexion");
+  const logo = page.getByRole("img", { name: /KFG/i });
+  await expect(logo).toBeVisible();
+  await expect.poll(() =>
+    logo.evaluate((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0),
+  ).toBe(true);
+});
