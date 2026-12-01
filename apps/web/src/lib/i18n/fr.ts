@@ -93,6 +93,8 @@ export const fr = {
     loginSubtitle: "Accédez à vos dossiers comptables.",
     email: "Adresse email",
     password: "Mot de passe",
+    showPassword: "Afficher le mot de passe",
+    hidePassword: "Masquer le mot de passe",
     loginButton: "Se connecter",
     noAccount: "Pas encore de compte ?",
     registerLink: "Créer un compte",
