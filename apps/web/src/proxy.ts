@@ -184,7 +184,7 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    // Tout sauf les fichiers statiques, le manifeste, le service worker et les icônes.
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/|robots.txt).*)",
+    // Tout sauf les fichiers statiques, le manifeste, le service worker, les icônes et les assets de marque publics.
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/|brand/|robots.txt).*)",
   ],
 };
