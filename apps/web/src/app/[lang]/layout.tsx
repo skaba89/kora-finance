@@ -15,7 +15,8 @@ export const metadata: Metadata = {
   description: "Gestion financière et comptable pour les PME guinéennes",
   applicationName: "Kora Finance",
   appleWebApp: { capable: true, title: "Kora Finance", statusBarStyle: "default" },
-  icons: { icon: "/icons/icon-192.png", apple: "/icons/apple-touch-icon.png" },
+  // Icônes KFG ; « ?v=kfg » force les navigateurs à remplacer l'ancienne icône en cache.
+  icons: { icon: "/icons/icon-192.png?v=kfg", apple: "/icons/apple-touch-icon.png?v=kfg" },
 };
 
 export const viewport: Viewport = {
