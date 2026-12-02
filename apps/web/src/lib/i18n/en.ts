@@ -95,6 +95,8 @@ export const en: typeof fr = {
     loginSubtitle: "Access your accounting files.",
     email: "Email address",
     password: "Password",
+    showPassword: "Show password",
+    hidePassword: "Hide password",
     loginButton: "Sign in",
     noAccount: "No account yet?",
     registerLink: "Create an account",
