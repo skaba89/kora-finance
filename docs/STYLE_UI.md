@@ -342,3 +342,34 @@ et non l'INP terrain au 75e percentile. Les objectifs restent 2500 ms,
 0,1 et 200 ms ; aucune valeur non mesurée n'est présentée comme acquise.
 Le préchargement automatique des liens du menu est désactivé pour réduire
 les requêtes concurrentes sur réseau faible. Navigation et droits inchangés.
+
+### Lot 12 — connexion KFG V2
+
+Page `/connexion` (PR #265 puis #266). Le logo officiel KFG
+(`public/brand/kfg-officiel.webp`, servi sans passer par le proxy
+d'authentification) est la seule identité de marque : l'en-tête public ne
+porte plus de texte « Kora Finance ». La signature « Conçu et développé par
+l'équipe DSIG Consulting » et son lien restent dans le pied du formulaire,
+visibles à toutes les largeurs.
+
+- **Charte** : marine `#0b2a55` / `#010e2c` et or (`amber`), appliquée par
+  surcharge locale des tokens `--primary` et `--ring` sur la seule section
+  `data-login` ; le reste de l'application n'est pas affecté.
+- **Mise en page** : carte jusqu'à 1240 px, marges latérales réduites,
+  deux colonnes égales à partir de `lg`, hauteur bornée à la fenêtre.
+- **Langue** : `LocaleSwitcher variant="segmented"`, groupe FR/EN ; la
+  langue courante est marquée `aria-current`, l'autre est un bouton dont le
+  nom accessible inclut le code visible (WCAG 2.5.3). Cible tactile ≥ 44 px.
+- **Thème** : `ThemeSelector variant="pill"`, liste native conservée
+  (clavier et lecteurs d'écran inchangés) habillée d'une icône Système /
+  Clair / Sombre.
+- **Mot de passe** : `PasswordField`, bouton afficher/masquer de type
+  `button` (libellés `auth.showPassword` / `auth.hidePassword`), champ
+  toujours remasqué à l'envoi du formulaire.
+- **Inchangés** : authentification, routes, Server Actions, traductions
+  existantes (deux clés ajoutées seulement), barre de l'application connectée.
+
+Preuves : `e2e/connexion-premium.spec.ts` (identité KFG, sélecteur FR/EN au
+clavier, mot de passe au clavier) et `password-field.test.tsx`, en plus des
+contrôles des lots 11A/11B. Recette visuelle humaine (clair/sombre,
+téléphone, focus clavier) à consigner dans `worklog.md`.

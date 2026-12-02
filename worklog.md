@@ -2878,3 +2878,30 @@ en pleine session (modifications du lot A perdues et réécrites) — tout lot
 est commité et poussé immédiatement après validation locale, la CI 9/9
 arbitre avant fusion. Prochaine étape dev : arbitrage M6-quotas puis Q1 ;
 P2.2 en lot web indépendant.
+
+## 2026-12-02 — Connexion KFG V2 premium (#265, #266) et revalidation locale
+
+PR #265 (`dff0eee`) : logo officiel KFG servi publiquement sans redirection
+du proxy, test E2E de chargement. PR #266 (`9ea8892`, CI 9/9 verte) :
+connexion V2 — texte « Kora Finance » retiré de l'en-tête public, sélecteur
+FR/EN segmenté, sélecteur de thème compact, carte agrandie et rééquilibrée,
+charte marine et or limitée à la page, bouton afficher/masquer le mot de
+passe. Signature DSIG Consulting conservée. Authentification, routes,
+Server Actions et traductions existantes inchangées (clés
+`auth.showPassword` / `auth.hidePassword` ajoutées). Détail : `docs/STYLE_UI.md`
+§10, lot 12.
+
+Revalidation locale sur `9ea8892` (poste Windows) : eslint, tsc, vitest
+140/140 et build OK sous Node 24. Playwright desktop + mobile : 90 réussis,
+34 échecs, 8 ignorés avec 4 workers — dépassements de délai sur des écrans non
+touchés, liés à la lenteur de Docker Desktop ; les 18 fichiers concernés
+repassent à 69/69 (9 ignorés) avec `--workers=1`. Tous les tests de connexion
+passent dès le premier passage.
+
+Pièges du poste Windows (hors CI) : lancer `make` depuis la racine ; le
+conteneur Playwright ne peut ni vider ni relire un `apps/web/test-results`
+existant (EACCES) → le supprimer côté Windows ou passer `--output=/tmp/pw` ;
+une pile Compose d'une autre session peut occuper les ports.
+
+Reste : recette visuelle humaine (clair/sombre, téléphone, focus clavier) à
+confirmer ici.
