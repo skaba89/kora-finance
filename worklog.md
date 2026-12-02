@@ -2905,3 +2905,40 @@ une pile Compose d'une autre session peut occuper les ports.
 
 Reste : recette visuelle humaine (clair/sombre, téléphone, focus clavier) à
 confirmer ici.
+
+## 2026-12-02 — CI de main réparée, recette emails réels, déploiement VPS `d0d80dc`
+
+**CI de main** : rouge depuis la fusion de #266 à cause d'un test daté
+(`test_sales_reminders.py`, documents créés à J+30 = année suivante hors
+exercice). #268 crée les documents avant le saut d'horloge ; CI verte.
+#269 : `docs/DOSSIER_EXPERT_COMPTABLE.md` (grille de revue KF-15/KF-16 et
+modèle de PV).
+
+**Recette emails réels (pile locale)** : surcharge locale non versionnée
+`compose.smtp.local.yml` (API, worker, scheduler) vers la boîte LWS
+`infos@koro-finance.com` (`mail98.lwspanel.com:465`, TLS implicite ; le nom
+`mail.koro-finance.com` présente un certificat `*.lwspanel.com` et serait
+refusé). SPF et DMARC (`quarantine`) présents ; DKIM non vérifié. Validés :
+vérification d'adresse, mot de passe oublié + notification de changement,
+envoi de l'invitation. Restent : acceptation de l'invitation, facture PDF par
+email, relance.
+
+**Déploiement VPS** (51.75.248.4, serveur partagé, `~/kora-production`) :
+production en `c0849da` (2026-11-22), 313 commits / 108 PR / 9 migrations
+de retard. Préalables : 2FA activée sur l'unique administrateur plateforme,
+`git pull --ff-only` avant `deploy.sh` (l'ancien script se mettait à jour en
+cours d'exécution), `KORA_PLATFORM_ADMIN_REQUIRE_MFA=true`. Surcharge locale
+`compose.kora-prod.yml` conservée (URL interne de l'API par nom de
+conteneur). Résultat : `d0d80dc8f9b6` en ligne, schéma `0036`, sauvegarde
+pré-migration vérifiée `kora-20261202T190255Z`, ligne `releases.log`.
+Un second `deploy.sh` sur le même SHA fait que `rollback.sh` pointe
+désormais sur `d0d80dc8f9b6` ; images `c0849da72ddd` encore présentes.
+
+Préflight : timers `kora-freshness` / `kora-probe` jamais installés
+(`install-backup-timer.sh` à relancer) ; sonde `/health/ready` en 307 car le
+proxy commun ne publie que le web — route API à ajouter dans
+`~/vps-proxy/sites/kora.caddy` avant d'activer la sonde.
+
+Suite : favicon KFG (#270), supervision, domaine (`koro-finance.com`
+existant ou `kora-finance.com` à acheter), emails en production après la
+fin de la recette.
