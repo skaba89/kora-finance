@@ -255,25 +255,25 @@ def test_refus_pas_echue_soldee_et_statuts_interdits(
         sales, tva, doc_kind="credit_note", partner_id=tier, origin_document_id=soldee
     )
     assert sales.issue(avoir).status_code == 200
+    # Documents créés AVANT le saut d'horloge : créés à J+30, ils tombaient hors
+    # de l'exercice du dossier dès le 2 décembre (J+30 = année suivante).
+    # Brouillon : conflit d'état (jamais émise au client).
+    brouillon = _facture_brouillon(sales, tva)
+    # Facture annulée : conflit d'état.
+    annulee = _facture_echue(sales, client, company)
+    assert sales.cancel(annulee).status_code == 200
+    # Devis et avoir : une relance ne vise qu'une facture — le contrôle du
+    # type précède celui du statut : brouillon ou émis, c'est 422.
+    devis = _facture_brouillon(sales, doc_kind="quote", partner_id=tier)
+    avoir_seul = _facture_brouillon(
+        sales, tva, doc_kind="credit_note", partner_id=tier, origin_document_id=soldee
+    )
+
     with _au_jour(client, company) as jour:
         assert _relance(relances, soldee, jour).status_code == 422
-
-        # Brouillon : conflit d'état (jamais émise au client).
-        brouillon = _facture_brouillon(sales, tva)
         assert _relance(relances, brouillon, jour).status_code == 409
-
-        # Facture annulée : conflit d'état.
-        annulee = _facture_echue(sales, client, company)
-        assert sales.cancel(annulee).status_code == 200
         assert _relance(relances, annulee, jour).status_code == 409
-
-        # Devis et avoir : une relance ne vise qu'une facture — le contrôle du
-        # type précède celui du statut : brouillon ou émis, c'est 422.
-        devis = _facture_brouillon(sales, doc_kind="quote", partner_id=tier)
         assert _relance(relances, devis, jour).status_code == 422
-        avoir_seul = _facture_brouillon(
-            sales, tva, doc_kind="credit_note", partner_id=tier, origin_document_id=soldee
-        )
         assert _relance(relances, avoir_seul, jour).status_code == 422
 
 
