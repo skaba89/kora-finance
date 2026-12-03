@@ -12,7 +12,7 @@ def test_indicateurs_exacts() -> None:
     assert net_working_capital(current_assets=10, current_liabilities=3) == 7
 
 
-@pytest.mark.parametrize("assets,liabilities", [(-1, 0), (1, -1), (True, 1), (1, True)])
+@pytest.mark.parametrize(("assets", "liabilities"), [(-1, 0), (1, -1), (True, 1), (1, True)])
 def test_invalid_inputs(assets: int, liabilities: int) -> None:
     with pytest.raises(ValueError, match=r"entiers|négatifs"):
         current_ratio(current_assets=assets, current_liabilities=liabilities)
