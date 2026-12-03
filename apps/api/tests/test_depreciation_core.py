@@ -7,9 +7,7 @@ from kora.accounting.depreciation import linear_schedule
     ("cost", "residual", "periods", "expected"),
     [(100, 0, 3, (34, 33, 33)), (100, 10, 3, (30, 30, 30)), (0, 0, 2, (0, 0))],
 )
-def test_linear_schedule(
-    cost: int, residual: int, periods: int, expected: tuple[int, ...]
-) -> None:
+def test_linear_schedule(cost: int, residual: int, periods: int, expected: tuple[int, ...]) -> None:
     result = linear_schedule(cost=cost, residual=residual, periods=periods)
     assert result == expected
     assert sum(result) == cost - residual
