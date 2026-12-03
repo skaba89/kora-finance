@@ -1,8 +1,9 @@
 """Définition commerciale indépendante des droits métier et du RBAC."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from kora.tenancy.modules import CATALOG, Module, ModuleStatus, resolve_modules
+from kora.tenancy.quota_policy import QuotaPolicy
 
 
 @dataclass(frozen=True, slots=True, kw_only=True)
@@ -12,8 +13,11 @@ class OfferVersion:
     code: str
     version: int
     modules: frozenset[Module]
+    quotas: QuotaPolicy = field(default_factory=QuotaPolicy)
 
     def __post_init__(self) -> None:
+        if not isinstance(self.quotas, QuotaPolicy):
+            raise ValueError("Politique de quotas invalide.")
         if not self.code or self.code != self.code.strip():
             raise ValueError("Code d'offre invalide.")
         if type(self.version) is not int or self.version < 1:
