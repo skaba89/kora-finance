@@ -2,6 +2,7 @@ import pytest
 
 from kora.tenancy.modules import Module, resolve_modules
 from kora.tenancy.offers import OfferVersion
+from kora.tenancy.quota_policy import QuotaPolicy
 
 
 def test_offre_versionnee_sans_modifier_les_droits_existants() -> None:
@@ -44,3 +45,17 @@ def test_offre_refuse_une_version_invalide(version: int) -> None:
 def test_offre_refuse_un_code_invalide(code: str) -> None:
     with pytest.raises(ValueError, match="Code"):
         OfferVersion(code=code, version=1, modules=frozenset({Module.SALES}))
+
+
+def test_offre_plafonds_facultatifs() -> None:
+    modules = frozenset({Module.SALES})
+    legacy = OfferVersion(code="gestion", version=1, modules=modules)
+    limited = OfferVersion(
+        code="gestion",
+        version=2,
+        modules=modules,
+        quotas=QuotaPolicy(active_dossiers=5, collaborators=2),
+    )
+    assert legacy.quotas == QuotaPolicy()
+    assert limited.quotas.active_dossiers == 5
+    assert limited.quotas.collaborators == 2
