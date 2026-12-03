@@ -352,7 +352,7 @@ def test_run_ignore_facture_soldee(
         f"/api/v1/companies/{company.id}/payments",
         headers=company.headers,
         json={
-            "paid_on": _jour_iso(JOURS_RAPPEL - 1),
+            "paid_on": _jour_iso(0),
             "method": "CASH",
             "allocations": [{"document_id": invoice_id, "amount": 3_540_000}],
         },
@@ -366,6 +366,7 @@ def test_run_ignore_facture_soldee(
         ]
         == 0
     )
+    assert mailbox.deliver() == []
 
 
 def test_run_compte_les_tiers_sans_email(
@@ -414,14 +415,18 @@ def test_chaine_complete_balayage_worker_email(
     part au client — testé à J+30 (horloge déplacée : le balayage réel court à
     la date du jour)."""
     company = _dossier(make_company)
-    _facture_echue_auto(client, company)
+    email = f"auto-{company.id}@exemple.gn"
+    _facture_echue_auto(client, company, email=email)
     with _au_jour(client, company):
         _politique(Policies(client, company), company)
         scan_automatic_reminders.send()
         sent = mailbox.deliver()
 
-    assert [e.to for e in sent] == ["auto-client@exemple.gn"], sent
-    sujet = sent[0].subject
+    # La base de test conserve les dossiers des tests précédents. Le balayage
+    # global peut donc légitimement traiter leurs politiques également.
+    matching = [e for e in sent if e.to == email]
+    assert len(matching) == 1, matching
+    sujet = matching[0].subject
     assert "Relance n°1" in sujet, sujet
     assert (
         client.get(f"/api/v1/companies/{company.id}/reminders", headers=company.headers).json()[
