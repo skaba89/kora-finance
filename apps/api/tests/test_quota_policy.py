@@ -31,3 +31,13 @@ def test_valeurs_invalides() -> None:
         permits_creation(used=-1, limit=None)
     with pytest.raises(ValueError, match="Quantité demandée invalide"):
         permits_creation(used=0, limit=1, requested=0)
+    with pytest.raises(ValueError, match="Plafond de quota invalide"):
+        permits_creation(used=0, limit=-1)
+
+
+@pytest.mark.parametrize("limit", [True, 1.5, "2"])
+def test_plafonds_non_entiers(limit: object) -> None:
+    with pytest.raises(ValueError, match="Plafond de quota invalide"):
+        QuotaPolicy(collaborators=limit)  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="Plafond de quota invalide"):
+        permits_creation(used=0, limit=limit)  # type: ignore[arg-type]
