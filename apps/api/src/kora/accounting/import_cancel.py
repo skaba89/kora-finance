@@ -11,9 +11,9 @@ d'un utilisateur autorisé :
 - toute écriture du batch devenue validée interdit l'annulation (409) :
   une écriture validée ne se corrige que par contre-passation, jamais par
   destruction ; le refus est intégral, rien n'est entamé ;
-- tout ou rien : brouillons, liens de traçabilité, objet chiffré et
-  référence partent ensemble ; la reprise est immédiate — le même fichier
-  peut être redéposé et repart sur un batch neuf ;
+- atomicité SQL : brouillons, liens et référence partent ensemble. Les objets
+  chiffrés sont purgés après commit ; un objet d'import orphelin est repris
+  par la réconciliation périodique existante ;
 - traçable : un événement d'audit `import.cancelled` complète la chaîne
   ouverte par `import.confirmed`, avec les comptes de la destruction ;
 - sérialisé : le verrou de ligne du batch rend l'annulation et la
@@ -40,7 +40,6 @@ from kora.models.common import utcnow
 from kora.models.identity import Company, User
 from kora.models.imports import ImportBatch, ImportBatchEntry
 from kora.models.ledger import EntryStatus, JournalEntry, JournalLine
-from kora.storage import objects
 from kora.tenancy.access import resolve_role
 from kora.tenancy.permissions import Permission, permissions_for
 
@@ -76,8 +75,8 @@ def _authorize(session: Session, user: User, company_id: uuid.UUID) -> None:
 def cancel_staged_import(
     user: User, company_id: uuid.UUID, batch_id: uuid.UUID, *, actor: Actor
 ) -> ImportCancellation:
-    """Annule le batch : brouillons restants, liens, objet et référence en une
-    transaction ; refuse intégralement si une écriture a été validée."""
+    """Annule le batch : brouillons restants, liens et référence en une
+    transaction, puis purge les objets ; refuse intégralement si une écriture a été validée."""
     _check_rate(user.id, company_id, "cancel")
     purge_keys: list[str] = []
     cancelled_at = utcnow()
@@ -123,7 +122,7 @@ def cancel_staged_import(
                 purge_keys.extend(attachments.detach_all(session, company_id, entry.id))
                 session.delete(entry)
                 removed += 1
-        objects.delete(batch.storage_key)
+        purge_keys.append(batch.storage_key)
         session.delete(batch)
         record_event(
             session,
@@ -138,7 +137,8 @@ def cancel_staged_import(
             actor_user_id=actor.user_id,
             ip_address=actor.ctx.ip_address,
         )
-    # Objets des pièces jointes des brouillons, une fois la transaction validée.
+    # Aucun objet n'est supprimé avant le commit SQL. La clé du batch ne sera
+    # jamais réutilisée ; la réconciliation des orphelins couvre un crash ici.
     attachments.purge(purge_keys)
     return ImportCancellation(
         batch_id=batch_id,
