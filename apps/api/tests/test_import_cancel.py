@@ -21,6 +21,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
+from kora.accounting import import_cancel
 from kora.accounting.entries import Actor
 from kora.accounting.import_cancel import cancel_staged_import
 from kora.auth.service import RequestContext
@@ -307,3 +308,31 @@ def test_cancel_attend_le_verrou_du_batch(
     bind_tenant(db, company.id)
     assert db.scalar(select(func.count()).select_from(ImportBatch)) == 0
     assert len(storage) == 0
+
+
+def test_cancel_rollback_preserve_objet(
+    db: Session,
+    client: TestClient,
+    make_company: MakeCompany,
+    storage: dict[str, bytes],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    company = make_company()
+    batch_id = _upload(client, company, _csv_deux_ecritures())
+
+    def fail_audit(*args: object, **kwargs: object) -> None:
+        raise RuntimeError("panne transactionnelle simulée")
+
+    monkeypatch.setattr(import_cancel, "record_event", fail_audit)
+    user = db.get_one(User, company.owner.id)
+    with pytest.raises(RuntimeError, match="panne transactionnelle simulée"):
+        cancel_staged_import(
+            user,
+            company.id,
+            uuid.UUID(batch_id),
+            actor=Actor(company.id, user.id, RequestContext()),
+        )
+    assert len(storage) == 1
+    db.rollback()
+    bind_tenant(db, company.id)
+    assert db.get(ImportBatch, uuid.UUID(batch_id)) is not None
