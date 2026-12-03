@@ -14,7 +14,7 @@ def test_indicateurs_exacts() -> None:
 
 @pytest.mark.parametrize("assets,liabilities", [(-1, 0), (1, -1), (True, 1), (1, True)])
 def test_invalid_inputs(assets: int, liabilities: int) -> None:
-    with pytest.raises(ValueError, match="entiers|négatifs"):
+    with pytest.raises(ValueError, match=r"entiers|négatifs"):
         current_ratio(current_assets=assets, current_liabilities=liabilities)
-    with pytest.raises(ValueError, match="entiers|négatifs"):
+    with pytest.raises(ValueError, match=r"entiers|négatifs"):
         net_working_capital(current_assets=assets, current_liabilities=liabilities)
