@@ -31,9 +31,7 @@ def generate_funding_pdf(
             raise NotFoundError("Dossier introuvable.")
         period = resolve_period(session, company_id, fiscal_year_id, None, date_to)
         statements = compute(session, company_id, period.fiscal_year, period.date_to)
-        identifiers = " ".join(
-            value for value in (company.rccm or "", company.nif or "") if value
-        )
+        identifiers = " ".join(value for value in (company.rccm or "", company.nif or "") if value)
         try:
             document = funding_document(
                 statements,
