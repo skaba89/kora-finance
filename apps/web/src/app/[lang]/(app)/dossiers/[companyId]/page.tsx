@@ -18,6 +18,7 @@ import {
   getEntries,
   getFiscalYears,
   getMembers,
+  getModuleCapabilities,
   getTaxRates,
 } from "@/lib/dal";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -43,7 +44,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function DashboardPage({ params }: PageProps<"/[lang]/dossiers/[companyId]">) {
   const { companyId } = await params;
-  const [{ t, locale }, company, user] = await Promise.all([getDictionary(), getCompany(companyId), getCurrentUser()]);
+  const [{ t, locale }, company, user, capabilities] = await Promise.all([getDictionary(), getCompany(companyId), getCurrentUser(), getModuleCapabilities(companyId)]);
+  const salesEnabled = capabilities.some(row => row.module === "sales" && row.configured_status === "enabled");
   const canRead = can(company, "entries:read");
   const canWrite = can(company, "entries:write");
   const [fiscalYears, taxRates, members, dashboard, recent] = await Promise.all([
@@ -80,7 +82,7 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
     <>
       <PageHeader
         title={company.company.legal_name}
-        actions={can(company, "sales:manage") ? (
+        actions={salesEnabled && can(company, "sales:manage") ? (
           <Button asChild className="min-h-11 self-start">
             <Link href={`${base}/ventes?vue=nouveau`}>{t.sales.createInvoice}</Link>
           </Button>
