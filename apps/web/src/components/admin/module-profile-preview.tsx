@@ -36,9 +36,11 @@ export function ModuleProfilePreview({ catalog, names, english }: { catalog: Row
             <input type="checkbox" checked={targets.includes(row.module)} disabled={!row.released} onChange={event => setCustom(event.target.checked ? [...targets, row.module] : targets.filter(id => id !== row.module))} />
             <span>{name(row.module)}</span>
             {!row.released && <span className="text-muted-foreground text-xs">{label("À venir", "Coming soon")}</span>}
+            {row.released && selected.includes(row.module) && !targets.includes(row.module) && <span className="text-muted-foreground text-xs">{label("Prérequis ajouté", "Required dependency added")}</span>}
           </label>
         ))}
       </fieldset>
+      <button type="button" className="text-primary min-h-11 rounded-md border px-3 text-sm font-medium hover:bg-accent" onClick={() => setCustom(catalog.filter(row => row.released && row.configured_status === "enabled").map(row => row.module))}>{label("Reprendre la configuration actuelle", "Use current configuration")}</button>
       <p className="text-sm" role="status">{selected.length} {label("modules proposés", "proposed modules")}</p>
       <ul className="flex flex-wrap gap-2">{selected.map(module => <li key={module} className="rounded-full border px-3 py-1 text-sm">{name(module)}</li>)}</ul>
       {unavailable.length > 0 && <p className="text-muted-foreground text-sm">{label("Indisponibles ou prérequis manquants :", "Unavailable or missing prerequisites:")} {unavailable.map(name).join(", ")}</p>}
