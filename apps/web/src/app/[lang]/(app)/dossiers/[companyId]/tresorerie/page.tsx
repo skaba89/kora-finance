@@ -33,6 +33,7 @@ import {
   can,
   getActiveAccounts,
   getCompany,
+  getModuleCapabilities,
   getMatchCandidates,
   getReconciliationOverview,
   getStatementLines,
@@ -64,14 +65,16 @@ export default async function TreasuryPage({
   const compteParam = typeof compte === "string" ? compte : compte?.[0];
   const releveParam = typeof releve === "string" ? releve : releve?.[0];
   const ligneParam = typeof ligne === "string" ? ligne : ligne?.[0];
-  const [{ t, locale }, company, accountList, glAccounts] = await Promise.all([
+  const [{ t, locale }, company, accountList, glAccounts, capabilities] = await Promise.all([
     getDictionary(),
     getCompany(companyId),
     getTreasuryAccounts(companyId),
     getActiveAccounts(companyId),
+    getModuleCapabilities(companyId),
   ]);
   const accounts = accountList.items;
   const manage = can(company, "treasury:manage");
+  const canCreate = manage && capabilities.some(row => row.module === "treasury" && row.configured_status === "enabled");
   const selectedId = compteParam ?? accounts[0]?.id;
   const selected = accounts.find((account) => account.id === selectedId);
   const movements = selected ? await getTreasuryMovements(companyId, selected.id) : null;
@@ -485,7 +488,7 @@ export default async function TreasuryPage({
         </Card>
       ) : null}
 
-      {manage ? (
+      {canCreate ? (
         <div className="mt-8 grid gap-8 lg:grid-cols-2">
           <Card className="max-w-xl">
             <CardHeader>
