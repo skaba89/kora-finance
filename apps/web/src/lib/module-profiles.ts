@@ -15,8 +15,15 @@ export function previewProfile(
   profile: Profile,
   catalog: readonly Configuration[],
 ): { selected: Module[]; unavailable: Module[] } {
-  const available = new Map(catalog.map(row => [row.module, row]));
   const targets = profile === "complete" ? catalog.filter(row => row.released).map(row => row.module) : requested[profile];
+  return previewSelection(targets, catalog);
+}
+
+export function previewSelection(
+  targets: readonly Module[],
+  catalog: readonly Configuration[],
+): { selected: Module[]; unavailable: Module[] } {
+  const available = new Map(catalog.map(row => [row.module, row]));
   const selected = new Set<Module>();
   const unavailable = new Set<Module>();
   function closure(module: Module, visiting: Set<Module>): Module[] | null {
