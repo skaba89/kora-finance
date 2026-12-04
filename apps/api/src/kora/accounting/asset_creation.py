@@ -69,6 +69,8 @@ def create_asset(
     )
     if asset_id is None:
         raise ConflictError("Référence d'immobilisation déjà utilisée.")
+    if not isinstance(asset_id, uuid.UUID):
+        raise RuntimeError("Identifiant d’immobilisation invalide.")
     record_event(
         session,
         action="asset.created",
