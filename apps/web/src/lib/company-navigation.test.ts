@@ -43,3 +43,13 @@ describe("capacités configurées du dossier", () => {
     expect(companyNavigation(base, en.nav, () => false, capabilities).flatMap(g => g.items).map(i => i.href)).not.toContain(`${base}/tresorerie/previsions`);
   });
 });
+
+it("sépare les domaines sans dupliquer les destinations", () => {
+  const groups = companyNavigation(base, fr.nav, () => true);
+  expect(groups.find(g => g.label === fr.nav.treasury)?.items.map(i => i.href)).toEqual([
+    `${base}/tresorerie`, `${base}/tresorerie/previsions`,
+  ]);
+  expect(groups.find(g => g.label === fr.nav.statements)?.items.map(i => i.href)).toEqual([
+    `${base}/etats-financiers`,
+  ]);
+});
