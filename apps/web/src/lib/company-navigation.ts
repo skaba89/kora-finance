@@ -25,6 +25,8 @@ export function companyNavigation(base: string, t: Labels, allowed: (permission:
       item("ventes", t.sales, "sales", "sales:read"),
       item("achats", t.purchases, "purchases", "purchases:read"),
       item("tiers", t.partners, "partners", "partners:read"),
+    ] },
+    { label: t.treasury, items: [
       item("tresorerie", t.treasury, "treasury", "treasury:read", true),
       item("tresorerie/previsions", t.forecast, "forecast", "treasury:read"),
     ] },
@@ -34,6 +36,8 @@ export function companyNavigation(base: string, t: Labels, allowed: (permission:
       item("balance", t.balance, "balance", "entries:read"),
       item("grand-livre", t.ledger, "ledger", "entries:read"),
       item("lettrage", t.lettering, "lettering", "entries:read"),
+    ] },
+    { label: t.statements, items: [
       item("etats-financiers", t.statements, "statements", "entries:read"),
     ] },
     { label: t.settings, items: [
@@ -43,6 +47,8 @@ export function companyNavigation(base: string, t: Labels, allowed: (permission:
       item("parametres/journaux", t.journals, "entries", "entries:read"),
       item("parametres/taxes", t.taxes, "taxes", "taxes:read"),
       item("parametres/utilisateurs", t.members, "partners", "members:read"),
+    ] },
+    { label: t.security, items: [
       item("journal-audit", t.audit, "audit", "audit:read"),
       item("hors-connexion", t.offline, "offline", "entries:write"),
     ] },
