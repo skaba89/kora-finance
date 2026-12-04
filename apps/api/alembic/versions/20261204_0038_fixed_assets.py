@@ -24,7 +24,10 @@ def upgrade() -> None:
         sa.Column("residual", sa.BigInteger(), nullable=False),
         sa.Column("periods", sa.Integer(), nullable=False),
         sa.Column(
-            "created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_fixed_assets")),
         sa.ForeignKeyConstraint(["tenant_id"], ["companies.id"], ondelete="RESTRICT"),
@@ -32,7 +35,9 @@ def upgrade() -> None:
         sa.CheckConstraint("length(trim(code)) > 0", name="code_present"),
         sa.CheckConstraint("length(trim(label)) > 0", name="label_present"),
         sa.CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency_valid"),
-        sa.CheckConstraint("cost >= 0 AND residual >= 0 AND residual <= cost", name="amounts_valid"),
+        sa.CheckConstraint(
+            "cost >= 0 AND residual >= 0 AND residual <= cost", name="amounts_valid"
+        ),
         sa.CheckConstraint("periods BETWEEN 1 AND 1200", name="periods_valid"),
     )
     op.execute("ALTER TABLE fixed_assets ENABLE ROW LEVEL SECURITY")
