@@ -63,15 +63,11 @@ def test_quota_query(
     ) == QuotaPolicy(active_dossiers=5, collaborators=0)
     bind_tenant(db, None)
     assert (
-        read_dossier_quotas(
-            db, actor_id=admin.id, company_id=company.id, as_of=date(2027, 2, 1)
-        )
+        read_dossier_quotas(db, actor_id=admin.id, company_id=company.id, as_of=date(2027, 2, 1))
         is None
     )
     bind_tenant(db, None)
     assert (
-        read_dossier_quotas(
-            db, actor_id=admin.id, company_id=other.id, as_of=date(2027, 1, 1)
-        )
+        read_dossier_quotas(db, actor_id=admin.id, company_id=other.id, as_of=date(2027, 1, 1))
         is None
     )
