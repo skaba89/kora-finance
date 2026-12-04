@@ -46,7 +46,10 @@ def test_profil_atomique(
         )
     db.rollback()
     bind_tenant(db, None)
-    assert apply_module_profile(
-        db, company.id, actor_id=admin.id, selected=selected, expected_revisions=updated
-    ) == updated
+    assert (
+        apply_module_profile(
+            db, company.id, actor_id=admin.id, selected=selected, expected_revisions=updated
+        )
+        == updated
+    )
     db.rollback()
