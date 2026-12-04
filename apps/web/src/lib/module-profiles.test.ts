@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { components } from "@/lib/api/schema";
-import { previewProfile } from "./module-profiles";
+import { previewProfile, previewSelection } from "./module-profiles";
 
 type Row = components["schemas"]["ModuleConfiguration"];
 function row(module: Row["module"], released: boolean, dependencies: Row["dependencies"] = []): Row {
@@ -16,4 +16,10 @@ describe("simulation des profils", () => {
     expect(previewProfile("complete", [row("forecast", true, ["treasury"])]).selected).toEqual([]);
     expect(previewProfile("complete", [row("sales", true, ["sales"])]).selected).toEqual([]);
   });
+});
+
+it("résout une sélection personnalisée sans activer les modules non livrés", () => {
+  const catalog = [row("forecast", true, ["treasury"]), row("treasury", true), row("ocr", false)];
+  expect(previewSelection(["forecast", "ocr"], catalog)).toEqual({ selected: ["forecast", "treasury"], unavailable: ["ocr"] });
+  expect(previewSelection([], catalog).selected).toEqual([]);
 });
