@@ -31,9 +31,9 @@ export function previewProfile(
     }
     return result;
   }
-  for (const module of targets) {
-    const resolved = closure(module, new Set());
-    if (resolved === null) unavailable.add(module);
+  for (const moduleId of targets) {
+    const resolved = closure(moduleId, new Set());
+    if (resolved === null) unavailable.add(moduleId);
     else resolved.forEach(value => selected.add(value));
   }
   return { selected: [...selected].sort(), unavailable: [...unavailable].sort() };
