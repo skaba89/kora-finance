@@ -25,3 +25,21 @@ describe("navigation des dossiers", () => {
     expect(filterNavigation(groups, "" )).toEqual(groups);
   });
 });
+
+describe("capacités configurées du dossier", () => {
+  it("masque les nouveaux calculs désactivés sans masquer les historiques", () => {
+    const links = companyNavigation(base, fr.nav, () => true, [
+      { module: "forecast", configured_status: "dependency_disabled" },
+      { module: "sales", configured_status: "disabled" },
+      { module: "offline", configured_status: "disabled" },
+    ]).flatMap(g => g.items).map(i => i.href);
+    expect(links).not.toContain(`${base}/tresorerie/previsions`);
+    expect(links).toContain(`${base}/ventes`);
+    expect(links).toContain(`${base}/hors-connexion`);
+  });
+  it("affiche le prévisionnel actif uniquement si le RBAC le permet", () => {
+    const capabilities = [{ module: "forecast", configured_status: "enabled" }] as const;
+    expect(companyNavigation(base, en.nav, () => true, capabilities).flatMap(g => g.items).map(i => i.href)).toContain(`${base}/tresorerie/previsions`);
+    expect(companyNavigation(base, en.nav, () => false, capabilities).flatMap(g => g.items).map(i => i.href)).not.toContain(`${base}/tresorerie/previsions`);
+  });
+});

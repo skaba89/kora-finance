@@ -5,16 +5,18 @@ import { CompanySwitcher } from "@/components/company-switcher";
 import { companyNavigation } from "@/lib/company-navigation";
 import { PageSkeleton } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
-import { can, getCompany, getCompanies } from "@/lib/dal";
+import { can, getCompany, getCompanies, getModuleCapabilities } from "@/lib/dal";
 import { getDictionary } from "@/lib/i18n/server";
 
 type Params = LayoutProps<"/[lang]/dossiers/[companyId]">["params"];
 
 async function CompanyNav({ params }: { params: Params }) {
   const { companyId } = await params;
-  const [{ t }, company] = await Promise.all([getDictionary(), getCompany(companyId)]);
+  const [{ t }, company, capabilities] = await Promise.all([
+    getDictionary(), getCompany(companyId), getModuleCapabilities(companyId),
+  ]);
   const base = `/dossiers/${companyId}`;
-  const groups = companyNavigation(base, t.nav, permission => can(company, permission));
+  const groups = companyNavigation(base, t.nav, permission => can(company, permission), capabilities);
   return (
     <CompanyNavigation groups={groups} labels={t.nav} header={
       <div className="flex min-h-11 min-w-0 items-center gap-2 px-1 md:mb-3 md:block md:min-h-0 md:px-3">
