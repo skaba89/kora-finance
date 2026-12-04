@@ -177,3 +177,36 @@
     min-height: 2.75rem;
   }
 }
+
+/* KFG premium : identité marine et or limitée à la navigation du dossier.
+   Les tokens métiers et les couleurs des graphiques restent inchangés. */
+.company-sidebar {
+  --sidebar: #ffffff;
+  --sidebar-foreground: #102a50;
+  --accent: #e7eef9;
+  --accent-foreground: #0b2a55;
+  --ring: #526e98;
+}
+.dark .company-sidebar {
+  --sidebar: #14243d;
+  --sidebar-foreground: #f0f5ff;
+  --accent: #294467;
+  --accent-foreground: #f0f5ff;
+  --muted-foreground: #c4d2e8;
+  --ring: #e5c27b;
+}
+.company-sidebar .company-navigation-header {
+  color: var(--sidebar-foreground);
+}
+.company-sidebar .company-navigation a[aria-current="page"] {
+  box-shadow: inset 3px 0 #b18a3d;
+}
+@media (width >= 48rem) {
+  .company-sidebar {
+    border-color: var(--sidebar-border);
+    box-shadow: 0 4px 18px rgb(15 23 42 / 5%);
+  }
+  .dark .company-sidebar {
+    box-shadow: none;
+  }
+}
