@@ -2,14 +2,19 @@
 
 import { useState } from "react";
 import type { components } from "@/lib/api/schema";
-import { previewProfile, type Profile } from "@/lib/module-profiles";
+import { previewProfile, previewSelection, type Profile } from "@/lib/module-profiles";
 
 type Module = components["schemas"]["Module"];
 type Row = components["schemas"]["ModuleConfiguration"];
 
 export function ModuleProfilePreview({ catalog, names, english }: { catalog: Row[]; names: Record<Module, [string, string]>; english: boolean }) {
   const [profile, setProfile] = useState<Profile>("pme");
-  const { selected, unavailable } = previewProfile(profile, catalog);
+  const [custom, setCustom] = useState<Module[] | null>(null);
+  const preset = previewProfile(profile, catalog);
+  const targets = custom ?? preset.selected;
+  const { selected, unavailable } = custom === null ? preset : previewSelection(custom, catalog);
+  const additions = selected.filter(id => catalog.some(row => row.module === id && row.configured_status !== "enabled"));
+  const removals = catalog.filter(row => row.configured_status === "enabled" && !selected.includes(row.module)).map(row => row.module);
   const label = (fr: string, en: string) => english ? en : fr;
   const name = (module: Module) => names[module][english ? 1 : 0];
   return (
@@ -17,16 +22,30 @@ export function ModuleProfilePreview({ catalog, names, english }: { catalog: Row
       <h3 className="font-semibold">{label("Simulation de profil client", "Client profile preview")}</h3>
       <label className="block space-y-1 text-sm">
         <span>{label("Type de client", "Client type")}</span>
-        <select className="bg-background block min-h-11 w-full rounded-lg border px-3" value={profile} onChange={event => setProfile(event.target.value as Profile)}>
+        <select className="bg-background block min-h-11 w-full rounded-lg border px-3" value={profile} onChange={event => { setProfile(event.target.value as Profile); setCustom(null); }}>
           <option value="pme">{label("PME", "SME")}</option>
           <option value="commerce">{label("Commerce", "Retail")}</option>
           <option value="cabinet">{label("Cabinet comptable", "Accounting firm")}</option>
           <option value="complete">{label("Tous les modules livrés", "All released modules")}</option>
         </select>
       </label>
+      <fieldset className="grid gap-2 sm:grid-cols-2">
+        <legend className="mb-2 text-sm font-medium">{label("Personnaliser les modules", "Customize modules")}</legend>
+        {catalog.map(row => (
+          <label key={row.module} className="flex min-h-11 items-center gap-2 rounded-lg border px-3 text-sm">
+            <input type="checkbox" checked={targets.includes(row.module)} disabled={!row.released} onChange={event => setCustom(event.target.checked ? [...targets, row.module] : targets.filter(id => id !== row.module))} />
+            <span>{name(row.module)}</span>
+            {!row.released && <span className="text-muted-foreground text-xs">{label("À venir", "Coming soon")}</span>}
+          </label>
+        ))}
+      </fieldset>
       <p className="text-sm" role="status">{selected.length} {label("modules proposés", "proposed modules")}</p>
       <ul className="flex flex-wrap gap-2">{selected.map(module => <li key={module} className="rounded-full border px-3 py-1 text-sm">{name(module)}</li>)}</ul>
       {unavailable.length > 0 && <p className="text-muted-foreground text-sm">{label("Indisponibles ou prérequis manquants :", "Unavailable or missing prerequisites:")} {unavailable.map(name).join(", ")}</p>}
+      <div className="grid gap-2 sm:grid-cols-2 text-sm">
+        <p>{label("Activations proposées :", "Proposed activations:")} {additions.map(name).join(", ") || "—"}</p>
+        <p>{label("Désactivations proposées :", "Proposed deactivations:")} {removals.map(name).join(", ") || "—"}</p>
+      </div>
       <p className="text-muted-foreground text-xs">{label("Simulation uniquement : aucun module ni abonnement n’est modifié.", "Preview only: no module or subscription is changed.")}</p>
     </section>
   );
