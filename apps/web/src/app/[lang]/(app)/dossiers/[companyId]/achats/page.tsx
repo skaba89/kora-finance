@@ -21,6 +21,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   can,
   getCompany,
+  getModuleCapabilities,
   getPartners,
   getPayablesAging,
   getPurchaseDocuments,
@@ -55,7 +56,7 @@ export default async function PurchasesPage({
   const kindParam =
     kind === "supplier_invoice" || kind === "supplier_credit_note" ? kind : undefined;
   const statusParam = PURCHASE_STATUSES.find((value) => value === statut);
-  const [{ t }, company, documents, partners, taxRates, payments, aging] = await Promise.all([
+  const [{ t }, company, documents, partners, taxRates, payments, aging, capabilities] = await Promise.all([
     getDictionary(),
     getCompany(companyId),
     getPurchaseDocuments(companyId, {
@@ -68,9 +69,11 @@ export default async function PurchasesPage({
     getTaxRates(companyId),
     getPurchasePayments(companyId, { limit: 50, offset: 0 }),
     getPayablesAging(companyId),
+    getModuleCapabilities(companyId),
   ]);
 
   const manage = can(company, "purchases:manage");
+  const canCreate = manage && capabilities.some(row => row.module === "purchases" && row.configured_status === "enabled");
   // La comptabilisation est un acte comptable : permission entries:post.
   const canPost = can(company, "entries:post");
   const rateOptions = activeRateOptions(taxRates);
@@ -80,7 +83,7 @@ export default async function PurchasesPage({
 
   return (
     <>
-      <PageHeader title={t.purchases.title} subtitle={t.purchases.subtitle} actions={manage ? <Button asChild className="min-h-11"><a href="#nouvel-achat">{t.purchases.createTitle}</a></Button> : undefined} />
+      <PageHeader title={t.purchases.title} subtitle={t.purchases.subtitle} actions={canCreate ? <Button asChild className="min-h-11"><a href="#nouvel-achat">{t.purchases.createTitle}</a></Button> : undefined} />
       <p className="text-muted-foreground -mt-4 mb-4 text-xs">{t.purchases.noPostingNotice}</p>
       <nav aria-label={t.purchases.title} className="mb-5 flex flex-wrap gap-2 rounded-xl border bg-card p-2">
         {[{ id: "documents-achats", label: t.purchases.listTitle }, { id: "decaissements", label: t.purchases.paymentsTitle }, { id: "echeancier", label: t.purchases.agingTitle }].map(({ id, label }) => <a key={id} href={`#${id}`} className="hover:bg-accent text-primary inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium">{label}</a>)}
@@ -145,7 +148,7 @@ export default async function PurchasesPage({
 
       <PurchasesAgingCard aging={aging} currency={company.company.currency} t={t} />
 
-      {manage && (
+      {canCreate && (
         <PurchasesCreateDocumentCard
           companyId={companyId}
           partners={partners}
