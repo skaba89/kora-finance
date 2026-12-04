@@ -210,3 +210,19 @@
     box-shadow: none;
   }
 }
+
+/* Identité de l'espace connecté, sans modifier les couleurs sémantiques. */
+.kfg-workspace {
+  --primary: #0b2a55;
+  --primary-foreground: #ffffff;
+  --accent: #e7eef9;
+  --accent-foreground: #0b2a55;
+  --ring: #526e98;
+}
+.dark .kfg-workspace {
+  --primary: #b7ccef;
+  --primary-foreground: #102a50;
+  --accent: #294467;
+  --accent-foreground: #f0f5ff;
+  --ring: #e5c27b;
+}

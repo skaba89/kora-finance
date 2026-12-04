@@ -71,7 +71,7 @@ async function UnverifiedEmailBanner() {
 export default async function AppLayout({ children }: LayoutProps<"/[lang]">) {
   const { t, locale } = await getDictionary();
   return (
-    <div className="flex flex-1 flex-col">
+    <div className="kfg-workspace flex flex-1 flex-col">
       <SkipLink label={t.common.skipToContent} />
       <TopBar appName={t.common.appName} companiesLabel={t.nav.companies}>
         <ThemeSelector labels={t.theme} />
