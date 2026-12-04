@@ -29,6 +29,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   can,
   getCompany,
+  getModuleCapabilities,
   getPartners,
   getSalesAging,
   getSalesDocuments,
@@ -160,8 +161,9 @@ async function CreateView({ companyId, t }: { companyId: string; t: Dictionary }
 
 export default async function SalesPage({ params, searchParams }: PageProps<"/[lang]/dossiers/[companyId]/ventes">) {
   const { companyId } = await params;
-  const [query, { t }, company] = await Promise.all([searchParams, getDictionary(), getCompany(companyId)]);
+  const [query, { t }, company, capabilities] = await Promise.all([searchParams, getDictionary(), getCompany(companyId), getModuleCapabilities(companyId)]);
   const manage = can(company, "sales:manage");
+  const canCreate = manage && capabilities.some(row => row.module === "sales" && row.configured_status === "enabled");
   const canPost = can(company, "entries:post");
   const base = `/dossiers/${companyId}/ventes`;
   const sections = [
@@ -169,12 +171,12 @@ export default async function SalesPage({ params, searchParams }: PageProps<"/[l
     { id: "encaissements", label: t.sales.paymentsView, href: `${base}?vue=encaissements` },
     { id: "recouvrement", label: t.sales.collectionView, href: `${base}?vue=recouvrement` },
   ];
-  const selected = query.vue === "nouveau" && manage ? "nouveau"
+  const selected = query.vue === "nouveau" && canCreate ? "nouveau"
     : sections.find((section) => section.id === query.vue)?.id ?? "documents";
 
   return (
     <>
-      <PageHeader title={t.sales.title} subtitle={t.sales.subtitle} actions={manage && selected !== "nouveau" ? (
+      <PageHeader title={t.sales.title} subtitle={t.sales.subtitle} actions={canCreate && selected !== "nouveau" ? (
         <Button asChild className="min-h-11 self-start">
           <Link href={`${base}?vue=nouveau`}>{t.sales.createInvoice}</Link>
         </Button>
