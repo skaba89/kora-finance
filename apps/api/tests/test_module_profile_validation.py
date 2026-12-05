@@ -22,7 +22,7 @@ def test_revisions_et_modules_invalides(
     db.commit()
     company = make_company()
     revisions = dict.fromkeys(CATALOG, 0)
-    cases = (
+    cases: tuple[tuple[frozenset[Module], dict[Module, int]], ...] = (
         (frozenset({Module.OCR}), revisions),
         (frozenset({Module.OFFLINE}), revisions),
         (frozenset({Module.SALES}), {}),
