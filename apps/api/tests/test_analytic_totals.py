@@ -37,3 +37,26 @@ def test_totaux_centres(
     with pytest.raises(NotFoundError):
         read_center_totals(db, user, other.id, year)
     db.rollback()
+
+
+def test_totaux_centres_credit_et_repartition(
+    db: Session, client: TestClient, make_company: Callable[..., CompanyFixture]
+) -> None:
+    company = make_company()
+    Ledger(client, company).posted([("571", 101, 0), ("701", 0, 101)], journal="VT")
+    bind_tenant(db, company.id)
+    year = db.scalars(select(FiscalYear.id).where(FiscalYear.tenant_id == company.id)).one()
+    line = db.scalars(
+        select(JournalLine).where(
+            JournalLine.tenant_id == company.id, JournalLine.credit == 101
+        )
+    ).one()
+    user = db.get_one(User, company.owner.id)
+    first = create_center(db, user, company.id, code="A", label="Production")
+    second = create_center(db, user, company.id, code="B", label="Distribution")
+    record_allocation(db, user, company.id, line.id, weights={first: 1, second: 2})
+    assert read_center_totals(db, user, company.id, year) == (
+        CenterTotal(first, "A", "Production", -34),
+        CenterTotal(second, "B", "Distribution", -67),
+    )
+    db.rollback()
