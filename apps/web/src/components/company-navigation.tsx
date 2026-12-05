@@ -21,6 +21,7 @@ export function CompanyNavigation({ groups, labels, header }: { groups: Navigati
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
   const menuId = useId();
   const input = useRef<HTMLInputElement>(null);
+  const mobileToggle = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
@@ -36,13 +37,19 @@ export function CompanyNavigation({ groups, labels, header }: { groups: Navigati
   const pathname = useSyncExternalStore(subscribe, () => routedPath ? window.location.pathname : null, () => null);
   const filtered = filterNavigation(groups, query);
   return (
-    <nav aria-label={labels.mainMenu} className="company-navigation" data-compact={compact} data-mobile-open={mobileOpen}>
+    <nav aria-label={labels.mainMenu} onKeyDown={event => {
+      if (event.key === "Escape" && mobileOpen && mobileToggle.current?.getClientRects().length && !query) {
+        event.preventDefault();
+        setMobileOpen(false);
+        mobileToggle.current.focus();
+      }
+    }} className="company-navigation" data-compact={compact} data-mobile-open={mobileOpen}>
       <div className="flex min-w-0 items-start gap-1">
         <div className="company-navigation-header min-w-0 flex-1">{header}</div>
         <button type="button" className="hover:bg-accent hidden size-10 shrink-0 items-center justify-center rounded-lg md:flex" aria-label={compact ? labels.expandSidebar : labels.collapseSidebar} title={compact ? labels.expandSidebar : labels.collapseSidebar} aria-pressed={compact} onClick={() => { setCompact(!compact); setQuery(""); }}>
           {compact ? <PanelLeftOpen aria-hidden className="size-5" /> : <PanelLeftClose aria-hidden className="size-5" />}
         </button>
-        <button type="button" className="hover:bg-accent flex size-11 shrink-0 items-center justify-center rounded-lg md:hidden" aria-label={mobileOpen ? labels.closeMenu : labels.openMenu} aria-expanded={mobileOpen} aria-controls={menuId} onClick={() => { setMobileOpen(!mobileOpen); setQuery(""); }}>
+        <button ref={mobileToggle} type="button" className="hover:bg-accent flex size-11 shrink-0 items-center justify-center rounded-lg md:hidden" aria-label={mobileOpen ? labels.closeMenu : labels.openMenu} aria-expanded={mobileOpen} aria-controls={menuId} onClick={() => { setMobileOpen(!mobileOpen); setQuery(""); }}>
           {mobileOpen ? <X aria-hidden className="size-5" /> : <Menu aria-hidden className="size-5" />}
         </button>
       </div>
