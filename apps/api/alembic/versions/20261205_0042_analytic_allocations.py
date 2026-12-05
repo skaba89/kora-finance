@@ -46,6 +46,4 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.drop_table("analytic_allocations")
-    op.drop_constraint(
-        op.f("uq_analytic_centers_tenant_id_id"), "analytic_centers", type_="unique"
-    )
+    op.drop_constraint(op.f("uq_analytic_centers_tenant_id_id"), "analytic_centers", type_="unique")
