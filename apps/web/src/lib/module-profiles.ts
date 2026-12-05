@@ -45,3 +45,12 @@ export function previewSelection(
   }
   return { selected: [...selected].sort(), unavailable: [...unavailable].sort() };
 }
+
+/** Prepare an explicit, dependency-closed request without mutating configuration. */
+export function prepareProfilePayload(targets: readonly Module[], catalog: readonly Configuration[]) {
+  const { selected, unavailable } = previewSelection(targets, catalog);
+  if (unavailable.length) throw new Error("Unavailable module or dependency");
+  if (new Set(catalog.map(row => row.module)).size !== catalog.length) throw new Error("Duplicate catalog module");
+  if (catalog.some(row => !Number.isInteger(row.revision) || row.revision < 0 || row.revision > 2147483646)) throw new Error("Invalid revision");
+  return { selected, expected_revisions: Object.fromEntries(catalog.map(row => [row.module, row.revision])) };
+}
