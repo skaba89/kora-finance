@@ -36,7 +36,7 @@ export function ModuleCenter({ base, capabilities, allowed, english }: {
           const active = enabled.includes(feature);
           return (
             <div key={feature.id} className="flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
-              {active ? <Link className="text-primary text-sm font-medium hover:underline" href={`${base}/${feature.path}`}>{english ? feature.en : feature.fr}</Link> : <span className="text-muted-foreground text-sm">{english ? feature.en : feature.fr}</span>}
+              {active ? <Link aria-label={english ? `Open module: ${feature.en}` : `Ouvrir le module : ${feature.fr}`} className="text-primary text-sm font-medium hover:underline" href={`${base}/${feature.path}`}>{english ? feature.en : feature.fr}</Link> : <span className="text-muted-foreground text-sm">{english ? feature.en : feature.fr}</span>}
               <Badge variant={active ? "secondary" : "outline"}>{active ? (english ? "Active" : "Actif") : (english ? "Inactive" : "Inactif")}</Badge>
             </div>
           );
