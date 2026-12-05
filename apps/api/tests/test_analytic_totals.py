@@ -47,9 +47,7 @@ def test_totaux_centres_credit_et_repartition(
     bind_tenant(db, company.id)
     year = db.scalars(select(FiscalYear.id).where(FiscalYear.tenant_id == company.id)).one()
     line = db.scalars(
-        select(JournalLine).where(
-            JournalLine.tenant_id == company.id, JournalLine.credit == 101
-        )
+        select(JournalLine).where(JournalLine.tenant_id == company.id, JournalLine.credit == 101)
     ).one()
     user = db.get_one(User, company.owner.id)
     first = create_center(db, user, company.id, code="A", label="Production")
