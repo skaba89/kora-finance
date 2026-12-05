@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Banknote, ClipboardPlus, FilePlus2, ReceiptText, Wallet, WifiOff, ChartNoAxesCombined, CircleCheck, CircleDashed, type LucideIcon } from "lucide-react";
 
+import { ModuleCenter } from "@/components/dashboard/module-center";
 import { MonthlyChart } from "@/components/dashboard/monthly-chart";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
@@ -156,6 +157,8 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
             <KpiCard icon={ReceiptText} label={d.payables} value={money(dashboard.payables)} href={`${base}/lettrage`} />
           </section>
         ) : null}
+
+        <ModuleCenter base={base} capabilities={capabilities} allowed={permission => can(company, permission)} english={locale === "en"} />
 
         {canWrite ? (
           <section aria-labelledby="actions-rapides" className="flex flex-col gap-3">
