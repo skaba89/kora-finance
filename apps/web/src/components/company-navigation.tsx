@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname } from "next/navigation";
 import { flushSync } from "react-dom";
 import { ArrowLeftRight, BookOpen, Building2, CalendarDays, ChartColumn, ChevronDown, ClipboardList, FileText, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Receipt, Search, ShieldCheck, ShoppingCart, Users, Wallet, WifiOff, X } from "lucide-react";
 
@@ -8,6 +9,8 @@ import { NavLink } from "@/components/nav-link";
 import { filterNavigation, type NavigationGroup } from "@/lib/company-navigation";
 
 const icons = { dashboard: LayoutDashboard, sales: Receipt, purchases: ShoppingCart, partners: Users, treasury: Wallet, forecast: ChartColumn, guided: FileText, entries: ClipboardList, balance: ChartColumn, ledger: BookOpen, lettering: ArrowLeftRight, statements: ChartColumn, company: Building2, calendar: CalendarDays, taxes: Receipt, audit: ShieldCheck, offline: WifiOff, switch: ArrowLeftRight };
+
+const subscribe = () => () => {};
 
 type Labels = { mainMenu: string; searchModules: string; noModules: string; expandSidebar: string; collapseSidebar: string; openMenu: string; closeMenu: string };
 
@@ -29,6 +32,8 @@ export function CompanyNavigation({ groups, labels, header }: { groups: Navigati
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
+  const routedPath = usePathname();
+  const pathname = useSyncExternalStore(subscribe, () => routedPath ? window.location.pathname : null, () => null);
   const filtered = filterNavigation(groups, query);
   return (
     <nav aria-label={labels.mainMenu} className="company-navigation" data-compact={compact} data-mobile-open={mobileOpen}>
@@ -49,10 +54,11 @@ export function CompanyNavigation({ groups, labels, header }: { groups: Navigati
       <div className="-mx-4 flex gap-2 overflow-x-auto border-b px-4 pb-1 whitespace-nowrap md:mx-0 md:flex-col md:overflow-visible md:border-0 md:px-0 md:pb-0">
         {filtered.map(group => {
           const groupId = `${menuId}-${group.items[0]?.href.replace(/[^a-zA-Z0-9]/g, "-")}`;
-          const expanded = compact || Boolean(query.trim()) || !collapsedGroups.includes(group.label);
+          const containsActive = group.items.some(item => pathname !== null && (pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`))));
+          const expanded = containsActive || compact || Boolean(query.trim()) || !collapsedGroups.includes(group.label);
           return (
           <div key={group.label || group.items[0]?.href} className="flex gap-1 md:flex-col">
-            {group.label && <button type="button" className="company-navigation-group text-muted-foreground hover:bg-accent mt-2 hidden min-h-9 items-center justify-between gap-2 rounded-md px-3 text-left text-xs font-semibold uppercase tracking-wide md:flex" aria-expanded={expanded} aria-controls={groupId} disabled={Boolean(query.trim())} onClick={() => setCollapsedGroups(previous => previous.includes(group.label) ? previous.filter(label => label !== group.label) : [...previous, group.label])}>{group.label}<ChevronDown aria-hidden className={`size-4 shrink-0 transition-transform ${expanded ? "" : "-rotate-90"}`} /></button>}
+            {group.label && <button type="button" className="company-navigation-group text-muted-foreground hover:bg-accent mt-2 hidden min-h-9 items-center justify-between gap-2 rounded-md px-3 text-left text-xs font-semibold uppercase tracking-wide md:flex" aria-expanded={expanded} aria-controls={groupId} disabled={containsActive || Boolean(query.trim())} onClick={() => setCollapsedGroups(previous => previous.includes(group.label) ? previous.filter(label => label !== group.label) : [...previous, group.label])}>{group.label}<ChevronDown aria-hidden className={`size-4 shrink-0 transition-transform ${expanded ? "" : "-rotate-90"}`} /></button>}
             <div id={groupId} className={`flex gap-1 md:flex-col ${expanded ? "" : "md:hidden"}`}>
             {group.items.map(item => {
               const Icon = icons[item.icon as keyof typeof icons] ?? FileText;
