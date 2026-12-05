@@ -58,15 +58,15 @@ export function CompanyNavigation({ groups, labels, header }: { groups: Navigati
         <Search aria-hidden className="text-muted-foreground pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2" />
         <input ref={input} type="search" aria-label={labels.searchModules} placeholder={labels.searchModules} value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === "Escape") setQuery(""); }} className="border-input bg-background h-10 w-full rounded-lg border pl-9 pr-2 text-sm" />
       </div>
-      <div className="-mx-4 flex gap-2 overflow-x-auto border-b px-4 pb-1 whitespace-nowrap md:mx-0 md:flex-col md:overflow-visible md:border-0 md:px-0 md:pb-0">
+      <div className="flex flex-col gap-2 border-b pb-3 md:border-0 md:pb-0">
         {filtered.map(group => {
           const groupId = `${menuId}-${group.items[0]?.href.replace(/[^a-zA-Z0-9]/g, "-")}`;
           const containsActive = group.items.some(item => pathname !== null && (pathname === item.href || (!item.exact && pathname.startsWith(`${item.href}/`))));
           const expanded = containsActive || compact || Boolean(query.trim()) || !collapsedGroups.includes(group.label);
           return (
-          <div key={group.label || group.items[0]?.href} className="flex gap-1 md:flex-col">
-            {group.label && <button type="button" className="company-navigation-group text-muted-foreground hover:bg-accent mt-2 hidden min-h-9 items-center justify-between gap-2 rounded-md px-3 text-left text-xs font-semibold uppercase tracking-wide md:flex" aria-expanded={expanded} aria-controls={groupId} disabled={containsActive || Boolean(query.trim())} onClick={() => setCollapsedGroups(previous => previous.includes(group.label) ? previous.filter(label => label !== group.label) : [...previous, group.label])}>{group.label}<ChevronDown aria-hidden className={`size-4 shrink-0 transition-transform ${expanded ? "" : "-rotate-90"}`} /></button>}
-            <div id={groupId} className={`flex gap-1 md:flex-col ${expanded ? "" : "md:hidden"}`}>
+          <div key={group.label || group.items[0]?.href} className="flex min-w-0 flex-col gap-1">
+            {group.label && <button type="button" className="company-navigation-group text-muted-foreground hover:bg-accent mt-2 flex min-h-9 items-center justify-between gap-2 rounded-md px-3 text-left text-xs font-semibold uppercase tracking-wide" aria-expanded={expanded} aria-controls={groupId} disabled={containsActive || Boolean(query.trim())} onClick={() => setCollapsedGroups(previous => previous.includes(group.label) ? previous.filter(label => label !== group.label) : [...previous, group.label])}>{group.label}<ChevronDown aria-hidden className={`size-4 shrink-0 transition-transform ${expanded ? "" : "-rotate-90"}`} /></button>}
+            <div id={groupId} className={`flex flex-col gap-1 ${expanded ? "" : "hidden"}`}>
             {group.items.map(item => {
               const Icon = icons[item.icon as keyof typeof icons] ?? FileText;
               return <NavLink key={item.href} href={item.href} exact={item.exact} title={item.label} onNavigate={() => setQuery("")}><Icon aria-hidden className="size-4 shrink-0" /><span className="company-navigation-label">{item.label}</span></NavLink>;
