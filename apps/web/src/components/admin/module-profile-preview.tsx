@@ -15,6 +15,7 @@ export function ModuleProfilePreview({ catalog, names, english }: { catalog: Row
   const { selected, unavailable } = custom === null ? preset : previewSelection(custom, catalog);
   const additions = selected.filter(id => catalog.some(row => row.module === id && row.configured_status !== "enabled"));
   const removals = catalog.filter(row => row.configured_status === "enabled" && !selected.includes(row.module)).map(row => row.module);
+  const unchanged = selected.filter(id => catalog.some(row => row.module === id && row.configured_status === "enabled"));
   const label = (fr: string, en: string) => english ? en : fr;
   const name = (module: Module) => names[module][english ? 1 : 0];
   return (
@@ -44,6 +45,14 @@ export function ModuleProfilePreview({ catalog, names, english }: { catalog: Row
       <p className="text-sm" role="status">{selected.length} {label("modules proposés", "proposed modules")}</p>
       <ul className="flex flex-wrap gap-2">{selected.map(module => <li key={module} className="rounded-full border px-3 py-1 text-sm">{name(module)}</li>)}</ul>
       {unavailable.length > 0 && <p className="text-muted-foreground text-sm">{label("Indisponibles ou prérequis manquants :", "Unavailable or missing prerequisites:")} {unavailable.map(name).join(", ")}</p>}
+      <dl className="grid grid-cols-3 gap-2 rounded-lg border p-3 text-center">
+        {[[label("À activer", "To enable"), additions.length], [label("À désactiver", "To disable"), removals.length], [label("Maintenus", "Retained"), unchanged.length]].map(([heading, count]) => (
+          <div key={heading}>
+            <dt className="text-muted-foreground text-xs">{heading}</dt>
+            <dd className="text-lg font-semibold tabular-nums">{count}</dd>
+          </div>
+        ))}
+      </dl>
       <div className="grid gap-2 sm:grid-cols-2 text-sm">
         <p>{label("Activations proposées :", "Proposed activations:")} {additions.map(name).join(", ") || "—"}</p>
         <p>{label("Désactivations proposées :", "Proposed deactivations:")} {removals.map(name).join(", ") || "—"}</p>
