@@ -1,0 +1,55 @@
+# Qualification de la présentation KFG — 21 décembre 2026
+
+Statut initial : à qualifier. Ce document ne constitue pas une attestation de réussite.
+
+## Périmètre
+
+Démonstration de Djouma Distribution SARL sur une pile isolée, selon DEMO.md.
+Ne jamais charger ni réinitialiser ce jeu de données sur une base réelle.
+Les modules non livrés restent désactivés ; aucune promesse de fonctionnalité
+inachevée, de conformité fiscale certifiée ou de décision bancaire.
+
+## Parcours à vérifier
+
+| ID | Parcours | Preuve attendue |
+| --- | --- | --- |
+| D01 | Connexion dirigeant, comptable, lecteur | Captures et résultat des trois connexions |
+| D02 | Tableau de bord et navigation FR/EN | Captures aux largeurs 360, 768 et 1440 px |
+| D03 | Saisie guidée et validation | Identifiant fictif, écriture équilibrée |
+| D04 | Refus d'écriture du lecteur | Refus HTTP attendu et absence de mutation |
+| D05 | Balance, grand livre, bilan et résultat | Exports concordants avec les données fictives |
+| D06 | Import de relevé et rapprochement | Import valide, doublon refusé, confirmation manuelle |
+| D07 | Prévisions 30/60/90 jours | Horizons, hypothèses et avertissements visibles |
+| D08 | Hors connexion et synchronisation | Brouillon récupéré, absence de double écriture |
+| D09 | Configuration des modules livrés | Autorisations, dépendances, historique préservé |
+| D10 | Sécurité et isolation | MFA admin, refus inter-dossiers et secrets absents |
+
+Le scénario de prévision du jeu de données est daté. Ne pas annoncer une
+tension future précise au 21 décembre sans la recalculer sur la période choisie.
+
+## Conditions de GO démonstration
+
+- Commit candidat et digests des images consignés.
+- CI obligatoire verte sur le commit candidat.
+- Pile DEMO isolée, secrets propres, aucun accès aux données réelles.
+- Parcours D01 à D10 exécutés et preuves datées ; écart bloquant = NO-GO.
+- HTTPS et capacités du serveur vérifiés ; répétition complète.
+- Captures ou vidéo de secours sans données personnelles.
+- Validation explicite du responsable avant exposition externe.
+
+Un GO démonstration ne vaut pas GO production clients. Aucun déploiement
+automatique ni utilisation des identifiants fictifs sur une pile réelle.
+
+## Registre de qualification
+
+| Champ | Valeur |
+| --- | --- |
+| Commit candidat | À renseigner |
+| Images et digests | À renseigner |
+| Date et environnement | À renseigner |
+| Résultats D01-D10 | À renseigner |
+| Incidents et écarts | À renseigner |
+| Décision et validateur | À renseigner |
+
+Gel des fonctionnalités proposé : 16 décembre. Recette et répétition avant
+le 21 décembre. Tout report de fonctionnalité doit être indiqué au présentateur.
