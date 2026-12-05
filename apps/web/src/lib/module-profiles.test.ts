@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { components } from "@/lib/api/schema";
-import { previewProfile, previewSelection } from "./module-profiles";
+import { prepareProfilePayload, previewProfile, previewSelection } from "./module-profiles";
 
 type Row = components["schemas"]["ModuleConfiguration"];
 function row(module: Row["module"], released: boolean, dependencies: Row["dependencies"] = []): Row {
@@ -22,4 +22,13 @@ it("résout une sélection personnalisée sans activer les modules non livrés",
   const catalog = [row("forecast", true, ["treasury"]), row("treasury", true), row("ocr", false)];
   expect(previewSelection(["forecast", "ocr"], catalog)).toEqual({ selected: ["forecast", "treasury"], unavailable: ["ocr"] });
   expect(previewSelection([], catalog).selected).toEqual([]);
+});
+
+it("prépare un instantané de toutes les révisions sans modifier le catalogue", () => {
+  const catalog = [{ ...row("treasury", true), revision: 3 }, row("forecast", true, ["treasury"]), row("ocr", false)];
+  expect(prepareProfilePayload(["forecast"], catalog)).toEqual({ selected: ["forecast", "treasury"], expected_revisions: { treasury: 3, forecast: 0, ocr: 0 } });
+  expect(catalog[0]?.revision).toBe(3);
+  expect(() => prepareProfilePayload(["ocr"], catalog)).toThrow();
+  expect(() => prepareProfilePayload([], [...catalog, row("ocr", false)])).toThrow();
+  expect(() => prepareProfilePayload([], [{ ...row("sales", true), revision: -1 }])).toThrow();
 });
