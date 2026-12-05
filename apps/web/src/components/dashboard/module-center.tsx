@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowUpRight, Calculator, ChartColumn, Receipt, ShoppingCart, Wallet, WifiOff } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
@@ -6,6 +7,8 @@ import type { components } from "@/lib/api/schema";
 type Capability = components["schemas"]["ModuleCapability"];
 type ModuleId = Capability["module"];
 type Feature = { id: ModuleId; fr: string; en: string; path: string; permission: string };
+
+const moduleIcons = { sales: Receipt, purchases: ShoppingCart, accounting: Calculator, treasury: Wallet, forecast: ChartColumn, offline: WifiOff };
 
 const features: readonly Feature[] = [
   { id: "sales", fr: "Ventes", en: "Sales", path: "ventes", permission: "sales:read" },
@@ -34,9 +37,13 @@ export function ModuleCenter({ base, capabilities, allowed, english }: {
       <CardContent className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {available.map(feature => {
           const active = enabled.includes(feature);
+          const Icon = moduleIcons[feature.id as keyof typeof moduleIcons];
           return (
-            <div key={feature.id} className="flex min-h-12 flex-wrap items-center justify-between gap-2 rounded-lg border p-3">
-              {active ? <Link aria-label={english ? `Open module: ${feature.en}` : `Ouvrir le module : ${feature.fr}`} className="text-primary text-sm font-medium hover:underline" href={`${base}/${feature.path}`}>{english ? feature.en : feature.fr}</Link> : <span className="text-muted-foreground text-sm">{english ? feature.en : feature.fr}</span>}
+            <div key={feature.id} className="flex min-h-20 flex-wrap items-center gap-3 rounded-xl border p-3">
+              <span className="bg-accent text-accent-foreground flex size-10 shrink-0 items-center justify-center rounded-lg"><Icon aria-hidden className="size-5" /></span>
+              <div className="min-w-0 flex-1">
+              {active ? <Link aria-label={english ? `Open module: ${feature.en}` : `Ouvrir le module : ${feature.fr}`} className="text-primary inline-flex items-center gap-1 text-sm font-medium hover:underline" href={`${base}/${feature.path}`}>{english ? feature.en : feature.fr}<ArrowUpRight aria-hidden className="size-3 shrink-0" /></Link> : <span className="text-muted-foreground text-sm">{english ? feature.en : feature.fr}</span>}
+              </div>
               <Badge variant={active ? "secondary" : "outline"}>{active ? (english ? "Active" : "Actif") : (english ? "Inactive" : "Inactif")}</Badge>
             </div>
           );
