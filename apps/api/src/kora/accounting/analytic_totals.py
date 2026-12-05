@@ -63,6 +63,5 @@ def read_center_totals(
         .order_by(AnalyticCenter.code, AnalyticCenter.id)
     )
     return tuple(
-        CenterTotal(center_id, code, label, int(amount))
-        for center_id, code, label, amount in rows
+        CenterTotal(center_id, code, label, int(amount)) for center_id, code, label, amount in rows
     )
