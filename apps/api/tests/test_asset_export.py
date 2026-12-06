@@ -12,9 +12,7 @@ from kora.models.identity import User
 from tests.conftest import CompanyFixture
 
 
-def test_export_immobilisation(
-    db: Session, make_company: Callable[..., CompanyFixture]
-) -> None:
+def test_export_immobilisation(db: Session, make_company: Callable[..., CompanyFixture]) -> None:
     mine, other = make_company(), make_company()
     user = db.get_one(User, mine.owner.id)
     asset_id = create_asset(
