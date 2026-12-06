@@ -122,7 +122,10 @@ def main() -> int:
     require(
         "apps/api/src/kora/core/quota.py",
         (API / "src" / "kora" / "core" / "quota.py").read_text(encoding="utf-8"),
-        ["pipe.incr(key)", "pipe.expire(key", "except RedisError:", "raise"],
+        ["pipe.incr(key)", "pipe.expire(key", "except RedisError:", "raise",
+         "def reserve_all(", "get_redis().eval(_RESERVE",
+         "if used >= tonumber(ARGV[i]) then return i end",
+         "redis.call('INCR', key)", "redis.call('EXPIRE', key"],
     )
     require(
         "apps/api/src/kora/core/config.py",
@@ -132,7 +135,7 @@ def main() -> int:
     require(
         "apps/api/src/kora/exports/service.py",
         (API / "src" / "kora" / "exports" / "service.py").read_text(encoding="utf-8"),
-        ['quota.allowed(', '"export-user"', '"export-company"',
+        ['quota.reserve_all(', '"export-user"', '"export-company"',
          "TooManyRequestsError", "Retry-After"],
     )
     require(
