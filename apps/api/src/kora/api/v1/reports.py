@@ -8,6 +8,7 @@ from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
 from kora.accounting import reports
+from kora.accounting.budget_actuals import read_budget_actuals
 from kora.accounting.reports import AccountFilter, BalanceRow
 from kora.api.v1.common import TENANT_ERRORS, Limit, Money, Offset, SignedMoney
 from kora.auth.deps import DbSession
@@ -192,3 +193,30 @@ def ledger(
         limit=limit,
         offset=offset,
     )
+
+
+class BudgetActualOut(BaseModel):
+    account_id: uuid.UUID
+    number: str
+    budget: Money
+    actual: SignedMoney
+    remaining: SignedMoney
+    exceeded: bool
+
+
+@router.get("/budget-actuals", responses=_ERRORS)
+def budget_actuals(
+    tenant: EntriesRead, db: DbSession, fiscal_year_id: uuid.UUID
+) -> list[BudgetActualOut]:
+    """Consulte les budgets annuels et les charges comptabilisées."""
+    return [
+        BudgetActualOut(
+            account_id=row.account_id,
+            number=row.number,
+            budget=row.budget,
+            actual=row.actual,
+            remaining=row.remaining,
+            exceeded=row.exceeded,
+        )
+        for row in read_budget_actuals(db, tenant.user, tenant.company_id, fiscal_year_id)
+    ]
