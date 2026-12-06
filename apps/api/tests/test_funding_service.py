@@ -8,7 +8,7 @@ from pypdf import PdfReader
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from kora.accounting.funding_service import generate_funding_pdf
+from kora.accounting.funding_service import generate_funding_pdf, generate_funding_xlsx
 from kora.core.errors import BusinessRuleError, NotFoundError
 from kora.db.tenant import bind_tenant
 from kora.models.identity import User
@@ -31,6 +31,9 @@ def test_financement_depuis_comptabilite(
     text = " ".join(page.extract_text() for page in PdfReader(BytesIO(content)).pages)
     assert "Chiffre d'affaires" in text
     assert "100" in text
+    assert generate_funding_xlsx(user, mine.id, year.id).startswith(b"PK")
+    with pytest.raises(NotFoundError):
+        generate_funding_xlsx(user, other.id, year.id)
     with pytest.raises(NotFoundError):
         generate_funding_pdf(user, other.id, year.id)
     with pytest.raises(BusinessRuleError):
