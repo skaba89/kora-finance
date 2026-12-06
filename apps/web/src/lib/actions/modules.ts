@@ -25,3 +25,18 @@ export async function updateModuleAction(
   const t = await actionDictionary();
   return { status: "success", message: t.common.saved };
 }
+
+export async function applyModuleProfileAction(
+  clientId: string,
+  body: components["schemas"]["ModuleProfileIn"],
+  _: ActionState,
+): Promise<ActionState> {
+  const { response, error } = await (await api()).PUT(
+    "/api/v1/platform/module-clients/{client_id}/modules",
+    { params: { path: { client_id: clientId } }, body },
+  );
+  if (!response.ok) return failure(error);
+  refresh();
+  const t = await actionDictionary();
+  return { status: "success", message: t.common.saved };
+}
