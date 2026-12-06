@@ -4,7 +4,6 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 import pytest
-
 from redis.exceptions import RedisError
 
 from kora.core import quota
@@ -15,9 +14,7 @@ def test_rejected_company_does_not_consume_user(monkeypatch: pytest.MonkeyPatch)
     user = uuid.uuid4().hex
     company = uuid.uuid4().hex
     assert quota.reserve_all((("company", company, 1),), window_seconds=60) == 0
-    assert quota.reserve_all(
-        (("user", user, 1), ("company", company, 1)), window_seconds=60
-    ) == 2
+    assert quota.reserve_all((("user", user, 1), ("company", company, 1)), window_seconds=60) == 2
     assert quota.reserve_all((("user", user, 1),), window_seconds=60) == 0
 
 
@@ -26,9 +23,7 @@ def test_concurrent_reservations_cannot_exceed_limit(monkeypatch: pytest.MonkeyP
     company = uuid.uuid4().hex
 
     def reserve(index: int) -> int:
-        return quota.reserve_all(
-            (("user", str(index), 1), ("company", company, 4)), window_seconds=60
-        )
+        return quota.reserve_all((("user", str(index), 1), ("company", company, 4)), window_seconds=60)
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(reserve, range(16)))
@@ -50,8 +45,5 @@ def test_user_rejection_does_not_consume_company(monkeypatch: pytest.MonkeyPatch
     user = uuid.uuid4().hex
     company = uuid.uuid4().hex
     assert quota.reserve_all((("user", user, 1),), window_seconds=60) == 0
-    assert (
-        quota.reserve_all((("user", user, 1), ("company", company, 1)), window_seconds=60)
-        == 1
-    )
+    assert quota.reserve_all((("user", user, 1), ("company", company, 1)), window_seconds=60) == 1
     assert quota.reserve_all((("company", company, 1),), window_seconds=60) == 0
