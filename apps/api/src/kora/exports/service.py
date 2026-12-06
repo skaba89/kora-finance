@@ -54,17 +54,20 @@ def _check_quota(actor_user_id: uuid.UUID, company_id: uuid.UUID) -> None:
     l'export (jamais de contournement silencieux)."""
     settings = get_settings()
     user_limit = settings.exports_per_user_per_hour
-    if not quota.allowed(
-        "export-user", str(actor_user_id), limit=user_limit, window_seconds=quota.HOUR
-    ):
+    company_limit = settings.exports_per_company_per_hour
+    rejected = quota.reserve_all(
+        (
+            ("export-user", str(actor_user_id), user_limit),
+            ("export-company", str(company_id), company_limit),
+        ),
+        window_seconds=quota.HOUR,
+    )
+    if rejected == 1:
         raise TooManyRequestsError(
             f"Limite de {user_limit} exports par heure atteinte pour votre compte.",
             headers={"Retry-After": quota.retry_after(quota.HOUR)},
         )
-    company_limit = settings.exports_per_company_per_hour
-    if not quota.allowed(
-        "export-company", str(company_id), limit=company_limit, window_seconds=quota.HOUR
-    ):
+    if rejected == 2:
         raise TooManyRequestsError(
             f"Limite de {company_limit} exports par heure atteinte pour ce dossier.",
             headers={"Retry-After": quota.retry_after(quota.HOUR)},
