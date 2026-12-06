@@ -15,9 +15,7 @@ from kora.tenancy.access import resolve_role
 from kora.tenancy.permissions import Permission, permissions_for
 
 
-def read_depreciation_document(
-    user: User, company_id: uuid.UUID, asset_id: uuid.UUID
-) -> Document:
+def read_depreciation_document(user: User, company_id: uuid.UUID, asset_id: uuid.UUID) -> Document:
     with lecture_instantanee(company_id) as session:
         role = resolve_role(session, user, company_id)
         if role is None:
@@ -28,9 +26,7 @@ def read_depreciation_document(
         if company is None:
             raise NotFoundError("Dossier introuvable.")
         asset = session.scalar(
-            select(FixedAsset).where(
-                FixedAsset.tenant_id == company_id, FixedAsset.id == asset_id
-            )
+            select(FixedAsset).where(FixedAsset.tenant_id == company_id, FixedAsset.id == asset_id)
         )
         if asset is None:
             raise NotFoundError("Immobilisation introuvable.")
