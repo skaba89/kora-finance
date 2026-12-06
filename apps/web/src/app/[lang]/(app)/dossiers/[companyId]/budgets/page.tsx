@@ -36,7 +36,7 @@ export default async function BudgetPage({ params, searchParams }: PageProps<"/[
         <button className="bg-primary text-primary-foreground min-h-11 rounded-lg px-4" type="submit">{tr("Afficher", "Show")}</button>
       </form>
       <section className="grid gap-3 sm:grid-cols-3" aria-label={title}>
-        {[[tr("Budget", "Budget"), budget], [tr("Réalisé", "Actual"), actual], [tr("Disponible", "Remaining"), budget - actual]].map(([label, amount]) => (
+        {([[tr("Budget", "Budget"), budget], [tr("Réalisé", "Actual"), actual], [tr("Disponible", "Remaining"), budget - actual]] as [string, bigint][]).map(([label, amount]) => (
           <Card key={String(label)}>
             <CardHeader><CardTitle className="text-sm">{String(label)}</CardTitle></CardHeader>
             <CardContent className="wrap-anywhere text-xl font-semibold tabular-nums">{money(BigInt(amount))}</CardContent>
@@ -50,7 +50,7 @@ export default async function BudgetPage({ params, searchParams }: PageProps<"/[
             <CardHeader><CardTitle className="text-base">{tr("Compte", "Account")} {row.number} {row.exceeded && <span className="text-destructive text-sm">— {tr("Dépassement", "Over budget")}</span>}</CardTitle></CardHeader>
             <CardContent>
               <dl className="grid gap-2 sm:grid-cols-3">
-                {[[tr("Budget", "Budget"), row.budget], [tr("Réalisé", "Actual"), row.actual], [tr("Disponible", "Remaining"), row.remaining]].map(([label, amount]) => (
+                {([[tr("Budget", "Budget"), row.budget], [tr("Réalisé", "Actual"), row.actual], [tr("Disponible", "Remaining"), row.remaining]] as [string, string][]).map(([label, amount]) => (
                   <div key={label}><dt className="text-muted-foreground text-sm">{label}</dt><dd className="wrap-anywhere font-medium tabular-nums">{money(BigInt(amount))}</dd></div>
                 ))}
               </dl>
