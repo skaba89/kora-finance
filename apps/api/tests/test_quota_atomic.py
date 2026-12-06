@@ -23,7 +23,8 @@ def test_concurrent_reservations_cannot_exceed_limit(monkeypatch: pytest.MonkeyP
     company = uuid.uuid4().hex
 
     def reserve(index: int) -> int:
-        return quota.reserve_all((("user", str(index), 1), ("company", company, 4)), window_seconds=60)
+        limits = (("user", str(index), 1), ("company", company, 4))
+        return quota.reserve_all(limits, window_seconds=60)
 
     with ThreadPoolExecutor(max_workers=8) as pool:
         results = list(pool.map(reserve, range(16)))
