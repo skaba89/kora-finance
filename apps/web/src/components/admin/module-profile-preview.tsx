@@ -1,13 +1,15 @@
 "use client";
 
 import { useState } from "react";
+import { InlineAction } from "@/components/forms/inline-action";
+import { applyModuleProfileAction } from "@/lib/actions/modules";
 import type { components } from "@/lib/api/schema";
-import { previewProfile, previewSelection, type Profile } from "@/lib/module-profiles";
+import { prepareProfilePayload, previewProfile, previewSelection, type Profile } from "@/lib/module-profiles";
 
 type Module = components["schemas"]["Module"];
 type Row = components["schemas"]["ModuleConfiguration"];
 
-export function ModuleProfilePreview({ catalog, names, english }: { catalog: Row[]; names: Record<Module, [string, string]>; english: boolean }) {
+export function ModuleProfilePreview({ clientId, catalog, names, english }: { clientId: string; catalog: Row[]; names: Record<Module, [string, string]>; english: boolean }) {
   const [profile, setProfile] = useState<Profile>("pme");
   const [custom, setCustom] = useState<Module[] | null>(null);
   const preset = previewProfile(profile, catalog);
@@ -57,7 +59,19 @@ export function ModuleProfilePreview({ catalog, names, english }: { catalog: Row
         <p>{label("Activations proposées :", "Proposed activations:")} {additions.map(name).join(", ") || "—"}</p>
         <p>{label("Désactivations proposées :", "Proposed deactivations:")} {removals.map(name).join(", ") || "—"}</p>
       </div>
-      <p className="text-muted-foreground text-xs">{label("Simulation uniquement : aucun module ni abonnement n’est modifié.", "Preview only: no module or subscription is changed.")}</p>
+      <p className="text-muted-foreground text-xs">{label("Les modules indisponibles restent exclus. Les historiques et abonnements ne sont pas supprimés.", "Unavailable modules remain excluded. Historical records and subscriptions are not deleted.")}</p>
+      {unavailable.length > 0 ? (
+        <p className="text-sm">{label("Personnalisez la sélection pour exclure les modules indisponibles avant application.", "Customize the selection to exclude unavailable modules before applying.")}</p>
+      ) : (
+        <InlineAction
+          key={JSON.stringify([selected, catalog.map(row => row.revision)])}
+          action={applyModuleProfileAction.bind(null, clientId, prepareProfilePayload(selected, catalog))}
+          label={label("Appliquer le profil", "Apply profile")}
+          pendingLabel={label("Application…", "Applying…")}
+          confirm={label("Appliquer cette configuration à ce client ?", "Apply this configuration to this client?")}
+          showSuccess
+        />
+      )}
     </section>
   );
 }

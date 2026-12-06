@@ -91,7 +91,7 @@ async function ModuleSettings({ searchParams }: { searchParams: PageProps<"/[lan
           {!selected ? <p className="text-muted-foreground">{label("Sélectionnez un client pour gérer ses modules.", "Select a client to manage modules.")}</p> : (
             <>
               <h2 className="text-lg font-semibold">{selected.legal_name}</h2>
-              <ModuleProfilePreview key={selected.id} catalog={modules} names={names} english={en} />
+              <ModuleProfilePreview key={selected.id} clientId={selected.id} catalog={modules} names={names} english={en} />
               <div className="grid gap-3 xl:grid-cols-2">
                 {modules.map((row) => {
                   const enabled = row.configured_enabled ?? row.default_enabled;
