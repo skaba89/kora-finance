@@ -242,9 +242,7 @@ class BudgetCreated(BaseModel):
 
 
 @router.post("/budgets", responses=WRITE_ERRORS, status_code=status.HTTP_201_CREATED)
-def create_expense_budget(
-    tenant: EntriesWrite, db: DbSession, body: BudgetCreate
-) -> BudgetCreated:
+def create_expense_budget(tenant: EntriesWrite, db: DbSession, body: BudgetCreate) -> BudgetCreated:
     """Crée un budget annuel de charges sans écriture comptable."""
     budget_id = create_budget(
         db,
