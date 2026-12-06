@@ -159,7 +159,7 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
               icon={ChartNoAxesCombined}
               label={locale === "en" ? "Net trade position" : "Position nette clients / fournisseurs"}
               value={money((BigInt(dashboard.receivables) - BigInt(dashboard.payables)).toString())}
-              hint={locale === "en" ? "Receivables less payables; not available cash." : "Créances moins dettes fournisseurs ; distincte de la trésorerie disponible."}
+              hint={locale === "en" ? "Receivables less payables; excludes cash balances." : "Créances moins dettes fournisseurs ; hors soldes de caisse et de banque."}
               negative={BigInt(dashboard.receivables) < BigInt(dashboard.payables)}
             />
           </section>
