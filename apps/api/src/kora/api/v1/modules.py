@@ -5,7 +5,15 @@ from datetime import date
 from typing import Annotated
 
 from fastapi import APIRouter, Query, status
-from pydantic import BaseModel, BeforeValidator, Field, StrictBool, StrictInt, StringConstraints
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    Field,
+    StrictBool,
+    StrictInt,
+    StringConstraints,
+    field_validator,
+)
 
 from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Limit, Offset, RequestBody
 from kora.auth.deps import CurrentUser, DbSession
@@ -26,6 +34,7 @@ from kora.tenancy.module_config import (
     module_configuration,
     set_module_override,
 )
+from kora.tenancy.module_profile import apply_module_profile
 from kora.tenancy.modules import Module, ModuleStatus
 
 router = APIRouter(tags=["modules"])
@@ -34,6 +43,18 @@ router = APIRouter(tags=["modules"])
 class ModuleOverrideIn(RequestBody):
     enabled: StrictBool
     expected_revision: Annotated[StrictInt, Field(ge=0, le=2147483646)]
+
+
+class ModuleProfileIn(RequestBody):
+    selected: list[Module]
+    expected_revisions: dict[Module, Annotated[StrictInt, Field(ge=0, le=2147483646)]]
+
+    @field_validator("selected")
+    @classmethod
+    def unique_modules(cls, value: list[Module]) -> list[Module]:
+        if len(set(value)) != len(value):
+            raise ValueError("Modules dupliqués.")
+        return value
 
 
 # Motif d'intervention commerciale : mêmes bornes que le service.
@@ -226,6 +247,23 @@ def platform_module_configuration(
 ) -> list[ModuleConfiguration]:
     bind_module_client(db, user.id, client_id)
     return module_configuration(db, client_id)
+
+
+@router.put("/platform/module-clients/{client_id}/modules", responses=WRITE_ERRORS)
+def platform_module_profile(
+    client_id: uuid.UUID, body: ModuleProfileIn, user: CurrentUser, db: DbSession
+) -> list[ModuleConfiguration]:
+    """Applique atomiquement un profil explicite avec contrôle de toutes les révisions."""
+    apply_module_profile(
+        db,
+        client_id,
+        actor_id=user.id,
+        selected=frozenset(body.selected),
+        expected_revisions=body.expected_revisions,
+    )
+    configuration = module_configuration(db, client_id)
+    db.commit()
+    return configuration
 
 
 @router.put("/platform/module-clients/{client_id}/modules/{module}", responses=WRITE_ERRORS)
