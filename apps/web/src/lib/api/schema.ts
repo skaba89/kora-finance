@@ -512,6 +512,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/budget-actuals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Budget Actuals
+         * @description Consulte les budgets annuels et les charges comptabilisées.
+         */
+        get: operations["budget_actuals_api_v1_companies__company_id__budget_actuals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/cash-flow-statement": {
         parameters: {
             query?: never;
@@ -3399,6 +3419,33 @@ export interface components {
             offset: number;
             /** Total */
             total: number;
+        };
+        /** BudgetActualOut */
+        BudgetActualOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /**
+             * Actual
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            actual: string;
+            /**
+             * Budget
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            budget: string;
+            /** Exceeded */
+            exceeded: boolean;
+            /** Number */
+            number: string;
+            /**
+             * Remaining
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            remaining: string;
         };
         /** CashFlowLineOut */
         CashFlowLineOut: {
@@ -9193,6 +9240,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    budget_actuals_api_v1_companies__company_id__budget_actuals_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetActualOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
