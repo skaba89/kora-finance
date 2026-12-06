@@ -112,7 +112,7 @@ def _creer_tier(client: TestClient, company: CompanyFixture, nom: str = "Solar S
         f"/api/v1/companies/{company.id}/partners",
         headers=company.headers,
         json={
-            "name": f"{nom}-{uuid.uuid4().hex[:6]}",
+            "name": f"{nom}-{uuid.uuid4().hex}",
             "is_client": True,
             "tax_id": f"NIU{uuid.uuid4().hex[:10].upper()}",
             "rccm": f"RCCM-KN-2026-B-{uuid.uuid4().hex[:4].upper()}",
