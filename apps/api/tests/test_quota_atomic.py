@@ -10,7 +10,7 @@ from kora.core import quota
 
 
 def test_rejected_company_does_not_consume_user(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(quota.time, "time", lambda: 120.0)
+    monkeypatch.setattr("kora.core.quota.time.time", lambda: 120.0)
     user = uuid.uuid4().hex
     company = uuid.uuid4().hex
     assert quota.reserve_all((("company", company, 1),), window_seconds=60) == 0
@@ -19,7 +19,7 @@ def test_rejected_company_does_not_consume_user(monkeypatch: pytest.MonkeyPatch)
 
 
 def test_concurrent_reservations_cannot_exceed_limit(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(quota.time, "time", lambda: 120.0)
+    monkeypatch.setattr("kora.core.quota.time.time", lambda: 120.0)
     company = uuid.uuid4().hex
 
     def reserve(index: int) -> int:
@@ -42,7 +42,7 @@ def test_reservation_redis_failure_is_not_ignored(monkeypatch: pytest.MonkeyPatc
 
 
 def test_user_rejection_does_not_consume_company(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(quota.time, "time", lambda: 120.0)
+    monkeypatch.setattr("kora.core.quota.time.time", lambda: 120.0)
     user = uuid.uuid4().hex
     company = uuid.uuid4().hex
     assert quota.reserve_all((("user", user, 1),), window_seconds=60) == 0
