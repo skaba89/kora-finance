@@ -56,7 +56,7 @@ export function CompanyNavigation({ groups, labels, header }: { groups: Navigati
       <div id={menuId} className="company-navigation-content">
       <div className="company-navigation-search relative mb-2 md:mb-3">
         <Search aria-hidden className="text-muted-foreground pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2" />
-        <input ref={input} type="search" aria-label={labels.searchModules} placeholder={labels.searchModules} value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === "Escape") setQuery(""); }} className="border-input bg-background h-10 w-full rounded-lg border pl-9 pr-2 text-sm" />
+        <input ref={input} type="search" aria-label={labels.searchModules} enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false} placeholder={labels.searchModules} value={query} onChange={event => setQuery(event.target.value)} onKeyDown={event => { if (event.key === "Escape") setQuery(""); }} className="border-input bg-background h-11 w-full rounded-lg border pl-9 pr-2 text-base md:h-10 md:text-sm" />
       </div>
       <div className="flex flex-col gap-2 border-b pb-3 md:border-0 md:pb-0">
         {filtered.map(group => {
