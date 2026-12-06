@@ -158,6 +158,27 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
           </section>
         ) : null}
 
+        {canWrite && dashboard && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">{locale === "en" ? "Accounting priorities" : "Priorités comptables"}</CardTitle>
+              <p className="text-muted-foreground text-sm">{locale === "en" ? "Review outstanding tasks before closing." : "Traitez les opérations en attente avant la clôture."}</p>
+            </CardHeader>
+            <CardContent className="grid gap-3 sm:grid-cols-2">
+              <Link href={`${base}/ecritures?statut=DRAFT`} className="hover:bg-accent rounded-lg border p-3">
+                <p className="text-muted-foreground text-sm">{locale === "en" ? "Draft entries" : "Écritures en brouillon"}</p>
+                <p className="mt-1 text-xl font-semibold tabular-nums">{dashboard.drafts}</p>
+              </Link>
+              {taxRates !== null && (
+                <Link href={`${base}/parametres/taxes`} className="hover:bg-accent rounded-lg border p-3">
+                  <p className="text-muted-foreground text-sm">{locale === "en" ? "Tax rates to verify" : "Taux de taxes à vérifier"}</p>
+                  <p className="mt-1 text-xl font-semibold tabular-nums">{ratesToVerify}</p>
+                </Link>
+              )}
+            </CardContent>
+          </Card>
+        )}
+
         <ModuleCenter base={base} capabilities={capabilities} allowed={permission => can(company, permission)} english={locale === "en"} />
 
         {canWrite ? (
