@@ -155,6 +155,13 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
             />
             <KpiCard icon={Banknote} label={d.receivables} value={money(dashboard.receivables)} href={`${base}/lettrage`} />
             <KpiCard icon={ReceiptText} label={d.payables} value={money(dashboard.payables)} href={`${base}/lettrage`} />
+            <KpiCard
+              icon={ChartNoAxesCombined}
+              label={locale === "en" ? "Net trade position" : "Position nette clients / fournisseurs"}
+              value={money((BigInt(dashboard.receivables) - BigInt(dashboard.payables)).toString())}
+              hint={locale === "en" ? "Receivables less payables; excludes cash balances." : "Créances moins dettes fournisseurs ; hors soldes de caisse et de banque."}
+              negative={BigInt(dashboard.receivables) < BigInt(dashboard.payables)}
+            />
           </section>
         ) : null}
 
