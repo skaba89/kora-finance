@@ -5907,6 +5907,36 @@
         "title": "ModuleOverrideIn",
         "type": "object"
       },
+      "ModuleProfileIn": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_revisions": {
+            "additionalProperties": {
+              "maximum": 2147483646.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/Module"
+            },
+            "title": "Expected Revisions",
+            "type": "object"
+          },
+          "selected": {
+            "items": {
+              "$ref": "#/components/schemas/Module"
+            },
+            "title": "Selected",
+            "type": "array"
+          }
+        },
+        "required": [
+          "selected",
+          "expected_revisions"
+        ],
+        "title": "ModuleProfileIn",
+        "type": "object"
+      },
       "ModuleStatus": {
         "enum": [
           "enabled",
@@ -28539,6 +28569,107 @@
           }
         ],
         "summary": "Platform Module Configuration",
+        "tags": [
+          "modules"
+        ]
+      },
+      "put": {
+        "description": "Applique atomiquement un profil explicite avec contrôle de toutes les révisions.",
+        "operationId": "platform_module_profile_api_v1_platform_module_clients__client_id__modules_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModuleProfileIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ModuleConfiguration"
+                  },
+                  "title": "Response Platform Module Profile Api V1 Platform Module Clients  Client Id  Modules Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Platform Module Profile",
         "tags": [
           "modules"
         ]
