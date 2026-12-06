@@ -1,9 +1,11 @@
 import { notFound } from "next/navigation";
 import { api, read } from "@/lib/api/server";
-import { can, getCompany, getFiscalYears } from "@/lib/dal";
+import { can, getActiveAccounts, getCompany, getFiscalYears } from "@/lib/dal";
 import { getDictionary } from "@/lib/i18n/server";
 import { formatMoney } from "@/lib/format";
 import { pickFiscalYear } from "@/lib/periods";
+import { createBudgetAction } from "@/lib/actions/budgets";
+import { ActionForm } from "@/components/forms/action-form";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -20,6 +22,10 @@ export default async function BudgetPage({ params, searchParams }: PageProps<"/[
   const rows = await read((await api()).GET("/api/v1/companies/{company_id}/budget-actuals", {
     params: { path: { company_id: companyId }, query: { fiscal_year_id: year.id } },
   }));
+  const writable = year.status === "OPEN" && can(company, "entries:write") && can(company, "accounts:read");
+  const accounts = writable
+    ? (await getActiveAccounts(companyId)).filter(account => account.number.startsWith("6") && !rows.some(row => row.account_id === account.id))
+    : [];
   const money = (amount: bigint) => formatMoney(amount, company.company.currency, locale);
   const budget = rows.reduce((total, row) => total + BigInt(row.budget), 0n);
   const actual = rows.reduce((total, row) => total + BigInt(row.actual), 0n);
@@ -35,6 +41,26 @@ export default async function BudgetPage({ params, searchParams }: PageProps<"/[
         </label>
         <button className="bg-primary text-primary-foreground min-h-11 rounded-lg px-4" type="submit">{tr("Afficher", "Show")}</button>
       </form>
+      {writable && accounts.length > 0 && (
+        <Card className="mb-4">
+          <CardHeader><CardTitle>{tr("Créer un budget", "Create a budget")}</CardTitle></CardHeader>
+          <CardContent>
+            <ActionForm action={createBudgetAction.bind(null, companyId, year.id, locale === "en")} submitLabel={tr("Enregistrer le budget", "Save budget")} pendingLabel={tr("Enregistrement…", "Saving…")} resetOnSuccess>
+              <label className="grid gap-1 text-sm">
+                {tr("Compte de charges", "Expense account")}
+                <select name="account_id" required defaultValue="" className="bg-background min-h-11 min-w-0 rounded-lg border px-3">
+                  <option value="" disabled>{tr("Sélectionner un compte", "Select an account")}</option>
+                  {accounts.map(account => <option key={account.id} value={account.id}>{account.number} — {account.label}</option>)}
+                </select>
+              </label>
+              <label className="grid gap-1 text-sm">
+                {tr("Montant en unités mineures", "Amount in minor units")} ({company.company.currency})
+                <input name="amount" inputMode="numeric" pattern="0|[1-9][0-9]{0,17}" maxLength={18} required className="bg-background min-h-11 rounded-lg border px-3" />
+              </label>
+            </ActionForm>
+          </CardContent>
+        </Card>
+      )}
       <section className="grid gap-3 sm:grid-cols-3" aria-label={title}>
         {([[tr("Budget", "Budget"), budget], [tr("Réalisé", "Actual"), actual], [tr("Disponible", "Remaining"), budget - actual]] as [string, bigint][]).map(([label, amount]) => (
           <Card key={String(label)}>
@@ -58,7 +84,7 @@ export default async function BudgetPage({ params, searchParams }: PageProps<"/[
           </Card>
         ))}
       </section>
-      <p className="text-muted-foreground mt-4 text-xs">{tr("Consultation uniquement. Les brouillons sont exclus.", "Read only. Draft entries are excluded.")}</p>
+      <p className="text-muted-foreground mt-4 text-xs">{tr("Les brouillons sont exclus du réalisé.", "Draft entries are excluded from actuals.")}</p>
     </>
   );
 }
