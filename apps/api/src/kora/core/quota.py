@@ -51,9 +51,7 @@ return 0
 """
 
 
-def reserve_all(
-    quotas: tuple[tuple[str, str, int], ...], *, window_seconds: int
-) -> int:
+def reserve_all(quotas: tuple[tuple[str, str, int], ...], *, window_seconds: int) -> int:
     """Reserve all counters atomically; return 0 or the first rejected index (1-based)."""
     if window_seconds <= 0 or not quotas:
         raise ValueError("Invalid quota window or empty reservation")
