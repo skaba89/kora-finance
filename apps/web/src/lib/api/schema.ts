@@ -2862,7 +2862,11 @@ export interface paths {
         };
         /** Platform Module Configuration */
         get: operations["platform_module_configuration_api_v1_platform_module_clients__client_id__modules_get"];
-        put?: never;
+        /**
+         * Platform Module Profile
+         * @description Applique atomiquement un profil explicite avec contrôle de toutes les révisions.
+         */
+        put: operations["platform_module_profile_api_v1_platform_module_clients__client_id__modules_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -5393,6 +5397,15 @@ export interface components {
             enabled: boolean;
             /** Expected Revision */
             expected_revision: number;
+        };
+        /** ModuleProfileIn */
+        ModuleProfileIn: {
+            /** Expected Revisions */
+            expected_revisions: {
+                [key: string]: number;
+            };
+            /** Selected */
+            selected: components["schemas"]["Module"][];
         };
         /**
          * ModuleStatus
@@ -18761,6 +18774,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_module_profile_api_v1_platform_module_clients__client_id__modules_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ModuleProfileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ModuleConfiguration"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
