@@ -24,9 +24,7 @@ def test_foreign_fiscal_year_is_not_exportable(
 ) -> None:
     mine, other = make_company(), make_company()
     bind_tenant(db, other.id)
-    foreign_year = db.scalars(
-        select(FiscalYear.id).where(FiscalYear.tenant_id == other.id)
-    ).one()
+    foreign_year = db.scalars(select(FiscalYear.id).where(FiscalYear.tenant_id == other.id)).one()
     bind_tenant(db, mine.id)
     user = db.get_one(User, mine.owner.id)
     for reader in (read_budget_document, read_analytic_document):
