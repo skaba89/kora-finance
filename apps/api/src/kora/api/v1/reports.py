@@ -4,16 +4,25 @@ import uuid
 from datetime import date
 from typing import Annotated
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, status
 from pydantic import BaseModel
 
 from kora.accounting import reports
 from kora.accounting.budget_actuals import read_budget_actuals
+from kora.accounting.budget_creation import create_budget
 from kora.accounting.reports import AccountFilter, BalanceRow
-from kora.api.v1.common import TENANT_ERRORS, Limit, Money, Offset, SignedMoney
+from kora.api.v1.common import (
+    TENANT_ERRORS,
+    WRITE_ERRORS,
+    Limit,
+    Money,
+    Offset,
+    RequestBody,
+    SignedMoney,
+)
 from kora.auth.deps import DbSession
 from kora.db.snapshot import lecture_instantanee
-from kora.tenancy.deps import EntriesRead
+from kora.tenancy.deps import EntriesRead, EntriesWrite
 
 router = APIRouter(prefix="/companies/{company_id}", tags=["états comptables"])
 
@@ -220,3 +229,28 @@ def budget_actuals(
         )
         for row in read_budget_actuals(db, tenant.user, tenant.company_id, fiscal_year_id)
     ]
+
+
+class BudgetCreate(RequestBody):
+    fiscal_year_id: uuid.UUID
+    account_id: uuid.UUID
+    amount: Money
+
+
+class BudgetCreated(BaseModel):
+    id: uuid.UUID
+
+
+@router.post("/budgets", responses=WRITE_ERRORS, status_code=status.HTTP_201_CREATED)
+def create_expense_budget(tenant: EntriesWrite, db: DbSession, body: BudgetCreate) -> BudgetCreated:
+    """Crée un budget annuel de charges sans écriture comptable."""
+    budget_id = create_budget(
+        db,
+        tenant.user,
+        tenant.company_id,
+        fiscal_year_id=body.fiscal_year_id,
+        account_id=body.account_id,
+        amount=body.amount,
+    )
+    db.commit()
+    return BudgetCreated(id=budget_id)
