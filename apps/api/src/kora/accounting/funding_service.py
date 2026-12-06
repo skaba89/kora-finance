@@ -10,16 +10,18 @@ from kora.accounting.reports import resolve_period
 from kora.accounting.statements import compute
 from kora.core.errors import BusinessRuleError, ForbiddenError, NotFoundError
 from kora.db.snapshot import lecture_instantanee
+from kora.exports.document import Document
 from kora.exports.pdf import render
+from kora.exports.xlsx import render as render_xlsx
 from kora.models.common import utcnow
 from kora.models.identity import Company, User
 from kora.tenancy.access import resolve_role
 from kora.tenancy.permissions import Permission, permissions_for
 
 
-def generate_funding_pdf(
+def _read_funding_document(
     user: User, company_id: uuid.UUID, fiscal_year_id: uuid.UUID, date_to: date | None = None
-) -> bytes:
+) -> Document:
     with lecture_instantanee(company_id) as session:
         role = resolve_role(session, user, company_id)
         if role is None:
@@ -42,4 +44,16 @@ def generate_funding_pdf(
             )
         except ValueError as exc:
             raise BusinessRuleError(str(exc)) from exc
-    return render(document)
+    return document
+
+
+def generate_funding_pdf(
+    user: User, company_id: uuid.UUID, fiscal_year_id: uuid.UUID, date_to: date | None = None
+) -> bytes:
+    return render(_read_funding_document(user, company_id, fiscal_year_id, date_to))
+
+
+def generate_funding_xlsx(
+    user: User, company_id: uuid.UUID, fiscal_year_id: uuid.UUID, date_to: date | None = None
+) -> bytes:
+    return render_xlsx(_read_funding_document(user, company_id, fiscal_year_id, date_to))
