@@ -14,7 +14,9 @@ from kora.models.identity import Company, User
 from kora.models.organization import FiscalYear
 
 
-def read_analytic_document(user: User, company_id: uuid.UUID, fiscal_year_id: uuid.UUID) -> Document:
+def read_analytic_document(
+    user: User, company_id: uuid.UUID, fiscal_year_id: uuid.UUID
+) -> Document:
     with lecture_instantanee(company_id) as session:
         rows = read_center_totals(session, user, company_id, fiscal_year_id)
         company = session.scalar(select(Company).where(Company.id == company_id))
