@@ -5912,8 +5912,8 @@
         "properties": {
           "expected_revisions": {
             "additionalProperties": {
-              "maximum": 2147483646,
-              "minimum": 0,
+              "maximum": 2147483646.0,
+              "minimum": 0.0,
               "type": "integer"
             },
             "propertyNames": {
