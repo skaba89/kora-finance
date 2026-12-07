@@ -174,3 +174,16 @@ Migration 0030 : droit INSERT uniquement pour le runtime, UPDATE et DELETE
 restent révoqués. Service interne réservé à un administrateur plateforme actif
 sans contexte tenant ; validation du modèle commercial, conflit de version et
 audit atomique. Aucun endpoint, tarif, licence ou changement de droits métier.
+
+## V09c — livraison du module Immobilisations (2026-12-07)
+
+`assets` passe à `released=True` avec `default_enabled=False` (décision explicite,
+§ politique ci-dessus) : aucun dossier existant ne change d'état, l'administration
+plateforme active le module dossier par dossier. Routes `/companies/{id}/fixed-assets`
+(registre paginé, synthèse par devise, échéancier, création) et export de
+l'échéancier gardés par `require_enabled_module` après le RBAC ; écran
+`/dossiers/{id}/immobilisations` et lien de navigation visibles seulement si le
+serveur déclare le module actif. Aucune écriture comptable : calcul linéaire en
+périodes complètes, sans prorata temporis — méthode à valider par un
+expert-comptable guinéen avant toute communication commerciale (la page
+publique garde « En préparation »).

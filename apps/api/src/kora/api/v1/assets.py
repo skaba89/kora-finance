@@ -1,0 +1,160 @@
+"""Registre des immobilisations (V09c) : consultation, création et échéancier.
+
+Le module « assets » doit être actif pour le dossier (désactivé par défaut,
+activé par l'administration plateforme). Aucune écriture comptable n'est
+générée : l'échéancier est un calcul linéaire en périodes complètes, sans
+prorata temporis — méthode à valider par un expert-comptable guinéen.
+"""
+
+import uuid
+from datetime import date
+from typing import Annotated
+
+from fastapi import APIRouter, Query, status
+from pydantic import BaseModel, Field
+from sqlalchemy import select
+
+from kora.accounting.asset_creation import AssetInput, create_asset
+from kora.accounting.asset_service import list_assets, read_asset_schedule
+from kora.accounting.asset_summary import summarize_assets
+from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Money, RequestBody
+from kora.auth.deps import DbSession
+from kora.models.assets import FixedAsset
+from kora.tenancy.deps import EntriesRead, EntriesWrite
+from kora.tenancy.module_config import require_enabled_module
+from kora.tenancy.modules import Module
+
+router = APIRouter(prefix="/companies/{company_id}/fixed-assets", tags=["immobilisations"])
+
+
+class FixedAssetOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    label: str
+    acquired_on: date
+    currency: str
+    cost: Money
+    residual: Money
+    periods: int
+
+
+class FixedAssetPage(BaseModel):
+    items: list[FixedAssetOut]
+    limit: int
+    offset: int
+
+
+class AssetSummaryOut(BaseModel):
+    currency: str
+    count: int
+    cost: Money
+    residual: Money
+    depreciable_base: Money
+
+
+class SchedulePeriodOut(BaseModel):
+    period: int
+    expense: Money
+    accumulated: Money
+    carrying_amount: Money
+
+
+class FixedAssetSchedule(BaseModel):
+    asset: FixedAssetOut
+    periods: list[SchedulePeriodOut]
+
+
+class FixedAssetCreate(RequestBody):
+    code: str = Field(min_length=1, max_length=64)
+    label: str = Field(min_length=1, max_length=200)
+    acquired_on: date
+    cost: Money
+    residual: Money
+    periods: int = Field(ge=1, le=1200)
+
+
+class FixedAssetCreated(BaseModel):
+    id: uuid.UUID
+
+
+def _out(asset: object) -> FixedAssetOut:
+    return FixedAssetOut.model_validate(asset, from_attributes=True)
+
+
+@router.get("", responses=TENANT_ERRORS)
+def list_fixed_assets(
+    tenant: EntriesRead,
+    db: DbSession,
+    limit: Annotated[int, Query(ge=1, le=200)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> FixedAssetPage:
+    """Registre trié par référence."""
+    require_enabled_module(db, tenant.company_id, Module.ASSETS)
+    assets = list_assets(db, tenant.user, tenant.company_id, limit=limit, offset=offset)
+    return FixedAssetPage(items=[_out(a) for a in assets], limit=limit, offset=offset)
+
+
+@router.get("/summary", responses=TENANT_ERRORS)
+def fixed_assets_summary(tenant: EntriesRead, db: DbSession) -> list[AssetSummaryOut]:
+    """Valeurs d'origine et bases amortissables par devise (pas d'amortissement réalisé)."""
+    require_enabled_module(db, tenant.company_id, Module.ASSETS)
+    return [
+        AssetSummaryOut(
+            currency=row.currency,
+            count=row.count,
+            cost=row.cost,
+            residual=row.residual,
+            depreciable_base=row.depreciable_base,
+        )
+        for row in summarize_assets(db, tenant.user, tenant.company_id)
+    ]
+
+
+@router.get("/{asset_id}/schedule", responses=TENANT_ERRORS)
+def fixed_asset_schedule(
+    tenant: EntriesRead, db: DbSession, asset_id: uuid.UUID
+) -> FixedAssetSchedule:
+    """Échéancier linéaire : dotation, cumul et valeur nette par période."""
+    require_enabled_module(db, tenant.company_id, Module.ASSETS)
+    # Le service autorise, lie le tenant et refuse un identifiant étranger (404).
+    periods = read_asset_schedule(db, tenant.user, tenant.company_id, asset_id)
+    asset = db.scalars(
+        select(FixedAsset).where(
+            FixedAsset.tenant_id == tenant.company_id, FixedAsset.id == asset_id
+        )
+    ).one()
+    return FixedAssetSchedule(
+        asset=_out(asset),
+        periods=[
+            SchedulePeriodOut(
+                period=p.period,
+                expense=p.expense,
+                accumulated=p.accumulated,
+                carrying_amount=p.carrying_amount,
+            )
+            for p in periods
+        ],
+    )
+
+
+@router.post("", status_code=status.HTTP_201_CREATED, responses=WRITE_ERRORS)
+def create_fixed_asset(
+    tenant: EntriesWrite, db: DbSession, body: FixedAssetCreate
+) -> FixedAssetCreated:
+    """Inscrit une immobilisation au registre, sans écriture comptable."""
+    require_enabled_module(db, tenant.company_id, Module.ASSETS)
+    asset_id = create_asset(
+        db,
+        tenant.user,
+        tenant.company_id,
+        AssetInput(
+            code=body.code,
+            label=body.label,
+            acquired_on=body.acquired_on,
+            cost=body.cost,
+            residual=body.residual,
+            periods=body.periods,
+        ),
+    )
+    db.commit()
+    return FixedAssetCreated(id=asset_id)

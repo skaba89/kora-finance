@@ -1093,6 +1093,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/fixed-assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Fixed Assets
+         * @description Registre trié par référence.
+         */
+        get: operations["list_fixed_assets_api_v1_companies__company_id__fixed_assets_get"];
+        put?: never;
+        /**
+         * Create Fixed Asset
+         * @description Inscrit une immobilisation au registre, sans écriture comptable.
+         */
+        post: operations["create_fixed_asset_api_v1_companies__company_id__fixed_assets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fixed-assets/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fixed Assets Summary
+         * @description Valeurs d'origine et bases amortissables par devise (pas d'amortissement réalisé).
+         */
+        get: operations["fixed_assets_summary_api_v1_companies__company_id__fixed_assets_summary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fixed-assets/{asset_id}/schedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fixed Asset Schedule
+         * @description Échéancier linéaire : dotation, cumul et valeur nette par période.
+         */
+        get: operations["fixed_asset_schedule_api_v1_companies__company_id__fixed_assets__asset_id__schedule_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/guided-entries": {
         parameters: {
             query?: never;
@@ -3190,6 +3254,28 @@ export interface components {
             /** Previous Net */
             previous_net: string | null;
         };
+        /** AssetSummaryOut */
+        AssetSummaryOut: {
+            /**
+             * Cost
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cost: string;
+            /** Count */
+            count: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Depreciable Base
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            depreciable_base: string;
+            /**
+             * Residual
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            residual: string;
+        };
         /** AssignmentCreate */
         AssignmentCreate: {
             /**
@@ -4594,6 +4680,84 @@ export interface components {
             start_date: string;
             /** Status */
             status: string;
+        };
+        /** FixedAssetCreate */
+        FixedAssetCreate: {
+            /**
+             * Acquired On
+             * Format: date
+             */
+            acquired_on: string;
+            /** Code */
+            code: string;
+            /**
+             * Cost
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cost: string;
+            /** Label */
+            label: string;
+            /** Periods */
+            periods: number;
+            /**
+             * Residual
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            residual: string;
+        };
+        /** FixedAssetCreated */
+        FixedAssetCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** FixedAssetOut */
+        FixedAssetOut: {
+            /**
+             * Acquired On
+             * Format: date
+             */
+            acquired_on: string;
+            /** Code */
+            code: string;
+            /**
+             * Cost
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cost: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Periods */
+            periods: number;
+            /**
+             * Residual
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            residual: string;
+        };
+        /** FixedAssetPage */
+        FixedAssetPage: {
+            /** Items */
+            items: components["schemas"]["FixedAssetOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** FixedAssetSchedule */
+        FixedAssetSchedule: {
+            asset: components["schemas"]["FixedAssetOut"];
+            /** Periods */
+            periods: components["schemas"]["SchedulePeriodOut"][];
         };
         /** ForecastOut */
         ForecastOut: {
@@ -6724,6 +6888,26 @@ export interface components {
             planned_total: number;
             /** Total Ttc */
             total_ttc: number;
+        };
+        /** SchedulePeriodOut */
+        SchedulePeriodOut: {
+            /**
+             * Accumulated
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            accumulated: string;
+            /**
+             * Carrying Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            carrying_amount: string;
+            /**
+             * Expense
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            expense: string;
+            /** Period */
+            period: number;
         };
         /**
          * SchedulePutIn
@@ -11799,6 +11983,259 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_fixed_assets_api_v1_companies__company_id__fixed_assets_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_fixed_asset_api_v1_companies__company_id__fixed_assets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FixedAssetCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetCreated"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fixed_assets_summary_api_v1_companies__company_id__fixed_assets_summary_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetSummaryOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    fixed_asset_schedule_api_v1_companies__company_id__fixed_assets__asset_id__schedule_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FixedAssetSchedule"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -2957,3 +2957,12 @@ ressource invalide refusée avant le quota. 491 tests pytest ciblés verts en lo
 L15a (branche `feat/l15-landing-publique`) : accueil public FR/EN, robots et sitemap,
 voir `docs/STYLE_UI.md` §10 lot L15a. Pile locale isolée : projet Compose `kora-audit`
 (worktree `~/kora-audit`), jamais le projet `kora` de production.
+
+### 2026-12-07 (suite) — V09c immobilisations utilisables, lien Budgets
+
+#385 et #386 fusionnées par l'utilisateur. V09c : API HTTP du registre (module
+`assets` livré, désactivé par défaut), écrans registre et échéancier FR/EN, export
+PDF/Excel de l'échéancier depuis la fiche, groupe de navigation « Pilotage »
+(Budgets — jusque-là sans aucun lien — et Immobilisations si module actif).
+Tests : pytest 568 ciblés verts, vitest 162, E2E immobilisations (activation par
+l'administrateur de recette puis création et export) vert desktop et mobile.

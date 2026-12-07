@@ -12,6 +12,7 @@ export const EXPORT_KINDS = {
   "previsions-tresorerie": "/api/v1/companies/{company_id}/cashflow/forecast/export",
   "balance-agee": "/api/v1/companies/{company_id}/receivables/aging/export",
   budget: "/api/v1/companies/{company_id}/exports/budget",
+  amortissements: "/api/v1/companies/{company_id}/exports/fixed-assets/{asset_id}/depreciation-schedule",
 } as const;
 
 export type ExportKind = keyof typeof EXPORT_KINDS;
@@ -54,6 +55,10 @@ export function exportQuery(
 ): ExportQuery | PrevisionsExportQuery | AgingExportQuery | null {
   const format = params.get("format");
   if (format !== "pdf" && format !== "xlsx") return null;
+  if (kind === "amortissements") {
+    // L'immobilisation est un paramètre de chemin (exportPath) ; seul le format passe en requête.
+    return UUID.test(params.get("immobilisation") ?? "") ? { format } : null;
+  }
   if (kind === "balance-agee") {
     const query: AgingExportQuery = { format };
     const asOf = params.get("au_jour");
@@ -111,4 +116,16 @@ export function previsionsExportHref(
 ): string {
   const search = new URLSearchParams({ format, horizon: String(horizon), scenario });
   return `/dossiers/${companyId}/exports/previsions-tresorerie?${search.toString()}`;
+}
+
+/** Paramètres de chemin de l'API : dossier, et immobilisation pour l'échéancier (V09c). */
+export function exportPath(kind: ExportKind, companyId: string, params: URLSearchParams): { company_id: string; asset_id?: string } {
+  if (kind === "amortissements") return { company_id: companyId, asset_id: params.get("immobilisation") ?? "" };
+  return { company_id: companyId };
+}
+
+/** Lien de téléchargement de l'échéancier d'amortissement d'une immobilisation (V09c). */
+export function depreciationExportHref(companyId: string, format: ExportFormat, assetId: string): string {
+  const search = new URLSearchParams({ format, immobilisation: assetId });
+  return `/dossiers/${companyId}/exports/amortissements?${search.toString()}`;
 }

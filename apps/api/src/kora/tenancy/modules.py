@@ -53,7 +53,9 @@ CATALOG: Mapping[Module, ModuleDefinition] = MappingProxyType(
         Module.EXPENSES: ModuleDefinition(False),
         Module.DOCUMENTS: ModuleDefinition(False),
         Module.OCR: ModuleDefinition(False, frozenset({Module.DOCUMENTS})),
-        Module.ASSETS: ModuleDefinition(False, frozenset({Module.ACCOUNTING})),
+        # V09c : livré, désactivé par défaut (décision explicite) ; activation par
+        # dossier depuis l'administration plateforme. Aucune écriture automatique.
+        Module.ASSETS: ModuleDefinition(True, frozenset({Module.ACCOUNTING})),
         Module.ANALYTICS: ModuleDefinition(False, frozenset({Module.ACCOUNTING})),
         Module.BUDGETS: ModuleDefinition(False, frozenset({Module.ANALYTICS})),
         Module.TAX_REPORTING: ModuleDefinition(False, frozenset({Module.ACCOUNTING})),

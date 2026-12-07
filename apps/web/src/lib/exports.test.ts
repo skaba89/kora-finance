@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { agingExportHref, exportHref, exportQuery, isExportKind, previsionsExportHref } from "./exports";
+import { agingExportHref, depreciationExportHref, exportHref, exportPath, exportQuery, isExportKind, previsionsExportHref } from "./exports";
 
 const FY = "0b7c4c4e-8a6e-4f0e-9a51-3f6f1f2d9c11";
 
@@ -82,5 +82,19 @@ describe("export du suivi budgétaire (V07c)", () => {
   it("refuse un exercice ou un format invalide", () => {
     expect(exportQuery("budget", new URLSearchParams({ format: "pdf", exercice: "x" }))).toBeNull();
     expect(exportQuery("budget", new URLSearchParams({ format: "csv", exercice: FY }))).toBeNull();
+  });
+});
+
+describe("export de l'échéancier d'amortissement (V09c)", () => {
+  it("transmet l'immobilisation en chemin et le seul format en requête", () => {
+    const href = depreciationExportHref("c1", "pdf", FY);
+    const params = new URL(href, "https://kora.test").searchParams;
+    expect(exportQuery("amortissements", params)).toEqual({ format: "pdf" });
+    expect(exportPath("amortissements", "c1", params)).toEqual({ company_id: "c1", asset_id: FY });
+    expect(exportPath("balance", "c1", params)).toEqual({ company_id: "c1" });
+  });
+
+  it("refuse une immobilisation invalide", () => {
+    expect(exportQuery("amortissements", new URLSearchParams({ format: "pdf", immobilisation: "../x" }))).toBeNull();
   });
 });
