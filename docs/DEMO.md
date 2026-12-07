@@ -90,6 +90,25 @@ Ouvrir l'application sur http://localhost:3100 et se connecter avec l'un des com
     écarts les plus marquants dès que des écritures validées suivent le
     figeage.
 
+### Budgets (Suivi budgétaire)
+
+Le jeu crée sept budgets de charges sur l'exercice 2026, calibrés sur le réalisé de la
+démonstration pour montrer chaque état du suivi :
+
+| Compte | Budget annuel | Ce qu'il illustre |
+|---|---:|---|
+| 601 Achats de marchandises | 100 000 000 GNF | profil saisonnier (activité lancée en avril, pic de fin d'année) |
+| 618 Transports | 6 000 000 → 9 000 000 GNF | révision motivée (tournées supplémentaires) |
+| 622 Locations | 30 000 000 GNF | conforme |
+| 624 Entretien et réparations | 3 000 000 GNF | **dépassé** (réparation imprévue de la camionnette) |
+| 628 Télécommunications | 1 200 000 GNF | rythme élevé |
+| 631 Frais bancaires | 1 800 000 GNF | conforme |
+| 632 Honoraires | 2 400 000 GNF | conforme |
+
+Parcours : tableau de bord → panneau **Pilotage** (alerte budgets) → **Budgets** → détail
+mensuel, révision et profil saisonnier → export PDF/Excel « Budget et réalisé mensuels ».
+Les états affichés dépendent de la date du jour (budget à date).
+
 ## 3. Repartir de zéro (réinitialisation)
 
 Le `--reset` supprime le dossier et ses utilisateurs puis les recrée à l'identique.

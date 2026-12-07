@@ -41,6 +41,9 @@ from sqlalchemy.orm import Session
 
 from kora.accounting import guided
 from kora.accounting import service as accounting_service
+from kora.accounting.budget_creation import create_budget
+from kora.accounting.budget_phasing import set_phasing
+from kora.accounting.budget_revision import revise_budget
 from kora.accounting.entries import Actor, EntryData, LineData, create_draft, post_entry
 from kora.accounting.lettering import auto_letter_by_reference
 from kora.auth.service import RequestContext, register
@@ -50,6 +53,7 @@ from kora.db.tenant import bind_tenant
 from kora.models.accounting import Account
 from kora.models.identity import Company, User
 from kora.models.ledger import Journal, JournalEntry
+from kora.models.organization import FiscalYear
 from kora.models.treasury import FinancialMovement
 from kora.organization.service import CompanyData, TenantLike, add_member, create_company
 from kora.tenancy.roles import Role
@@ -170,6 +174,72 @@ def _journal_by_code(session: Session, company_id: uuid.UUID, code: str) -> Jour
     return journal
 
 
+# --- Budgets de démonstration (V07d/V07e) -------------------------------------
+
+# Montants annuels fictifs (GNF), calibrés sur le réalisé de la démonstration pour
+# montrer chaque état du suivi : conforme, rythme élevé, dépassé, révisé, saisonnier.
+DEMO_BUDGETS: tuple[tuple[str, int], ...] = (
+    ("601", 100_000_000),  # achats de marchandises : saisonnier (profil ci-dessous)
+    ("618", 6_000_000),  # transports : dépassé puis révisé (motif ci-dessous)
+    ("622", 30_000_000),  # loyers : conforme
+    ("624", 3_000_000),  # entretien et réparations : dépassé (réparation imprévue)
+    ("628", 1_200_000),  # télécommunications : rythme élevé
+    ("631", 1_800_000),  # frais bancaires : conforme
+    ("632", 2_400_000),  # honoraires : conforme
+)
+# Révision motivée (compte, nouveau montant, motif).
+DEMO_REVISION: tuple[str, int, str] | None = (
+    "618",
+    9_000_000,
+    "Tournées de distribution supplémentaires et hausse des tarifs de transport",
+)
+# Profil saisonnier (compte, poids janvier → décembre) : activité lancée en avril,
+# pic de fin d'année.
+DEMO_PHASING: tuple[str, tuple[int, ...]] | None = (
+    "601",
+    (0, 0, 0, 12, 8, 14, 6, 6, 10, 14, 14, 16),
+)
+
+
+def apply_budgets(session: Session, directeur: User, company: Company) -> None:
+    """Budgets, révision et profil saisonnier, via les services de l'application."""
+    bind_tenant(session, company.id)
+    year_id = session.scalars(select(FiscalYear.id).where(FiscalYear.tenant_id == company.id)).one()
+    budget_ids: dict[str, uuid.UUID] = {}
+    for number, amount in DEMO_BUDGETS:
+        budget_ids[number] = create_budget(
+            session,
+            directeur,
+            company.id,
+            fiscal_year_id=year_id,
+            account_id=_account_number(session, company.id, number).id,
+            amount=amount,
+        )
+    if DEMO_REVISION is not None:
+        number, amount, reason = DEMO_REVISION
+        revise_budget(
+            session,
+            directeur,
+            company.id,
+            budget_ids[number],
+            amount=amount,
+            reason=reason,
+            expected_revision=0,
+        )
+    if DEMO_PHASING is not None:
+        number, weights = DEMO_PHASING
+        set_phasing(
+            session,
+            directeur,
+            company.id,
+            budget_ids[number],
+            weights=list(weights),
+            expected_version=0,
+        )
+    session.commit()
+    print(f"{len(DEMO_BUDGETS)} budgets de charges créés (révision et profil saisonnier inclus).")
+
+
 # --- Remise à zéro ------------------------------------------------------------
 
 
@@ -201,6 +271,12 @@ RESET_ENABLE_TRIGGERS: tuple[TextClause, ...] = (
     text("ALTER TABLE financial_movements ENABLE TRIGGER financial_movements_protect"),
 )
 
+RESET_DELETE_BUDGETS: tuple[TextClause, ...] = (
+    text("DELETE FROM expense_budget_phasings WHERE tenant_id = :id"),
+    text("DELETE FROM expense_budget_revisions WHERE tenant_id = :id"),
+    text("DELETE FROM expense_budgets WHERE tenant_id = :id"),
+)
+
 
 def reset_demo() -> None:
     """Supprime le dossier de démonstration et ses utilisateurs.
@@ -228,6 +304,9 @@ def reset_demo() -> None:
                     text("SELECT set_config('app.tenant_id', :tid, true)"),
                     {"tid": str(company_id)},
                 )
+                # Budgets (V07d/V07e) : clés étrangères RESTRICT, supprimés avant le dossier.
+                for statement in RESET_DELETE_BUDGETS:
+                    conn.execute(statement, {"id": company_id})
                 conn.execute(text("DELETE FROM companies WHERE id = :id"), {"id": company_id})
                 for ddl in RESET_ENABLE_TRIGGERS:
                     conn.execute(ddl)
@@ -1343,6 +1422,7 @@ def main(argv: list[str] | None = None) -> int:
         create_draft_example(session, actor, accounts_gl)
         apply_forecast_echeances(session, actor, accounts_gl)
         apply_lettering(session, actor, accounts_gl)
+        apply_budgets(session, directeur, company)
 
         files = write_statements(session, company.id, accounts_fin, out_dir)
         print_summary(session, company, accounts_fin, files)
