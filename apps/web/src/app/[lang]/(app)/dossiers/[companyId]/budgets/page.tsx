@@ -7,6 +7,7 @@ import { pickFiscalYear } from "@/lib/periods";
 import { createBudgetAction } from "@/lib/actions/budgets";
 import { ActionForm } from "@/components/forms/action-form";
 import { PageHeader } from "@/components/page-header";
+import { ExportLinks } from "@/components/ledger/export-links";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 export default async function BudgetPage({ params, searchParams }: PageProps<"/[lang]/dossiers/[companyId]/budgets">) {
@@ -41,6 +42,12 @@ export default async function BudgetPage({ params, searchParams }: PageProps<"/[
         </label>
         <button className="bg-primary text-primary-foreground min-h-11 rounded-lg px-4" type="submit">{tr("Afficher", "Show")}</button>
       </form>
+      {rows.length > 0 && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-muted-foreground">{tr("Exporter le suivi budgétaire", "Export budget monitoring")}</span>
+          <ExportLinks companyId={companyId} kind="budget" fiscalYearId={year.id} label={tr("Exporter le suivi budgétaire", "Export budget monitoring")} />
+        </div>
+      )}
       {writable && accounts.length > 0 && (
         <Card className="mb-4">
           <CardHeader><CardTitle>{tr("Créer un budget", "Create a budget")}</CardTitle></CardHeader>

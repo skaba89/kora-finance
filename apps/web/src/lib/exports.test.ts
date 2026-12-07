@@ -70,3 +70,17 @@ describe("exports balance âgée clients (lot B-4)", () => {
     ).toEqual({ format: "pdf" });
   });
 });
+
+describe("export du suivi budgétaire (V07c)", () => {
+  it("transmet uniquement le format et l'exercice", () => {
+    const href = exportHref("c1", "budget", "xlsx", { fiscalYearId: FY, dateFrom: "2026-03-01", accountId: FY });
+    const params = new URL(href, "https://kora.test").searchParams;
+    expect(exportQuery("budget", params)).toEqual({ format: "xlsx", fiscal_year_id: FY });
+    expect(isExportKind("budget")).toBe(true);
+  });
+
+  it("refuse un exercice ou un format invalide", () => {
+    expect(exportQuery("budget", new URLSearchParams({ format: "pdf", exercice: "x" }))).toBeNull();
+    expect(exportQuery("budget", new URLSearchParams({ format: "csv", exercice: FY }))).toBeNull();
+  });
+});
