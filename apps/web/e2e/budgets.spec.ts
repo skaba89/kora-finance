@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { createCompany, postEntry, registerAndLogin, uniqueEmail } from "./helpers";
 
-/** V07d : budget créé, dépassement signalé, révision auditée, réalisé mensuel. */
+/** V07d/V07e : budget créé, dépassement signalé, révision auditée, profil mensuel. */
 test("budgets : dépassement signalé, révision avec motif et réalisé mensuel", async ({ page }) => {
   test.slow();
   await registerAndLogin(page, uniqueEmail("budget"));
@@ -42,7 +42,21 @@ test("budgets : dépassement signalé, révision avec motif et réalisé mensuel
   await expect(page.locator("[data-budget='601']")).toContainText("Révision 1");
   await expect(page.locator("[data-budget='601']")).not.toContainText("Dépassé");
 
-  const monthly = page.getByRole("table", { name: "Réalisé mensuel des comptes budgétés" });
+  const monthly = page.getByRole("table", { name: "Budget et réalisé mensuels des comptes budgétés" });
   await expect(monthly.getByRole("columnheader", { name: "2026-02" })).toBeVisible();
-  await expect(monthly.getByRole("row").filter({ hasText: "601" })).toContainText(/1\s500\s000/);
+  await expect(monthly.getByRole("row").filter({ hasText: "601 · réalisé" })).toContainText(/1\s500\s000/);
+
+  // V07e : tout le budget en février ; la part mensuelle suit le profil.
+  const budgetCard = page.locator("[data-budget='601']");
+  await expect(budgetCard).toContainText("Répartition linéaire");
+  await budgetCard.getByText("Répartir par mois").click();
+  for (let month = 1; month <= 12; month += 1) {
+    const label = `Poids 2026-${String(month).padStart(2, "0")}`;
+    await budgetCard.getByRole("textbox", { name: label }).fill(month === 2 ? "1" : "0");
+  }
+  await budgetCard.getByRole("button", { name: "Enregistrer le profil" }).click();
+  await expect(page.locator("[data-budget='601']")).toContainText("Profil saisonnier 1");
+  const budgetRow = monthly.getByRole("row").filter({ hasText: "601 · budget" });
+  await expect(budgetRow.getByRole("cell").nth(1)).toContainText(/6\s000\s000/);
+  await expect(budgetRow.getByRole("cell").nth(0)).toHaveText(/^0\s/);
 });

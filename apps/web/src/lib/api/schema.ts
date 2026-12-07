@@ -605,7 +605,8 @@ export interface paths {
          * Budget Actuals
          * @description Budgets (dernière révision), charges comptabilisées et rythme de consommation.
          *
-         *     `as_of` (défaut : aujourd'hui) fixe la date du prorata linéaire, bornée à l'exercice.
+         *     `as_of` (défaut : aujourd'hui) fixe la date du prorata, bornée à l'exercice ; le
+         *     prorata suit le profil saisonnier s'il existe (V07e), sinon il est linéaire.
          */
         get: operations["budget_actuals_api_v1_companies__company_id__budget_actuals_get"];
         put?: never;
@@ -625,7 +626,7 @@ export interface paths {
         };
         /**
          * Budget Actuals Monthly
-         * @description Réalisé mensuel des comptes budgétés (tous les mois de l'exercice, zéros inclus).
+         * @description Budget et réalisé mensuels des comptes budgétés (tous les mois, zéros inclus).
          */
         get: operations["budget_actuals_monthly_api_v1_companies__company_id__budget_actuals_monthly_get"];
         put?: never;
@@ -650,6 +651,26 @@ export interface paths {
          * @description Crée un budget annuel de charges sans écriture comptable.
          */
         post: operations["create_expense_budget_api_v1_companies__company_id__budgets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/budgets/{budget_id}/phasings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Phase Expense Budget
+         * @description Définit le profil saisonnier (un poids par mois de l'exercice, audité).
+         */
+        post: operations["phase_expense_budget_api_v1_companies__company_id__budgets__budget_id__phasings_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3893,6 +3914,8 @@ export interface components {
              * @enum {string}
              */
             pace: "exceeded" | "ahead" | "on_track";
+            /** Phasing Version */
+            phasing_version: number;
             /**
              * Prorata Budget
              * @description Montant entier en unités mineures, sous forme de chaîne
@@ -3939,6 +3962,11 @@ export interface components {
              * @description Solde signé en unités mineures (positif = débiteur), en chaîne
              */
             actual: string;
+            /**
+             * Budget
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            budget: string;
             /** Month */
             month: string;
         };
@@ -3956,8 +3984,29 @@ export interface components {
              * Format: uuid
              */
             account_id: string;
+            /**
+             * Budget Id
+             * Format: uuid
+             */
+            budget_id: string;
             /** Months */
             months: components["schemas"]["BudgetMonthOut"][];
+            /** Phasing Version */
+            phasing_version: number;
+            /** Weights */
+            weights: number[] | null;
+        };
+        /** BudgetPhasingCreate */
+        BudgetPhasingCreate: {
+            /** Expected Version */
+            expected_version: number;
+            /** Weights */
+            weights: number[];
+        };
+        /** BudgetPhasingCreated */
+        BudgetPhasingCreated: {
+            /** Version */
+            version: number;
         };
         /** BudgetRevisionCreate */
         BudgetRevisionCreate: {
@@ -10546,6 +10595,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BudgetCreated"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    phase_expense_budget_api_v1_companies__company_id__budgets__budget_id__phasings_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetPhasingCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetPhasingCreated"];
                 };
             };
             /** @description Unauthorized */

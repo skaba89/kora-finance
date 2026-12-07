@@ -1271,6 +1271,10 @@
             "title": "Pace",
             "type": "string"
           },
+          "phasing_version": {
+            "title": "Phasing Version",
+            "type": "integer"
+          },
           "prorata_budget": {
             "description": "Montant entier en unités mineures, sous forme de chaîne",
             "pattern": "^(0|[1-9][0-9]*)$",
@@ -1298,7 +1302,8 @@
           "budget_id",
           "revision",
           "prorata_budget",
-          "pace"
+          "pace",
+          "phasing_version"
         ],
         "title": "BudgetActualOut",
         "type": "object"
@@ -1353,6 +1358,12 @@
             "title": "Actual",
             "type": "string"
           },
+          "budget": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Budget",
+            "type": "string"
+          },
           "month": {
             "title": "Month",
             "type": "string"
@@ -1360,7 +1371,8 @@
         },
         "required": [
           "month",
-          "actual"
+          "actual",
+          "budget"
         ],
         "title": "BudgetMonthOut",
         "type": "object"
@@ -1396,19 +1408,85 @@
             "title": "Account Id",
             "type": "string"
           },
+          "budget_id": {
+            "format": "uuid",
+            "title": "Budget Id",
+            "type": "string"
+          },
           "months": {
             "items": {
               "$ref": "#/components/schemas/BudgetMonthOut"
             },
             "title": "Months",
             "type": "array"
+          },
+          "phasing_version": {
+            "title": "Phasing Version",
+            "type": "integer"
+          },
+          "weights": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weights"
           }
         },
         "required": [
           "account_id",
+          "budget_id",
+          "phasing_version",
+          "weights",
           "months"
         ],
         "title": "BudgetMonthlyRowOut",
+        "type": "object"
+      },
+      "BudgetPhasingCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_version": {
+            "minimum": 0.0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "weights": {
+            "items": {
+              "maximum": 1000000.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxItems": 24,
+            "minItems": 1,
+            "title": "Weights",
+            "type": "array"
+          }
+        },
+        "required": [
+          "weights",
+          "expected_version"
+        ],
+        "title": "BudgetPhasingCreate",
+        "type": "object"
+      },
+      "BudgetPhasingCreated": {
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "BudgetPhasingCreated",
         "type": "object"
       },
       "BudgetRevisionCreate": {
@@ -14955,7 +15033,7 @@
     },
     "/api/v1/companies/{company_id}/budget-actuals": {
       "get": {
-        "description": "Budgets (dernière révision), charges comptabilisées et rythme de consommation.\n\n`as_of` (défaut : aujourd'hui) fixe la date du prorata linéaire, bornée à l'exercice.",
+        "description": "Budgets (dernière révision), charges comptabilisées et rythme de consommation.\n\n`as_of` (défaut : aujourd'hui) fixe la date du prorata, bornée à l'exercice ; le\nprorata suit le profil saisonnier s'il existe (V07e), sinon il est linéaire.",
         "operationId": "budget_actuals_api_v1_companies__company_id__budget_actuals_get",
         "parameters": [
           {
@@ -15067,7 +15145,7 @@
     },
     "/api/v1/companies/{company_id}/budget-actuals/monthly": {
       "get": {
-        "description": "Réalisé mensuel des comptes budgétés (tous les mois de l'exercice, zéros inclus).",
+        "description": "Budget et réalisé mensuels des comptes budgétés (tous les mois, zéros inclus).",
         "operationId": "budget_actuals_monthly_api_v1_companies__company_id__budget_actuals_monthly_get",
         "parameters": [
           {
@@ -15252,6 +15330,117 @@
           }
         ],
         "summary": "Create Expense Budget",
+        "tags": [
+          "états comptables"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/budgets/{budget_id}/phasings": {
+      "post": {
+        "description": "Définit le profil saisonnier (un poids par mois de l'exercice, audité).",
+        "operationId": "phase_expense_budget_api_v1_companies__company_id__budgets__budget_id__phasings_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "budget_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Budget Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetPhasingCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetPhasingCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Phase Expense Budget",
         "tags": [
           "états comptables"
         ]

@@ -154,7 +154,8 @@ def test_rythme_et_realise_mensuel(client: TestClient, make_company: MakeCompany
     assert data["months"][0] == f"{start.year:04d}-{start.month:02d}"
     [row] = data["rows"]
     assert row["account_id"] == ctx["account"]
-    assert row["months"][0] == {"month": data["months"][0], "actual": "300"}
+    first = row["months"][0]
+    assert (first["month"], first["actual"]) == (data["months"][0], "300")
     assert all(m["actual"] == "0" for m in row["months"][1:])
     assert len(row["months"]) == len(data["months"])
 
