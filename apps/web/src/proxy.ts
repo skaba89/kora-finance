@@ -15,7 +15,8 @@ import {
  * Exécuté avant chaque page :
  * 1. politique de sécurité du contenu (CSP) et en-têtes de sécurité ;
  * 2. renouvellement du jeton d'accès à partir du refresh token (cookies httpOnly) ;
- * 3. protection des pages : sans session, retour à la connexion ;
+ * 3. protection des pages : sans session, retour à la connexion ; l'accueil « / » est
+ *    la page publique pour les visiteurs et mène aux dossiers avec une session ;
  * 4. langue : `/dossiers` est réécrit en `/fr/dossiers` selon le cookie de langue,
  *    l'URL visible reste sans préfixe.
  */
@@ -144,10 +145,13 @@ export async function proxy(request: NextRequest) {
   const hasSession = Boolean(access);
 
   let response: NextResponse;
-  if (matches(path, GUEST_ONLY) && !matches(path, PUBLIC) && hasSession) {
+  if (path === "/" && hasSession) {
+    // Accueil public (L15) : une session active mène directement aux dossiers.
     response = redirectTo(request, "/dossiers", csp);
-  } else if (!hasSession && !matches(path, GUEST_ONLY) && !matches(path, PUBLIC)) {
-    response = redirectTo(request, "/connexion", csp, path === "/" ? undefined : path + search);
+  } else if (matches(path, GUEST_ONLY) && !matches(path, PUBLIC) && hasSession) {
+    response = redirectTo(request, "/dossiers", csp);
+  } else if (!hasSession && path !== "/" && !matches(path, GUEST_ONLY) && !matches(path, PUBLIC)) {
+    response = redirectTo(request, "/connexion", csp, path + search);
   } else if (path === "/connexion/verification" && !request.cookies.has(MFA_COOKIE)) {
     response = redirectTo(request, "/connexion", csp);
   } else {
@@ -185,6 +189,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Tout sauf les fichiers statiques, le manifeste, le service worker, les icônes et les assets de marque publics.
-    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/|brand/|robots.txt).*)",
+    "/((?!_next/static|_next/image|favicon.ico|manifest.webmanifest|sw.js|icons/|brand/|robots.txt|sitemap.xml).*)",
   ],
 };

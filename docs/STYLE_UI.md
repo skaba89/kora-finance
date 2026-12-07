@@ -373,3 +373,23 @@ Preuves : `e2e/connexion-premium.spec.ts` (identité KFG, sélecteur FR/EN au
 clavier, mot de passe au clavier) et `password-field.test.tsx`, en plus des
 contrôles des lots 11A/11B. Recette visuelle humaine (clair/sombre,
 téléphone, focus clavier) à consigner dans `worklog.md`.
+
+### Lot L15a — accueil public
+
+`/` devient la page publique pour les visiteurs (`/fr`, `/en`) ; une session
+active mène toujours aux dossiers (proxy). Contenu dans `lib/landing.ts`, même
+structure FR/EN vérifiée par test. Règles : seuls les modules livrés sont
+« Disponible » (immobilisations, analytique, paie, paiements Mobile Money et
+Kora AI restent « En préparation »), offres « Sur devis » tant que DSIG n'a pas
+validé de prix, aucune certification, aucun client, témoignage ni taux de
+disponibilité. L'aperçu du tableau de bord est une illustration annoncée comme
+données fictives, pas une capture. Charte marine et or de la connexion,
+clair/sombre, cibles tactiles ≥ 44 px, mouvement réduit respecté.
+
+SEO : titre et description par langue, Open Graph, canonique et hreflang
+FR/EN/x-default calculés depuis `KORA_PUBLIC_URL` à l'exécution (la page reste
+prérendue), `robots.txt` (espace connecté et pages à jeton exclus) et
+`sitemap.xml`. Reste : formulaire de demande de démonstration (API, antispam,
+stockage), carte de l'Afrique, captures réelles d'un environnement de
+démonstration isolé, pages légales approuvées (mentions, CGU, confidentialité),
+mesures Lighthouse.

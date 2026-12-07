@@ -2942,3 +2942,18 @@ proxy commun ne publie que le web — route API à ajouter dans
 Suite : favicon KFG (#270), supervision, domaine (`koro-finance.com`
 existant ou `kora-finance.com` à acheter), emails en production après la
 fin de la recette.
+
+## 2026-12-07 — Programme Excellence 99 : audit, V07c (#385), accueil public L15a
+
+Audit de `main` `ec93b7d` : #384 déjà fusionnée, aucune PR en erreur. Immobilisations
+et analytique : services seuls (ni API de données ni écran) ; modules budgets,
+analytique, immobilisations non livrés au catalogue ; pas de paie, de facturation
+d'abonnement ni de page publique (`/` redirigeait vers `/dossiers`).
+
+PR #385 (V07c, refs #352) : routes HTTP des exports budget, analytique (module requis)
+et échéancier d'amortissement (module requis), bouton PDF/Excel sur l'écran Budgets,
+ressource invalide refusée avant le quota. 491 tests pytest ciblés verts en local.
+
+L15a (branche `feat/l15-landing-publique`) : accueil public FR/EN, robots et sitemap,
+voir `docs/STYLE_UI.md` §10 lot L15a. Pile locale isolée : projet Compose `kora-audit`
+(worktree `~/kora-audit`), jamais le projet `kora` de production.
