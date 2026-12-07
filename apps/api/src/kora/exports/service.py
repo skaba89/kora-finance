@@ -9,6 +9,9 @@ from typing import Literal
 
 from sqlalchemy.orm import Session
 
+from kora.accounting.analytic_export import read_analytic_document
+from kora.accounting.asset_export import read_depreciation_document
+from kora.accounting.budget_export import read_budget_document
 from kora.accounting.reports import Period
 from kora.audit.service import record_event
 from kora.auth.service import RequestContext
@@ -18,7 +21,7 @@ from kora.core.errors import BusinessRuleError, NotFoundError, TooManyRequestsEr
 from kora.db.snapshot import lecture_instantanee
 from kora.exports import builders, pdf, xlsx
 from kora.exports.document import Document
-from kora.models.identity import Company
+from kora.models.identity import Company, User
 
 Format = Literal["pdf", "xlsx"]
 Kind = Literal["balance", "grand-livre", "ecritures", "etats-financiers", "tft", "balance-agee"]
@@ -202,6 +205,47 @@ def generate_aging(
         rows=rows,
         periode=as_of.isoformat(),
         actor_user_id=actor_user_id,
+        ctx=ctx,
+    )
+    return exported
+
+
+AdvancedKind = Literal["budget", "analytique", "amortissements"]
+
+
+def generate_advanced(
+    session: Session,
+    user: User,
+    company_id: uuid.UUID,
+    resource_id: uuid.UUID,
+    *,
+    kind: AdvancedKind,
+    file_format: Format,
+    ctx: RequestContext,
+) -> ExportFile:
+    """Exports avancés internes : quota commun, lecture autorisée et audit."""
+    company = session.get(Company, company_id)
+    if company is None:
+        raise NotFoundError("Dossier introuvable.")
+    # Les lecteurs contrôlent le RBAC et l'identifiant sous instantané.
+    # Le quota précède la construction du document, potentiellement coûteuse.
+    _check_quota(user.id, company_id)
+    if kind == "budget":
+        document = read_budget_document(user, company_id, resource_id)
+    elif kind == "analytique":
+        document = read_analytic_document(user, company_id, resource_id)
+    elif kind == "amortissements":
+        document = read_depreciation_document(user, company_id, resource_id)
+    else:
+        raise BusinessRuleError("Type d'export inconnu.")
+    exported = _render(company, document, file_format, kind, str(resource_id))
+    _audit(
+        session,
+        kind=kind,
+        file_format=file_format,
+        rows=sum(len(section.rows) for section in document.sections),
+        periode=document.period,
+        actor_user_id=user.id,
         ctx=ctx,
     )
     return exported
