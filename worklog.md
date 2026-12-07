@@ -3004,3 +3004,14 @@ poids sans JavaScript. Accueil public : immobilisations et analytique passent
 À valider par un expert-comptable guinéen : périmètre ventilable (classes 6 et 7
 seulement), signe des totaux (débit - crédit), absence de modification d'une
 ventilation enregistrée (correction à concevoir : contre-ventilation auditée).
+## 2026-12-07 — Performance : accueil public sans squelette de chargement
+
+Constat : `app/[lang]/loading.tsx` enveloppait aussi la page d'accueil. Même le HTML
+prérendu au build (`.next/server/app/fr.html`) livrait le squelette, le vrai contenu
+étant placé dans un segment `<div hidden>` révélé par script : page vide sans
+JavaScript, affichage principal retardé, contenu moins lisible pour les robots.
+Correction : suppression de ce `loading.tsx` racine, doublon de
+`app/[lang]/(app)/loading.tsx` (l'espace connecté garde ses squelettes). Le titre et
+le formulaire de démonstration sont désormais dans le HTML statique (FR et EN) ;
+connexion, inscription et hors connexion inchangées (déjà rendues directement).
+Garde-fou E2E : accueil affiché avec JavaScript désactivé.
