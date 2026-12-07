@@ -137,12 +137,15 @@ export function LandingPage({
   content,
   languageControl,
   themeControl,
+  demoForm,
 }: {
   content: LandingContent;
   /** Sélecteur de langue (composant client existant) : en-tête et pied de page. */
   languageControl?: ReactNode;
   /** Sélecteur de thème : pied de page. */
   themeControl?: ReactNode;
+  /** Formulaire de demande de démonstration (Server Action), section « #demo ». */
+  demoForm?: ReactNode;
 }) {
   const c = content;
   const anchors = [
@@ -212,10 +215,10 @@ export function LandingPage({
               </h1>
               <p className="mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg sm:leading-8">{c.hero.subtitle}</p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-                <Link href="/inscription" className={PRIMARY_BUTTON}>
-                  {c.hero.primary}
+                <a href="#demo" className={PRIMARY_BUTTON}>
+                  {c.demo.cta}
                   <ArrowRight aria-hidden="true" className="size-4" />
-                </Link>
+                </a>
                 <a href="#fonctionnalites" className={SECONDARY_BUTTON}>
                   {c.hero.secondary}
                 </a>
@@ -330,12 +333,12 @@ export function LandingPage({
                 <h3 className="text-lg font-semibold text-slate-950 dark:text-white">{offer.name}</h3>
                 <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{offer.audience}</p>
                 <p className="mt-6 text-2xl font-bold text-slate-950 dark:text-white">{offer.price ?? c.pricing.onQuote}</p>
-                <Link
-                  href="/inscription"
+                <a
+                  href="#demo"
                   className="mt-6 inline-flex min-h-11 items-center justify-center rounded-xl border border-[#0b2a55] px-4 text-sm font-semibold text-[#0b2a55] hover:bg-[#0b2a55] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b2a55] dark:border-amber-300 dark:text-amber-300 dark:hover:bg-amber-300 dark:hover:text-[#03142f]"
                 >
-                  {c.hero.primary}
-                </Link>
+                  {c.pricing.cta}
+                </a>
               </li>
             ))}
           </ul>
@@ -358,6 +361,12 @@ export function LandingPage({
           </div>
         </Section>
 
+        <Section id="demo" title={c.demo.title} subtitle={c.demo.subtitle}>
+          <div className="relative max-w-3xl rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8 dark:border-slate-800 dark:bg-slate-900">
+            {demoForm}
+          </div>
+        </Section>
+
         <section aria-labelledby="cta-title" className="bg-[#010e2c] px-4 py-16 text-white sm:px-6">
           <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-6 md:flex-row md:items-center">
             <div className="max-w-xl">
@@ -365,8 +374,8 @@ export function LandingPage({
               <p className="mt-3 text-slate-300">{c.finalCta.body}</p>
             </div>
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-              <Link href="/inscription" className={PRIMARY_BUTTON}>{c.finalCta.primary}</Link>
-              <Link href="/connexion" className={SECONDARY_BUTTON}>{c.finalCta.secondary}</Link>
+              <a href="#demo" className={PRIMARY_BUTTON}>{c.demo.cta}</a>
+              <Link href="/inscription" className={SECONDARY_BUTTON}>{c.finalCta.primary}</Link>
             </div>
           </div>
         </section>

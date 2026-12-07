@@ -93,6 +93,10 @@ class Settings(BaseSettings):
     # externe) — distinct des emails transactionnels des utilisateurs. Utilisé par
     # `python -m kora.scripts.notify` ; sans lui, les alertes restent journalisées.
     alert_email: str | None = None
+    # L15b : destinataire des demandes de démonstration (équipe commerciale DSIG).
+    # Sans lui, les demandes sont enregistrées et consultables dans l'administration,
+    # sans notification.
+    sales_email: str | None = None
     # URL publique du frontend, pour les liens des emails (sans barre finale).
     web_public_url: str = "http://localhost:3100"
 
@@ -107,6 +111,11 @@ class Settings(BaseSettings):
     invitations_per_company_per_day: int = Field(default=20, ge=1)
     exports_per_user_per_hour: int = Field(default=30, ge=1)
     exports_per_company_per_hour: int = Field(default=120, ge=1)
+    # L15b : demandes de démonstration par IP et par minute (formulaire public), et
+    # accusés de réception par adresse sur 24 h (pas d'usage de Kora pour inonder
+    # une boîte : au-delà, la demande est enregistrée sans nouvel accusé).
+    demo_requests_per_minute: int = Field(default=5, ge=1)
+    demo_acknowledgements_per_email_per_day: int = Field(default=2, ge=1)
 
     # --- Relances automatiques (Phase B, lot 2) : le planificateur
     # (`python -m kora.worker.scheduler`) enfile un balayage toutes les N

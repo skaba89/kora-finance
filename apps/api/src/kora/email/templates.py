@@ -21,6 +21,49 @@ class _Template:
 
 
 _TEMPLATES: dict[str, dict[Locale, _Template]] = {
+    # L15b : accusé de réception volontairement sans aucune donnée saisie par le
+    # demandeur (ni nom, ni besoin) — le formulaire public ne peut pas servir à faire
+    # envoyer par Kora un texte choisi par un tiers à une adresse quelconque.
+    "demo_acknowledgement": {
+        "fr": _Template(
+            subject="Votre demande de démonstration Kora Finance",
+            intro=(
+                "Bonjour,\n\nNous avons bien reçu une demande de démonstration de Kora "
+                "Finance associée à cette adresse. L'équipe DSIG Consulting vous recontactera."
+            ),
+            action=None,
+            outro=(
+                "Si vous n'êtes pas à l'origine de cette demande, ignorez cet email : aucune "
+                "autre action ne sera entreprise."
+            ),
+        ),
+        "en": _Template(
+            subject="Your Kora Finance demo request",
+            intro=(
+                "Hello,\n\nWe have received a Kora Finance demo request associated with this "
+                "address. The DSIG Consulting team will get back to you."
+            ),
+            action=None,
+            outro=(
+                "If you did not make this request, ignore this email: no further action "
+                "will be taken."
+            ),
+        ),
+    },
+    # Notification interne : contient les coordonnées saisies (échappées en HTML).
+    "demo_request_internal": {
+        "fr": _Template(
+            subject="Nouvelle demande de démonstration — {company}",
+            intro=(
+                "Nouvelle demande de démonstration.\n\nNom : {full_name}\nEntreprise : "
+                "{company}\nFonction : {job_title}\nEmail : {email}\nTéléphone : {phone}\n"
+                "Secteur : {sector}\nTaille : {company_size}\nLangue : {locale}\n\n"
+                "Besoin :\n{need}"
+            ),
+            action="Ouvrir le suivi des prospects",
+            outro="Données personnelles : à traiter selon la politique de confidentialité.",
+        ),
+    },
     "password_reset": {
         "fr": _Template(
             subject="Réinitialisation de votre mot de passe Kora Finance",

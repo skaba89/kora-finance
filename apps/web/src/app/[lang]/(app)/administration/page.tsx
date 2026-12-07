@@ -56,6 +56,15 @@ async function PlatformDashboard() {
             </Link>
           </CardContent>
         </Card>
+        <Card>
+          <CardHeader><CardTitle>{label("Demandes de démonstration", "Demo requests")}</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-muted-foreground text-sm">{label("Suivez les prospects reçus par le formulaire de la page d’accueil.", "Follow up prospects received through the home page form.")}</p>
+            <Link href="/administration/prospects" className="text-primary font-medium underline underline-offset-4">
+              {label("Suivre les demandes", "Follow up requests")}
+            </Link>
+          </CardContent>
+        </Card>
       </div>
     </main>
   );

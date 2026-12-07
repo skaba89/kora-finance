@@ -187,3 +187,9 @@ serveur déclare le module actif. Aucune écriture comptable : calcul linéaire 
 périodes complètes, sans prorata temporis — méthode à valider par un
 expert-comptable guinéen avant toute communication commerciale (la page
 publique garde « En préparation »).
+## L15b — demandes de démonstration
+
+Données plateforme, hors dossier client et hors catalogue de modules : aucune
+licence ni permission n'est créée par une demande. Le suivi est réservé à
+l'administration plateforme (`require_platform_admin`), chaque changement de
+statut est audité dans la chaîne plateforme.

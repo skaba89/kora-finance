@@ -40,7 +40,6 @@ export type LandingContent = {
     eyebrow: string;
     title: string;
     subtitle: string;
-    primary: string;
     secondary: string;
     points: string[];
     illustrationLabel: string;
@@ -53,7 +52,29 @@ export type LandingContent = {
   security: { title: string; subtitle: string; items: { title: string; body: string }[]; notice: string };
   pricing: { title: string; subtitle: string; onQuote: string; cta: string; notice: string; offers: Offer[] };
   faq: { title: string; items: { question: string; answer: string }[] };
-  finalCta: { title: string; body: string; primary: string; secondary: string };
+  finalCta: { title: string; body: string; primary: string };
+  demo: {
+    title: string;
+    subtitle: string;
+    cta: string;
+    fullName: string;
+    company: string;
+    jobTitle: string;
+    email: string;
+    phone: string;
+    sector: string;
+    size: string;
+    need: string;
+    needHint: string;
+    consent: string;
+    submit: string;
+    pending: string;
+    success: string;
+    invalid: string;
+    optional: string;
+    sectors: [string, string][];
+    sizes: [string, string][];
+  };
   footer: { about: string; publisher: string; product: string; account: string; rights: string };
   mockup: {
     company: string;
@@ -90,7 +111,6 @@ const fr: LandingContent = {
     title: "Pilotez vos finances. Accélérez votre croissance.",
     subtitle:
       "Kora Finance, la plateforme de gestion financière et comptable conçue pour les entreprises africaines : comptabilité SYSCOHADA, facturation, trésorerie et pilotage, en francs guinéens.",
-    primary: "Créer un compte",
     secondary: "Découvrir la plateforme",
     points: [
       "Comptabilité et finance centralisées",
@@ -193,7 +213,44 @@ const fr: LandingContent = {
     title: "Prêt à structurer vos finances ?",
     body: "Créez votre compte, puis votre premier dossier : le plan comptable et les journaux sont prêts.",
     primary: "Créer un compte",
-    secondary: "J'ai déjà un compte",
+  },
+  demo: {
+    title: "Demander une démonstration",
+    subtitle: "Présentez-nous votre activité : l'équipe DSIG Consulting vous recontacte pour une démonstration adaptée.",
+    cta: "Demander une démonstration",
+    fullName: "Nom et prénom",
+    company: "Entreprise",
+    jobTitle: "Fonction",
+    email: "Adresse email",
+    phone: "Téléphone",
+    sector: "Secteur d'activité",
+    size: "Taille de l'entreprise",
+    need: "Votre besoin",
+    needHint: "Facultatif, 2000 caractères au plus.",
+    consent: "J'accepte que DSIG Consulting utilise ces informations pour me recontacter au sujet de Kora Finance.",
+    submit: "Envoyer la demande",
+    pending: "Envoi…",
+    success: "Merci, votre demande a bien été reçue. Nous vous recontacterons rapidement.",
+    invalid: "Vérifiez les champs obligatoires et cochez la case de consentement.",
+    optional: "facultatif",
+    sectors: [
+      ["commerce", "Commerce et distribution"],
+      ["services", "Services"],
+      ["industrie", "Industrie"],
+      ["mines", "Mines"],
+      ["btp", "BTP"],
+      ["agriculture", "Agriculture"],
+      ["ong", "ONG"],
+      ["institution", "Institution"],
+      ["cabinet", "Cabinet comptable"],
+      ["autre", "Autre"],
+    ],
+    sizes: [
+      ["1-9", "1 à 9 personnes"],
+      ["10-49", "10 à 49 personnes"],
+      ["50-249", "50 à 249 personnes"],
+      ["250+", "250 personnes et plus"],
+    ],
   },
   footer: {
     about: "Plateforme de gestion financière et comptable pour les entreprises guinéennes et africaines.",
@@ -241,7 +298,6 @@ const en: LandingContent = {
     title: "Manage your finances. Accelerate your growth.",
     subtitle:
       "Kora Finance is the financial management and accounting platform built for African businesses: SYSCOHADA accounting, invoicing, cash management and reporting, in Guinean francs.",
-    primary: "Create an account",
     secondary: "Explore the platform",
     points: [
       "Accounting and finance in one place",
@@ -344,7 +400,44 @@ const en: LandingContent = {
     title: "Ready to organise your finances?",
     body: "Create your account, then your first company: the chart of accounts and journals are ready.",
     primary: "Create an account",
-    secondary: "I already have an account",
+  },
+  demo: {
+    title: "Request a demo",
+    subtitle: "Tell us about your business: the DSIG Consulting team will contact you for a tailored demo.",
+    cta: "Request a demo",
+    fullName: "Full name",
+    company: "Company",
+    jobTitle: "Job title",
+    email: "Email address",
+    phone: "Phone",
+    sector: "Industry",
+    size: "Company size",
+    need: "Your needs",
+    needHint: "Optional, 2,000 characters at most.",
+    consent: "I agree that DSIG Consulting may use this information to contact me about Kora Finance.",
+    submit: "Send request",
+    pending: "Sending…",
+    success: "Thank you, your request has been received. We will contact you shortly.",
+    invalid: "Check the required fields and tick the consent box.",
+    optional: "optional",
+    sectors: [
+      ["commerce", "Retail and distribution"],
+      ["services", "Services"],
+      ["industrie", "Manufacturing"],
+      ["mines", "Mining"],
+      ["btp", "Construction"],
+      ["agriculture", "Agriculture"],
+      ["ong", "NGO"],
+      ["institution", "Public institution"],
+      ["cabinet", "Accounting firm"],
+      ["autre", "Other"],
+    ],
+    sizes: [
+      ["1-9", "1 to 9 people"],
+      ["10-49", "10 to 49 people"],
+      ["50-249", "50 to 249 people"],
+      ["250+", "250 people or more"],
+    ],
   },
   footer: {
     about: "Financial management and accounting platform for Guinean and African businesses.",

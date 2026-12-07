@@ -2751,6 +2751,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/demo-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Demo Request
+         * @description Toujours 202 : un robot qui remplit le champ piège ne sait pas qu'il est ignoré.
+         */
+        post: operations["submit_demo_request_api_v1_demo_requests_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/firms": {
         parameters: {
             query?: never;
@@ -2907,6 +2927,43 @@ export interface paths {
         put?: never;
         /** Preview */
         post: operations["preview_api_v1_invitations_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/demo-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Demo Requests
+         * @description Suivi des prospects, réservé à l'administration plateforme (MFA selon réglage).
+         */
+        get: operations["list_demo_requests_api_v1_platform_demo_requests_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/demo-requests/{request_id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Demo Request Status */
+        put: operations["update_demo_request_status_api_v1_platform_demo_requests__request_id__status_put"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3926,6 +3983,104 @@ export interface components {
         DecisionIn: {
             /** Accepted */
             accepted: boolean;
+        };
+        /** DemoRequestCreate */
+        DemoRequestCreate: {
+            /** Company */
+            company: string;
+            /**
+             * Company Size
+             * @enum {string}
+             */
+            company_size: "1-9" | "10-49" | "50-249" | "250+";
+            /** Consent */
+            consent: boolean;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /** Job Title */
+            job_title?: string | null;
+            /**
+             * Locale
+             * @default fr
+             * @enum {string}
+             */
+            locale: "fr" | "en";
+            /** Need */
+            need?: string | null;
+            /** Phone */
+            phone?: string | null;
+            /**
+             * Sector
+             * @enum {string}
+             */
+            sector: "commerce" | "services" | "industrie" | "mines" | "btp" | "agriculture" | "ong" | "institution" | "cabinet" | "autre";
+            /**
+             * Website
+             * @default
+             */
+            website: string;
+        };
+        /** DemoRequestOut */
+        DemoRequestOut: {
+            /** Company */
+            company: string;
+            /** Company Size */
+            company_size: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Title */
+            job_title: string | null;
+            /** Locale */
+            locale: string;
+            /** Need */
+            need: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Sector */
+            sector: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "NEW" | "CONTACTED" | "QUALIFIED" | "CLOSED";
+            /** Status Changed At */
+            status_changed_at: string | null;
+        };
+        /** DemoRequestPageOut */
+        DemoRequestPageOut: {
+            /** Items */
+            items: components["schemas"]["DemoRequestOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** DemoRequestStatusUpdate */
+        DemoRequestStatusUpdate: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "NEW" | "CONTACTED" | "QUALIFIED" | "CLOSED";
         };
         /** DocumentCreate */
         DocumentCreate: {
@@ -18544,6 +18699,48 @@ export interface operations {
             };
         };
     };
+    submit_demo_request_api_v1_demo_requests_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoRequestCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_firms_api_v1_firms_get: {
         parameters: {
             query?: never;
@@ -19315,6 +19512,139 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_demo_requests_api_v1_platform_demo_requests_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+                status?: ("NEW" | "CONTACTED" | "QUALIFIED" | "CLOSED") | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoRequestPageOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_demo_request_status_api_v1_platform_demo_requests__request_id__status_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoRequestStatusUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoRequestOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
