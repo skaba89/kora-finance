@@ -1802,6 +1802,46 @@
         "title": "CoefficientOut",
         "type": "object"
       },
+      "CollaboratorUsageOut": {
+        "properties": {
+          "licensed": {
+            "title": "Licensed",
+            "type": "boolean"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "mode": {
+            "enum": [
+              "off",
+              "observe",
+              "enforce"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "used",
+          "limit",
+          "licensed",
+          "mode"
+        ],
+        "title": "CollaboratorUsageOut",
+        "type": "object"
+      },
       "CompanyAccess": {
         "properties": {
           "company": {
@@ -31348,6 +31388,85 @@
           }
         ],
         "summary": "Platform Module Clients",
+        "tags": [
+          "modules"
+        ]
+      }
+    },
+    "/api/v1/platform/module-clients/{client_id}/collaborator-usage": {
+      "get": {
+        "description": "C01-B : consommation du quota de collaborateurs (administration plateforme).",
+        "operationId": "platform_client_collaborator_usage_api_v1_platform_module_clients__client_id__collaborator_usage_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollaboratorUsageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Platform Client Collaborator Usage",
         "tags": [
           "modules"
         ]

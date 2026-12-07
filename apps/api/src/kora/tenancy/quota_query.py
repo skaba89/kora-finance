@@ -24,6 +24,13 @@ def read_dossier_quotas(
     if type(as_of) is not date:
         raise BusinessRuleError("Date civile requise.")
     bind_module_client(session, actor_id, company_id)
+    return policy_at(session, company_id, as_of)
+
+
+def policy_at(session: Session, company_id: uuid.UUID, as_of: date) -> QuotaPolicy | None:
+    """Plafonds de la période couvrant `as_of` (même suspendue) ; tenant déjà lié.
+
+    Partagé par la lecture plateforme et le contrôle des quotas (C01-B)."""
     row = session.execute(
         select(CommercialOfferVersion.active_dossiers, CommercialOfferVersion.collaborators)
         .join(
