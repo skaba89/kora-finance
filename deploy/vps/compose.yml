@@ -47,6 +47,8 @@ x-api-env: &api-env
   # Alertes d'exploitation (KF-12) : destinataire des notifications kora.scripts.notify.
   KORA_ALERT_EMAIL: ${KORA_ALERT_EMAIL:-}
   KORA_SALES_EMAIL: ${KORA_SALES_EMAIL:-}
+  # C01-B : off | observe (défaut, aucun refus) | enforce (sur décision DSIG).
+  KORA_COMMERCIAL_QUOTA_MODE: ${KORA_COMMERCIAL_QUOTA_MODE:-observe}
   # Pièces justificatives et sauvegardes : buckets S3 privés SÉPARÉS (KF-09), en https.
   # Les identifiants ci-dessous ne touchent que les pièces ; ceux des sauvegardes ne
   # sont transmis qu'au service « backup » (clé sans droit de suppression).

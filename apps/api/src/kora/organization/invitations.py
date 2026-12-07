@@ -41,6 +41,7 @@ from kora.email.sender import OutgoingEmail
 from kora.models.common import utcnow
 from kora.models.identity import Company, CompanyMembership, Invitation, User
 from kora.organization.service import MemberRow, TenantLike, add_member, check_company_role
+from kora.tenancy.collaborator_quota import check_collaborator_quota
 
 _INVALID = "Cette invitation est invalide, a expiré ou a été annulée."
 
@@ -126,6 +127,10 @@ def add_member_or_invite(
         raise ConflictError(
             "Une invitation est déjà en attente pour cette adresse. Vous pouvez la renvoyer."
         )
+    # C01-B : quota commercial de collaborateurs, avant toute écriture ou email.
+    check_collaborator_quota(
+        session, tenant.company_id, actor_user_id=inviter.id, ip_address=ctx.ip_address
+    )
     _check_invitation_quota(tenant.company_id)
     expires_at = now + timedelta(days=get_settings().invitation_ttl_days)
     if pending is not None:

@@ -97,6 +97,9 @@ class Settings(BaseSettings):
     # Sans lui, les demandes sont enregistrées et consultables dans l'administration,
     # sans notification.
     sales_email: str | None = None
+    # C01-B : contrôle des quotas commerciaux de collaborateurs. « observe » (défaut)
+    # n'empêche rien et trace les dépassements ; « enforce » refuse, sur décision DSIG.
+    commercial_quota_mode: Literal["off", "observe", "enforce"] = "observe"
     # URL publique du frontend, pour les liens des emails (sans barre finale).
     web_public_url: str = "http://localhost:3100"
 

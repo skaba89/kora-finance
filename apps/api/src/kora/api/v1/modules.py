@@ -2,7 +2,7 @@
 
 import uuid
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, status
 from pydantic import (
@@ -18,6 +18,7 @@ from pydantic import (
 from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Limit, Offset, RequestBody
 from kora.auth.deps import CurrentUser, DbSession
 from kora.models.licenses import CommercialLicensePeriod
+from kora.tenancy.collaborator_quota import read_collaborator_usage
 from kora.tenancy.deps import CompanyRead
 from kora.tenancy.license_activation import activate_license
 from kora.tenancy.license_query import list_license_periods
@@ -139,6 +140,27 @@ def platform_client_licenses(
         LicensePeriodOut.model_validate(row, from_attributes=True)
         for row in list_license_periods(db, actor_id=user.id, company_id=client_id, as_of=as_of)
     ]
+
+
+class CollaboratorUsageOut(BaseModel):
+    used: int
+    limit: int | None
+    licensed: bool
+    mode: Literal["off", "observe", "enforce"]
+
+
+@router.get("/platform/module-clients/{client_id}/collaborator-usage", responses=TENANT_ERRORS)
+def platform_client_collaborator_usage(
+    client_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> CollaboratorUsageOut:
+    """C01-B : consommation du quota de collaborateurs (administration plateforme)."""
+    usage = read_collaborator_usage(db, actor_id=user.id, company_id=client_id)
+    return CollaboratorUsageOut(
+        used=usage.used,
+        limit=usage.limit,
+        licensed=usage.licensed,
+        mode=usage.mode,
+    )
 
 
 @router.put(

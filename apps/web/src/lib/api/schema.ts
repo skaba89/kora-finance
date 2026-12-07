@@ -3132,6 +3132,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/module-clients/{client_id}/collaborator-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platform Client Collaborator Usage
+         * @description C01-B : consommation du quota de collaborateurs (administration plateforme).
+         */
+        get: operations["platform_client_collaborator_usage_api_v1_platform_module_clients__client_id__collaborator_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/module-clients/{client_id}/licenses": {
         parameters: {
             query?: never;
@@ -4137,6 +4157,20 @@ export interface components {
             denominator: number;
             /** Numerator */
             numerator: number;
+        };
+        /** CollaboratorUsageOut */
+        CollaboratorUsageOut: {
+            /** Licensed */
+            licensed: boolean;
+            /** Limit */
+            limit: number | null;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "off" | "observe" | "enforce";
+            /** Used */
+            used: number;
         };
         /** CompanyAccess */
         CompanyAccess: {
@@ -20643,6 +20677,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ModuleClientPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_client_collaborator_usage_api_v1_platform_module_clients__client_id__collaborator_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollaboratorUsageOut"];
                 };
             };
             /** @description Unauthorized */

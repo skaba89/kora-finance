@@ -16,6 +16,7 @@ from kora.core.errors import BusinessRuleError, ConflictError, ForbiddenError, N
 from kora.db.tenant import bind_tenant
 from kora.models.identity import Company, CompanyMembership, FirmMembership, User
 from kora.models.organization import FiscalYear
+from kora.tenancy.collaborator_quota import check_collaborator_quota
 from kora.tenancy.roles import COMPANY_ROLES, Role
 
 # Durée maximale d'un exercice. Règle générale OHADA : 12 mois ; un premier exercice
@@ -229,6 +230,18 @@ def add_member(
             "Aucun compte Kora n'existe avec cette adresse. Demandez à la personne de "
             "créer son compte, puis réessayez."
         )
+    already = session.scalar(
+        select(CompanyMembership.id).where(
+            CompanyMembership.company_id == tenant.company_id,
+            CompanyMembership.user_id == user.id,
+        )
+    )
+    if already is not None:
+        raise ConflictError("Cette personne a déjà accès au dossier.")
+    # C01-B : quota commercial de collaborateurs (observation par défaut).
+    check_collaborator_quota(
+        session, tenant.company_id, actor_user_id=tenant.user_id, ip_address=ctx.ip_address
+    )
     membership = CompanyMembership(company_id=tenant.company_id, user_id=user.id, role=company_role)
     session.add(membership)
     try:
