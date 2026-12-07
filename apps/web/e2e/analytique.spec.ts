@@ -66,6 +66,13 @@ test("analytique : invisible par défaut, activée par la plateforme, ventilatio
   await expect(totals.getByRole("row").filter({ hasText: "Atelier" })).toContainText(/667/);
   await expect(totals.getByRole("row").filter({ hasText: "Boutique" })).toContainText(/334/);
 
+  // L13 : le tableau de bord indique que toutes les lignes sont ventilées.
+  await page.goto(`/dossiers/${companyId}`);
+  const steering = page.locator("[data-steering='analytique']");
+  await expect(steering).toHaveAttribute("data-tone", "ok");
+  await expect(steering).toContainText("1 / 1");
+  await page.goto(`/dossiers/${companyId}/analytique`);
+
   const download = page.waitForEvent("download");
   await page.getByRole("link", { name: "Excel" }).click();
   expect((await download).suggestedFilename()).toMatch(/\.xlsx$/);

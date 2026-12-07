@@ -27,6 +27,14 @@ test("budgets : dépassement signalé, révision avec motif et réalisé mensuel
   await expect(card).toContainText("Dépassé");
   await expect(page.getByRole("alert").filter({ hasText: "dépassé" })).toBeVisible();
 
+  // L13 : le tableau de bord signale le dépassement et mène à l'écran Budgets.
+  await page.goto(`/dossiers/${companyId}`);
+  const steering = page.locator("[data-steering='budgets']");
+  await expect(steering).toHaveAttribute("data-tone", "danger");
+  await expect(steering).toContainText("1 budget(s) dépassé(s).");
+  await steering.getByRole("link").click();
+  await expect(page).toHaveURL(/\/budgets$/);
+
   await card.getByText("Réviser ce budget").click();
   await card.getByRole("textbox", { name: /Nouveau montant annuel/ }).fill("6 000 000");
   await card.getByRole("textbox", { name: /Motif/ }).fill("Extension de la gamme de produits");

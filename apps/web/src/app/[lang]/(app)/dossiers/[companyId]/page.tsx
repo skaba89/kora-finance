@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { ArrowDownLeft, ArrowUpRight, Banknote, ClipboardPlus, FilePlus2, ReceiptText, Wallet, WifiOff, ChartNoAxesCombined, CircleCheck, CircleDashed, type LucideIcon } from "lucide-react";
 
 import { ModuleCenter } from "@/components/dashboard/module-center";
 import { MonthlyChart } from "@/components/dashboard/monthly-chart";
+import { SteeringPanel } from "@/components/dashboard/steering-panel";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -11,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
+import { api } from "@/lib/api/server";
 import {
   can,
   getCompany,
@@ -25,6 +28,7 @@ import {
 import { formatDate, formatMoney } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { getDictionary } from "@/lib/i18n/server";
+import { steeringItems } from "@/lib/steering";
 import { cn } from "@/lib/utils";
 
 type Operation = components["schemas"]["Operation"];
@@ -41,6 +45,31 @@ const QUICK: { operation: Operation; icon: LucideIcon }[] = [
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();
   return { title: t.dashboard.title };
+}
+
+/** Pilotage (L13) : lectures indépendantes ; une source indisponible masque son seul indicateur. */
+async function Steering({ companyId, fiscalYearId, base, currency, locale, capabilities }: {
+  companyId: string; fiscalYearId: string; base: string; currency: string; locale: "fr" | "en";
+  capabilities: Awaited<ReturnType<typeof getModuleCapabilities>>;
+}) {
+  const enabled = (module: string) => capabilities.some(row => row.module === module && row.configured_status === "enabled");
+  const client = await api();
+  const path = { company_id: companyId };
+  const [budgets, pending, total, assets] = await Promise.all([
+    client.GET("/api/v1/companies/{company_id}/budget-actuals", { params: { path, query: { fiscal_year_id: fiscalYearId } } }),
+    enabled("analytics") ? client.GET("/api/v1/companies/{company_id}/analytics/lines", { params: { path, query: { fiscal_year_id: fiscalYearId, pending_only: true, limit: 1 } } }) : null,
+    enabled("analytics") ? client.GET("/api/v1/companies/{company_id}/analytics/lines", { params: { path, query: { fiscal_year_id: fiscalYearId, limit: 1 } } }) : null,
+    enabled("assets") ? client.GET("/api/v1/companies/{company_id}/fixed-assets/summary", { params: { path } }) : null,
+  ]);
+  const own = assets?.data?.find(row => row.currency === currency);
+  const items = steeringItems({
+    base,
+    english: locale === "en",
+    budgets: budgets.data ?? null,
+    analytics: pending?.data && total?.data ? { pending: pending.data.total, total: total.data.total } : null,
+    assets: assets?.data ? { count: own?.count ?? 0, depreciableBase: formatMoney(BigInt(own?.depreciable_base ?? "0"), currency, locale) } : null,
+  });
+  return <SteeringPanel items={items} english={locale === "en"} />;
 }
 
 export default async function DashboardPage({ params }: PageProps<"/[lang]/dossiers/[companyId]">) {
@@ -185,6 +214,12 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
             </CardContent>
           </Card>
         )}
+
+        {canRead && fy ? (
+          <Suspense fallback={null}>
+            <Steering companyId={companyId} fiscalYearId={fy.id} base={base} currency={currency} locale={locale} capabilities={capabilities} />
+          </Suspense>
+        ) : null}
 
         <ModuleCenter base={base} capabilities={capabilities} allowed={permission => can(company, permission)} english={locale === "en"} />
 
