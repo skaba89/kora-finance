@@ -49,9 +49,12 @@ moteur, jamais « certifiées ». Les calculs de paie fondés sur une source sec
 
 ## D12 — Adresse commerciale
 
-`KORA_SALES_EMAIL` fournie : `infos@koro-finance.com`. **Orthographe à confirmer**
-(« koro » et non « kora »). Elle sera posée dans la configuration de production au
-prochain déploiement autorisé, après confirmation.
+`KORA_SALES_EMAIL` = `infos@koro-finance.com`, **confirmée** par le responsable produit le
+7 décembre 2026. Le domaine `koro-finance.com` résulte d'une erreur de frappe à
+l'enregistrement (le produit s'appelle Kora) ; il est utilisé **provisoirement**. À
+prévoir : enregistrer `kora-finance.com`, puis basculer l'adresse et rediriger l'ancien
+domaine. L'adresse sera posée dans la configuration de production au prochain
+déploiement autorisé.
 
 ## Points qui ne peuvent pas être tranchés par délégation
 
