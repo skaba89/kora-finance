@@ -12,6 +12,15 @@ export function moduleNavigationAllowed(path: string, capabilities: readonly Cap
   }
   return true;
 }
+
+/** Modules livrés désactivés par défaut : visibles seulement si le serveur les déclare actifs. */
+const OPT_IN_MODULES: Record<string, Capability["module"]> = { immobilisations: "assets" };
+
+function optInAllowed(path: string, capabilities?: readonly Capability[]): boolean {
+  const required = OPT_IN_MODULES[path];
+  if (required === undefined) return true;
+  return capabilities?.some(c => c.module === required && c.configured_status === "enabled") ?? false;
+}
 type Item = { href: string; label: string; icon: string; exact?: boolean };
 export type NavigationGroup = { label: string; items: Item[] };
 
@@ -25,6 +34,10 @@ export function companyNavigation(base: string, t: Labels, allowed: (permission:
       item("ventes", t.sales, "sales", "sales:read"),
       item("achats", t.purchases, "purchases", "purchases:read"),
       item("tiers", t.partners, "partners", "partners:read"),
+    ] },
+    { label: t.steering, items: [
+      item("budgets", t.budgets, "budgets", "entries:read"),
+      item("immobilisations", t.fixedAssets, "assets", "entries:read"),
     ] },
     { label: t.treasury, items: [
       item("tresorerie", t.treasury, "treasury", "treasury:read", true),
@@ -55,7 +68,7 @@ export function companyNavigation(base: string, t: Labels, allowed: (permission:
   ];
   return [
     { label: "", items: [{ href: base, label: t.dashboard, icon: "dashboard", exact: true }] },
-    ...groups.map(group => ({ label: group.label, items: group.items.filter(i => allowed(i.permission) && (capabilities === undefined || moduleNavigationAllowed(i.path, capabilities))).map(({ href, label, icon, exact }) => ({ href, label, icon, exact })) })).filter(group => group.items.length > 0),
+    ...groups.map(group => ({ label: group.label, items: group.items.filter(i => allowed(i.permission) && optInAllowed(i.path, capabilities) && (capabilities === undefined || moduleNavigationAllowed(i.path, capabilities))).map(({ href, label, icon, exact }) => ({ href, label, icon, exact })) })).filter(group => group.items.length > 0),
     { label: "", items: [{ href: "/dossiers?liste=1", label: t.switchCompany, icon: "switch", exact: true }] },
   ];
 }

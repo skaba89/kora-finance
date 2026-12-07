@@ -3,7 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { createApiClient } from "@/lib/api/client";
 import { clientIp } from "@/lib/api/server";
-import { EXPORT_KINDS, exportQuery, isExportKind } from "@/lib/exports";
+import { EXPORT_KINDS, exportPath, exportQuery, isExportKind } from "@/lib/exports";
 import { ACCESS_COOKIE } from "@/lib/session";
 
 /**
@@ -23,7 +23,7 @@ export async function GET(
 
   const api = createApiClient(fetch, { accessToken, clientIp: await clientIp() });
   const { response } = await api.GET(EXPORT_KINDS[kind], {
-    params: { path: { company_id: companyId }, query },
+    params: { path: exportPath(kind, companyId, request.nextUrl.searchParams), query },
     parseAs: "stream",
   });
   if (!response.ok || !response.body) {
