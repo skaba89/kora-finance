@@ -14,8 +14,13 @@ from kora.accounting.budget_creation import create_budget
 from kora.accounting.budget_pacing import (
     exercise_months,
     pace,
-    prorata_budget,
     read_monthly_actuals,
+)
+from kora.accounting.budget_phasing import (
+    current_phasings,
+    monthly_budgets,
+    phased_prorata,
+    set_phasing,
 )
 from kora.accounting.budget_revision import revise_budget
 from kora.accounting.reports import AccountFilter, BalanceRow
@@ -227,6 +232,8 @@ class BudgetActualOut(BaseModel):
     revision: int
     prorata_budget: Money
     pace: Literal["exceeded", "ahead", "on_track"]
+    # V07e : version du profil saisonnier (0 = répartition linéaire en jours).
+    phasing_version: int
 
 
 @router.get("/budget-actuals", responses=_ERRORS)
@@ -238,7 +245,8 @@ def budget_actuals(
 ) -> list[BudgetActualOut]:
     """Budgets (dernière révision), charges comptabilisées et rythme de consommation.
 
-    `as_of` (défaut : aujourd'hui) fixe la date du prorata linéaire, bornée à l'exercice."""
+    `as_of` (défaut : aujourd'hui) fixe la date du prorata, bornée à l'exercice ; le
+    prorata suit le profil saisonnier s'il existe (V07e), sinon il est linéaire."""
     rows = read_budget_actuals(db, tenant.user, tenant.company_id, fiscal_year_id)
     year = db.scalars(
         select(FiscalYear).where(
@@ -246,13 +254,17 @@ def budget_actuals(
         )
     ).one()
     reference = as_of or utcnow().date()  # Guinée : UTC+0
+    phasings = current_phasings(
+        db, tenant.company_id, [row.budget_id for row in rows if row.budget_id is not None]
+    )
     result = []
     for row in rows:
-        prorata = prorata_budget(
-            row.budget, start=year.start_date, end=year.end_date, as_of=reference
-        )
         if row.budget_id is None:
             raise RuntimeError("Budget sans identifiant.")
+        version, weights = phasings.get(row.budget_id, (0, None))
+        prorata = phased_prorata(
+            row.budget, weights, start=year.start_date, end=year.end_date, as_of=reference
+        )
         result.append(
             BudgetActualOut(
                 account_id=row.account_id,
@@ -265,6 +277,7 @@ def budget_actuals(
                 revision=row.revision,
                 prorata_budget=prorata,
                 pace=pace(budget=row.budget, actual=row.actual, prorata=prorata).value,
+                phasing_version=version,
             )
         )
     return result
@@ -273,10 +286,14 @@ def budget_actuals(
 class BudgetMonthOut(BaseModel):
     month: str
     actual: SignedMoney
+    budget: Money  # V07e : part du mois (profil saisonnier, sinon linéaire en jours)
 
 
 class BudgetMonthlyRowOut(BaseModel):
     account_id: uuid.UUID
+    budget_id: uuid.UUID
+    phasing_version: int
+    weights: list[int] | None  # profil courant ; None = linéaire
     months: list[BudgetMonthOut]
 
 
@@ -289,26 +306,37 @@ class BudgetMonthlyOut(BaseModel):
 def budget_actuals_monthly(
     tenant: EntriesRead, db: DbSession, fiscal_year_id: uuid.UUID
 ) -> BudgetMonthlyOut:
-    """Réalisé mensuel des comptes budgétés (tous les mois de l'exercice, zéros inclus)."""
+    """Budget et réalisé mensuels des comptes budgétés (tous les mois, zéros inclus)."""
     year, actuals = read_monthly_actuals(db, tenant.user, tenant.company_id, fiscal_year_id)
     months = exercise_months(year.start_date, year.end_date)
     by_account: dict[uuid.UUID, dict[str, int]] = {}
     for item in actuals:
         by_account.setdefault(item.account_id, {})[item.month] = item.actual
     budgeted = read_budget_actuals(db, tenant.user, tenant.company_id, fiscal_year_id)
-    return BudgetMonthlyOut(
-        months=list(months),
-        rows=[
+    phasings = current_phasings(
+        db, tenant.company_id, [row.budget_id for row in budgeted if row.budget_id is not None]
+    )
+    rows = []
+    for row in budgeted:
+        if row.budget_id is None:
+            raise RuntimeError("Budget sans identifiant.")
+        version, weights = phasings.get(row.budget_id, (0, None))
+        shares = monthly_budgets(row.budget, weights, start=year.start_date, end=year.end_date)
+        rows.append(
             BudgetMonthlyRowOut(
                 account_id=row.account_id,
+                budget_id=row.budget_id,
+                phasing_version=version,
+                weights=list(weights) if weights is not None else None,
                 months=[
-                    BudgetMonthOut(month=m, actual=by_account.get(row.account_id, {}).get(m, 0))
-                    for m in months
+                    BudgetMonthOut(
+                        month=m, actual=by_account.get(row.account_id, {}).get(m, 0), budget=share
+                    )
+                    for m, share in zip(months, shares, strict=True)
                 ],
             )
-            for row in budgeted
-        ],
-    )
+        )
+    return BudgetMonthlyOut(months=list(months), rows=rows)
 
 
 class BudgetRevisionCreate(RequestBody):
@@ -341,6 +369,36 @@ def revise_expense_budget(
     )
     db.commit()
     return BudgetRevisionCreated(revision=revision)
+
+
+class BudgetPhasingCreate(RequestBody):
+    weights: list[Annotated[int, Field(ge=0, le=1_000_000)]] = Field(min_length=1, max_length=24)
+    expected_version: int = Field(ge=0)
+
+
+class BudgetPhasingCreated(BaseModel):
+    version: int
+
+
+@router.post(
+    "/budgets/{budget_id}/phasings",
+    responses=WRITE_ERRORS,
+    status_code=status.HTTP_201_CREATED,
+)
+def phase_expense_budget(
+    tenant: EntriesWrite, db: DbSession, budget_id: uuid.UUID, body: BudgetPhasingCreate
+) -> BudgetPhasingCreated:
+    """Définit le profil saisonnier (un poids par mois de l'exercice, audité)."""
+    version = set_phasing(
+        db,
+        tenant.user,
+        tenant.company_id,
+        budget_id,
+        weights=body.weights,
+        expected_version=body.expected_version,
+    )
+    db.commit()
+    return BudgetPhasingCreated(version=version)
 
 
 class BudgetCreate(RequestBody):

@@ -3047,3 +3047,17 @@ ventiler »), immobilisations et base amortissable (module actif uniquement). Ca
 pur `lib/steering.ts` testé ; lectures sous `<Suspense>` ; une source en erreur masque
 son seul indicateur (aucune valeur inventée). E2E : budgets et analytique vérifient
 l'indicateur du tableau de bord.
+
+## 2026-12-07 — V07e : saisonnalité des budgets (profil mensuel)
+
+Branche `feat/v07e-budget-mensualise`. Migration 0048 `expense_budget_phasings` :
+profils versionnés (poids relatifs, un par mois de l'exercice, 0 à 1 000 000, au
+moins un non nul), RLS forcée, runtime sans UPDATE/DELETE. Service `set_phasing`
+(verrou de l'exercice, exercice ouvert, concurrence optimiste, audit
+`expense_budget.phased`). Répartition par plus forts restes (`allocate_amount`) du
+montant courant : une révision conserve le profil. « Budget à date » = mois échus du
+profil + prorata du mois en cours ; sans profil, prorata linéaire V07d inchangé.
+API : `POST /budgets/{id}/phasings` ; `phasing_version` dans le suivi ; budget
+mensuel, version et poids dans `/budget-actuals/monthly`. Web : formulaire « Répartir
+par mois », tableau budget/réalisé mensuel (dépassement du mois en rouge). Signal de
+pilotage uniquement, aucune écriture comptable.

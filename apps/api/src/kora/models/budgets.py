@@ -12,6 +12,7 @@ from sqlalchemy import (
     String,
     UniqueConstraint,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
 
 from kora.db.base import Base
@@ -68,4 +69,38 @@ class ExpenseBudgetRevision(Base):
         CheckConstraint("revision >= 1", name="revision_positive"),
         CheckConstraint("amount >= 0", name="amount_nonnegative"),
         CheckConstraint("length(btrim(reason)) >= 3", name="reason_present"),
+    )
+
+
+class ExpenseBudgetPhasing(Base):
+    """Profil mensuel versionné (V07e) : poids relatifs, un par mois de l'exercice."""
+
+    __tablename__ = "expense_budget_phasings"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="RESTRICT"))
+    budget_id: Mapped[uuid.UUID]
+    version: Mapped[int] = mapped_column(Integer)
+    weights: Mapped[list[int]] = mapped_column(ARRAY(BigInteger))
+    created_by_user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="RESTRICT")
+    )
+    created_at: Mapped[datetime] = created_at_column()
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "budget_id"],
+            ["expense_budgets.tenant_id", "expense_budgets.id"],
+            ondelete="RESTRICT",
+        ),
+        UniqueConstraint("tenant_id", "budget_id", "version"),
+        CheckConstraint("version >= 1", name="version_positive"),
+        CheckConstraint(
+            "array_ndims(weights) = 1 AND cardinality(weights) BETWEEN 1 AND 24",
+            name="weights_shape",
+        ),
+        CheckConstraint(
+            "0 <= ALL(weights) AND 1000000 >= ALL(weights) AND 0 < ANY(weights)",
+            name="weights_range",
+        ),
     )

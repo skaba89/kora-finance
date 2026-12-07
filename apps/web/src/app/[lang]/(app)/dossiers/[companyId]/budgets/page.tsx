@@ -4,7 +4,7 @@ import { can, getActiveAccounts, getCompany, getFiscalYears } from "@/lib/dal";
 import { getDictionary } from "@/lib/i18n/server";
 import { currencyDecimals, formatMoney } from "@/lib/format";
 import { pickFiscalYear } from "@/lib/periods";
-import { createBudgetAction, reviseBudgetAction } from "@/lib/actions/budgets";
+import { createBudgetAction, phaseBudgetAction, reviseBudgetAction } from "@/lib/actions/budgets";
 import { DataTable } from "@/components/data-table";
 import { ActionForm } from "@/components/forms/action-form";
 import { PageHeader } from "@/components/page-header";
@@ -33,6 +33,7 @@ export default async function BudgetPage({ params, searchParams }: PageProps<"/[
   const decimals = currencyDecimals(company.company.currency);
   const english = locale === "en";
   const numbers = new Map(rows.map(row => [row.account_id, row.number]));
+  const phasing = new Map(monthly.rows.map(row => [row.budget_id, row]));
   const paceLabel = {
     exceeded: [tr("Dépassé", "Over budget"), "border-red-300 bg-red-50 text-red-800 dark:border-red-800 dark:bg-red-950 dark:text-red-200"],
     ahead: [tr("Rythme élevé", "Ahead of pace"), "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"],
@@ -97,7 +98,7 @@ export default async function BudgetPage({ params, searchParams }: PageProps<"/[
       {(exceededCount > 0 || aheadCount > 0) && (
         <div role="alert" className="mt-4 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
           {exceededCount > 0 && <p>{tr(`${exceededCount} budget(s) dépassé(s).`, `${exceededCount} budget(s) exceeded.`)}</p>}
-          {aheadCount > 0 && <p>{tr(`${aheadCount} budget(s) consommé(s) plus vite que le rythme linéaire de l'exercice.`, `${aheadCount} budget(s) used faster than the fiscal year's linear pace.`)}</p>}
+          {aheadCount > 0 && <p>{tr(`${aheadCount} budget(s) consommé(s) plus vite que prévu à date.`, `${aheadCount} budget(s) used faster than planned to date.`)}</p>}
         </div>
       )}
       <section className="mt-4 space-y-3">
@@ -109,6 +110,7 @@ export default async function BudgetPage({ params, searchParams }: PageProps<"/[
                 {tr("Compte", "Account")} {row.number}
                 <span className={`rounded-full border px-2 py-0.5 text-xs font-medium ${paceLabel[row.pace][1]}`}>{paceLabel[row.pace][0]}</span>
                 {row.revision > 0 && <span className="text-muted-foreground text-xs font-normal">{tr(`Révision ${row.revision}`, `Revision ${row.revision}`)}</span>}
+                <span className="text-muted-foreground text-xs font-normal">{row.phasing_version > 0 ? tr(`Profil saisonnier ${row.phasing_version}`, `Seasonal profile ${row.phasing_version}`) : tr("Répartition linéaire", "Linear spread")}</span>
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -136,14 +138,32 @@ export default async function BudgetPage({ params, searchParams }: PageProps<"/[
                   </div>
                 </details>
               )}
+              {revisable && (
+                <details className="mt-3">
+                  <summary className="text-primary cursor-pointer text-sm font-medium">{tr("Répartir par mois (saisonnalité)", "Spread by month (seasonality)")}</summary>
+                  <div className="mt-3">
+                    <p className="text-muted-foreground mb-3 text-sm">{tr("Poids relatifs : le budget est réparti au prorata, à l'unité près. Exemple : 2 en décembre et 1 ailleurs double la part de décembre.", "Relative weights: the budget is spread pro rata, to the unit. Example: 2 in December and 1 elsewhere doubles December's share.")}</p>
+                    <ActionForm action={phaseBudgetAction.bind(null, companyId, row.budget_id, row.phasing_version, monthly.months.length, english)} submitLabel={tr("Enregistrer le profil", "Save profile")} pendingLabel={tr("Enregistrement…", "Saving…")}>
+                      <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+                        {monthly.months.map((month, index) => (
+                          <label key={month} className="grid gap-1 text-sm">
+                            {tr(`Poids ${month}`, `Weight ${month}`)}
+                            <input name={`poids_${index}`} inputMode="numeric" pattern="[0-9]*" maxLength={7} required defaultValue={String(phasing.get(row.budget_id)?.weights?.[index] ?? 1)} className="bg-background min-h-11 rounded-lg border px-3 tabular-nums" />
+                          </label>
+                        ))}
+                      </div>
+                    </ActionForm>
+                  </div>
+                </details>
+              )}
             </CardContent>
           </Card>
         ))}
       </section>
       {monthly.rows.length > 0 && (
         <section className="mt-6" aria-labelledby="realise-mensuel">
-          <h2 id="realise-mensuel" className="mb-3 text-lg font-semibold">{tr("Réalisé mensuel", "Monthly actuals")}</h2>
-          <DataTable label={tr("Réalisé mensuel des comptes budgétés", "Monthly actuals of budgeted accounts")}>
+          <h2 id="realise-mensuel" className="mb-3 text-lg font-semibold">{tr("Budget et réalisé mensuels", "Monthly budget and actuals")}</h2>
+          <DataTable label={tr("Budget et réalisé mensuels des comptes budgétés", "Monthly budget and actuals of budgeted accounts")}>
             <thead>
               <tr>
                 <th scope="col">{tr("Compte", "Account")}</th>
@@ -151,17 +171,24 @@ export default async function BudgetPage({ params, searchParams }: PageProps<"/[
               </tr>
             </thead>
             <tbody>
-              {monthly.rows.map(row => (
-                <tr key={row.account_id}>
-                  <th scope="row">{numbers.get(row.account_id) ?? "—"}</th>
-                  {row.months.map(cell => <td key={cell.month} className="text-right tabular-nums">{cell.actual === "0" ? "—" : money(BigInt(cell.actual))}</td>)}
-                </tr>
-              ))}
+              {monthly.rows.flatMap(row => [
+                <tr key={`${row.account_id}-budget`} data-monthly-budget={numbers.get(row.account_id)}>
+                  <th scope="row">{numbers.get(row.account_id) ?? "—"} · {tr("budget", "budget")}</th>
+                  {row.months.map(cell => <td key={cell.month} className="text-muted-foreground text-right tabular-nums">{money(BigInt(cell.budget))}</td>)}
+                </tr>,
+                <tr key={`${row.account_id}-actual`}>
+                  <th scope="row">{numbers.get(row.account_id) ?? "—"} · {tr("réalisé", "actual")}</th>
+                  {row.months.map(cell => {
+                    const over = BigInt(cell.actual) > BigInt(cell.budget);
+                    return <td key={cell.month} className={`text-right tabular-nums ${over ? "font-semibold text-red-700 dark:text-red-300" : ""}`}>{cell.actual === "0" ? "—" : money(BigInt(cell.actual))}</td>;
+                  })}
+                </tr>,
+              ])}
             </tbody>
           </DataTable>
         </section>
       )}
-      <p className="text-muted-foreground mt-4 text-xs">{tr("Les brouillons sont exclus du réalisé. « Budget à date » : budget annuel au prorata linéaire des jours écoulés de l'exercice, sans saisonnalité — un signal de pilotage, pas une règle comptable.", "Draft entries are excluded from actuals. \"Budget to date\": annual budget pro-rated linearly over elapsed days of the fiscal year, without seasonality — a management signal, not an accounting rule.")}</p>
+      <p className="text-muted-foreground mt-4 text-xs">{tr("Les brouillons sont exclus du réalisé. « Budget à date » : mois échus du profil saisonnier puis prorata du mois en cours ; sans profil, prorata linéaire des jours écoulés — un signal de pilotage, pas une règle comptable.", "Draft entries are excluded from actuals. \"Budget to date\": elapsed months of the seasonal profile, then pro rata of the current month; without a profile, linear over elapsed days — a management signal, not an accounting rule.")}</p>
     </>
   );
 }
