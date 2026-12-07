@@ -38,3 +38,12 @@ test("accueil public : robots.txt exclut l'espace connecté", async ({ request }
   expect(body).toContain("Disallow: /dossiers");
   expect(body).toContain("Allow: /");
 });
+
+test("accueil public : contenu rendu sans JavaScript (pas de squelette de chargement)", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  await page.goto("/fr");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Pilotez vos finances. Accélérez votre croissance.");
+  await expect(page.locator("#demo").getByRole("button", { name: "Envoyer la demande" })).toBeVisible();
+  await context.close();
+});
