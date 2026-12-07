@@ -3,12 +3,12 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { flushSync } from "react-dom";
-import { ArrowLeftRight, BookOpen, Building2, CalendarDays, ChartColumn, ChevronDown, ClipboardList, FileText, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Receipt, Search, ShieldCheck, ShoppingCart, Users, Wallet, WifiOff, X, Package, PiggyBank } from "lucide-react";
+import { ArrowLeftRight, BookOpen, Split, Building2, CalendarDays, ChartColumn, ChevronDown, ClipboardList, FileText, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Receipt, Search, ShieldCheck, ShoppingCart, Users, Wallet, WifiOff, X, Package, PiggyBank } from "lucide-react";
 
 import { NavLink } from "@/components/nav-link";
 import { filterNavigation, type NavigationGroup } from "@/lib/company-navigation";
 
-const icons = { dashboard: LayoutDashboard, sales: Receipt, purchases: ShoppingCart, partners: Users, treasury: Wallet, forecast: ChartColumn, guided: FileText, entries: ClipboardList, balance: ChartColumn, ledger: BookOpen, lettering: ArrowLeftRight, statements: ChartColumn, company: Building2, calendar: CalendarDays, taxes: Receipt, audit: ShieldCheck, offline: WifiOff, switch: ArrowLeftRight, budgets: PiggyBank, assets: Package };
+const icons = { dashboard: LayoutDashboard, sales: Receipt, purchases: ShoppingCart, partners: Users, treasury: Wallet, forecast: ChartColumn, guided: FileText, entries: ClipboardList, balance: ChartColumn, ledger: BookOpen, lettering: ArrowLeftRight, statements: ChartColumn, company: Building2, calendar: CalendarDays, taxes: Receipt, audit: ShieldCheck, offline: WifiOff, switch: ArrowLeftRight, budgets: PiggyBank, assets: Package, analytics: Split };
 
 const subscribe = () => () => {};
 

@@ -62,6 +62,8 @@ describe("modules livrés désactivés par défaut (V09c)", () => {
     expect(hrefs()).not.toContain(`${base}/immobilisations`);
     expect(hrefs([{ module: "assets", configured_status: "disabled" }])).not.toContain(`${base}/immobilisations`);
     expect(hrefs([{ module: "assets", configured_status: "enabled" }])).toContain(`${base}/immobilisations`);
+    expect(hrefs([{ module: "analytics", configured_status: "dependency_disabled" }])).not.toContain(`${base}/analytique`);
+    expect(hrefs([{ module: "analytics", configured_status: "enabled" }])).toContain(`${base}/analytique`);
   });
   it("respecte le RBAC même quand le module est actif", () => {
     const links = companyNavigation(base, fr.nav, p => p === "sales:read", [{ module: "assets", configured_status: "enabled" }]);

@@ -2984,3 +2984,23 @@ audité), écran `/administration/prospects`.
 
 À décider : durée de conservation et purge des demandes (données personnelles),
 texte de consentement et politique de confidentialité validés par DSIG.
+
+## 2026-12-07 — V08c : comptabilité analytique utilisable
+
+Branche `feat/v08c-analytique-ui` depuis `main` `fd19478` (#388 fusionnée).
+Module `analytics` livré **désactivé par défaut** (comme `assets`), activé dossier
+par dossier par l'administration plateforme. Routes `/companies/{id}/analytics` :
+centres (liste, création auditée, code unique), lignes validées des classes 6 et 7
+avec statut de ventilation (`pending_only`), ventilation d'une ligne au prorata de
+poids entiers (plus forts restes, montant conservé, une seule ventilation par ligne,
+409 sinon), lecture d'une ventilation, totaux par centre. Le grand livre n'est
+jamais modifié (table séparée, sans UPDATE/DELETE pour le runtime).
+
+Écran `/dossiers/{id}/analytique` : exercice, indicateurs, totaux par centre et
+export PDF/Excel (route V07c), centres, lignes « à ventiler » avec formulaire de
+poids sans JavaScript. Accueil public : immobilisations et analytique passent
+« Disponible » avec la mention « sur activation ».
+
+À valider par un expert-comptable guinéen : périmètre ventilable (classes 6 et 7
+seulement), signe des totaux (débit - crédit), absence de modification d'une
+ventilation enregistrée (correction à concevoir : contre-ventilation auditée).

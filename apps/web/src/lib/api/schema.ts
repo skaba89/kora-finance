@@ -444,6 +444,88 @@ export interface paths {
         patch: operations["update_account_api_v1_companies__company_id__accounts__account_id__patch"];
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/analytics/centers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Analytic Centers */
+        get: operations["list_analytic_centers_api_v1_companies__company_id__analytics_centers_get"];
+        put?: never;
+        /**
+         * Create Analytic Center
+         * @description Ajoute un centre (code unique dans le dossier) ; audité.
+         */
+        post: operations["create_analytic_center_api_v1_companies__company_id__analytics_centers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/analytics/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Analytic Lines
+         * @description Lignes validées des comptes de charges (6) et de produits (7).
+         */
+        get: operations["list_analytic_lines_api_v1_companies__company_id__analytics_lines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/analytics/lines/{line_id}/allocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Line Allocation */
+        get: operations["get_line_allocation_api_v1_companies__company_id__analytics_lines__line_id__allocation_get"];
+        put?: never;
+        /**
+         * Allocate Line
+         * @description Ventile une ligne validée au prorata des poids (montant conservé exactement).
+         */
+        post: operations["allocate_line_api_v1_companies__company_id__analytics_lines__line_id__allocation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/analytics/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Analytic Totals
+         * @description Solde signé (débit - crédit) des seules lignes ventilées de l'exercice.
+         */
+        get: operations["analytic_totals_api_v1_companies__company_id__analytics_totals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/attachments/{attachment_id}": {
         parameters: {
             query?: never;
@@ -3253,6 +3335,49 @@ export interface components {
             /** Grand Total Ttc */
             grand_total_ttc: number;
         };
+        /** AllocableLineOut */
+        AllocableLineOut: {
+            /** Account Label */
+            account_label: string;
+            /** Account Number */
+            account_number: string;
+            /** Allocated */
+            allocated: boolean;
+            /**
+             * Amount
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            amount: string;
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /** Entry Label */
+            entry_label: string;
+            /** Entry Number */
+            entry_number: number | null;
+            /** Journal Code */
+            journal_code: string;
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Line Label */
+            line_label: string | null;
+        };
+        /** AllocableLinePage */
+        AllocableLinePage: {
+            /** Items */
+            items: components["schemas"]["AllocableLineOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
         /** AllocationIn */
         AllocationIn: {
             /** Amount */
@@ -3263,17 +3388,23 @@ export interface components {
              */
             document_id: string;
         };
-        /** AllocationOut */
-        AllocationOut: {
-            /** Amount */
-            amount: number;
+        /** AllocationRequest */
+        AllocationRequest: {
+            /** Weights */
+            weights: components["schemas"]["AllocationWeight"][];
+        };
+        /** AllocationShare */
+        AllocationShare: {
             /**
-             * Document Id
+             * Amount
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            amount: string;
+            /**
+             * Center Id
              * Format: uuid
              */
-            document_id: string;
-            /** Entry Id */
-            entry_id?: string | null;
+            center_id: string;
         };
         /**
          * AllocationTargetsIn
@@ -3284,6 +3415,52 @@ export interface components {
         AllocationTargetsIn: {
             /** Allocations */
             allocations: components["schemas"]["AllocationIn"][];
+        };
+        /** AllocationWeight */
+        AllocationWeight: {
+            /**
+             * Center Id
+             * Format: uuid
+             */
+            center_id: string;
+            /** Weight */
+            weight: number;
+        };
+        /** AnalyticCenterCreate */
+        AnalyticCenterCreate: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
+        /** AnalyticCenterCreated */
+        AnalyticCenterCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** AnalyticCenterOut */
+        AnalyticCenterOut: {
+            /** Code */
+            code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+        };
+        /** AnalyticCenterPage */
+        AnalyticCenterPage: {
+            /** Items */
+            items: components["schemas"]["AnalyticCenterOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
         };
         /** AssetLineOut */
         AssetLineOut: {
@@ -3747,6 +3924,23 @@ export interface components {
              * @description Variation de trésorerie de la période
              */
             variation: string;
+        };
+        /** CenterTotalOut */
+        CenterTotalOut: {
+            /**
+             * Amount
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            amount: string;
+            /**
+             * Center Id
+             * Format: uuid
+             */
+            center_id: string;
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
         };
         /** ChangePasswordRequest */
         ChangePasswordRequest: {
@@ -6204,7 +6398,7 @@ export interface components {
         /** PaymentOut */
         PaymentOut: {
             /** Allocations */
-            allocations: components["schemas"]["AllocationOut"][];
+            allocations: components["schemas"]["kora__api__v1__sales__AllocationOut"][];
             /** Amount */
             amount: number;
             /** Created At */
@@ -7495,6 +7689,16 @@ export interface components {
              */
             variance: string;
         };
+        /** AllocationOut */
+        kora__api__v1__analytics__AllocationOut: {
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Shares */
+            shares: components["schemas"]["AllocationShare"][];
+        };
         /** LineIn */
         kora__api__v1__ledger__LineIn: {
             /**
@@ -7542,6 +7746,18 @@ export interface components {
             label: string | null;
             /** Line No */
             line_no: number;
+        };
+        /** AllocationOut */
+        kora__api__v1__sales__AllocationOut: {
+            /** Amount */
+            amount: number;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /** Entry Id */
+            entry_id?: string | null;
         };
         /** LineIn */
         kora__api__v1__sales__LineIn: {
@@ -9412,6 +9628,398 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_analytic_centers_api_v1_companies__company_id__analytics_centers_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticCenterPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_analytic_center_api_v1_companies__company_id__analytics_centers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticCenterCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticCenterCreated"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_analytic_lines_api_v1_companies__company_id__analytics_lines_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+                pending_only?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllocableLinePage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_line_allocation_api_v1_companies__company_id__analytics_lines__line_id__allocation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["kora__api__v1__analytics__AllocationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    allocate_line_api_v1_companies__company_id__analytics_lines__line_id__allocation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllocationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["kora__api__v1__analytics__AllocationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    analytic_totals_api_v1_companies__company_id__analytics_totals_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CenterTotalOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

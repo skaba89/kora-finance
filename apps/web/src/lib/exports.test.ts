@@ -98,3 +98,13 @@ describe("export de l'échéancier d'amortissement (V09c)", () => {
     expect(exportQuery("amortissements", new URLSearchParams({ format: "pdf", immobilisation: "../x" }))).toBeNull();
   });
 });
+
+describe("export analytique (V08c)", () => {
+  const FY = "11111111-1111-4111-8111-111111111111";
+  it("exercice entier, sans période ni compte transmis", () => {
+    const params = new URLSearchParams({ format: "pdf", exercice: FY, du: "2026-03-01", compte_id: FY });
+    expect(isExportKind("analytique")).toBe(true);
+    expect(exportQuery("analytique", params)).toEqual({ format: "pdf", fiscal_year_id: FY });
+    expect(exportQuery("analytique", new URLSearchParams({ format: "pdf" }))).toBeNull();
+  });
+});

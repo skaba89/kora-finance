@@ -24,8 +24,9 @@ describe("page publique (L15)", () => {
   });
 
   it("les modules non livrés ne sont jamais annoncés comme disponibles", () => {
-    // Catalogue serveur : ASSETS, ANALYTICS, AI, PAYMENTS non livrés ; paie absente.
-    const planned = ["immobilisations", "analytique", "paie", "paiements", "ia"];
+    // Catalogue serveur : AI et PAYMENTS non livrés ; paie absente. ASSETS (V09c) et
+    // ANALYTICS (V08c) sont livrés, désactivés par défaut (« sur activation »).
+    const planned = ["paie", "paiements", "ia"];
     for (const content of Object.values(LANDING)) {
       for (const id of planned) {
         expect(content.modules.items.find((m) => m.id === id)?.status).toBe("planned");

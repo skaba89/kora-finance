@@ -12,6 +12,7 @@ export const EXPORT_KINDS = {
   "previsions-tresorerie": "/api/v1/companies/{company_id}/cashflow/forecast/export",
   "balance-agee": "/api/v1/companies/{company_id}/receivables/aging/export",
   budget: "/api/v1/companies/{company_id}/exports/budget",
+  analytique: "/api/v1/companies/{company_id}/exports/analytic",
   amortissements: "/api/v1/companies/{company_id}/exports/fixed-assets/{asset_id}/depreciation-schedule",
 } as const;
 
@@ -76,7 +77,8 @@ export function exportQuery(
   if (!UUID.test(fiscalYear)) return null;
   const query: ExportQuery = { format, fiscal_year_id: fiscalYear };
   // Suivi budgétaire (V07c) : exercice entier, aucune période ni compte transmis.
-  if (kind === "budget") return query;
+  // Analytique (V08c) : totaux par centre sur l'exercice entier, même contrat.
+  if (kind === "budget" || kind === "analytique") return query;
   const from = params.get("du");
   const to = params.get("au");
   const account = params.get("compte_id");
