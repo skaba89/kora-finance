@@ -14,6 +14,12 @@ describe("safeNextPath", () => {
     ["https://evil.example", "/dossiers"],
     ["//evil.example", "/dossiers"],
     ["/\\evil.example", "/dossiers"],
+    // C12-A : un navigateur supprime tabulation et sauts de ligne → « //evil.example ».
+    ["/\t/evil.example", "/dossiers"],
+    ["/\n/evil.example", "/dossiers"],
+    ["/\r/evil.example", "/dossiers"],
+    ["/ /evil.example", "/dossiers"],
+    ["/dossiers?onglet=a%20b", "/dossiers?onglet=a%20b"],
   ])("« %s » → « %s »", (input, expected) => {
     expect(safeNextPath(input)).toBe(expected);
   });

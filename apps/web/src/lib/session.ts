@@ -62,9 +62,15 @@ export function isFresh(token: string | undefined, nowSeconds = Date.now() / 100
   return exp !== null && exp - nowSeconds > ACCESS_REFRESH_MARGIN_SECONDS;
 }
 
-/** Destination de retour après connexion : chemin interne uniquement (pas d'open redirect). */
+/**
+ * Destination de retour après connexion : chemin interne uniquement (pas d'open redirect).
+ * Les caractères de contrôle et espaces sont refusés : l'analyseur d'URL des navigateurs
+ * supprime tabulations et sauts de ligne, si bien que « /\t/site.tiers » deviendrait
+ * « //site.tiers » (adresse externe). C12-A.
+ */
 export function safeNextPath(value: string | null | undefined): string {
-  if (!value || !value.startsWith("/") || value.startsWith("//") || value.includes("\\")) {
+  const unsafe = (char: string) => char === "\\" || /\s/.test(char) || char.charCodeAt(0) < 0x20 || char.charCodeAt(0) === 0x7f;
+  if (!value || !value.startsWith("/") || value.startsWith("//") || [...value].some(unsafe)) {
     return "/dossiers";
   }
   return value;
