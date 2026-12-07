@@ -57,6 +57,15 @@ async function PlatformDashboard() {
           </CardContent>
         </Card>
         <Card>
+          <CardHeader><CardTitle>{label("Facturation des abonnements", "Subscription billing")}</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-muted-foreground text-sm">{label("Factures, paiements saisis, reçus, impayés et MRR, sans paiement en ligne.", "Invoices, recorded payments, receipts, overdue and MRR, with no online payment.")}</p>
+            <Link href="/administration/facturation" className="text-primary font-medium underline underline-offset-4">
+              {label("Suivre la facturation", "Track billing")}
+            </Link>
+          </CardContent>
+        </Card>
+        <Card>
           <CardHeader><CardTitle>{label("Demandes de démonstration", "Demo requests")}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <p className="text-muted-foreground text-sm">{label("Suivez les prospects reçus par le formulaire de la page d’accueil.", "Follow up prospects received through the home page form.")}</p>
