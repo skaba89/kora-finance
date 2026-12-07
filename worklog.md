@@ -3036,3 +3036,14 @@ avec motif, tableau du réalisé mensuel ; saisie des montants en unités de la 
 
 À valider : le prorata linéaire ignore la saisonnalité (signal de pilotage affiché
 comme tel) ; un budget mensualisé (phasage saisi) reste à concevoir.
+
+## 2026-12-07 — L13 : panneau « Pilotage » du tableau de bord
+
+Branche `feat/l13-pilotage-tableau-de-bord` (après V07d). Tableau de bord du dossier :
+panneau Pilotage (exercice courant) qui réutilise les API existantes, sans nouvelle
+route : budgets conformes / total avec tonalité (dépassé > rythme élevé > conforme),
+lignes analytiques ventilées / total (module actif uniquement, lien filtré « à
+ventiler »), immobilisations et base amortissable (module actif uniquement). Calcul
+pur `lib/steering.ts` testé ; lectures sous `<Suspense>` ; une source en erreur masque
+son seul indicateur (aucune valeur inventée). E2E : budgets et analytique vérifient
+l'indicateur du tableau de bord.
