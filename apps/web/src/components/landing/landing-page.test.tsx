@@ -29,6 +29,7 @@ describe("LandingPage", () => {
     expect(screen.getByRole("img", { name: /Illustration of the Kora Finance dashboard/ })).toBeInTheDocument();
     expect(screen.getByText("Illustration — sample data")).toBeInTheDocument();
     expect(screen.getAllByText("On quote")).toHaveLength(4);
+    expect(screen.getAllByRole("link", { name: "Contact us" }).every((link) => link.getAttribute("href") === "#demo")).toBe(true);
   });
 
   it("chaque ancre de navigation pointe vers une section existante", () => {
@@ -37,5 +38,16 @@ describe("LandingPage", () => {
     for (const href of new Set(anchors)) {
       expect(container.querySelector(href as string)).not.toBeNull();
     }
+  });
+});
+
+describe("LandingPage — demande de démonstration (L15b)", () => {
+  it("les appels à l'action mènent à la section #demo, qui accueille le formulaire", () => {
+    const { container } = render(<LandingPage content={LANDING.fr} demoForm={<form aria-label="Formulaire de démonstration" />} />);
+    const demoLinks = screen.getAllByRole("link", { name: /Demander une démonstration/ });
+    expect(demoLinks.length).toBeGreaterThanOrEqual(2);
+    expect(demoLinks.every((link) => link.getAttribute("href") === "#demo")).toBe(true);
+    const section = container.querySelector("#demo") as HTMLElement;
+    expect(within(section).getByRole("form", { name: "Formulaire de démonstration" })).toBeInTheDocument();
   });
 });

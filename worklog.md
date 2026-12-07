@@ -2966,3 +2966,21 @@ PDF/Excel de l'échéancier depuis la fiche, groupe de navigation « Pilotage »
 (Budgets — jusque-là sans aucun lien — et Immobilisations si module actif).
 Tests : pytest 568 ciblés verts, vitest 162, E2E immobilisations (activation par
 l'administrateur de recette puis création et export) vert desktop et mobile.
+## 2026-12-07 — L15b : demande de démonstration
+
+Branche `feat/l15b-demande-demo` depuis `main` `093393c`. Formulaire public
+`#demo` sur l'accueil (FR/EN, fonctionne sans JavaScript), appels à l'action
+« Demander une démonstration » (accroche, offres « Nous contacter », appel final).
+
+API : `POST /api/v1/demo-requests` (202, limitation de débit par IP
+`KORA_DEMO_REQUESTS_PER_MINUTE`=5, champ piège ignoré en silence, consentement
+obligatoire, schéma strict), table plateforme `demo_requests` (migration 0046, sans
+`tenant_id`, DELETE/TRUNCATE retirés au runtime), audit sans donnée personnelle.
+Emails par le worker : accusé sans aucune donnée saisie, borné à 2 par adresse et
+par 24 h (clé Redis hachée) ; notification interne à `KORA_SALES_EMAIL` si
+renseignée (HTML échappé). Suivi plateforme : `GET /platform/demo-requests`,
+`PUT /platform/demo-requests/{id}/status` (admin plateforme + 2FA selon réglage,
+audité), écran `/administration/prospects`.
+
+À décider : durée de conservation et purge des demandes (données personnelles),
+texte de consentement et politique de confidentialité validés par DSIG.

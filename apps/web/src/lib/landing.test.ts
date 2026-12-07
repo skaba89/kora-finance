@@ -48,3 +48,12 @@ describe("page publique (L15)", () => {
     }
   });
 });
+
+describe("formulaire de démonstration (L15b)", () => {
+  it("secteurs et tailles identiques dans les deux langues (valeurs acceptées par l'API)", () => {
+    const values = (pairs: [string, string][]) => pairs.map(([value]) => value);
+    expect(values(LANDING.en.demo.sectors)).toEqual(values(LANDING.fr.demo.sectors));
+    expect(values(LANDING.en.demo.sizes)).toEqual(values(LANDING.fr.demo.sizes));
+    expect(values(LANDING.fr.demo.sizes)).toEqual(["1-9", "10-49", "50-249", "250+"]);
+  });
+});

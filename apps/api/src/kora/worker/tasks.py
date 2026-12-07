@@ -134,6 +134,20 @@ def notify_password_changed(user_id: str) -> None:
 
 
 @dramatiq.actor(max_retries=_RETRIES, min_backoff=_MIN_BACKOFF_MS, max_backoff=_MAX_BACKOFF_MS)
+def acknowledge_demo_request(request_id: str) -> None:
+    from kora import prospects  # noqa: PLC0415 — import local, comme les autres services
+
+    _prepare_and_deliver(lambda s: prospects.prepare_acknowledgement(s, uuid.UUID(request_id)))
+
+
+@dramatiq.actor(max_retries=_RETRIES, min_backoff=_MIN_BACKOFF_MS, max_backoff=_MAX_BACKOFF_MS)
+def notify_demo_request(request_id: str) -> None:
+    from kora import prospects  # noqa: PLC0415
+
+    _prepare_and_deliver(lambda s: prospects.prepare_internal_notice(s, uuid.UUID(request_id)))
+
+
+@dramatiq.actor(max_retries=_RETRIES, min_backoff=_MIN_BACKOFF_MS, max_backoff=_MAX_BACKOFF_MS)
 def send_invitation(invitation_id: str) -> None:
     _prepare_and_deliver(lambda s: invitations.prepare_email(s, uuid.UUID(invitation_id)))
 

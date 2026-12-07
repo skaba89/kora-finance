@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { DemoForm } from "@/components/landing/demo-form";
 import { LandingPage } from "@/components/landing/landing-page";
 import { LocaleSwitcher } from "@/components/locale-switcher";
 import { SkipLink } from "@/components/skip-link";
@@ -53,6 +54,7 @@ export default async function Home() {
         content={LANDING[locale]}
         languageControl={<LocaleSwitcher current={locale} label={t.nav.language} variant="segmented" />}
         themeControl={<ThemeSelector labels={t.theme} variant="pill" />}
+        demoForm={<DemoForm content={LANDING[locale]} locale={locale} />}
       />
       {/* Métadonnées dépendantes de l'exécution : la page elle-même reste prérendue. */}
       <Suspense>
