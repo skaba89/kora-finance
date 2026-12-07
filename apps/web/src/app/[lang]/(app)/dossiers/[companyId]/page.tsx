@@ -28,7 +28,7 @@ import {
 import { formatDate, formatMoney } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { getDictionary } from "@/lib/i18n/server";
-import { steeringItems } from "@/lib/steering";
+import { overMonthlyBudget, steeringItems } from "@/lib/steering";
 import { cn } from "@/lib/utils";
 
 type Operation = components["schemas"]["Operation"];
@@ -55,8 +55,9 @@ async function Steering({ companyId, fiscalYearId, base, currency, locale, capab
   const enabled = (module: string) => capabilities.some(row => row.module === module && row.configured_status === "enabled");
   const client = await api();
   const path = { company_id: companyId };
-  const [budgets, pending, total, assets] = await Promise.all([
+  const [budgets, monthly, pending, total, assets] = await Promise.all([
     client.GET("/api/v1/companies/{company_id}/budget-actuals", { params: { path, query: { fiscal_year_id: fiscalYearId } } }),
+    client.GET("/api/v1/companies/{company_id}/budget-actuals/monthly", { params: { path, query: { fiscal_year_id: fiscalYearId } } }),
     enabled("analytics") ? client.GET("/api/v1/companies/{company_id}/analytics/lines", { params: { path, query: { fiscal_year_id: fiscalYearId, pending_only: true, limit: 1 } } }) : null,
     enabled("analytics") ? client.GET("/api/v1/companies/{company_id}/analytics/lines", { params: { path, query: { fiscal_year_id: fiscalYearId, limit: 1 } } }) : null,
     enabled("assets") ? client.GET("/api/v1/companies/{company_id}/fixed-assets/summary", { params: { path } }) : null,
@@ -66,6 +67,8 @@ async function Steering({ companyId, fiscalYearId, base, currency, locale, capab
     base,
     english: locale === "en",
     budgets: budgets.data ?? null,
+    // L13b : mois courant en UTC (Guinée : UTC+0) ; lecture en échec → aucune alerte mensuelle.
+    overMonth: overMonthlyBudget(monthly.data ?? null, new Date().toISOString().slice(0, 7)),
     analytics: pending?.data && total?.data ? { pending: pending.data.total, total: total.data.total } : null,
     assets: assets?.data ? { count: own?.count ?? 0, depreciableBase: formatMoney(BigInt(own?.depreciable_base ?? "0"), currency, locale) } : null,
   });
