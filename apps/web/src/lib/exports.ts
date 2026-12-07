@@ -11,6 +11,7 @@ export const EXPORT_KINDS = {
   tft: "/api/v1/companies/{company_id}/exports/cash-flow-statement",
   "previsions-tresorerie": "/api/v1/companies/{company_id}/cashflow/forecast/export",
   "balance-agee": "/api/v1/companies/{company_id}/receivables/aging/export",
+  budget: "/api/v1/companies/{company_id}/exports/budget",
 } as const;
 
 export type ExportKind = keyof typeof EXPORT_KINDS;
@@ -69,6 +70,8 @@ export function exportQuery(
   const fiscalYear = params.get("exercice") ?? "";
   if (!UUID.test(fiscalYear)) return null;
   const query: ExportQuery = { format, fiscal_year_id: fiscalYear };
+  // Suivi budgétaire (V07c) : exercice entier, aucune période ni compte transmis.
+  if (kind === "budget") return query;
   const from = params.get("du");
   const to = params.get("au");
   const account = params.get("compte_id");

@@ -7,6 +7,7 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from kora.accounting.analytic_export import read_analytic_document
@@ -21,7 +22,9 @@ from kora.core.errors import BusinessRuleError, NotFoundError, TooManyRequestsEr
 from kora.db.snapshot import lecture_instantanee
 from kora.exports import builders, pdf, xlsx
 from kora.exports.document import Document
+from kora.models.assets import FixedAsset
 from kora.models.identity import Company, User
+from kora.models.organization import FiscalYear
 
 Format = Literal["pdf", "xlsx"]
 Kind = Literal["balance", "grand-livre", "ecritures", "etats-financiers", "tft", "balance-agee"]
@@ -213,6 +216,21 @@ def generate_aging(
 AdvancedKind = Literal["budget", "analytique", "amortissements"]
 
 
+def _require_resource(
+    session: Session, company_id: uuid.UUID, resource_id: uuid.UUID, kind: AdvancedKind
+) -> None:
+    model: type[FiscalYear] | type[FixedAsset]
+    if kind == "amortissements":
+        model, message = FixedAsset, "Immobilisation introuvable."
+    else:
+        model, message = FiscalYear, "Exercice introuvable."
+    found = session.scalar(
+        select(model.id).where(model.tenant_id == company_id, model.id == resource_id)
+    )
+    if found is None:
+        raise NotFoundError(message)
+
+
 def generate_advanced(
     session: Session,
     user: User,
@@ -227,7 +245,10 @@ def generate_advanced(
     company = session.get(Company, company_id)
     if company is None:
         raise NotFoundError("Dossier introuvable.")
-    # Les lecteurs contrôlent le RBAC et l'identifiant sous instantané.
+    # V07c : une ressource absente ou d'un autre dossier est refusée avant le
+    # quota — une demande invalide ne consomme pas le budget d'exports. Les
+    # lecteurs revérifient RBAC et identifiant sous instantané.
+    _require_resource(session, company_id, resource_id, kind)
     # Le quota précède la construction du document, potentiellement coûteuse.
     _check_quota(user.id, company_id)
     if kind == "budget":
