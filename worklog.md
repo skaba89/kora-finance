@@ -3015,3 +3015,24 @@ Correction : suppression de ce `loading.tsx` racine, doublon de
 le formulaire de démonstration sont désormais dans le HTML statique (FR et EN) ;
 connexion, inscription et hors connexion inchangées (déjà rendues directement).
 Garde-fou E2E : accueil affiché avec JavaScript désactivé.
+
+## 2026-12-07 — V07d : budgets révisables, rythme et réalisé mensuel
+
+Branche `feat/v07d-budgets-periodiques`. Migration **0047** : table
+`expense_budget_revisions` (RLS forcée, runtime SELECT + INSERT seulement), contrainte
+unique `(tenant_id, id)` ajoutée à `expense_budgets` pour la clé étrangère composite.
+Le montant initial n'est jamais modifié ; le budget courant est la dernière révision
+(lecture, écran et export PDF/Excel). Révision : `POST /budgets/{id}/revisions`
+(motif 3–500 caractères, concurrence optimiste `expected_revision` → 409, exercice
+ouvert, verrou de l'exercice, audit `expense_budget.revised` avec ancien et nouveau
+montant). `GET /budget-actuals` étendu (additif) : `budget_id`, `revision`,
+`prorata_budget` (linéaire en jours, `as_of` optionnel, défaut aujourd'hui UTC) et
+`pace` (dépassé / rythme élevé / conforme). `GET /budget-actuals/monthly` : réalisé
+par mois des comptes budgétés.
+
+Écran Budgets : badge de rythme, « Budget à date », alerte de synthèse, révision
+avec motif, tableau du réalisé mensuel ; saisie des montants en unités de la devise
+(`parseAmount`) au lieu des « unités mineures ». Premier E2E des budgets.
+
+À valider : le prorata linéaire ignore la saisonnalité (signal de pilotage affiché
+comme tel) ; un budget mensualisé (phasage saisi) reste à concevoir.

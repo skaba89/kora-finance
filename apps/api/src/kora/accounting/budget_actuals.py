@@ -1,11 +1,12 @@
 """Comparaison annuelle des budgets et des charges comptabilisées."""
 
 import uuid
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from kora.accounting.budget_revision import current_amounts
 from kora.core.errors import ForbiddenError, NotFoundError
 from kora.db.tenant import bind_tenant
 from kora.models.accounting import Account
@@ -23,6 +24,10 @@ class BudgetActual:
     number: str
     budget: int
     actual: int
+    # V07d : budget courant = dernière révision (0 = montant initial). Hors égalité :
+    # deux lectures du même état comparent montants et réalisé, pas l'identifiant.
+    budget_id: uuid.UUID | None = field(default=None, compare=False)
+    revision: int = field(default=0, compare=False)
 
     @property
     def remaining(self) -> int:
@@ -65,15 +70,19 @@ def read_budget_actuals(
         .group_by(JournalLine.account_id)
         .subquery()
     )
+    revised = current_amounts(company_id)
     rows = session.execute(
         select(
             ExpenseBudget.account_id,
             Account.number,
-            ExpenseBudget.amount,
+            func.coalesce(revised.c.amount, ExpenseBudget.amount),
             func.coalesce(actuals.c.actual, 0),
+            ExpenseBudget.id,
+            func.coalesce(revised.c.revision, 0),
         )
         .join(Account, Account.id == ExpenseBudget.account_id)
         .outerjoin(actuals, actuals.c.account_id == ExpenseBudget.account_id)
+        .outerjoin(revised, revised.c.budget_id == ExpenseBudget.id)
         .where(
             ExpenseBudget.tenant_id == company_id,
             ExpenseBudget.fiscal_year_id == fiscal_year_id,
@@ -82,6 +91,6 @@ def read_budget_actuals(
         .order_by(Account.number, Account.id)
     )
     return tuple(
-        BudgetActual(account_id, number, int(budget), int(actual))
-        for account_id, number, budget, actual in rows
+        BudgetActual(account_id, number, int(budget), int(actual), budget_id, int(revision))
+        for account_id, number, budget, actual, budget_id, revision in rows
     )

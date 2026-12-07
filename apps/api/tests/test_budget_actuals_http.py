@@ -32,15 +32,20 @@ def test_budget_http(
     params = {"fiscal_year_id": str(year)}
     response = client.get(path, headers=mine.headers, params=params)
     assert response.status_code == 200, response.text
-    assert response.json() == [
-        {
-            "account_id": str(account_id),
-            "number": "601",
-            "budget": "100",
-            "actual": "120",
-            "remaining": "-20",
-            "exceeded": True,
-        }
-    ]
+    # V07d : réponse étendue (identifiant, révision, prorata, rythme) ; champs
+    # historiques inchangés.
+    [row] = response.json()
+    assert {
+        k: row[k] for k in ("account_id", "number", "budget", "actual", "remaining", "exceeded")
+    } == {
+        "account_id": str(account_id),
+        "number": "601",
+        "budget": "100",
+        "actual": "120",
+        "remaining": "-20",
+        "exceeded": True,
+    }
+    assert row["revision"] == 0
+    assert row["pace"] == "exceeded"
     assert client.get(path, headers=other.headers, params=params).status_code == 404
     assert client.get(path, params=params).status_code == 401

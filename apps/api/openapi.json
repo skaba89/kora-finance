@@ -1249,6 +1249,11 @@
             "title": "Budget",
             "type": "string"
           },
+          "budget_id": {
+            "format": "uuid",
+            "title": "Budget Id",
+            "type": "string"
+          },
           "exceeded": {
             "title": "Exceeded",
             "type": "boolean"
@@ -1257,11 +1262,30 @@
             "title": "Number",
             "type": "string"
           },
+          "pace": {
+            "enum": [
+              "exceeded",
+              "ahead",
+              "on_track"
+            ],
+            "title": "Pace",
+            "type": "string"
+          },
+          "prorata_budget": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Prorata Budget",
+            "type": "string"
+          },
           "remaining": {
             "description": "Solde signé en unités mineures (positif = débiteur), en chaîne",
             "pattern": "^-?(0|[1-9][0-9]*)$",
             "title": "Remaining",
             "type": "string"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
           }
         },
         "required": [
@@ -1270,7 +1294,11 @@
           "budget",
           "actual",
           "remaining",
-          "exceeded"
+          "exceeded",
+          "budget_id",
+          "revision",
+          "prorata_budget",
+          "pace"
         ],
         "title": "BudgetActualOut",
         "type": "object"
@@ -1315,6 +1343,114 @@
           "id"
         ],
         "title": "BudgetCreated",
+        "type": "object"
+      },
+      "BudgetMonthOut": {
+        "properties": {
+          "actual": {
+            "description": "Solde signé en unités mineures (positif = débiteur), en chaîne",
+            "pattern": "^-?(0|[1-9][0-9]*)$",
+            "title": "Actual",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "actual"
+        ],
+        "title": "BudgetMonthOut",
+        "type": "object"
+      },
+      "BudgetMonthlyOut": {
+        "properties": {
+          "months": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetMonthlyRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "months",
+          "rows"
+        ],
+        "title": "BudgetMonthlyOut",
+        "type": "object"
+      },
+      "BudgetMonthlyRowOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetMonthOut"
+            },
+            "title": "Months",
+            "type": "array"
+          }
+        },
+        "required": [
+          "account_id",
+          "months"
+        ],
+        "title": "BudgetMonthlyRowOut",
+        "type": "object"
+      },
+      "BudgetRevisionCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "amount": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "reason",
+          "expected_revision"
+        ],
+        "title": "BudgetRevisionCreate",
+        "type": "object"
+      },
+      "BudgetRevisionCreated": {
+        "properties": {
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "revision"
+        ],
+        "title": "BudgetRevisionCreated",
         "type": "object"
       },
       "CashFlowLineOut": {
@@ -14819,7 +14955,7 @@
     },
     "/api/v1/companies/{company_id}/budget-actuals": {
       "get": {
-        "description": "Consulte les budgets annuels et les charges comptabilisées.",
+        "description": "Budgets (dernière révision), charges comptabilisées et rythme de consommation.\n\n`as_of` (défaut : aujourd'hui) fixe la date du prorata linéaire, bornée à l'exercice.",
         "operationId": "budget_actuals_api_v1_companies__company_id__budget_actuals_get",
         "parameters": [
           {
@@ -14842,6 +14978,23 @@
               "format": "uuid",
               "title": "Fiscal Year Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
             }
           }
         ],
@@ -14907,6 +15060,97 @@
           }
         ],
         "summary": "Budget Actuals",
+        "tags": [
+          "états comptables"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/budget-actuals/monthly": {
+      "get": {
+        "description": "Réalisé mensuel des comptes budgétés (tous les mois de l'exercice, zéros inclus).",
+        "operationId": "budget_actuals_monthly_api_v1_companies__company_id__budget_actuals_monthly_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fiscal_year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fiscal Year Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetMonthlyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Budget Actuals Monthly",
         "tags": [
           "états comptables"
         ]
@@ -15008,6 +15252,117 @@
           }
         ],
         "summary": "Create Expense Budget",
+        "tags": [
+          "états comptables"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/budgets/{budget_id}/revisions": {
+      "post": {
+        "description": "Révise un budget (motif obligatoire, audité) ; le montant initial est conservé.",
+        "operationId": "revise_expense_budget_api_v1_companies__company_id__budgets__budget_id__revisions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "budget_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Budget Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BudgetRevisionCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetRevisionCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Revise Expense Budget",
         "tags": [
           "états comptables"
         ]

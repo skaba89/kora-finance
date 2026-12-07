@@ -2,14 +2,22 @@
 
 import uuid
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, status
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
+from sqlalchemy import select
 
 from kora.accounting import reports
 from kora.accounting.budget_actuals import read_budget_actuals
 from kora.accounting.budget_creation import create_budget
+from kora.accounting.budget_pacing import (
+    exercise_months,
+    pace,
+    prorata_budget,
+    read_monthly_actuals,
+)
+from kora.accounting.budget_revision import revise_budget
 from kora.accounting.reports import AccountFilter, BalanceRow
 from kora.api.v1.common import (
     TENANT_ERRORS,
@@ -22,6 +30,8 @@ from kora.api.v1.common import (
 )
 from kora.auth.deps import DbSession
 from kora.db.snapshot import lecture_instantanee
+from kora.models.common import utcnow
+from kora.models.organization import FiscalYear
 from kora.tenancy.deps import EntriesRead, EntriesWrite
 
 router = APIRouter(prefix="/companies/{company_id}", tags=["états comptables"])
@@ -211,24 +221,126 @@ class BudgetActualOut(BaseModel):
     actual: SignedMoney
     remaining: SignedMoney
     exceeded: bool
+    # V07d : identifiant, révision courante (0 = montant initial), budget au prorata
+    # linéaire de la date de référence et rythme (dépassé / en avance / conforme).
+    budget_id: uuid.UUID
+    revision: int
+    prorata_budget: Money
+    pace: Literal["exceeded", "ahead", "on_track"]
 
 
 @router.get("/budget-actuals", responses=_ERRORS)
 def budget_actuals(
-    tenant: EntriesRead, db: DbSession, fiscal_year_id: uuid.UUID
+    tenant: EntriesRead,
+    db: DbSession,
+    fiscal_year_id: uuid.UUID,
+    as_of: date | None = None,
 ) -> list[BudgetActualOut]:
-    """Consulte les budgets annuels et les charges comptabilisées."""
-    return [
-        BudgetActualOut(
-            account_id=row.account_id,
-            number=row.number,
-            budget=row.budget,
-            actual=row.actual,
-            remaining=row.remaining,
-            exceeded=row.exceeded,
+    """Budgets (dernière révision), charges comptabilisées et rythme de consommation.
+
+    `as_of` (défaut : aujourd'hui) fixe la date du prorata linéaire, bornée à l'exercice."""
+    rows = read_budget_actuals(db, tenant.user, tenant.company_id, fiscal_year_id)
+    year = db.scalars(
+        select(FiscalYear).where(
+            FiscalYear.tenant_id == tenant.company_id, FiscalYear.id == fiscal_year_id
         )
-        for row in read_budget_actuals(db, tenant.user, tenant.company_id, fiscal_year_id)
-    ]
+    ).one()
+    reference = as_of or utcnow().date()  # Guinée : UTC+0
+    result = []
+    for row in rows:
+        prorata = prorata_budget(
+            row.budget, start=year.start_date, end=year.end_date, as_of=reference
+        )
+        if row.budget_id is None:
+            raise RuntimeError("Budget sans identifiant.")
+        result.append(
+            BudgetActualOut(
+                account_id=row.account_id,
+                number=row.number,
+                budget=row.budget,
+                actual=row.actual,
+                remaining=row.remaining,
+                exceeded=row.exceeded,
+                budget_id=row.budget_id,
+                revision=row.revision,
+                prorata_budget=prorata,
+                pace=pace(budget=row.budget, actual=row.actual, prorata=prorata).value,
+            )
+        )
+    return result
+
+
+class BudgetMonthOut(BaseModel):
+    month: str
+    actual: SignedMoney
+
+
+class BudgetMonthlyRowOut(BaseModel):
+    account_id: uuid.UUID
+    months: list[BudgetMonthOut]
+
+
+class BudgetMonthlyOut(BaseModel):
+    months: list[str]
+    rows: list[BudgetMonthlyRowOut]
+
+
+@router.get("/budget-actuals/monthly", responses=_ERRORS)
+def budget_actuals_monthly(
+    tenant: EntriesRead, db: DbSession, fiscal_year_id: uuid.UUID
+) -> BudgetMonthlyOut:
+    """Réalisé mensuel des comptes budgétés (tous les mois de l'exercice, zéros inclus)."""
+    year, actuals = read_monthly_actuals(db, tenant.user, tenant.company_id, fiscal_year_id)
+    months = exercise_months(year.start_date, year.end_date)
+    by_account: dict[uuid.UUID, dict[str, int]] = {}
+    for item in actuals:
+        by_account.setdefault(item.account_id, {})[item.month] = item.actual
+    budgeted = read_budget_actuals(db, tenant.user, tenant.company_id, fiscal_year_id)
+    return BudgetMonthlyOut(
+        months=list(months),
+        rows=[
+            BudgetMonthlyRowOut(
+                account_id=row.account_id,
+                months=[
+                    BudgetMonthOut(month=m, actual=by_account.get(row.account_id, {}).get(m, 0))
+                    for m in months
+                ],
+            )
+            for row in budgeted
+        ],
+    )
+
+
+class BudgetRevisionCreate(RequestBody):
+    amount: Money
+    reason: str = Field(min_length=3, max_length=500)
+    expected_revision: int = Field(ge=0)
+
+
+class BudgetRevisionCreated(BaseModel):
+    revision: int
+
+
+@router.post(
+    "/budgets/{budget_id}/revisions",
+    responses=WRITE_ERRORS,
+    status_code=status.HTTP_201_CREATED,
+)
+def revise_expense_budget(
+    tenant: EntriesWrite, db: DbSession, budget_id: uuid.UUID, body: BudgetRevisionCreate
+) -> BudgetRevisionCreated:
+    """Révise un budget (motif obligatoire, audité) ; le montant initial est conservé."""
+    revision = revise_budget(
+        db,
+        tenant.user,
+        tenant.company_id,
+        budget_id,
+        amount=body.amount,
+        reason=body.reason,
+        expected_revision=body.expected_revision,
+    )
+    db.commit()
+    return BudgetRevisionCreated(revision=revision)
 
 
 class BudgetCreate(RequestBody):
