@@ -77,6 +77,7 @@ export const en: typeof fr = {
     steering: "Planning",
     budgets: "Budgets",
     fixedAssets: "Fixed assets",
+    analytics: "Cost centres",
     management: "Financial management",
     searchModules: "Search modules",
     noModules: "No modules found",

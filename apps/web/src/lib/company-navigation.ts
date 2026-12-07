@@ -14,7 +14,7 @@ export function moduleNavigationAllowed(path: string, capabilities: readonly Cap
 }
 
 /** Modules livrés désactivés par défaut : visibles seulement si le serveur les déclare actifs. */
-const OPT_IN_MODULES: Record<string, Capability["module"]> = { immobilisations: "assets" };
+const OPT_IN_MODULES: Record<string, Capability["module"]> = { immobilisations: "assets", analytique: "analytics" };
 
 function optInAllowed(path: string, capabilities?: readonly Capability[]): boolean {
   const required = OPT_IN_MODULES[path];
@@ -38,6 +38,7 @@ export function companyNavigation(base: string, t: Labels, allowed: (permission:
     { label: t.steering, items: [
       item("budgets", t.budgets, "budgets", "entries:read"),
       item("immobilisations", t.fixedAssets, "assets", "entries:read"),
+      item("analytique", t.analytics, "analytics", "entries:read"),
     ] },
     { label: t.treasury, items: [
       item("tresorerie", t.treasury, "treasury", "treasury:read", true),

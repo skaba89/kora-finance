@@ -75,6 +75,7 @@ export const fr = {
     steering: "Pilotage",
     budgets: "Budgets",
     fixedAssets: "Immobilisations",
+    analytics: "Analytique",
     management: "Gestion financière",
     searchModules: "Rechercher un module",
     noModules: "Aucun module trouvé",

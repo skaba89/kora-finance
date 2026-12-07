@@ -193,3 +193,12 @@ Données plateforme, hors dossier client et hors catalogue de modules : aucune
 licence ni permission n'est créée par une demande. Le suivi est réservé à
 l'administration plateforme (`require_platform_admin`), chaque changement de
 statut est audité dans la chaîne plateforme.
+
+## V08c — livraison du module Comptabilité analytique (2026-12-07)
+
+`analytics` passe à `released=True` avec `default_enabled=False` (décision
+explicite, même politique que V09c) : aucun dossier existant ne change d'état.
+`budgets` dépend toujours d'`analytics` et reste non livré au catalogue ; l'écran
+Budgets historique n'est pas soumis au module. Routes `/companies/{id}/analytics`
+toutes gardées par `require_enabled_module` (403 si inactif), lecture
+`entries:read`, création et ventilation `entries:write`.
