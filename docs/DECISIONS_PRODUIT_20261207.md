@@ -16,7 +16,7 @@ restent ouvertes et sont listées à part.
 | D5 | Encaissement des abonnements | **Paiements manuels encadrés** en premier : virement, espèces, chèque, Mobile Money saisi avec sa référence ; reçus et impayés suivis. Aucun prélèvement ni paiement en ligne réel. | Pas de contrat prestataire ; zéro risque financier. | Contrats Mobile Money/banques. |
 | D6 | Conservation des demandes de démonstration | **12 mois** sans suite commerciale, puis anonymisation ; paramétrable. | Minimisation des données personnelles. À confirmer par un conseil juridique. | Avis juridique. |
 | D7 | Gel des fonctionnalités | **16 décembre** ; 17–20 décembre : qualification, corrections, répétitions ; présentation le 21. | Ne pas exposer la démonstration à une intégration tardive. | — |
-| D8 | Fusions | Les PR de développement sont fusionnées dès que la CI est **entièrement verte sur leur SHA exact**, sans contournement. **Aucun déploiement en production** sans accord explicite séparé. | Rythme élevé sans risque d'exploitation. | — |
+| D8 | Fusions | Les PR ne sont fusionnées qu'avec le **GO explicite du responsable produit**, et seulement si la CI est entièrement verte sur leur SHA exact. **Aucun déploiement en production** sans accord explicite séparé. | La délégation d'arbitrage ne vaut pas autorisation permanente de fusion. | — |
 | D9 | Démonstration | Entreprise fictive guinéenne « Djouma Distribution SARL », environnement DEMO isolé ; modules non qualifiés présentés comme feuille de route. | Pas de fausse promesse. | — |
 
 ## Points qui ne peuvent pas être tranchés par délégation
