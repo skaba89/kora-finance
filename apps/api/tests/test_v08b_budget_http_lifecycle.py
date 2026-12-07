@@ -29,13 +29,18 @@ def test_budget_creation_http_then_actuals(
         f"{ledger.base}/budget-actuals", headers=headers, params={"fiscal_year_id": year}
     )
     assert response.status_code == 200, response.text
-    assert response.json() == [
-        {
-            "account_id": account,
-            "number": "601",
-            "budget": "1000",
-            "actual": "1200",
-            "remaining": "-200",
-            "exceeded": True,
-        }
-    ]
+    # V07d : réponse étendue (identifiant, révision, prorata, rythme) ; champs
+    # historiques inchangés.
+    [row] = response.json()
+    assert {
+        k: row[k] for k in ("account_id", "number", "budget", "actual", "remaining", "exceeded")
+    } == {
+        "account_id": account,
+        "number": "601",
+        "budget": "1000",
+        "actual": "1200",
+        "remaining": "-200",
+        "exceeded": True,
+    }
+    assert row["revision"] == 0
+    assert row["pace"] == "exceeded"

@@ -603,9 +603,31 @@ export interface paths {
         };
         /**
          * Budget Actuals
-         * @description Consulte les budgets annuels et les charges comptabilisées.
+         * @description Budgets (dernière révision), charges comptabilisées et rythme de consommation.
+         *
+         *     `as_of` (défaut : aujourd'hui) fixe la date du prorata linéaire, bornée à l'exercice.
          */
         get: operations["budget_actuals_api_v1_companies__company_id__budget_actuals_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/budget-actuals/monthly": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Budget Actuals Monthly
+         * @description Réalisé mensuel des comptes budgétés (tous les mois de l'exercice, zéros inclus).
+         */
+        get: operations["budget_actuals_monthly_api_v1_companies__company_id__budget_actuals_monthly_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -628,6 +650,26 @@ export interface paths {
          * @description Crée un budget annuel de charges sans écriture comptable.
          */
         post: operations["create_expense_budget_api_v1_companies__company_id__budgets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/budgets/{budget_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revise Expense Budget
+         * @description Révise un budget (motif obligatoire, audité) ; le montant initial est conservé.
+         */
+        post: operations["revise_expense_budget_api_v1_companies__company_id__budgets__budget_id__revisions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3837,15 +3879,32 @@ export interface components {
              * @description Montant entier en unités mineures, sous forme de chaîne
              */
             budget: string;
+            /**
+             * Budget Id
+             * Format: uuid
+             */
+            budget_id: string;
             /** Exceeded */
             exceeded: boolean;
             /** Number */
             number: string;
             /**
+             * Pace
+             * @enum {string}
+             */
+            pace: "exceeded" | "ahead" | "on_track";
+            /**
+             * Prorata Budget
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            prorata_budget: string;
+            /**
              * Remaining
              * @description Solde signé en unités mineures (positif = débiteur), en chaîne
              */
             remaining: string;
+            /** Revision */
+            revision: number;
         };
         /** BudgetCreate */
         BudgetCreate: {
@@ -3872,6 +3931,50 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** BudgetMonthOut */
+        BudgetMonthOut: {
+            /**
+             * Actual
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            actual: string;
+            /** Month */
+            month: string;
+        };
+        /** BudgetMonthlyOut */
+        BudgetMonthlyOut: {
+            /** Months */
+            months: string[];
+            /** Rows */
+            rows: components["schemas"]["BudgetMonthlyRowOut"][];
+        };
+        /** BudgetMonthlyRowOut */
+        BudgetMonthlyRowOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Months */
+            months: components["schemas"]["BudgetMonthOut"][];
+        };
+        /** BudgetRevisionCreate */
+        BudgetRevisionCreate: {
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
+            /** Expected Revision */
+            expected_revision: number;
+            /** Reason */
+            reason: string;
+        };
+        /** BudgetRevisionCreated */
+        BudgetRevisionCreated: {
+            /** Revision */
+            revision: number;
         };
         /** CashFlowLineOut */
         CashFlowLineOut: {
@@ -10301,6 +10404,7 @@ export interface operations {
         parameters: {
             query: {
                 fiscal_year_id: string;
+                as_of?: string | null;
             };
             header?: never;
             path: {
@@ -10318,6 +10422,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BudgetActualOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    budget_actuals_monthly_api_v1_companies__company_id__budget_actuals_monthly_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetMonthlyOut"];
                 };
             };
             /** @description Unauthorized */
@@ -10381,6 +10546,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BudgetCreated"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    revise_expense_budget_api_v1_companies__company_id__budgets__budget_id__revisions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                budget_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetRevisionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetRevisionCreated"];
                 };
             };
             /** @description Unauthorized */
