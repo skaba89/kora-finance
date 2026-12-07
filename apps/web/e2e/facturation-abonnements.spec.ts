@@ -35,7 +35,8 @@ test("facturation des abonnements : émission, paiement partiel, reçu et refus 
   await page.getByLabel(/Taux de TVA/).fill("18");
   await page.getByRole("button", { name: "Émettre la facture" }).click();
 
-  const card = page.locator("[data-slot=card]").filter({ hasText: company });
+  // Fiche de la facture dans la liste (le sélecteur du formulaire contient aussi le nom).
+  const card = page.getByRole("list", { name: "Factures" }).getByRole("listitem").filter({ hasText: company });
   await expect(card).toHaveCount(1);
   await expect(card).toContainText(/413\s000\sGNF/);
   await expect(card).toContainText("Émise");
