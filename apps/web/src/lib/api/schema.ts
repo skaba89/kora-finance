@@ -506,6 +506,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/analytics/lines/{line_id}/allocation/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct Line Allocation
+         * @description Corrige une ventilation (nouvelle version motivée, auditée ; l'initiale est conservée).
+         */
+        post: operations["correct_line_allocation_api_v1_companies__company_id__analytics_lines__line_id__allocation_corrections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/analytics/totals": {
         parameters: {
             query?: never;
@@ -3449,6 +3469,11 @@ export interface components {
             line_id: string;
             /** Line Label */
             line_label: string | null;
+            /**
+             * Version
+             * @default 0
+             */
+            version: number;
         };
         /** AllocableLinePage */
         AllocableLinePage: {
@@ -3460,6 +3485,15 @@ export interface components {
             offset: number;
             /** Total */
             total: number;
+        };
+        /** AllocationCorrectionRequest */
+        AllocationCorrectionRequest: {
+            /** Expected Version */
+            expected_version: number;
+            /** Reason */
+            reason: string;
+            /** Weights */
+            weights: components["schemas"]["AllocationWeight"][];
         };
         /** AllocationIn */
         AllocationIn: {
@@ -7884,6 +7918,11 @@ export interface components {
             line_id: string;
             /** Shares */
             shares: components["schemas"]["AllocationShare"][];
+            /**
+             * Version
+             * @default 0
+             */
+            version: number;
         };
         /** LineIn */
         kora__api__v1__ledger__LineIn: {
@@ -10090,6 +10129,79 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["AllocationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["kora__api__v1__analytics__AllocationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    correct_line_allocation_api_v1_companies__company_id__analytics_lines__line_id__allocation_corrections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                line_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AllocationCorrectionRequest"];
             };
         };
         responses: {

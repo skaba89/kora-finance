@@ -14,6 +14,7 @@ from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, Field
 
 from kora.accounting.analytic_centers import create_center
+from kora.accounting.analytic_correction import correct_allocation, current_version
 from kora.accounting.analytic_lines import list_allocable_lines
 from kora.accounting.analytic_query import list_centers
 from kora.accounting.analytic_read import read_allocation
@@ -68,6 +69,7 @@ class AllocableLineOut(BaseModel):
     account_label: str
     amount: SignedMoney
     allocated: bool
+    version: int = 0  # V08d : version courante de la ventilation
 
 
 class AllocableLinePage(BaseModel):
@@ -94,9 +96,16 @@ class AllocationShare(BaseModel):
 class AllocationOut(BaseModel):
     line_id: uuid.UUID
     shares: list[AllocationShare]
+    # V08d : 0 = ventilation initiale ; n = n-ième correction.
+    version: int = 0
 
 
-def _weights(body: AllocationRequest) -> dict[uuid.UUID, int]:
+class AllocationCorrectionRequest(AllocationRequest):
+    reason: str = Field(min_length=3, max_length=500)
+    expected_version: int = Field(ge=0)
+
+
+def _weights(body: AllocationRequest | AllocationCorrectionRequest) -> dict[uuid.UUID, int]:
     weights: dict[uuid.UUID, int] = {}
     for item in body.weights:
         if item.center_id in weights:
@@ -105,10 +114,11 @@ def _weights(body: AllocationRequest) -> dict[uuid.UUID, int]:
     return weights
 
 
-def _shares(line_id: uuid.UUID, amounts: dict[uuid.UUID, int]) -> AllocationOut:
+def _shares(line_id: uuid.UUID, amounts: dict[uuid.UUID, int], version: int = 0) -> AllocationOut:
     return AllocationOut(
         line_id=line_id,
         shares=[AllocationShare(center_id=k, amount=v) for k, v in sorted(amounts.items())],
+        version=version,
     )
 
 
@@ -183,7 +193,8 @@ def list_analytic_lines(
 @router.get("/lines/{line_id}/allocation", responses=TENANT_ERRORS)
 def get_line_allocation(tenant: EntriesRead, db: DbSession, line_id: uuid.UUID) -> AllocationOut:
     require_enabled_module(db, tenant.company_id, Module.ANALYTICS)
-    return _shares(line_id, read_allocation(db, tenant.user, tenant.company_id, line_id))
+    amounts = read_allocation(db, tenant.user, tenant.company_id, line_id)
+    return _shares(line_id, amounts, current_version(db, tenant.company_id, line_id))
 
 
 @router.post(
@@ -197,3 +208,26 @@ def allocate_line(
     amounts = record_allocation(db, tenant.user, tenant.company_id, line_id, weights=_weights(body))
     db.commit()
     return _shares(line_id, amounts)
+
+
+@router.post(
+    "/lines/{line_id}/allocation/corrections",
+    status_code=status.HTTP_201_CREATED,
+    responses=WRITE_ERRORS,
+)
+def correct_line_allocation(
+    tenant: EntriesWrite, db: DbSession, line_id: uuid.UUID, body: AllocationCorrectionRequest
+) -> AllocationOut:
+    """Corrige une ventilation (nouvelle version motivée, auditée ; l'initiale est conservée)."""
+    require_enabled_module(db, tenant.company_id, Module.ANALYTICS)
+    version, amounts = correct_allocation(
+        db,
+        tenant.user,
+        tenant.company_id,
+        line_id,
+        weights=_weights(body),
+        reason=body.reason,
+        expected_version=body.expected_version,
+    )
+    db.commit()
+    return _shares(line_id, amounts, version)

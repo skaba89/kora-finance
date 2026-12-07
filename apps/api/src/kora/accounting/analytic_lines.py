@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session
 from kora.core.errors import BusinessRuleError, ForbiddenError, NotFoundError
 from kora.db.tenant import bind_tenant
 from kora.models.accounting import Account
-from kora.models.analytics import AnalyticAllocation
+from kora.models.analytics import AnalyticAllocation, AnalyticAllocationCorrection
 from kora.models.identity import User
 from kora.models.ledger import EntryStatus, Journal, JournalEntry, JournalLine
 from kora.models.organization import FiscalYear
@@ -36,6 +36,7 @@ class AllocableLine:
     account_label: str
     amount: int  # débit - crédit, signé
     allocated: bool
+    version: int = 0  # V08d : 0 = ventilation initiale, n = n-ième correction
 
 
 @dataclass(frozen=True)
@@ -78,6 +79,15 @@ def list_allocable_lines(
         )
         .correlate(JournalLine)
     )
+    version = (
+        select(func.coalesce(func.max(AnalyticAllocationCorrection.version), 0))
+        .where(
+            AnalyticAllocationCorrection.tenant_id == company_id,
+            AnalyticAllocationCorrection.line_id == JournalLine.id,
+        )
+        .correlate(JournalLine)
+        .scalar_subquery()
+    )
     conditions = [
         JournalLine.tenant_id == company_id,
         JournalEntry.tenant_id == company_id,
@@ -102,6 +112,7 @@ def list_allocable_lines(
             Account.label.label("account_label"),
             (JournalLine.debit - JournalLine.credit).label("amount"),
             allocated.label("allocated"),
+            version.label("version"),
         )
         .select_from(JournalLine)
         .join(JournalEntry, JournalEntry.id == JournalLine.entry_id)
@@ -129,6 +140,7 @@ def list_allocable_lines(
             account_label=row[7],
             amount=int(row[8]),
             allocated=bool(row[9]),
+            version=int(row[10]),
         )
         for row in rows
     )

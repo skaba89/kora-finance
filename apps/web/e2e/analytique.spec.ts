@@ -66,6 +66,16 @@ test("analytique : invisible par défaut, activée par la plateforme, ventilatio
   await expect(totals.getByRole("row").filter({ hasText: "Atelier" })).toContainText(/667/);
   await expect(totals.getByRole("row").filter({ hasText: "Boutique" })).toContainText(/334/);
 
+  // V08d : correction motivée ; la ligne passe en « correction 1 », totaux recalculés.
+  const allocatedLine = page.locator("[data-line]").filter({ hasText: "601" });
+  await allocatedLine.getByText("Corriger la ventilation").click();
+  await allocatedLine.getByRole("spinbutton", { name: "BTQ — Boutique" }).fill("1");
+  await allocatedLine.getByRole("textbox", { name: /Motif/ }).fill("Achat affecté à la boutique");
+  await allocatedLine.getByRole("button", { name: "Enregistrer la correction" }).click();
+  await expect(page.locator("[data-line]").filter({ hasText: "601" })).toContainText("correction 1");
+  await expect(totals.getByRole("row").filter({ hasText: "Boutique" })).toContainText(/1\s001/);
+  await expect(totals.getByRole("row").filter({ hasText: "Atelier" })).toHaveCount(0);
+
   // L13 : le tableau de bord indique que toutes les lignes sont ventilées.
   await page.goto(`/dossiers/${companyId}`);
   const steering = page.locator("[data-steering='analytique']");
