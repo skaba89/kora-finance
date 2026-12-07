@@ -3061,3 +3061,32 @@ API : `POST /budgets/{id}/phasings` ; `phasing_version` dans le suivi ; budget
 mensuel, version et poids dans `/budget-actuals/monthly`. Web : formulaire « Répartir
 par mois », tableau budget/réalisé mensuel (dépassement du mois en rouge). Signal de
 pilotage uniquement, aucune écriture comptable.
+
+## 2026-12-07 — V07e, V07f, L13b, V11b, V10b (lots parallèles)
+
+- **V07e (#393)** : saisonnalité des budgets ; migration 0048 `expense_budget_phasings`
+  (profils versionnés, audités, RLS forcée, runtime sans UPDATE/DELETE). Budget à date
+  selon le profil ; sans profil, prorata linéaire V07d inchangé.
+- **V07f (#395)** et **L13b (#394)** : section « Budget et réalisé mensuels » dans
+  l'export budgétaire ; alerte « au-dessus du budget du mois » sur le panneau Pilotage.
+  Empilées sur V07e, fusionnées par erreur dans la branche intermédiaire
+  (`gh pr edit --base` en échec) puis portées dans `main` par #398.
+- **V11b (#396)** : tests des droits d'offres et licences. Constat : les licences ne
+  pilotent pas les modules (expiration, suspension, rétrogradation) ; seule la
+  configuration plateforme le fait. Décision produit DSIG requise.
+- **V10b (#397)** : reflow 360–1440 px et audit axe bloquant (noms accessibles,
+  structure) sur budgets, Pilotage et formulaire de démonstration.
+
+## 2026-12-07 — V08d : correction versionnée des ventilations analytiques
+
+Branche `feat/v08d-correction-ventilation`. Migration 0049 :
+`analytic_allocation_corrections` (version, motif ≥ 3 caractères, auteur) et
+`analytic_correction_shares`, RLS forcée, runtime SELECT/INSERT seulement. La
+ventilation initiale n'est jamais modifiée ; la ventilation courante est la dernière
+correction, sinon l'initiale (totaux, lecture, export). Exercice clôturé : correction
+refusée ; correction identique refusée ; concurrence optimiste (409) ; audit
+`analytic_allocation.corrected` (de/vers). Grand livre intact. Web : « Corriger la
+ventilation » avec motif ; identifiants de champs uniques par ligne (corrige des
+`id` dupliqués entre lignes dans le formulaire de ventilation). Décision prise sans
+règle comptable nouvelle : la comptabilité analytique est un outil de gestion,
+hors grand livre ; à confirmer par l'expert-comptable.

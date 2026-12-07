@@ -5,9 +5,9 @@ import uuid
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from kora.accounting.analytic_correction import current_shares
 from kora.core.errors import ForbiddenError, NotFoundError
 from kora.db.tenant import bind_tenant
-from kora.models.analytics import AnalyticAllocation
 from kora.models.identity import User
 from kora.models.ledger import EntryStatus, JournalEntry, JournalLine
 from kora.tenancy.access import resolve_role
@@ -35,12 +35,10 @@ def read_allocation(
     )
     if found is None:
         raise NotFoundError("Ligne validée introuvable.")
+    shares = current_shares(company_id)  # V08d : dernière correction, sinon initiale
     rows = session.execute(
-        select(AnalyticAllocation.center_id, AnalyticAllocation.amount)
-        .where(
-            AnalyticAllocation.tenant_id == company_id,
-            AnalyticAllocation.line_id == line_id,
-        )
-        .order_by(AnalyticAllocation.center_id)
+        select(shares.c.center_id, shares.c.amount)
+        .where(shares.c.line_id == line_id)
+        .order_by(shares.c.center_id)
     )
     return {center_id: amount for center_id, amount in rows}

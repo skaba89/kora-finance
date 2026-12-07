@@ -6,9 +6,10 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from kora.accounting.analytic_correction import current_shares
 from kora.core.errors import ForbiddenError, NotFoundError
 from kora.db.tenant import bind_tenant
-from kora.models.analytics import AnalyticAllocation, AnalyticCenter
+from kora.models.analytics import AnalyticCenter
 from kora.models.identity import User
 from kora.models.ledger import EntryStatus, JournalEntry, JournalLine
 from kora.models.organization import FiscalYear
@@ -41,19 +42,19 @@ def read_center_totals(
     )
     if year is None:
         raise NotFoundError("Exercice introuvable.")
+    shares = current_shares(company_id)  # V08d : dernière correction, sinon initiale
     rows = session.execute(
         select(
             AnalyticCenter.id,
             AnalyticCenter.code,
             AnalyticCenter.label,
-            func.sum(AnalyticAllocation.amount),
+            func.sum(shares.c.amount),
         )
-        .join(AnalyticAllocation, AnalyticAllocation.center_id == AnalyticCenter.id)
-        .join(JournalLine, JournalLine.id == AnalyticAllocation.line_id)
+        .join(shares, shares.c.center_id == AnalyticCenter.id)
+        .join(JournalLine, JournalLine.id == shares.c.line_id)
         .join(JournalEntry, JournalEntry.id == JournalLine.entry_id)
         .where(
             AnalyticCenter.tenant_id == company_id,
-            AnalyticAllocation.tenant_id == company_id,
             JournalLine.tenant_id == company_id,
             JournalEntry.tenant_id == company_id,
             JournalEntry.fiscal_year_id == fiscal_year_id,

@@ -9,7 +9,7 @@ import { ExportLinks } from "@/components/ledger/export-links";
 import { PageHeader } from "@/components/page-header";
 import { DataTable } from "@/components/data-table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { allocateLineAction, createCenterAction } from "@/lib/actions/analytics";
+import { allocateLineAction, correctAllocationAction, createCenterAction } from "@/lib/actions/analytics";
 import { api, read } from "@/lib/api/server";
 import { can, getCompany, getFiscalYears, getModuleCapabilities } from "@/lib/dal";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -146,7 +146,7 @@ export default async function AnalyticsPage({ params, searchParams }: PageProps<
                   </div>
                   <div className="text-right">
                     <p className="font-semibold tabular-nums">{money(line.amount)}</p>
-                    <p className={line.allocated ? "text-sm text-emerald-700 dark:text-emerald-400" : "text-sm text-amber-700 dark:text-amber-300"}>{line.allocated ? tr("Ventilée", "Allocated") : tr("À ventiler", "To allocate")}</p>
+                    <p className={line.allocated ? "text-sm text-emerald-700 dark:text-emerald-400" : "text-sm text-amber-700 dark:text-amber-300"}>{line.allocated ? tr("Ventilée", "Allocated") : tr("À ventiler", "To allocate")}{line.version > 0 ? tr(` · correction ${line.version}`, ` · correction ${line.version}`) : ""}</p>
                   </div>
                 </div>
                 {writable && !line.allocated && centers.items.length > 0 && (
@@ -154,12 +154,28 @@ export default async function AnalyticsPage({ params, searchParams }: PageProps<
                     <summary className="text-primary cursor-pointer text-sm font-medium">{tr("Ventiler cette ligne", "Allocate this line")}</summary>
                     <div className="mt-3">
                       <ActionForm action={allocateLineAction.bind(null, companyId, line.line_id, english)} submitLabel={tr("Ventiler", "Allocate")} pendingLabel={tr("Enregistrement…", "Saving…")}>
-                        <p className="text-muted-foreground text-sm">{tr("Poids entiers par centre (ex. 60 et 40, ou 1 pour tout affecter à un centre). Le montant est réparti exactement ; une ventilation enregistrée n'est plus modifiable.", "Whole-number weights per cost centre (e.g. 60 and 40, or 1 to assign everything to one centre). The amount is split exactly; a saved allocation cannot be changed.")}</p>
+                        <p className="text-muted-foreground text-sm">{tr("Poids entiers par centre (ex. 60 et 40, ou 1 pour tout affecter à un centre). Le montant est réparti exactement ; une erreur se corrige ensuite par une correction motivée.", "Whole-number weights per cost centre (e.g. 60 and 40, or 1 to assign everything to one centre). The amount is split exactly; mistakes are fixed later with a correction and a reason.")}</p>
                         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                           {centers.items.map(center => (
-                            <Field key={center.id} name={`poids_${center.id}`} label={`${center.code} — ${center.label}`} type="number" min={0} max={1000000} step={1} inputMode="numeric" />
+                            <Field key={center.id} id={`ventiler-${line.line_id}-${center.id}`} name={`poids_${center.id}`} label={`${center.code} — ${center.label}`} type="number" min={0} max={1000000} step={1} inputMode="numeric" />
                           ))}
                         </div>
+                      </ActionForm>
+                    </div>
+                  </details>
+                )}
+                {writable && line.allocated && centers.items.length > 0 && (
+                  <details className="mt-3">
+                    <summary className="text-primary cursor-pointer text-sm font-medium">{tr("Corriger la ventilation", "Correct the allocation")}</summary>
+                    <div className="mt-3">
+                      <ActionForm action={correctAllocationAction.bind(null, companyId, line.line_id, line.version, english)} submitLabel={tr("Enregistrer la correction", "Save correction")} pendingLabel={tr("Enregistrement…", "Saving…")}>
+                        <p className="text-muted-foreground text-sm">{tr("Nouvelle répartition complète. La ventilation initiale est conservée et la correction est tracée dans l'audit ; le grand livre n'est pas modifié.", "New full split. The original allocation is kept and the correction is recorded in the audit log; the ledger is not changed.")}</p>
+                        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                          {centers.items.map(center => (
+                            <Field key={center.id} id={`corriger-${line.line_id}-${center.id}`} name={`poids_${center.id}`} label={`${center.code} — ${center.label}`} type="number" min={0} max={1000000} step={1} inputMode="numeric" />
+                          ))}
+                        </div>
+                        <Field id={`motif-${line.line_id}`} name="reason" label={tr("Motif (conservé dans l'audit)", "Reason (kept in the audit log)")} required minLength={3} maxLength={500} />
                       </ActionForm>
                     </div>
                   </details>
