@@ -3098,6 +3098,141 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/billing/invoices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Billing Invoices */
+        get: operations["list_billing_invoices_api_v1_platform_billing_invoices_get"];
+        put?: never;
+        /**
+         * Create Billing Invoice
+         * @description Émet une facture numérotée sans trou ; taux de TVA toujours explicite.
+         */
+        post: operations["create_billing_invoice_api_v1_platform_billing_invoices_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/invoices/{invoice_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Billing Invoice */
+        get: operations["get_billing_invoice_api_v1_platform_billing_invoices__invoice_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/invoices/{invoice_id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Billing Invoice
+         * @description Annule une facture sans paiement ; le numéro reste consommé (409 si déjà annulée).
+         */
+        post: operations["cancel_billing_invoice_api_v1_platform_billing_invoices__invoice_id__cancellation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/invoices/{invoice_id}/payments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Billing Payment
+         * @description Saisit un règlement déjà reçu et numérote son reçu.
+         *
+         *     Rejeu de la même clé d'idempotence avec les mêmes données : même paiement,
+         *     `replayed` vrai. Même clé, autres données : 409. Trop-perçu : 422.
+         */
+        post: operations["record_billing_payment_api_v1_platform_billing_invoices__invoice_id__payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/invoices/{invoice_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Billing Invoice Pdf */
+        get: operations["billing_invoice_pdf_api_v1_platform_billing_invoices__invoice_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Billing Metrics
+         * @description MRR facturé, encours, impayés échus et encaissements du mois, à une date.
+         */
+        get: operations["billing_metrics_api_v1_platform_billing_metrics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/billing/payments/{payment_id}/pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Billing Receipt Pdf */
+        get: operations["billing_receipt_pdf_api_v1_platform_billing_payments__payment_id__pdf_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/demo-requests": {
         parameters: {
             query?: never;
@@ -3937,6 +4072,47 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** BillingMetricsOut */
+        BillingMetricsOut: {
+            /** Active Clients */
+            active_clients: number;
+            /**
+             * Arr
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            arr: string;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /**
+             * Collected Month
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            collected_month: string;
+            /** Counts */
+            counts: components["schemas"]["StatusCount"][];
+            /** Currency */
+            currency: string;
+            /**
+             * Mrr
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            mrr: string;
+            /**
+             * Outstanding
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            outstanding: string;
+            /**
+             * Overdue Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            overdue_amount: string;
+            /** Overdue Count */
+            overdue_count: number;
+        };
         /** BudgetActualOut */
         BudgetActualOut: {
             /**
@@ -4078,6 +4254,11 @@ export interface components {
         BudgetRevisionCreated: {
             /** Revision */
             revision: number;
+        };
+        /** CancellationIn */
+        CancellationIn: {
+            /** Reason */
+            reason: string;
         };
         /** CashFlowLineOut */
         CashFlowLineOut: {
@@ -5712,6 +5893,223 @@ export interface components {
             /** Token */
             token: string;
         };
+        /** InvoiceDetailOut */
+        InvoiceDetailOut: {
+            /**
+             * Amount Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount_ht: string;
+            /**
+             * Amount Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount_ttc: string;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Company Name */
+            company_name: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Issue Date
+             * Format: date
+             */
+            issue_date: string;
+            /** Label */
+            label: string;
+            /** Number */
+            number: string;
+            /** Offer Code */
+            offer_code: string | null;
+            /** Offer Version */
+            offer_version: number | null;
+            /**
+             * Paid Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            paid_amount: string;
+            /** Payments */
+            payments: components["schemas"]["kora__api__v1__billing__PaymentOut"][];
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Period Months */
+            period_months: number;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Remaining
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            remaining: string;
+            status: components["schemas"]["InvoiceStatus"];
+            /**
+             * Vat Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            vat_amount: string;
+            /** Vat Rate Bp */
+            vat_rate_bp: number;
+        };
+        /** InvoiceIn */
+        InvoiceIn: {
+            /**
+             * Amount Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount_ht: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Issue Date
+             * Format: date
+             */
+            issue_date: string;
+            /** Label */
+            label: string;
+            /** Offer Code */
+            offer_code?: string | null;
+            /** Offer Version */
+            offer_version?: number | null;
+            /** Period Months */
+            period_months: number;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Vat Rate Bp
+             * @description Taux de TVA explicite en points de base (1800 = 18 %)
+             */
+            vat_rate_bp: number;
+        };
+        /** InvoiceOut */
+        InvoiceOut: {
+            /**
+             * Amount Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount_ht: string;
+            /**
+             * Amount Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount_ttc: string;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Company Name */
+            company_name: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Issue Date
+             * Format: date
+             */
+            issue_date: string;
+            /** Label */
+            label: string;
+            /** Number */
+            number: string;
+            /** Offer Code */
+            offer_code: string | null;
+            /** Offer Version */
+            offer_version: number | null;
+            /**
+             * Paid Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            paid_amount: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /** Period Months */
+            period_months: number;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Remaining
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            remaining: string;
+            status: components["schemas"]["InvoiceStatus"];
+            /**
+             * Vat Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            vat_amount: string;
+            /** Vat Rate Bp */
+            vat_rate_bp: number;
+        };
+        /** InvoicePageOut */
+        InvoicePageOut: {
+            /** Items */
+            items: components["schemas"]["InvoiceOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /**
+         * InvoiceStatus
+         * @enum {string}
+         */
+        InvoiceStatus: "ISSUED" | "PARTIALLY_PAID" | "PAID" | "OVERDUE" | "CANCELLED";
         /**
          * IssueIn
          * @description Émission avec date explicite facultative (rattrapage de saisie) : la date
@@ -6583,85 +6981,21 @@ export interface components {
             cash_account_id?: string | null;
         };
         /**
-         * PaymentIn
-         * @description Règlement saisi : les affectations sont facultatives (lot B-3) — sans
-         *     facture visée, `amount` est obligatoire (acompte reçu du tier client
-         *     `partner_id`) ; avec affectations, `amount` (facultatif) doit être au moins
-         *     égal à leur somme — l'excédent est un trop-perçu non lettré. Le service
-         *     contrôle chaque affectation sous verrou de la facture.
+         * PaymentMethod
+         * @enum {string}
          */
-        PaymentIn: {
-            /**
-             * Allocations
-             * @default []
-             */
-            allocations: components["schemas"]["AllocationIn"][];
-            /** Amount */
-            amount?: number | null;
-            /**
-             * Method
-             * @enum {string}
-             */
-            method: "CASH" | "BANK_TRANSFER" | "MOBILE_MONEY" | "CHECK" | "CARD" | "OTHER";
-            /** Notes */
-            notes?: string | null;
-            /**
-             * Paid On
-             * Format: date
-             */
-            paid_on: string;
-            /** Partner Id */
-            partner_id?: string | null;
-            /** Reference */
-            reference?: string | null;
-        };
-        /** PaymentOut */
-        PaymentOut: {
-            /** Allocations */
-            allocations: components["schemas"]["kora__api__v1__sales__AllocationOut"][];
-            /** Amount */
-            amount: number;
-            /** Created At */
-            created_at: string;
-            /** Currency */
-            currency: string;
-            /** Entry Id */
-            entry_id?: string | null;
-            /**
-             * Fiscal Year Id
-             * Format: uuid
-             */
-            fiscal_year_id: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /**
-             * Method
-             * @enum {string}
-             */
-            method: "CASH" | "BANK_TRANSFER" | "MOBILE_MONEY" | "CHECK" | "CARD" | "OTHER";
-            /** Notes */
-            notes: string | null;
-            /** Paid On */
-            paid_on: string;
-            /**
-             * Partner Id
-             * Format: uuid
-             */
-            partner_id: string;
-            /** Reference */
-            reference: string | null;
-            /** Refunds */
-            refunds: components["schemas"]["RefundOut"][];
-            /** Unallocated */
-            unallocated: number;
+        PaymentMethod: "BANK_TRANSFER" | "CASH" | "CHEQUE" | "MOBILE_MONEY";
+        /** PaymentRecordedOut */
+        PaymentRecordedOut: {
+            invoice: components["schemas"]["InvoiceOut"];
+            payment: components["schemas"]["kora__api__v1__billing__PaymentOut"];
+            /** Replayed */
+            replayed: boolean;
         };
         /** PaymentsOut */
         PaymentsOut: {
             /** Items */
-            items: components["schemas"]["PaymentOut"][];
+            items: components["schemas"]["kora__api__v1__sales__PaymentOut"][];
             /** Total */
             total: number;
         };
@@ -7645,6 +7979,12 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** StatusCount */
+        StatusCount: {
+            /** Count */
+            count: number;
+            status: components["schemas"]["InvoiceStatus"];
+        };
         /** TaxRateCreate */
         TaxRateCreate: {
             /** Code */
@@ -7924,6 +8264,61 @@ export interface components {
              */
             version: number;
         };
+        /** PaymentIn */
+        kora__api__v1__billing__PaymentIn: {
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
+            /** Idempotency Key */
+            idempotency_key: string;
+            method: components["schemas"]["PaymentMethod"];
+            /** Note */
+            note?: string | null;
+            /**
+             * Received On
+             * Format: date
+             */
+            received_on: string;
+            /** Reference */
+            reference?: string | null;
+        };
+        /** PaymentOut */
+        kora__api__v1__billing__PaymentOut: {
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Invoice Id
+             * Format: uuid
+             */
+            invoice_id: string;
+            method: components["schemas"]["PaymentMethod"];
+            /** Note */
+            note: string | null;
+            /** Receipt Number */
+            receipt_number: string;
+            /**
+             * Received On
+             * Format: date
+             */
+            received_on: string;
+            /** Reference */
+            reference: string | null;
+        };
         /** LineIn */
         kora__api__v1__ledger__LineIn: {
             /**
@@ -8026,6 +8421,82 @@ export interface components {
             tax_rate_id: string | null;
             /** Unit Price Ht */
             unit_price_ht: number;
+        };
+        /**
+         * PaymentIn
+         * @description Règlement saisi : les affectations sont facultatives (lot B-3) — sans
+         *     facture visée, `amount` est obligatoire (acompte reçu du tier client
+         *     `partner_id`) ; avec affectations, `amount` (facultatif) doit être au moins
+         *     égal à leur somme — l'excédent est un trop-perçu non lettré. Le service
+         *     contrôle chaque affectation sous verrou de la facture.
+         */
+        kora__api__v1__sales__PaymentIn: {
+            /**
+             * Allocations
+             * @default []
+             */
+            allocations: components["schemas"]["AllocationIn"][];
+            /** Amount */
+            amount?: number | null;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "CASH" | "BANK_TRANSFER" | "MOBILE_MONEY" | "CHECK" | "CARD" | "OTHER";
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Paid On
+             * Format: date
+             */
+            paid_on: string;
+            /** Partner Id */
+            partner_id?: string | null;
+            /** Reference */
+            reference?: string | null;
+        };
+        /** PaymentOut */
+        kora__api__v1__sales__PaymentOut: {
+            /** Allocations */
+            allocations: components["schemas"]["kora__api__v1__sales__AllocationOut"][];
+            /** Amount */
+            amount: number;
+            /** Created At */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Entry Id */
+            entry_id?: string | null;
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "CASH" | "BANK_TRANSFER" | "MOBILE_MONEY" | "CHECK" | "CARD" | "OTHER";
+            /** Notes */
+            notes: string | null;
+            /** Paid On */
+            paid_on: string;
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Reference */
+            reference: string | null;
+            /** Refunds */
+            refunds: components["schemas"]["RefundOut"][];
+            /** Unallocated */
+            unallocated: number;
         };
         /** StatementLineOut */
         kora__api__v1__statements__StatementLineOut: {
@@ -15305,7 +15776,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["PaymentIn"];
+                "application/json": components["schemas"]["kora__api__v1__sales__PaymentIn"];
             };
         };
         responses: {
@@ -15315,7 +15786,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaymentOut"];
+                    "application/json": components["schemas"]["kora__api__v1__sales__PaymentOut"];
                 };
             };
             /** @description Unauthorized */
@@ -15384,7 +15855,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaymentOut"];
+                    "application/json": components["schemas"]["kora__api__v1__sales__PaymentOut"];
                 };
             };
             /** @description Not Found */
@@ -15493,7 +15964,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaymentOut"];
+                    "application/json": components["schemas"]["kora__api__v1__sales__PaymentOut"];
                 };
             };
             /** @description Unauthorized */
@@ -15566,7 +16037,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaymentOut"];
+                    "application/json": components["schemas"]["kora__api__v1__sales__PaymentOut"];
                 };
             };
             /** @description Unauthorized */
@@ -15639,7 +16110,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PaymentOut"];
+                    "application/json": components["schemas"]["kora__api__v1__sales__PaymentOut"];
                 };
             };
             /** @description Unauthorized */
@@ -20608,6 +21079,536 @@ export interface operations {
             };
             /** @description Bad Request */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_billing_invoices_api_v1_platform_billing_invoices_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+                status?: components["schemas"]["InvoiceStatus"] | null;
+                company_id?: string | null;
+                /** @description Date d'observation (défaut : aujourd'hui UTC) */
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoicePageOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_billing_invoice_api_v1_platform_billing_invoices_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InvoiceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_billing_invoice_api_v1_platform_billing_invoices__invoice_id__get: {
+        parameters: {
+            query?: {
+                /** @description Date d'observation (défaut : aujourd'hui UTC) */
+                as_of?: string | null;
+            };
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_billing_invoice_api_v1_platform_billing_invoices__invoice_id__cancellation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancellationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    record_billing_payment_api_v1_platform_billing_invoices__invoice_id__payments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["kora__api__v1__billing__PaymentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentRecordedOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    billing_invoice_pdf_api_v1_platform_billing_invoices__invoice_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invoice_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    billing_metrics_api_v1_platform_billing_metrics_get: {
+        parameters: {
+            query?: {
+                /** @description Date d'observation (défaut : aujourd'hui UTC) */
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BillingMetricsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    billing_receipt_pdf_api_v1_platform_billing_payments__payment_id__pdf_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                payment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description PDF */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

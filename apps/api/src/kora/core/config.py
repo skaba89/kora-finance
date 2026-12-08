@@ -97,6 +97,10 @@ class Settings(BaseSettings):
     # Sans lui, les demandes sont enregistrées et consultables dans l'administration,
     # sans notification.
     sales_email: str | None = None
+    # C02-A : émetteur des factures d'abonnement Kora (DSIG). Identifiants légaux
+    # (RCCM, NIF) à renseigner par DSIG : rien n'est inventé, le PDF le signale.
+    billing_issuer_name: str = "DSIG Consulting — Kora Finance"
+    billing_issuer_identifiers: str | None = None
     # C01-B : contrôle des quotas commerciaux de collaborateurs. « observe » (défaut)
     # n'empêche rien et trace les dépassements ; « enforce » refuse, sur décision DSIG.
     commercial_quota_mode: Literal["off", "observe", "enforce"] = "observe"
