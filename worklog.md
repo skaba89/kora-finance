@@ -3090,3 +3090,28 @@ ventilation » avec motif ; identifiants de champs uniques par ligne (corrige de
 `id` dupliqués entre lignes dans le formulaire de ventilation). Décision prise sans
 règle comptable nouvelle : la comptabilité analytique est un outil de gestion,
 hors grand livre ; à confirmer par l'expert-comptable.
+
+## 2026-12-09 — Phase 7, lot 7A : lecture assistée des pièces (passerelle IA DSIG)
+
+Plan approuvé le jour même. Branche `feat/kora-7a-lecture-pieces-ia`, API seule
+(l'écran viendra en 7A-2). Désactivée par défaut (`KORA_AI_READING_ENABLED`) :
+aucun appel réseau sinon. `POST /companies/{id}/attachments/{aid}/reading`
+(entries:write, 202) met en file `read_attachment` ; le worker déchiffre la
+pièce, l'envoie à la passerelle IA DSIG (`/v1/documents/extract`, OCR local,
+nom de fichier générique, bibliothèque standard : aucune dépendance ajoutée),
+puis enregistre le texte reconnu (borné), la confiance (entier) et des
+**suggestions** déterministes (dates, montants GNF en chaînes ; ni téléphone ni
+numéro de facture). `GET …/reading` (entries:read) les relit. Une lecture par
+pièce, relance d'un échec, aucune transaction ouverte pendant l'appel.
+Migration 0051 : `attachment_readings` (RLS forcée, SELECT/INSERT/UPDATE pour
+`kora_app`, FK composite vers la pièce du même dossier, cascade) et unicité
+`attachments (tenant_id, id)`. Règle de phase 7 testée : la lecture ne crée ni
+ne modifie aucune écriture (parcours complet + garde-fou d'imports).
+Vérifié en local (poste sans Docker) : ruff, ruff format, mypy strict (seule
+erreur : `os.mkfifo` de test_backup.py sous Windows, antérieure), 29 tests sans
+base (`--noconftest`, vrai serveur HTTP local), contrat OpenAPI et
+`schema.ts` régénérés (openapi-typescript 7.13.0). Tests avec base
+(`test_ai_lecture_pieces.py`, isolation, `alembic check`) : **en CI uniquement**.
+Non activé : activation subordonnée à la qualification OVH de la passerelle, à
+l'ajout des variables `KORA_AI_*` aux Compose et à une décision DSIG (données
+comptables de clients envoyées à un service DSIG distinct).

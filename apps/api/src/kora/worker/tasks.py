@@ -313,3 +313,15 @@ def reconcile_import_objects(tenant_id: str, cursor: str | None = None) -> None:
     logger.info("imports orphelins purgés", extra={"dossier": tenant_id, "nombre": removed})
     if next_cursor is not None and next_cursor != cursor:
         reconcile_import_objects.send(tenant_id, next_cursor)
+
+
+@dramatiq.actor(max_retries=0, time_limit=15 * 60_000)
+def read_attachment(tenant_id: str, reading_id: str) -> None:
+    """Lecture assistée d'une pièce (7A) par la passerelle IA DSIG. Aucun réessai
+    automatique : un échec est enregistré avec son code et l'utilisateur relance.
+    Le tenant est lié explicitement (tables sous RLS forcée)."""
+    from kora.ai import reading  # noqa: PLC0415  (même cycle d'import que les ventes)
+
+    with get_sessionmaker()() as session:
+        bind_tenant(session, uuid.UUID(tenant_id))
+        reading.perform(session, uuid.UUID(reading_id))

@@ -51,6 +51,8 @@ class Attachment(Base):
     __table_args__ = (
         # Même fichier envoyé deux fois sur la même écriture (réessai en 3G) : une seule pièce.
         UniqueConstraint("tenant_id", "entry_id", "sha256"),
+        # Cible des clés étrangères composites (lecture IA 7A, migration 0051).
+        UniqueConstraint("tenant_id", "id"),
         ForeignKeyConstraint(
             ["tenant_id", "entry_id"],
             ["journal_entries.tenant_id", "journal_entries.id"],

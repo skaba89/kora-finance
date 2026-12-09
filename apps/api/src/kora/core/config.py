@@ -147,11 +147,35 @@ class Settings(BaseSettings):
     statement_max_bytes: int = Field(default=5 * 1024 * 1024, ge=1024, le=20 * 1024 * 1024)
     statement_max_lines: int = Field(default=5000, ge=10, le=50000)
 
+    # --- Assistant IA, lot 7A : lecture assistée des pièces par la passerelle IA DSIG
+    # (inférence locale, aucun fournisseur externe). Désactivée par défaut : aucun appel
+    # réseau tant que KORA_AI_READING_ENABLED n'est pas vrai. La lecture ne produit
+    # qu'une SUGGESTION ; aucune écriture n'est créée ni modifiée sans action humaine.
+    ai_reading_enabled: bool = False
+    ai_gateway_url: str = ""
+    ai_gateway_key: SecretStr | None = None
+    ai_gateway_timeout_seconds: int = Field(default=120, ge=5, le=600)
+    # Texte reconnu conservé au plus (caractères) : une pièce n'est pas un livre.
+    ai_reading_max_chars: int = Field(default=20_000, ge=1000, le=200_000)
+
     @model_validator(mode="after")
     def _check_settings(self) -> Self:
         self.web_public_url = self.web_public_url.rstrip("/")
+        self.ai_gateway_url = self.ai_gateway_url.rstrip("/")
         if self.email_backend == "memory" and self.env != Environment.TEST:
             raise ValueError("KORA_EMAIL_BACKEND=memory est réservé aux tests.")
+        if self.ai_reading_enabled:
+            if not self.ai_gateway_url.startswith(("https://", "http://")):
+                raise ValueError(
+                    "KORA_AI_READING_ENABLED exige KORA_AI_GATEWAY_URL (http:// ou https://)."
+                )
+            key = self.ai_gateway_key.get_secret_value() if self.ai_gateway_key else ""
+            if len(key) < 32:
+                raise ValueError(
+                    "KORA_AI_READING_ENABLED exige KORA_AI_GATEWAY_KEY (32 caractères minimum)."
+                )
+            if self.is_production and not self.ai_gateway_url.startswith("https://"):
+                raise ValueError("KORA_AI_GATEWAY_URL doit être en https:// en production.")
         if self.is_production:
             if self.email_backend == "smtp" and self.smtp_security == "none":
                 raise ValueError("KORA_SMTP_SECURITY=none est interdit en production.")
