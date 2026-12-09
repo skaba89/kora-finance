@@ -24,7 +24,7 @@ Journal daté des sessions : `worklog.md`. Le lire en début de session.
 | 4 | Ventes et achats | ✅ livrée — 4A référentiel tiers ✅ (2026-11-13), 4B devis/factures/avoirs sans trou ✅ (2026-11-14), 4B-bis PDF conforme ✅ (2026-11-15), 4C règlements/lettrage/balance âgée ✅ (2026-11-17), 4D relances ✅ (2026-11-17), 4E comptabilisation des ventes ✅ (2026-11-18), 4F achats/décaissements/échéancier/comptabilisation ✅ (2026-11-18), 4D-bis envoi email du document avec PDF ✅ (2026-11-18), B2 relances automatiques configurables ✅ (2026-11-19), B3 acomptes clients/avances fournisseurs/trop-perçus/remboursements/affectation ultérieure ✅ (2026-11-19), B4 échéanciers clients/export de la balance âgée/indicateurs de recouvrement et DSO ✅ (2026-11-20) ; reste imputation multi-comptes, WhatsApp (compte Business requis) (`docs/PLAN.md`) |
 | 5 | Import et migration | En cours — 5A CSV, 5B FEC, 5C Excel, 5D1 contrôle métier, 5D2a catalogue tenant, 5D2b staging et maintenance, 5D2c1 précontrôle et 5D2c2 quotas intégrés ; 5D2c3 API fusionnée, 5D2c4 interface de précontrôle en validation |
 | 6 | Dossier de financement partageable | — |
-| 7 | Assistant IA | — |
+| 7 | Assistant IA | En cours — 7A lecture assistée des pièces par la passerelle IA DSIG (API, désactivée par défaut, suggestions jamais appliquées) en revue ; 7A-2 écran à venir |
 | 8 | Espace cabinet et abonnements | — |
 
 Durcissement production livré du 2026-11-09 au 2026-11-11 (KF-03 verrou d'exercice,

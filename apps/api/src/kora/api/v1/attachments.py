@@ -14,13 +14,17 @@ from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
 from kora.accounting.entries import Actor
+from kora.ai import reading as reading_service
 from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS
 from kora.attachments import service
 from kora.auth.deps import Ctx, DbSession
 from kora.core.config import get_settings
 from kora.core.errors import ErrorResponse
+from kora.models.ai import AttachmentReading
 from kora.models.attachments import Attachment, AttachmentType
 from kora.tenancy.deps import EntriesRead, EntriesWrite, TenantContext
+from kora.worker import tasks
+from kora.worker.enqueue import enqueue
 
 router = APIRouter(prefix="/companies/{company_id}", tags=["pièces justificatives"])
 
@@ -139,6 +143,67 @@ def attachment_content(
             "X-Content-Type-Options": "nosniff",
         },
     )
+
+
+class ReadingSuggestions(BaseModel):
+    dates: list[str]
+    # Montants en chaînes de chiffres (unités mineures, jamais de flottant).
+    amounts: list[str]
+
+
+class ReadingOut(BaseModel):
+    """Lecture assistée d'une pièce (7A) : texte reconnu et SUGGESTIONS, jamais appliquées."""
+
+    attachment_id: uuid.UUID
+    status: Literal["pending", "succeeded", "failed"]
+    text: str | None
+    text_truncated: bool
+    pages: int | None
+    confidence_pct: int | None
+    suggestions: ReadingSuggestions | None
+    error_code: str | None
+    created_at: datetime
+    completed_at: datetime | None
+
+    @classmethod
+    def of(cls, reading: AttachmentReading) -> "ReadingOut":
+        return cls.model_validate(reading, from_attributes=True)
+
+
+_READING_ERRORS: dict[int | str, dict[str, Any]] = {
+    **WRITE_ERRORS,
+    200: {"model": ReadingOut, "description": "Lecture déjà faite ou en cours"},
+    503: {"model": ErrorResponse},
+}
+
+
+@router.post(
+    "/attachments/{attachment_id}/reading",
+    status_code=status.HTTP_202_ACCEPTED,
+    responses=_READING_ERRORS,
+)
+def request_reading(
+    tenant: EntriesWrite, db: DbSession, ctx: Ctx, attachment_id: uuid.UUID, response: Response
+) -> ReadingOut:
+    """Demande la lecture de la pièce par la passerelle IA DSIG (traitement en tâche de
+    fond). Le résultat est une suggestion : aucune écriture n'est modifiée."""
+    requested = reading_service.request(
+        db,
+        company_id=tenant.company_id,
+        user_id=tenant.user.id,
+        ip_address=ctx.ip_address,
+        attachment_id=attachment_id,
+    )
+    if requested.enqueue:
+        enqueue(tasks.read_attachment, str(tenant.company_id), str(requested.reading.id))
+    else:
+        response.status_code = status.HTTP_200_OK
+    return ReadingOut.of(requested.reading)
+
+
+@router.get("/attachments/{attachment_id}/reading", responses=TENANT_ERRORS)
+def get_reading(tenant: EntriesRead, db: DbSession, attachment_id: uuid.UUID) -> ReadingOut:
+    return ReadingOut.of(reading_service.get(db, tenant.company_id, attachment_id))
 
 
 @router.delete(
