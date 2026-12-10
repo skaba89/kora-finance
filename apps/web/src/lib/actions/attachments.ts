@@ -48,3 +48,22 @@ export async function removeAttachmentAction(
   refresh();
   return { status: "success" };
 }
+
+/** Demande explicite de lecture : le serveur décide si le service est activé. */
+export async function requestAttachmentReadingAction(
+  companyId: string,
+  attachmentId: string,
+  english: boolean,
+  _: ActionState,
+): Promise<ActionState> {
+  const { error, response } = await (await api()).POST(
+    "/api/v1/companies/{company_id}/attachments/{attachment_id}/reading",
+    { params: { path: { company_id: companyId, attachment_id: attachmentId } } },
+  );
+  if (response.status === 503) {
+    return { status: "error", message: english ? "Document reading is unavailable." : "La lecture documentaire est indisponible." };
+  }
+  if (!response.ok) return failure(error);
+  refresh();
+  return { status: "success", message: english ? "Reading requested." : "Lecture demandée." };
+}
