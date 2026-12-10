@@ -224,6 +224,21 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
           </Suspense>
         ) : null}
 
+        {canRead && (
+          <section aria-label={locale === "en" ? "Financial shortcuts" : "Accès financiers"} className="grid gap-3 sm:grid-cols-2">
+            <Link href={`${base}/etats-financiers`} className="hover:bg-accent rounded-xl border p-4">
+              <h2 className="font-semibold">{locale === "en" ? "Financial statements" : "États financiers"}</h2>
+              <p className="text-muted-foreground mt-1 text-sm">{locale === "en" ? "Review financial results and statements." : "Consultez les résultats et les états financiers."}</p>
+            </Link>
+            {can(company, "fiscal_years:read") && (
+              <Link href={`${base}/budgets`} className="hover:bg-accent rounded-xl border p-4">
+                <h2 className="font-semibold">{locale === "en" ? "Budget monitoring" : "Suivi budgétaire"}</h2>
+                <p className="text-muted-foreground mt-1 text-sm">{locale === "en" ? "Review budget consumption and alerts." : "Suivez la consommation des budgets et les alertes."}</p>
+              </Link>
+            )}
+          </section>
+        )}
+
         <ModuleCenter base={base} capabilities={capabilities} allowed={permission => can(company, permission)} english={locale === "en"} />
 
         {canWrite ? (
