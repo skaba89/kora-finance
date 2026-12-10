@@ -1,5 +1,5 @@
 import uuid
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 import pytest
 
@@ -39,7 +39,7 @@ def test_renewal_preserves_scope_and_requires_explicit_price() -> None:
 
 def test_cancelled_invoice_cannot_be_renewed() -> None:
     previous = previous_invoice()
-    previous.cancelled_at = datetime(2026, 12, 2, tzinfo=timezone.utc)
+    previous.cancelled_at = datetime(2026, 12, 2, tzinfo=UTC)
     with pytest.raises(BusinessRuleError, match="Facture annulée"):
         preview_renewal(
             previous,
