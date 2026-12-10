@@ -21,9 +21,16 @@ def test_batch_reconciliation() -> None:
     )
 
 
-@pytest.mark.parametrize("salaries", [(), (-1,), (1,) * 1001])
-def test_invalid_batch(salaries: tuple[int, ...]) -> None:
-    with pytest.raises(ValueError):
+@pytest.mark.parametrize(
+    ("salaries", "message"),
+    [
+        ((), "Entre 1 et 1000 salaires requis"),
+        ((-1,), "Salaire brut entier positif requis"),
+        ((1,) * 1001, "Entre 1 et 1000 salaires requis"),
+    ],
+)
+def test_invalid_batch(salaries: tuple[int, ...], message: str) -> None:
+    with pytest.raises(ValueError, match=message):
         simulate_payroll_batch(salaries, ON)
 
 
