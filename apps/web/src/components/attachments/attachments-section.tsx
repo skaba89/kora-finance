@@ -11,6 +11,7 @@ import { interpolate } from "@/lib/i18n/interpolate";
 import type { Dictionary } from "@/lib/i18n/server";
 
 import { UploadForm } from "./upload-form";
+import { ReadingPanel } from "./reading-panel";
 
 /** Pièces d'une écriture : liste, consultation, ajout et retrait (brouillon seulement). */
 export async function AttachmentsSection({
@@ -86,6 +87,7 @@ export async function AttachmentsSection({
                       />
                     ) : null}
                   </div>
+                  <ReadingPanel companyId={companyId} attachmentId={attachment.id} canWrite={canWrite} english={locale === "en"} />
                 </li>
               );
             })}
