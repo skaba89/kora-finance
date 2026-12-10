@@ -691,3 +691,32 @@ def test_routes_reservees_a_la_plateforme(
     assert db.get_one(SubscriptionInvoice, invoice_id).paid_amount == 1_000
     unknown = client.get(f"{BASE}/invoices/{uuid.uuid4()}", headers=_admin_headers(client, admin))
     assert unknown.status_code == 404
+
+
+def test_idempotence_note_normalisee_et_modification_refusee(
+    db: Session, admin: UserFixture, company: CompanyFixture
+) -> None:
+    invoice_id = _issue(db, admin, company.id)
+    data = _payment(100_000, note="Règlement   vérifié")
+    first = service.record_payment(db, admin.id, invoice_id, data, today=TODAY)
+    db.commit()
+    replay = service.record_payment(
+        db,
+        admin.id,
+        invoice_id,
+        _payment(100_000, idempotency_key=data.idempotency_key, note="Règlement vérifié"),
+        today=TODAY,
+    )
+    assert replay.replayed
+    assert replay.payment.id == first.payment.id
+    db.commit()
+    with pytest.raises(ConflictError):
+        service.record_payment(
+            db,
+            admin.id,
+            invoice_id,
+            _payment(100_000, idempotency_key=data.idempotency_key, note="Autre note"),
+            today=TODAY,
+        )
+    db.rollback()
+    assert db.get_one(SubscriptionInvoice, invoice_id).paid_amount == 100_000
