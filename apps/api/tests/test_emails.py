@@ -283,6 +283,14 @@ def test_renvoi_de_la_verification_et_quota(
         )
     )
     assert active_hash is not None
+    # Toutes les émissions concurrentes doivent laisser exactement un lien actif.
+    active_hashes = db.scalars(
+        select(EmailToken.token_hash).where(
+            EmailToken.user_id == user.id,
+            EmailToken.used_at.is_(None),
+        )
+    ).all()
+    assert active_hashes == [active_hash]
     active = [token for token in tokens if token_hash(token) == active_hash]
     assert len(active) == 1
     verify = "/api/v1/auth/email/verify"

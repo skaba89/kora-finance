@@ -45,6 +45,8 @@ def _link(user: User, page: str, token: str) -> str:
 
 
 def _issue(session: Session, user: User, purpose: EmailTokenPurpose, ttl: timedelta) -> str:
+    # Sérialise les émissions concurrentes pour un même compte.
+    session.execute(select(User.id).where(User.id == user.id).with_for_update()).scalar_one()
     now = utcnow()
     # Un seul lien valable à la fois : les précédents du même type sont neutralisés.
     session.execute(
@@ -70,10 +72,22 @@ def _issue(session: Session, user: User, purpose: EmailTokenPurpose, ttl: timede
 
 
 def _consume(session: Session, token: str, purpose: EmailTokenPurpose) -> EmailToken:
+    digest = token_hash(token)
+    user_id = session.scalar(
+        select(EmailToken.user_id).where(
+            EmailToken.token_hash == digest, EmailToken.purpose == purpose
+        )
+    )
+    if user_id is not None:
+        # Même ordre de verrouillage que lors de l’émission : compte puis jeton.
+        session.execute(
+            select(User.id).where(User.id == user_id).with_for_update()
+        ).scalar_one_or_none()
     record = session.execute(
         select(EmailToken)
-        .where(EmailToken.token_hash == token_hash(token), EmailToken.purpose == purpose)
+        .where(EmailToken.token_hash == digest, EmailToken.purpose == purpose)
         .with_for_update()
+        .execution_options(populate_existing=True)
     ).scalar_one_or_none()
     if record is None or record.used_at is not None or record.expires_at <= utcnow():
         raise InvalidLinkError("Ce lien est invalide ou a expiré. Faites une nouvelle demande.")
