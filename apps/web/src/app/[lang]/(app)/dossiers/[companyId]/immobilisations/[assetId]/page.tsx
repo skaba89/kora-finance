@@ -25,6 +25,7 @@ export default async function FixedAssetPage({ params }: PageProps<"/[lang]/doss
     params: { path: { company_id: companyId, asset_id: assetId } },
   }));
   const money = (amount: string) => formatMoney(BigInt(amount), asset.currency, locale);
+  const base = (BigInt(asset.cost) - BigInt(asset.residual)).toString();
   return (
     <>
       <p className="mb-2 text-sm"><Link href={`/dossiers/${companyId}/immobilisations`} className="text-primary underline-offset-4 hover:underline">← {tr("Registre", "Register")}</Link></p>
@@ -42,6 +43,22 @@ export default async function FixedAssetPage({ params }: PageProps<"/[lang]/doss
           </div>
         ))}
       </dl>
+      <section className="mb-4 rounded-xl border p-4" aria-label={tr("Synthèse prévisionnelle", "Projected summary")}>
+        <h2 className="mb-2 font-semibold">{tr("Synthèse prévisionnelle", "Projected summary")}</h2>
+        <dl className="grid gap-3 sm:grid-cols-3">
+          {([
+            [tr("Base amortissable", "Depreciable base"), money(base)],
+            [tr("Cumul prévu à terme", "Projected total depreciation"), money(periods.at(-1)?.accumulated ?? "0")],
+            [tr("Valeur nette à terme", "Final carrying amount"), money(periods.at(-1)?.carrying_amount ?? asset.cost)],
+          ] as const).map(([label, value]) => (
+            <div key={label}>
+              <dt className="text-muted-foreground text-sm">{label}</dt>
+              <dd className="wrap-anywhere font-semibold tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="text-muted-foreground mt-2 text-xs">{tr("Projection de l'échéancier, non comptabilisée.", "Schedule projection, not posted to the ledger.")}</p>
+      </section>
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <span className="text-muted-foreground">{tr("Exporter l'échéancier", "Export the schedule")}</span>
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={tr("Exporter l'échéancier", "Export the schedule")}>
