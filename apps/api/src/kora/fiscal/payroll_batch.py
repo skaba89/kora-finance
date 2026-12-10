@@ -31,8 +31,7 @@ def simulate_payroll_batch(
     if not salaries or len(salaries) > 1000:
         raise ValueError("Entre 1 et 1000 salaires requis.")
     slips = tuple(
-        compute_payslip(gross, period, allow_secondary=True, rules=rules)
-        for gross in salaries
+        compute_payslip(gross, period, allow_secondary=True, rules=rules) for gross in salaries
     )
     return PayrollBatch(
         period=period,
