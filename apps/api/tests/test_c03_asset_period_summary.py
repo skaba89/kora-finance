@@ -17,5 +17,5 @@ def test_period_summary(completed: int, accumulated: int, carrying: int, remaini
 
 @pytest.mark.parametrize("completed", [-1, 4])
 def test_invalid_period(completed: int) -> None:
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError, match="Nombre de périodes écoulées invalide"):
         summarize_asset_period(cost=101, residual=1, periods=3, completed_periods=completed)
