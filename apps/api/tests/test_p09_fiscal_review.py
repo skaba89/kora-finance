@@ -16,9 +16,7 @@ def test_documentary_source_is_not_approval() -> None:
 
 def test_explicit_review_of_fixture_rule() -> None:
     rules = tuple(
-        replace(rule, validated_by="Validateur de test")
-        if rule.code == "TVA_TAUX_NORMAL"
-        else rule
+        replace(rule, validated_by="Validateur de test") if rule.code == "TVA_TAUX_NORMAL" else rule
         for rule in RULES
     )
     selected = require_reviewed_rules(("TVA_TAUX_NORMAL",), ON, rules=rules)
