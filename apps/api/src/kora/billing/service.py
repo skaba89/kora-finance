@@ -271,6 +271,7 @@ def _same_payment(existing: SubscriptionPayment, invoice_id: uuid.UUID, data: Pa
         and existing.method == data.method.value
         and existing.reference == _clean(data.reference)
         and existing.received_on == data.received_on
+        and existing.note == _clean(data.note)
     )
 
 
