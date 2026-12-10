@@ -53,7 +53,8 @@ export default async function AnalyticsPage({ params, searchParams }: PageProps<
     }
     return `${base}?${values.toString()}`;
   };
-  const allocated = lines.total - (pendingOnly ? lines.total : pending.total);
+  const allocated = Math.max(0, lines.total - pending.total);
+  const coverage = !pendingOnly && lines.total > 0 ? Math.min(100, Math.floor(allocated * 100 / lines.total)) : null;
 
   return (
     <>
@@ -77,6 +78,17 @@ export default async function AnalyticsPage({ params, searchParams }: PageProps<
         <KpiCard label={tr("Lignes à ventiler", "Lines to allocate")} value={String(pending.total)} icon={TriangleAlert} />
       </section>
 
+      {coverage !== null && (
+        <section className="mt-4 rounded-xl border p-4" aria-label={tr("Couverture analytique", "Allocation coverage")}>
+          <div className="flex items-center justify-between gap-2 text-sm">
+            <h2 className="font-semibold">{tr("Couverture des lignes", "Line allocation coverage")}</h2>
+            <span className="font-medium tabular-nums">{coverage}%</span>
+          </div>
+          <progress className="mt-2 h-3 w-full accent-primary" value={coverage} max={100} aria-label={tr("Taux de ventilation", "Allocation rate")} />
+          <p className="text-muted-foreground mt-2 text-xs">{tr("Indicateur en nombre de lignes, pas en montant.", "Based on number of lines, not monetary amounts.")}</p>
+          {pending.total > 0 && <Link className="text-primary mt-2 inline-block text-sm underline" href={href({ filtre: "a-ventiler", debut: undefined })}>{tr("Traiter les lignes restantes", "Review remaining lines")}</Link>}
+        </section>
+      )}
       <section className="mt-6" aria-labelledby="totaux">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 id="totaux" className="text-lg font-semibold">{tr("Totaux par centre", "Totals by cost centre")}</h2>
