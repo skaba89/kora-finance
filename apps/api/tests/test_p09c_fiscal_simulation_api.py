@@ -26,7 +26,9 @@ def test_catalogue_regles_simulation_et_statuts(
     body = response.json()
     assert body["mode"] == "simulation"
     assert body["disclaimer"] == DISCLAIMER
-    assert "certifié" not in body["disclaimer"].lower()
+    # Le disclaimer dit « ne sont pas certifiés » : on refuse toute affirmation positive.
+    assert "ne sont pas certifiés" in body["disclaimer"].lower()
+    assert "calcul certifié" not in body["disclaimer"].lower()
     codes = {rule["code"] for rule in body["rules"]}
     assert "TVA_TAUX_NORMAL" in codes
     assert "CNSS_SALARIE" in codes
@@ -140,10 +142,9 @@ def test_acces_refuse_hors_dossier(
     assert ok.status_code == 200
 
     stranger = make_user()
-    headers = stranger.login(client)
     denied = client.get(
         f"/api/v1/companies/{company.id}/fiscal/rules",
         params={"on": ON},
-        headers=headers,
+        headers=stranger.headers(client),
     )
     assert denied.status_code == 404
