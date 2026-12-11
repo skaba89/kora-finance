@@ -3,6 +3,12 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-11 — Vague 2 Excellence 99 (parallèle)
+
+Campagnes lancées sans migration : P13 suggestions comptes (seul openapi),
+P14 WCAG parcours critiques, P06 relances SaaS UI (APIs existantes), inventaire
+skips E2E. `0054` non attribuée. Suivi : `docs/PROGRAMME_EXCELLENCE_99.md`.
+
 ## 2026-12-11 — P08-C catalogue dimensions budgétaires
 
 Migration `0053` `budget_dimensions` (nature projet/département/site, code

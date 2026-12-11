@@ -3,7 +3,7 @@
 Jalon commercial : **21 décembre 2026**. Cible **99/100 sous preuves**.
 Ce document ne certifie ni conformité réglementaire ni superiorité concurrentielle.
 Référence G0 : `main` `7642ca1` (11 déc. 2026, Europe/Paris).
-CI main : [48857125288](https://github.com/skaba89/kora-finance/actions/runs/48857125288) — succès.
+`main` courant : `7f88aab` (merge P08-C #435). Alembic tête : `0053` `budget_dimensions`.
 Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_99.md`.
 
 ## 1. Verdict G0 (audit initial)
@@ -11,14 +11,11 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 | Contrôle | Résultat |
 |---|---|
 | git status | Propre sur `main` après fast-forward |
-| PR ouvertes | **#425** (D07 gateway, draft, CI verte après correctif mypy `439fbe6`) |
-| Alembic | 51 révisions, tête `20261209_0051_attachment_readings` |
-| Fichiers tests API `test_*.py` | 182 |
-| Vitest | 41 fichiers |
-| E2E Playwright | 37 specs |
+| PR ouvertes | Voir §3 (vague 1 + vague 2) |
+| Alembic | Tête `20261211_0053_budget_dimensions` (`0054` réservée, non attribuée) |
 | Docker local (cet agent) | **Indisponible** — qualification complète via CI |
-| Tests E2E skip | Desktop-only (facturation, licences admin, démo) + skip conditionnel vague licences |
-| P05–P08 « C » | PR #421–#424 = **briques préparatoires** (`scope_guard`, `periods_overlap`, `normalize_axis_code`, `BudgetDimension`) — **pas** des lots terminés |
+| Tests E2E skip | Desktop-only (facturation, licences admin, démo) + skip conditionnel vague licences — inventaire en cours |
+| P05–P08 « C » | Briques préparatoires mergées ; tranches produit en PR / livrées |
 
 ### Maturité (grille programme, scores initiaux documentés)
 
@@ -40,33 +37,55 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 
 | Lot | État | Preuve code | Reste critique |
 |---|---|---|---|
-| P05-C Quotas | Partiel | C01-B collaborateurs + usage lecture + stubs scope | Quotas dossiers transactionnels, UI conso, concurrence 20× |
-| P06-C Facturation SaaS | Partiel | C02 factures/paiements manuels + preview + overlap stub | Chevauchement à l'émission, relances, portail, ARR/churn |
-| P07-C Analytique multi-axes | Partiel | Centres + ventilations + preview + identity stub | Persistance axes, multi-axes, rapports |
-| P08-C Budgets multi-dim | Partiel | Budgets/révisions/saisonnalité + catalogue dimensions (`0053`) | Rattachement aux budgets, scénarios, import |
-| P09-C Fiscalité GN | Partiel | Moteur règles + revue P09 | UI simulation, calendrier, pas de taux inventés |
-| P10-B Cockpits | Partiel | Dashboard + Pilotage L13 + nav permissions | Profils rôles, KPI ciblés |
+| P05-C Quotas | Partiel | Usage dossiers observe (#432) | UI conso, enforce (GO DSIG), concurrence 20× |
+| P06-C Facturation SaaS | Avancé | C02 + garde chevauchement (#429) + relances UI (vague 2) | Portail, churn, envoi auto interdit |
+| P07-C Analytique multi-axes | Avancé | Axes persistés `0052` (#431) | Totaux multi-axes, rapports croisés |
+| P08-C Budgets multi-dim | Tranche livrée | Catalogue dimensions `0053` (#435 mergée) | Rattachement budgets, scénarios, import |
+| P09-C Fiscalité GN | Avancé | Simulation UI (#433 mergée) + calendrier (#434) | Validation règles ; pas de taux inventés |
+| P10-B Cockpits | Livré tranche | Cockpits par profil (#430 mergée) | Recette multi-rôles, KPI cabinet |
 | P11 Migration Sage/Odoo | Ouvert | Import CSV/FEC/XLSX + confirm DRAFT | Mapping configurable, connecteurs |
 | P12 MakitiPlus / DSIG | Ouvert | — | Contrat API, idempotence, validation humaine |
-| P13 Kora AI avancé | Partiel | 7A+7A-2 lecture pièces (off by default) | Suggestions comptes, assistant, jamais auto-post |
-| P14 UX/conversion | Partiel | Premium lots, landing, démo | WCAG, SEO, parcours conversion |
-| P15 Infra/sécu | Partiel | KF ops livrés en dépôt | PROD-1 VPS, charge, MFA admin effectif |
+| P13 Kora AI avancé | En cours | 7A+7A-2 + suggestions comptes (vague 2) | Assistant ; jamais auto-post |
+| P14 UX/conversion | En cours | Premium + WCAG parcours critiques (vague 2) | SEO, conversion |
+| P15 Infra/sécu | Partiel | KF ops + inventaire skips E2E (vague 2) | PROD-1 VPS, charge, MFA admin |
 | P16 Industrialisation commerciale | Partiel | Offres/licences/admin | Onboarding, SLA, support |
-| P17 RH/paie GN | Partiel | Moteur simulation | Registre, bulletins, portail ; pas de paie officielle |
-| P18 Immobilisations cycle | Partiel | Registre + amortissements | Cessions, QR, propositions d'écritures |
+| P17 RH/paie GN | Partiel | Moteur simulation | Registre, bulletins ; pas de paie officielle |
+| P18 Immobilisations cycle | En cours | Preview/proposition cession (#436) | Statut cédée (`0054` après expert) |
 
-## 3. Campagne en cours (11 déc.)
+## 3. Campagne — vague 1 (encore ouverte)
+
+`main` = `7f88aab`. **Aucune migration concurrente** (`0054` non attribuée).
 
 | Lot | Fonctionnalité | Avancement | PR | CI | Tests | Blocage |
 |---|---|---:|---|---|---|---|
-| G0 | Audit + document de suivi | 100 % | [#428](https://github.com/skaba89/kora-finance/pull/428) | **verte** (docs) | docs | Prête à fusionner |
-| P05-C | Quota dossiers + usage | livré code | [#432](https://github.com/skaba89/kora-finance/pull/432) | relance CI | purs + PG isolation | Observe only ; échec précédent = Docker Hub |
-| P06-C | Garde chevauchement factures | livré code | [#429](https://github.com/skaba89/kora-finance/pull/429) | relance CI | overlap + C02 adaptés | Échec précédent = timeout Docker Hub |
-| P07-C | Persistance axes analytiques | livré code | [#431](https://github.com/skaba89/kora-finance/pull/431) | en cours | HTTP isolation + RBAC | Migration 0052 exclusive ; pas de totaux multi-axes |
-| P09-C | UI simulation fiscale | livré code | [#433](https://github.com/skaba89/kora-finance/pull/433) | en cours | API + vitest + E2E | Simulation only ; CGI projet / CNSS secondaire |
-| P10-B | Cockpits par profil | livré code | [#430](https://github.com/skaba89/kora-finance/pull/430) | en cours | vitest cockpit + E2E profil | CI locale absente |
-| P15 | Preuves VPS / PRA réel | 0 % | — | — | — | **Opérateur / autorisation** |
-| KF-15/16 | Signature expert | 0 % | — | — | — | **ONECCA externe** |
+| G0 | Audit + suivi | 100 % | [#428](https://github.com/skaba89/kora-finance/pull/428) | **mergée** | docs | — |
+| P06-C | Garde chevauchement | 100 % tranche | [#429](https://github.com/skaba89/kora-finance/pull/429) | **mergée** | overlap | — |
+| P07-C | Axes `0052` | 100 % tranche | [#431](https://github.com/skaba89/kora-finance/pull/431) | **mergée** | HTTP/RBAC | — |
+| P10-B | Cockpits profils | 100 % tranche | [#430](https://github.com/skaba89/kora-finance/pull/430) | **mergée** | vitest+E2E | Recette visuelle |
+| P09-C | Simulation fiscale UI | 100 % tranche | [#433](https://github.com/skaba89/kora-finance/pull/433) | **mergée** | API+E2E | — |
+| P08-C | Dimensions budgets `0053` | 100 % tranche | [#435](https://github.com/skaba89/kora-finance/pull/435) | **mergée** | HTTP | Rattachement plus tard |
+| P05-C | Quota dossiers observe | livré code | [#432](https://github.com/skaba89/kora-finance/pull/432) | post-rebase | purs+isolation | Hold merge (D8) |
+| P09-D | Calendrier / préparatoire | livré code | [#434](https://github.com/skaba89/kora-finance/pull/434) | post-rebase #435 | API+E2E | Hold merge ; 0 migration |
+| P18 | Cessions preview | livré code | [#436](https://github.com/skaba89/kora-finance/pull/436) | post-rebase #435 | purs+HTTP | Hold merge ; 0 migration |
+| P15 | Preuves VPS / PRA réel | 0 % | — | — | — | **Opérateur** |
+| KF-15/16 | Signature expert | 0 % | — | — | — | **ONECCA** |
+
+## 3bis. Campagne — vague 2 (parallèle, isolation stricte)
+
+Lancée 11 déc. soir (Europe/Paris). VMs cloud séparées. Règles anti-conflit :
+
+- **Une seule** branche autorisée à toucher `openapi.json` / `schema.ts` : **P13**.
+- **Zéro** migration Alembic dans cette vague (`0054` reste libre).
+- P06 = UI admin uniquement (réutilise APIs billing existantes).
+- P14 = frontend + note WCAG (pas d’API).
+- Docs E2E = documentation.
+
+| Lot | Fonctionnalité | Branche | Worker | OpenAPI | Migration |
+|---|---|---|---|---|---|
+| P13 | Suggestions comptes lecture | `cursor/p13-account-suggestions-db87` | bc-3cc99a8a… | **oui (seul)** | non |
+| P14 | WCAG parcours critiques | `cursor/p14-wcag-critical-db87` | bc-f34afc54… | non | non |
+| P06-C | Relances SaaS (préparation UI) | `cursor/p06c-billing-reminders-ui-db87` | bc-21cc76ff… | non (cible) | non |
+| Docs | Inventaire skips E2E | `cursor/p15-e2e-skips-inventory-db87` | bc-5ef45b55… | non | non |
 
 ## 4. Règles de campagne
 
@@ -76,10 +95,11 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 - Pas de déploiement production sans autorisation explicite.
 - Un lot n'est « terminé » que selon §10 du brief (API+UI+tests+CI+permissions).
 - Score global **non augmenté** sans preuves CI + recette.
+- Parallelisme : fichiers contrat et Alembic **sérialisés** ; worklog/PROGRAMME en append.
 
 ## 5. Prochaines actions
 
-1. Consolider les PR workers P05 / P06 / P07 / P10 dès CI verte.
-2. Enchaîner P09 UI simulation (règles déjà versionnées) et P18 cession (sans inventer de règle).
-3. Documenter skips E2E et qualification DEMO D01–D10.
+1. Attendre CI verte puis GO merge : #432 → #434 → #436 (ordre recommandé).
+2. Consolider vague 2 dès PR ouvertes (P13 → puis les UI/docs).
+3. Après merges : ne lancer une migration `0054` que pour un lot unique (P18 statut cédée **après** validation expert).
 4. Collecter PROD-1 dès autorisation opérateur.
