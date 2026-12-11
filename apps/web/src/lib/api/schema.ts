@@ -3824,44 +3824,6 @@ export interface components {
             /** Weight */
             weight: number;
         };
-        /** AnalyticAxisCreate */
-        AnalyticAxisCreate: {
-            /** Code */
-            code: string;
-            /** Label */
-            label: string;
-        };
-        /** AnalyticAxisCreated */
-        AnalyticAxisCreated: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-        };
-        /** AnalyticAxisOut */
-        AnalyticAxisOut: {
-            /** Code */
-            code: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Is Active */
-            is_active: boolean;
-            /** Label */
-            label: string;
-        };
-        /** AnalyticAxisPage */
-        AnalyticAxisPage: {
-            /** Items */
-            items: components["schemas"]["AnalyticAxisOut"][];
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-        };
         /** AmountOut */
         AmountOut: {
             /** Key */
@@ -3905,6 +3867,44 @@ export interface components {
             simulation: boolean;
             /** Sources */
             sources: components["schemas"]["SourceOut"][];
+        };
+        /** AnalyticAxisCreate */
+        AnalyticAxisCreate: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
+        /** AnalyticAxisCreated */
+        AnalyticAxisCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** AnalyticAxisOut */
+        AnalyticAxisOut: {
+            /** Code */
+            code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Label */
+            label: string;
+        };
+        /** AnalyticAxisPage */
+        AnalyticAxisPage: {
+            /** Items */
+            items: components["schemas"]["AnalyticAxisOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
         };
         /** AnalyticCenterCreate */
         AnalyticCenterCreate: {

@@ -495,6 +495,91 @@
         "title": "AllocationWeight",
         "type": "object"
       },
+      "AmountOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "title": "AmountOut",
+        "type": "object"
+      },
+      "AmountSimulationOut": {
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "input_amount": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Input Amount",
+            "type": "string"
+          },
+          "mode": {
+            "const": "simulation",
+            "default": "simulation",
+            "title": "Mode",
+            "type": "string"
+          },
+          "on": {
+            "format": "date",
+            "title": "On",
+            "type": "string"
+          },
+          "result": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Result",
+            "type": "string"
+          },
+          "rule_code": {
+            "title": "Rule Code",
+            "type": "string"
+          },
+          "rule_status": {
+            "enum": [
+              "sourced_official",
+              "sourced_secondary",
+              "unverified"
+            ],
+            "title": "Rule Status",
+            "type": "string"
+          },
+          "simulation": {
+            "title": "Simulation",
+            "type": "boolean"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "on",
+          "input_amount",
+          "result",
+          "rule_code",
+          "rule_status",
+          "sources",
+          "simulation"
+        ],
+        "title": "AmountSimulationOut",
+        "type": "object"
+      },
       "AnalyticAxisCreate": {
         "additionalProperties": false,
         "properties": {
@@ -585,91 +670,6 @@
           "offset"
         ],
         "title": "AnalyticAxisPage",
-        "type": "object"
-      },
-      "AmountOut": {
-        "properties": {
-          "key": {
-            "title": "Key",
-            "type": "string"
-          },
-          "value": {
-            "title": "Value",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "key",
-          "value"
-        ],
-        "title": "AmountOut",
-        "type": "object"
-      },
-      "AmountSimulationOut": {
-        "properties": {
-          "disclaimer": {
-            "title": "Disclaimer",
-            "type": "string"
-          },
-          "input_amount": {
-            "description": "Montant entier en unités mineures, sous forme de chaîne",
-            "pattern": "^(0|[1-9][0-9]*)$",
-            "title": "Input Amount",
-            "type": "string"
-          },
-          "mode": {
-            "const": "simulation",
-            "default": "simulation",
-            "title": "Mode",
-            "type": "string"
-          },
-          "on": {
-            "format": "date",
-            "title": "On",
-            "type": "string"
-          },
-          "result": {
-            "description": "Montant entier en unités mineures, sous forme de chaîne",
-            "pattern": "^(0|[1-9][0-9]*)$",
-            "title": "Result",
-            "type": "string"
-          },
-          "rule_code": {
-            "title": "Rule Code",
-            "type": "string"
-          },
-          "rule_status": {
-            "enum": [
-              "sourced_official",
-              "sourced_secondary",
-              "unverified"
-            ],
-            "title": "Rule Status",
-            "type": "string"
-          },
-          "simulation": {
-            "title": "Simulation",
-            "type": "boolean"
-          },
-          "sources": {
-            "items": {
-              "$ref": "#/components/schemas/SourceOut"
-            },
-            "title": "Sources",
-            "type": "array"
-          }
-        },
-        "required": [
-          "disclaimer",
-          "on",
-          "input_amount",
-          "result",
-          "rule_code",
-          "rule_status",
-          "sources",
-          "simulation"
-        ],
-        "title": "AmountSimulationOut",
         "type": "object"
       },
       "AnalyticCenterCreate": {

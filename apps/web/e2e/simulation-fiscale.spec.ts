@@ -17,9 +17,10 @@ test("simulation fiscale : catalogue et TVA sans écriture", async ({ page }) =>
   await expect(page.locator("[data-rule='CNSS_SALARIE']")).toContainText("Source secondaire");
   await expect(page.locator("[data-rule='CNSS_BRANCHES']")).toContainText("Non vérifiée");
 
-  const vatSection = page.locator("section, div").filter({ has: page.getByRole("heading", { name: "TVA (simulation)" }) }).first();
-  await vatSection.getByRole("textbox", { name: /Base hors taxe/ }).fill("1000000");
-  await vatSection.getByRole("button", { name: "Simuler" }).click();
+  // CardTitle est un <div>, pas un heading : cibler le formulaire TVA via le champ name=base.
+  const vatForm = page.locator("form").filter({ has: page.locator('input[name="base"]') });
+  await vatForm.getByLabel(/Base hors taxe/).fill("1000000");
+  await vatForm.getByRole("button", { name: "Simuler" }).click();
   await expect(page.locator("[data-simulation='vat']")).toContainText(/180\s?000/);
   await expect(page.getByRole("alert").filter({ hasText: /Simulation indicative/i })).toBeVisible();
 });
