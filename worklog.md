@@ -18,6 +18,16 @@ dépendance analytique). Aucune colonne sur `expense_budgets`. Tests HTTP
 isolation + lecteur 403 + non-régression budget par compte. Reste : rattachement
 aux lignes budgétaires, scénarios, import (non cadrés dans le code).
 
+## 2026-12-11 — P09-D calendrier fiscal & dossiers préparatoires
+
+Branche `cursor/p09d-fiscal-calendar-prep-db87` (depuis `main`, PR séparée de
+#433). Moteurs purs `fiscal/calendar.py`, `preparation.py`, extension
+`review.py` (statuts de revue). API GET `…/fiscal/calendar|preparations|rule-reviews`
+(`taxes:read`, mode `preparation`, disclaimer, zéro écriture). UI
+`/calendrier-fiscal` (Pilotage). Échéance RTS = 15 du mois suivant (art. 72) ;
+TVA/VF sans date inventée. Pas de migration (pas de persistance `validated_by`).
+Tests purs + HTTP + vitest nav + E2E minimal. Contrat régénéré hors Docker.
+
 ## 2026-12-11 — P07-C persistance axes analytiques
 
 Migration `0052` `analytic_axes` (code normalisé, libellé, `is_active`, RLS FORCE,

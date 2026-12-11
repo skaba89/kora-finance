@@ -1,18 +1,22 @@
-"""Simulation fiscale guinéenne en lecture seule (P09-C).
+"""Fiscalité guinéenne en lecture seule (P09-C simulation + P09-D préparation).
 
-Expose le registre versionné et des calculateurs purs. Aucune écriture en base,
-aucune pièce comptable, aucune certification : toujours en mode simulation.
+Expose le registre versionné, des calculateurs purs, le calendrier préparatoire
+et le statut de revue humaine. Aucune écriture en base, aucune pièce comptable,
+aucune certification, aucun taux inventé.
 """
 
 from datetime import date
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from kora.api.v1.common import TENANT_ERRORS, Money
 from kora.core.errors import BusinessRuleError
 from kora.fiscal import payroll, taxes
+from kora.fiscal.calendar import calendar_for_month
+from kora.fiscal.preparation import preparation_packs
+from kora.fiscal.review import review_statuses
 from kora.fiscal.rules import (
     RULES,
     FiscalRule,
@@ -26,17 +30,27 @@ from kora.tenancy.deps import TaxesRead
 # Montants en entrée GET : entiers GNF (unités mineures). La réponse reste en Money (chaîne).
 GrossAmount = Annotated[int, Query(ge=0, le=10**17, description="Montant entier en GNF")]
 OnDate = Annotated[date, Query(description="Date d'effet")]
+YearParam = Annotated[int, Query(ge=2026, le=2100, description="Année civile")]
+MonthParam = Annotated[int, Query(ge=1, le=12, description="Mois civil (1–12)")]
 
-router = APIRouter(prefix="/companies/{company_id}/fiscal", tags=["simulation fiscale"])
+router = APIRouter(prefix="/companies/{company_id}/fiscal", tags=["fiscalité"])
 
 DISCLAIMER = (
     "Simulation indicative uniquement. Les montants ne sont pas certifiés et ne "
     "remplacent pas une déclaration validée par un expert-comptable inscrit ou "
     "l'administration fiscale guinéenne."
 )
+PREP_DISCLAIMER = (
+    "Préparation indicative uniquement. Les échéances et dossiers ne sont pas "
+    "certifiés, ne constituent pas une déclaration déposée et ne génèrent aucune "
+    "écriture comptable. Aucun taux n'est inventé ; une source documentaire "
+    "n'équivaut pas à une validation d'expert-comptable."
+)
 
 Mode = Literal["simulation"]
+PrepMode = Literal["preparation"]
 RuleStatusOut = Literal["sourced_official", "sourced_secondary", "unverified"]
+PeriodKindOut = Literal["month", "year", "on_demand"]
 IsCategoryOut = Literal[
     "IS_TAUX_TELECOM_BANQUE_ASSURANCE_PETROLE",
     "IS_TAUX_MINIER",
@@ -119,6 +133,70 @@ class AmountSimulationOut(BaseModel):
     rule_status: RuleStatusOut
     sources: list[SourceOut]
     simulation: bool
+
+
+class CalendarObligationOut(BaseModel):
+    code: str
+    label: str
+    period_start: date
+    period_end: date
+    due_date: date | None
+    deadline_sourced: bool
+    rule_codes: list[str]
+    legal_basis: str
+    source_url: str
+    source_article: str
+    notes: str
+    preparation_only: bool = True
+
+
+class FiscalCalendarOut(BaseModel):
+    mode: PrepMode = "preparation"
+    disclaimer: str
+    year: int
+    month: int
+    obligations: list[CalendarObligationOut]
+
+
+class PreparationPackOut(BaseModel):
+    code: str
+    label: str
+    period_kind: PeriodKindOut
+    rule_codes: list[str]
+    emission_blocked: bool
+    blockers: list[str]
+    notes: str
+    preparation_only: bool = True
+
+
+class FiscalPreparationsOut(BaseModel):
+    mode: PrepMode = "preparation"
+    disclaimer: str
+    on: date
+    packs: list[PreparationPackOut]
+
+
+class RuleReviewOut(BaseModel):
+    code: str
+    label: str
+    status: RuleStatusOut
+    validated_by: str | None
+    reviewed_for_emission: bool
+    documentary_source_is_not_approval: bool = True
+    blocker_reason: str | None
+
+
+class FiscalRuleReviewsOut(BaseModel):
+    mode: PrepMode = "preparation"
+    disclaimer: str
+    on: date
+    reviews: list[RuleReviewOut]
+    persistence_note: str = Field(
+        default=(
+            "Aucune validation humaine n'est persistée dans ce lot : "
+            "validated_by reste lu depuis le registre versionné (non pré-rempli)."
+        )
+    )
 
 
 def _source(rule: FiscalRule) -> list[SourceOut]:
@@ -295,4 +373,87 @@ def simulate_minimum_tax(
         rule_status=_status(rule.status.value),
         sources=_source(rule),
         simulation=True,
+    )
+
+
+@router.get("/calendar", responses=TENANT_ERRORS)
+def get_fiscal_calendar(
+    tenant: TaxesRead,
+    year: YearParam,
+    month: MonthParam,
+) -> FiscalCalendarOut:
+    """Calendrier préparatoire du mois : échéances sourcées uniquement."""
+    del tenant
+    try:
+        obligations = calendar_for_month(year, month)
+    except ValueError as exc:
+        raise BusinessRuleError(str(exc)) from exc
+    return FiscalCalendarOut(
+        disclaimer=PREP_DISCLAIMER,
+        year=year,
+        month=month,
+        obligations=[
+            CalendarObligationOut(
+                code=o.code,
+                label=o.label,
+                period_start=o.period_start,
+                period_end=o.period_end,
+                due_date=o.due_date,
+                deadline_sourced=o.deadline_sourced,
+                rule_codes=list(o.rule_codes),
+                legal_basis=o.legal_basis,
+                source_url=o.source_url,
+                source_article=o.source_article,
+                notes=o.notes,
+                preparation_only=o.preparation_only,
+            )
+            for o in obligations
+        ],
+    )
+
+
+@router.get("/preparations", responses=TENANT_ERRORS)
+def list_fiscal_preparations(tenant: TaxesRead, on: OnDate) -> FiscalPreparationsOut:
+    """Dossiers préparatoires : règles requises et blocages d'émission."""
+    del tenant
+    packs = preparation_packs(on)
+    return FiscalPreparationsOut(
+        disclaimer=PREP_DISCLAIMER,
+        on=on,
+        packs=[
+            PreparationPackOut(
+                code=p.code,
+                label=p.label,
+                period_kind=p.period_kind.value,
+                rule_codes=list(p.rule_codes),
+                emission_blocked=p.emission_blocked,
+                blockers=list(p.blockers),
+                notes=p.notes,
+                preparation_only=p.preparation_only,
+            )
+            for p in packs
+        ],
+    )
+
+
+@router.get("/rule-reviews", responses=TENANT_ERRORS)
+def list_fiscal_rule_reviews(tenant: TaxesRead, on: OnDate) -> FiscalRuleReviewsOut:
+    """Statut de revue humaine (lecture) : source ≠ validation métier."""
+    del tenant
+    reviews = review_statuses(on)
+    return FiscalRuleReviewsOut(
+        disclaimer=PREP_DISCLAIMER,
+        on=on,
+        reviews=[
+            RuleReviewOut(
+                code=r.code,
+                label=r.label,
+                status=_status(r.status.value),
+                validated_by=r.validated_by,
+                reviewed_for_emission=r.reviewed_for_emission,
+                documentary_source_is_not_approval=r.documentary_source_is_not_approval,
+                blocker_reason=r.blocker_reason,
+            )
+            for r in reviews
+        ],
     )
