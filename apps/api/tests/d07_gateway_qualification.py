@@ -27,7 +27,7 @@ from dsig_gateway.types import (
 from fastapi.testclient import TestClient
 from PIL import Image, ImageDraw, ImageFont
 from pydantic import SecretStr
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, select, text
 
 from kora.core.config import get_settings
 from kora.models.ledger import JournalEntry, JournalLine, JournalSequence
@@ -78,6 +78,7 @@ def _snapshot(engine: Engine, tenant: object) -> tuple:
         ),
     )
     with engine.connect() as connection:
+        connection.execute(text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(tenant)})
         return tuple(
             tuple(connection.execute(stmt.where(stmt.selected_columns.tenant_id == tenant)).all())
             for stmt in statements
