@@ -88,6 +88,11 @@ files = ["src", "tests"]
 module = ["dramatiq.*"]
 ignore_missing_imports = true
 
+# Qualification D07 opt-in : SDK Gateway hors image API (lancé hors CI standard).
+[[tool.mypy.overrides]]
+module = ["dsig_gateway", "dsig_gateway.*"]
+ignore_missing_imports = true
+
 [tool.coverage.run]
 source = ["src/kora"]
 branch = true
