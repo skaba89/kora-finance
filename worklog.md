@@ -3,6 +3,14 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-11 — Audit consolidé
+
+Référence `main` `c490ab6`, CI run 48763232984 (9/9 verts). Rapport
+`AUDIT_SUIVI_20261211.md` : GO DEMO conditionnel ; NO-GO pilote clients et
+commercialisation générale. Risques P0 : PROD-1, MFA admin effectif, PRA réel,
+revue expert ONECCA. Maturité documentaire figée 93/100 (30 nov.) non recalculée.
+Aucun déploiement ni accès VPS.
+
 ## 2026-11-22 — Modularité M5a : administration plateforme
 
 PR #159 fusionnée (`c0849da`), CI #371 verte. Écran FR/EN de gestion des
