@@ -9,6 +9,15 @@ Campagnes lancées sans migration : P13 suggestions comptes (seul openapi),
 P14 WCAG parcours critiques, P06 relances SaaS UI (APIs existantes), inventaire
 skips E2E. `0054` non attribuée. Suivi : `docs/PROGRAMME_EXCELLENCE_99.md`.
 
+## 2026-12-11 — Inventaire skips E2E
+
+Scan `apps/web/e2e/` : 3 sites desktop-only (`administration-licences` beforeEach,
+`demande-demo` suivi admin, `facturation-abonnements`) + 1 skip conditionnel vague
+d’activation licences ; 0 `test.fixme` / `describe.skip`. Livrable
+`docs/E2E_SKIPS.md` (fichier → motif → impact DEMO → action). Programme §5 item
+skips coché ; D01–D10 et score global inchangés. Docs only, aucun correctif
+runtime (vague licences = seed/isolation, pas bug de sélecteur trivial).
+
 ## 2026-12-11 — P08-C catalogue dimensions budgétaires
 
 Migration `0053` `budget_dimensions` (nature projet/département/site, code
