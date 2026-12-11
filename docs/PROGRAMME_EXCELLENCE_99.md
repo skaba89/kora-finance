@@ -38,7 +38,7 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 | Lot | État | Preuve code | Reste critique |
 |---|---|---|---|
 | P05-C Quotas | Partiel | Usage dossiers observe (#432) | UI conso, enforce (GO DSIG), concurrence 20× |
-| P06-C Facturation SaaS | Avancé | C02 + garde chevauchement (#429) + relances UI (vague 2) | Portail, churn, envoi auto interdit |
+| P06-C Facturation SaaS | Avancé | C02 + garde (#429) + relances UI (#440) | Portail, churn, envoi auto interdit |
 | P07-C Analytique multi-axes | Avancé | Axes persistés `0052` (#431) | Totaux multi-axes, rapports croisés |
 | P08-C Budgets multi-dim | Tranche livrée | Catalogue dimensions `0053` (#435 mergée) | Rattachement budgets, scénarios, import |
 | P09-C Fiscalité GN | Avancé | Simulation UI (#433 mergée) + calendrier (#434) | Validation règles ; pas de taux inventés |
@@ -67,7 +67,7 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 | P05-C | Quota dossiers observe | livré code | [#432](https://github.com/skaba89/kora-finance/pull/432) | post-rebase | purs+isolation | Hold merge (D8) |
 | P09-D | Calendrier / préparatoire | livré code | [#434](https://github.com/skaba89/kora-finance/pull/434) | post-rebase #435 | API+E2E | Hold merge ; 0 migration |
 | P18 | Cessions preview | livré code | [#436](https://github.com/skaba89/kora-finance/pull/436) | post-rebase #435 | purs+HTTP | Hold merge ; 0 migration |
-| P15 | Inventaire skips E2E | 100 % docs | [#437](https://github.com/skaba89/kora-finance/pull/437) | docs-only | `E2E_SKIPS.md` | Hold merge ; D01–D10 à qualifier |
+| P15 | Inventaire skips E2E | 100 % docs | [#437](https://github.com/skaba89/kora-finance/pull/437) | **mergée** | `E2E_SKIPS.md` | D01–D10 à qualifier |
 | P15 | Preuves VPS / PRA réel | 0 % | — | — | — | **Opérateur** |
 | KF-15/16 | Signature expert | 0 % | — | — | — | **ONECCA** |
 
