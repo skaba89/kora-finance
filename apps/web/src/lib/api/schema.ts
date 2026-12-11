@@ -444,6 +444,30 @@ export interface paths {
         patch: operations["update_account_api_v1_companies__company_id__accounts__account_id__patch"];
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/analytics/axes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Analytic Axes
+         * @description Catalogue des axes (identité) ; sans ventilation ni cumul de montants.
+         */
+        get: operations["list_analytic_axes_api_v1_companies__company_id__analytics_axes_get"];
+        put?: never;
+        /**
+         * Create Analytic Axis
+         * @description Ajoute un axe (code normalisé unique dans le dossier) ; audité.
+         */
+        post: operations["create_analytic_axis_api_v1_companies__company_id__analytics_axes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/analytics/centers": {
         parameters: {
             query?: never;
@@ -3699,6 +3723,44 @@ export interface components {
             center_id: string;
             /** Weight */
             weight: number;
+        };
+        /** AnalyticAxisCreate */
+        AnalyticAxisCreate: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
+        /** AnalyticAxisCreated */
+        AnalyticAxisCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** AnalyticAxisOut */
+        AnalyticAxisOut: {
+            /** Code */
+            code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Label */
+            label: string;
+        };
+        /** AnalyticAxisPage */
+        AnalyticAxisPage: {
+            /** Items */
+            items: components["schemas"]["AnalyticAxisOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
         };
         /** AnalyticCenterCreate */
         AnalyticCenterCreate: {
@@ -10342,6 +10404,141 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_analytic_axes_api_v1_companies__company_id__analytics_axes_get: {
+        parameters: {
+            query?: {
+                active_only?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticAxisPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_analytic_axis_api_v1_companies__company_id__analytics_axes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticAxisCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticAxisCreated"];
                 };
             };
             /** @description Unauthorized */

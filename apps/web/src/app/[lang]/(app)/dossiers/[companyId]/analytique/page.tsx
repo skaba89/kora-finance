@@ -9,7 +9,7 @@ import { ExportLinks } from "@/components/ledger/export-links";
 import { PageHeader } from "@/components/page-header";
 import { DataTable } from "@/components/data-table";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { allocateLineAction, correctAllocationAction, createCenterAction } from "@/lib/actions/analytics";
+import { allocateLineAction, correctAllocationAction, createAxisAction, createCenterAction } from "@/lib/actions/analytics";
 import { api, read } from "@/lib/api/server";
 import { can, getCompany, getFiscalYears, getModuleCapabilities } from "@/lib/dal";
 import { formatDate, formatMoney } from "@/lib/format";
@@ -34,8 +34,9 @@ export default async function AnalyticsPage({ params, searchParams }: PageProps<
   const offset = Math.max(0, Number.parseInt(typeof query.debut === "string" ? query.debut : "0", 10) || 0);
   const client = await api();
   const path = { company_id: companyId };
-  const [centers, totals, lines, pending] = await Promise.all([
+  const [centers, axes, totals, lines, pending] = await Promise.all([
     read(client.GET("/api/v1/companies/{company_id}/analytics/centers", { params: { path, query: { limit: 200 } } })),
+    read(client.GET("/api/v1/companies/{company_id}/analytics/axes", { params: { path, query: { limit: 200 } } })),
     read(client.GET("/api/v1/companies/{company_id}/analytics/totals", { params: { path, query: { fiscal_year_id: year.id } } })),
     read(client.GET("/api/v1/companies/{company_id}/analytics/lines", { params: { path, query: { fiscal_year_id: year.id, pending_only: pendingOnly, limit: PAGE, offset } } })),
     read(client.GET("/api/v1/companies/{company_id}/analytics/lines", { params: { path, query: { fiscal_year_id: year.id, pending_only: true, limit: 1 } } })),
@@ -129,6 +130,41 @@ export default async function AnalyticsPage({ params, searchParams }: PageProps<
               <ActionForm action={createCenterAction.bind(null, companyId, english)} submitLabel={tr("Créer le centre", "Create cost centre")} pendingLabel={tr("Enregistrement…", "Saving…")} resetOnSuccess>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <Field name="code" label={tr("Code", "Code")} required maxLength={64} placeholder="SITE-KALOUM" />
+                  <Field name="label" label={tr("Libellé", "Name")} required maxLength={200} />
+                </div>
+              </ActionForm>
+            </CardContent>
+          </Card>
+        )}
+      </section>
+
+      <section className="mt-6 grid gap-4 lg:grid-cols-2" aria-labelledby="axes">
+        <Card>
+          <CardHeader><CardTitle id="axes">{tr("Axes analytiques", "Analytic axes")}</CardTitle></CardHeader>
+          <CardContent>
+            <p className="text-muted-foreground mb-3 text-sm">{tr("Catalogue d'identité (site, projet…). Les ventilations restent sur les centres : un axe ne cumule pas les montants.", "Identity catalogue (site, project…). Allocations stay on cost centres: an axis does not accumulate amounts.")}</p>
+            {axes.items.length === 0 ? (
+              <p role="status" className="text-muted-foreground">{tr("Aucun axe. Créez par exemple SITE ou PROJET.", "No axis yet. Create SITE or PROJECT, for example.")}</p>
+            ) : (
+              <ul className="divide-y">
+                {axes.items.map(axis => (
+                  <li key={axis.id} className="flex flex-wrap items-center gap-3 py-2">
+                    <span className="font-mono text-sm">{axis.code}</span>
+                    <span>{axis.label}</span>
+                    {!axis.is_active && <span className="text-muted-foreground text-xs">{tr("inactif", "inactive")}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </CardContent>
+        </Card>
+        {writable && (
+          <Card>
+            <CardHeader><CardTitle>{tr("Créer un axe", "Create an analytic axis")}</CardTitle></CardHeader>
+            <CardContent>
+              <ActionForm action={createAxisAction.bind(null, companyId, english)} submitLabel={tr("Créer l'axe", "Create axis")} pendingLabel={tr("Enregistrement…", "Saving…")} resetOnSuccess>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <Field name="code" label={tr("Code", "Code")} required maxLength={64} placeholder="SITE" />
                   <Field name="label" label={tr("Libellé", "Name")} required maxLength={200} />
                 </div>
               </ActionForm>

@@ -1,16 +1,18 @@
-"""Référentiel des centres analytiques, sans modification du grand livre."""
+"""Référentiel des centres et axes analytiques, sans modification du grand livre."""
 
 import uuid
 from datetime import datetime
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     ForeignKey,
     ForeignKeyConstraint,
     Integer,
     String,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -25,6 +27,25 @@ class AnalyticCenter(Base):
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="RESTRICT"))
     code: Mapped[str] = mapped_column(String(64))
     label: Mapped[str] = mapped_column(String(200))
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "code"),
+        UniqueConstraint("tenant_id", "id"),
+        CheckConstraint("length(trim(code)) > 0", name="code_present"),
+        CheckConstraint("length(trim(label)) > 0", name="label_present"),
+    )
+
+
+class AnalyticAxis(Base):
+    """Catalogue d'axes (identité) ; aucune ventilation stockée ici (pas de double comptage)."""
+
+    __tablename__ = "analytic_axes"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="RESTRICT"))
+    code: Mapped[str] = mapped_column(String(64))
+    label: Mapped[str] = mapped_column(String(200))
+    is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
 
     __table_args__ = (
         UniqueConstraint("tenant_id", "code"),

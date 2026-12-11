@@ -42,6 +42,22 @@ export async function createCenterAction(companyId: string, english: boolean, _:
   return { status: "success", message: english ? "Cost centre created." : "Centre analytique créé." };
 }
 
+/** Nouvel axe analytique (P07-C) : code normalisé unique, catalogue sans ventilation. */
+export async function createAxisAction(companyId: string, english: boolean, _: ActionState, formData: FormData): Promise<ActionState> {
+  const code = field(formData, "code");
+  const label = field(formData, "label");
+  if (!code || !label) {
+    return { status: "error", message: english ? "Fill in the code and the name." : "Renseignez le code et le libellé." };
+  }
+  const { error, response } = await (await api()).POST("/api/v1/companies/{company_id}/analytics/axes", {
+    params: { path: { company_id: companyId } },
+    body: { code, label },
+  });
+  if (!response.ok) return failure(error);
+  refresh();
+  return { status: "success", message: english ? "Analytic axis created." : "Axe analytique créé." };
+}
+
 /**
  * Ventile une ligne validée au prorata des poids saisis (entiers ≥ 1, centres
  * laissés vides ignorés). L'API calcule les montants exacts ; le grand livre
