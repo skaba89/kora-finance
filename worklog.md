@@ -12,6 +12,17 @@ UI liste/création sur `/analytique`. Pas de ventilation par axe (pas de double
 comptage). Tests HTTP isolation + lecteur 403. Contrat OpenAPI régénéré hors
 Docker (uv + Node 24). Pytest non exécuté ici (pas de Docker/Postgres).
 
+## 2026-12-11 — P10-B : cockpits financiers par profil
+
+Branche `cursor/p10b-cockpit-profiles-db87`. Sélecteur pur `lib/cockpit.ts` :
+profils dirigeant (PME_DIRIGEANT / CABINET_ADMIN), comptable (PME_COMPTABLE /
+CABINET_COLLABORATEUR), lecteur (PME_LECTEUR) ; KPI issus uniquement de
+`getDashboard` ; blocs filtrés par permissions (`entries:read` / `entries:write`).
+Bandeau FR/EN + grille KPI sur le tableau de bord dossier. Vitest sélecteur +
+bandeau ; E2E minimal lecteur sans saisie. Aucune migration ni changement API.
+Suite : CI, recette visuelle multi-rôles.
+
+
 ## 2026-12-11 — Alignement PLAN/CLAUDE après audit
 
 Suite à `AUDIT_SUIVI_20261211.md` : phases 5 (IMP-2/3/4), 7 (7A+7A-2) et
