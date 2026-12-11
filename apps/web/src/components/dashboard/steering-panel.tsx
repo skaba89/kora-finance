@@ -18,10 +18,13 @@ export function SteeringPanel({ items, english }: { items: SteeringItem[]; engli
   const titles: Record<SteeringItem["id"], string> = english
     ? { budgets: "Budgets on track", analytique: "Allocated lines", immobilisations: "Fixed assets" }
     : { budgets: "Budgets conformes", analytique: "Lignes ventilées", immobilisations: "Immobilisations" };
+  const heading = english ? "Steering" : "Pilotage";
   return (
-    <Card>
+    <Card role="region" aria-labelledby="steering-title" data-cockpit-block="steering">
       <CardHeader>
-        <CardTitle className="text-base">{english ? "Steering" : "Pilotage"}</CardTitle>
+        <CardTitle id="steering-title" className="text-base">
+          {heading}
+        </CardTitle>
         <p className="text-muted-foreground text-sm">
           {english ? "Budgets, cost accounting and fixed assets for the current fiscal year." : "Budgets, comptabilité analytique et immobilisations de l'exercice en cours."}
         </p>
@@ -30,7 +33,13 @@ export function SteeringPanel({ items, english }: { items: SteeringItem[]; engli
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {items.map(item => (
             <li key={item.id} data-steering={item.id} data-tone={item.tone}>
-              <Link href={item.href} className={cn("hover:bg-accent flex h-full flex-col gap-1 rounded-lg border p-3", TONES[item.tone])}>
+              <Link
+                href={item.href}
+                className={cn(
+                  "hover:bg-accent flex h-full flex-col gap-1 rounded-lg border p-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  TONES[item.tone],
+                )}
+              >
                 <span className="text-muted-foreground flex items-center justify-between text-sm">
                   {titles[item.id]}
                   <ArrowUpRight aria-hidden className="size-4" />

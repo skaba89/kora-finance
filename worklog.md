@@ -18,6 +18,18 @@ d’activation licences ; 0 `test.fixme` / `describe.skip`. Livrable
 skips coché ; D01–D10 et score global inchangés. Docs only, aucun correctif
 runtime (vague licences = seed/isolation, pas bug de sélecteur trivial).
 
+## 2026-12-11 — P14 WCAG parcours critiques
+
+Branche `cursor/p14-wcag-critical-db87`. Frontend only : formulaires auth
+(`Field`/`PasswordField`/`ActionForm` — `aria-invalid`, `aria-describedby`,
+`role="alert"` focusable, `aria-pressed` sur le toggle), connexion/2FA
+(focus visible, région MFA), cockpit (régions nommées, focus visible KPI /
+raccourcis). Helper `lib/a11y.ts`. Vitest ciblés + E2E
+`wcag-parcours-critiques.spec.ts` (desktop). Note
+`docs/WCAG_PARCOURS_CRITIQUES.md` (écarts restants, pas de score inventé).
+Ligne P14 dans `docs/PROGRAMME_EXCELLENCE_99.md`. Aucune API / OpenAPI /
+Alembic. Hold merge.
+
 ## 2026-12-11 — P08-C catalogue dimensions budgétaires
 
 Migration `0053` `budget_dimensions` (nature projet/département/site, code
