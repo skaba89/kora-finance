@@ -43,7 +43,7 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 | P05-C Quotas | Partiel | C01-B collaborateurs + usage lecture + stubs scope | Quotas dossiers transactionnels, UI conso, concurrence 20× |
 | P06-C Facturation SaaS | Partiel | C02 factures/paiements manuels + preview + overlap stub | Chevauchement à l'émission, relances, portail, ARR/churn |
 | P07-C Analytique multi-axes | Partiel | Centres + ventilations + preview + identity stub | Persistance axes, multi-axes, rapports |
-| P08-C Budgets multi-dim | Partiel | Budgets/révisions/saisonnalité + dimension stub | Projet/département/site, scénarios, import |
+| P08-C Budgets multi-dim | Partiel | Budgets/révisions/saisonnalité + catalogue dimensions (`0053`) | Rattachement aux budgets, scénarios, import |
 | P09-C Fiscalité GN | Partiel | Moteur règles + revue P09 | UI simulation, calendrier, pas de taux inventés |
 | P10-B Cockpits | Partiel | Dashboard + Pilotage L13 + nav permissions | Profils rôles, KPI ciblés |
 | P11 Migration Sage/Odoo | Ouvert | Import CSV/FEC/XLSX + confirm DRAFT | Mapping configurable, connecteurs |
