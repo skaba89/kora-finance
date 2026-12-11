@@ -69,7 +69,7 @@ def _scan(*, conflict: bool, reference: str = "D07-001") -> tuple[bytes, date]:
     return buffer.getvalue(), issued_on
 
 
-def _snapshot(engine: Engine, tenant: object) -> tuple:
+def _snapshot(engine: Engine, tenant: object) -> tuple[tuple[object, ...], ...]:
     statements = (
         select(JournalEntry.__table__).order_by(JournalEntry.id),
         select(JournalLine.__table__).order_by(JournalLine.id),
@@ -216,7 +216,7 @@ def _check_degraded_reading(
     monkeypatch: pytest.MonkeyPatch,
     *,
     reading_url: str,
-    reading: dict,
+    reading: dict[str, object],
     upload: Callable[[bytes, str], tuple[int, str]],
 ) -> None:
     headers = ledger.company.headers
