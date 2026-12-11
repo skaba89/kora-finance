@@ -62,7 +62,7 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 | G0 | Audit + document de suivi | 100 % | [#428](https://github.com/skaba89/kora-finance/pull/428) | en cours | docs | — |
 | P05-C | Quota dossiers + usage | en cours | worker | — | — | Docker local absent |
 | P06-C | Garde chevauchement factures | livré code | [#429](https://github.com/skaba89/kora-finance/pull/429) | en cours | overlap + C02 adaptés | Pas de facturation auto |
-| P07-C | Persistance axes analytiques | en cours | worker (seul Alembic) | — | — | — |
+| P07-C | Persistance axes analytiques | livré code | [#431](https://github.com/skaba89/kora-finance/pull/431) | en cours | HTTP isolation + RBAC | Migration 0052 exclusive ; pas de totaux multi-axes |
 | P09-C | UI simulation fiscale | en cours | worker | — | — | Pas de taux inventés |
 | P10-B | Cockpits par profil | livré code | [#430](https://github.com/skaba89/kora-finance/pull/430) | en cours | vitest cockpit + E2E profil | CI locale absente |
 | P15 | Preuves VPS / PRA réel | 0 % | — | — | — | **Opérateur / autorisation** |
