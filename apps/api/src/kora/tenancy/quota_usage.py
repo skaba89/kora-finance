@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from kora.tenancy.commercial_scope import CommercialScope
 from kora.tenancy.quota_policy import QuotaPolicy, permits_creation
+from kora.tenancy.scope_guard import remaining_capacity
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,13 +24,13 @@ class ScopeUsage:
 
 
 def _usage(used: int, limit: int | None) -> Usage:
-    permits_next = permits_creation(used=used, limit=limit)
+    """Agrège plafond, capacité restante et autorisation de création pure."""
     return Usage(
         used=used,
         limit=limit,
-        remaining=None if limit is None else max(limit - used, 0),
+        remaining=remaining_capacity(used, limit),
         exceeded=limit is not None and used > limit,
-        permits_next=permits_next,
+        permits_next=permits_creation(used=used, limit=limit),
     )
 
 

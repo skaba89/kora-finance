@@ -55,6 +55,15 @@ sources, dates d'effet, statut documentaire ; jamais « certifié ». Aucune
 migration. Tests API `test_p09c_fiscal_simulation_api.py`, Vitest pastille de
 statut, E2E minimal. Pas de taux inventé.
 
+## 2026-12-11 — P05-C : usage dossiers actifs (lecture)
+
+Service `dossier_quota` : comptage COMPANY/FIRM, projection via
+`permits_creation` + `remaining_capacity`, lecture plateforme combinée
+dossiers/collaborateurs. Route `GET …/quota-usage` (observe, aucun refus).
+Écran licences : consommation affichée. Pas de migration, pas d'enforcement.
+Reste : brancher le refus à la création de dossier (mode enforce), archivage
+des dossiers, périmètre commercial multi-dossiers licencié au cabinet.
+
 ## 2026-12-11 — Alignement PLAN/CLAUDE après audit
 
 Suite à `AUDIT_SUIVI_20261211.md` : phases 5 (IMP-2/3/4), 7 (7A+7A-2) et
