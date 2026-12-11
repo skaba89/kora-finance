@@ -173,10 +173,13 @@ def test_numerotation_concurrente_sans_trou_ni_doublon(
     lock = threading.Lock()
     issue_date = date(far_year, 3, 1)
 
-    def worker() -> None:
+    def worker(index: int) -> None:
         session = get_sessionmaker()()
         try:
             barrier.wait(timeout=30)
+            # Périodes disjointes : le verrou anti-chevauchement ne doit pas
+            # empêcher la preuve de numérotation sans trou.
+            period_start = service.add_months(date(far_year, 1, 1), index)
             invoice = service.create_invoice(
                 session,
                 admin.id,
@@ -184,7 +187,7 @@ def test_numerotation_concurrente_sans_trou_ni_doublon(
                     company.id,
                     issue_date=issue_date,
                     due_date=issue_date,
-                    period_start=issue_date,
+                    period_start=period_start,
                 ),
             )
             session.commit()
@@ -196,13 +199,28 @@ def test_numerotation_concurrente_sans_trou_ni_doublon(
         finally:
             session.close()
 
-    threads = [threading.Thread(target=worker) for _ in range(threads_count)]
+    threads = [threading.Thread(target=worker, args=(i,)) for i in range(threads_count)]
     for thread in threads:
         thread.start()
     for thread in threads:
         thread.join(timeout=60)
     assert errors == []
     assert sorted(numbers) == [f"KF-{far_year}-{n:06d}" for n in range(1, threads_count + 1)]
+
+
+def test_emission_refuse_le_chevauchement_actif(
+    db: Session, admin: UserFixture, company: CompanyFixture
+) -> None:
+    first = service.create_invoice(db, admin.id, _invoice_input(company.id))
+    db.commit()
+    with pytest.raises(ConflictError, match="chevauche"):
+        service.create_invoice(db, admin.id, _invoice_input(company.id))
+    db.rollback()
+    service.cancel_invoice(db, admin.id, first.id, "Période à remplacer avant réémission")
+    db.commit()
+    replacement = service.create_invoice(db, admin.id, _invoice_input(company.id))
+    db.commit()
+    assert replacement.id != first.id
 
 
 def test_un_rollback_ne_consomme_pas_de_numero(
@@ -287,7 +305,16 @@ def test_idempotence_meme_cle_memes_donnees_puis_autres_donnees(
             today=TODAY,
         )  # fmt: skip
     db.rollback()
-    other = _issue(db, admin, company.id)
+    # Période suivante : l'émission refuse désormais tout chevauchement actif.
+    next_start = service.add_months(TODAY.replace(day=1), 1)
+    other = _issue(
+        db,
+        admin,
+        company.id,
+        period_start=next_start,
+        issue_date=next_start,
+        due_date=next_start + timedelta(days=15),
+    )
     with pytest.raises(ConflictError):
         service.record_payment(db, admin.id, other, data, today=TODAY)
     db.rollback()
@@ -434,13 +461,13 @@ def test_indicateurs_exacts_sur_une_annee_isolee(
     # B : trimestriel 2 000 000 HT sans TVA à compter du 01/01, échéance 28/02, soldée.
     q_b = _issue(db, admin, b.id, period_start=jan, period_months=3, issue_date=jan,
                  due_date=date(far_year, 2, 28), amount_ht=2_000_000, vat_rate_bp=0)  # fmt: skip
-    # C : annuel 1 000 000 HT (MRR 83 333,33…), non payé, échéance future.
-    _issue(db, admin, c.id, period_start=jan, period_months=12, issue_date=jan,
-           due_date=date(far_year, 3, 1), amount_ht=1_000_000, vat_rate_bp=0)  # fmt: skip
-    # C : facture annulée, exclue de tout.
+    # C : facture mensuelle puis annulée (exclue) avant l'annuel — pas de chevauchement actif.
     cancelled = _issue(db, admin, c.id, period_start=jan, period_months=1, issue_date=jan,
                        due_date=jan, amount_ht=999_999, vat_rate_bp=0)  # fmt: skip
     service.cancel_invoice(db, admin.id, cancelled, "Doublon de facturation constaté")
+    # C : annuel 1 000 000 HT (MRR 83 333,33…), non payé, échéance future.
+    _issue(db, admin, c.id, period_start=jan, period_months=12, issue_date=jan,
+           due_date=date(far_year, 3, 1), amount_ht=1_000_000, vat_rate_bp=0)  # fmt: skip
     # Paiements : en janvier (hors mois) et en février (dans le mois).
     service.record_payment(db, admin.id, q_b, _payment(500_000, received_on=jan),
                            today=as_of)  # fmt: skip
