@@ -2169,6 +2169,46 @@
         "title": "CollaboratorUsageOut",
         "type": "object"
       },
+      "CommercialQuotaUsageOut": {
+        "properties": {
+          "collaborators": {
+            "$ref": "#/components/schemas/QuotaDimensionOut"
+          },
+          "dossiers": {
+            "$ref": "#/components/schemas/QuotaDimensionOut"
+          },
+          "licensed": {
+            "title": "Licensed",
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "off",
+              "observe",
+              "enforce"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "scope_kind": {
+            "enum": [
+              "company",
+              "firm"
+            ],
+            "title": "Scope Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope_kind",
+          "licensed",
+          "mode",
+          "dossiers",
+          "collaborators"
+        ],
+        "title": "CommercialQuotaUsageOut",
+        "type": "object"
+      },
       "CompanyAccess": {
         "properties": {
           "company": {
@@ -10340,6 +10380,53 @@
           "created_at"
         ],
         "title": "PurchaseRefundOut",
+        "type": "object"
+      },
+      "QuotaDimensionOut": {
+        "properties": {
+          "exceeded": {
+            "title": "Exceeded",
+            "type": "boolean"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "permits_next": {
+            "title": "Permits Next",
+            "type": "boolean"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "used",
+          "limit",
+          "remaining",
+          "exceeded",
+          "permits_next"
+        ],
+        "title": "QuotaDimensionOut",
         "type": "object"
       },
       "ReadingOut": {
@@ -35485,6 +35572,85 @@
           }
         ],
         "summary": "Platform Module Update",
+        "tags": [
+          "modules"
+        ]
+      }
+    },
+    "/api/v1/platform/module-clients/{client_id}/quota-usage": {
+      "get": {
+        "description": "P05-C : consommation dossiers actifs et collaborateurs (lecture seule).",
+        "operationId": "platform_client_quota_usage_api_v1_platform_module_clients__client_id__quota_usage_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialQuotaUsageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Platform Client Quota Usage",
         "tags": [
           "modules"
         ]

@@ -3578,6 +3578,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/module-clients/{client_id}/quota-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platform Client Quota Usage
+         * @description P05-C : consommation dossiers actifs et collaborateurs (lecture seule).
+         */
+        get: operations["platform_client_quota_usage_api_v1_platform_module_clients__client_id__quota_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health/live": {
         parameters: {
             query?: never;
@@ -4621,6 +4641,23 @@ export interface components {
             mode: "off" | "observe" | "enforce";
             /** Used */
             used: number;
+        };
+        /** CommercialQuotaUsageOut */
+        CommercialQuotaUsageOut: {
+            collaborators: components["schemas"]["QuotaDimensionOut"];
+            dossiers: components["schemas"]["QuotaDimensionOut"];
+            /** Licensed */
+            licensed: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "off" | "observe" | "enforce";
+            /**
+             * Scope Kind
+             * @enum {string}
+             */
+            scope_kind: "company" | "firm";
         };
         /** CompanyAccess */
         CompanyAccess: {
@@ -7827,6 +7864,19 @@ export interface components {
             reference: string | null;
             /** Refunded On */
             refunded_on: string;
+        };
+        /** QuotaDimensionOut */
+        QuotaDimensionOut: {
+            /** Exceeded */
+            exceeded: boolean;
+            /** Limit */
+            limit: number | null;
+            /** Permits Next */
+            permits_next: boolean;
+            /** Remaining */
+            remaining: number | null;
+            /** Used */
+            used: number;
         };
         /**
          * ReadingOut
@@ -23389,6 +23439,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    platform_client_quota_usage_api_v1_platform_module_clients__client_id__quota_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommercialQuotaUsageOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
