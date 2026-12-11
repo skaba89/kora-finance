@@ -30,6 +30,8 @@ export default async function BudgetPage({ params, searchParams }: PageProps<"/[
       params: { path: { company_id: companyId }, query: { fiscal_year_id: year.id } },
     })),
   ]);
+  const filter = query.filtre === "exceeded" || query.filtre === "ahead" ? query.filtre : "all";
+  const visibleRows = filter === "all" ? rows : rows.filter(row => row.pace === filter);
   const decimals = currencyDecimals(company.company.currency);
   const english = locale === "en";
   const numbers = new Map(rows.map(row => [row.account_id, row.number]));
@@ -57,6 +59,14 @@ export default async function BudgetPage({ params, searchParams }: PageProps<"/[
           {tr("Exercice", "Fiscal year")}
           <select name="exercice" defaultValue={year.id} className="bg-background min-h-11 rounded-lg border px-3 text-base">
             {years.map(item => <option key={item.id} value={item.id}>{item.start_date} — {item.end_date}</option>)}
+          </select>
+        </label>
+        <label className="grid gap-1 text-sm">
+          {tr("Priorité", "Priority")}
+          <select name="filtre" defaultValue={filter} className="bg-background min-h-11 rounded-lg border px-3 text-base">
+            <option value="all">{tr("Tous les budgets", "All budgets")}</option>
+            <option value="exceeded">{tr("Budgets dépassés", "Over budget")}</option>
+            <option value="ahead">{tr("Rythme élevé", "Ahead of pace")}</option>
           </select>
         </label>
         <button className="bg-primary text-primary-foreground min-h-11 rounded-lg px-4" type="submit">{tr("Afficher", "Show")}</button>
@@ -103,7 +113,8 @@ export default async function BudgetPage({ params, searchParams }: PageProps<"/[
       )}
       <section className="mt-4 space-y-3">
         {rows.length === 0 && <p role="status">{tr("Aucun budget enregistré pour cet exercice.", "No budgets recorded for this fiscal year.")}</p>}
-        {rows.map(row => (
+        {filter !== "all" && <p role="status" className="text-muted-foreground text-sm">{tr(`${visibleRows.length} budget(s) affiché(s) sur ${rows.length}. Les totaux restent globaux.`, `${visibleRows.length} of ${rows.length} budgets shown. Totals remain unfiltered.`)}</p>}
+        {visibleRows.map(row => (
           <Card key={row.account_id} data-budget={row.number}>
             <CardHeader>
               <CardTitle className="flex flex-wrap items-center gap-2 text-base">
