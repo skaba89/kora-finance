@@ -59,8 +59,8 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 
 | Lot | Fonctionnalité | Avancement | PR | CI | Tests | Blocage |
 |---|---|---:|---|---|---|---|
-| G0 | Audit + document de suivi | 100 % | [#428](https://github.com/skaba89/kora-finance/pull/428) | en cours | docs | — |
-| P05-C | Quota dossiers + usage | livré code | [#432](https://github.com/skaba89/kora-finance/pull/432) | en cours | purs + PG isolation | Observe only ; pas d'archivage |
+| G0 | Audit + document de suivi | 100 % | [#428](https://github.com/skaba89/kora-finance/pull/428) | **verte** (docs) | docs | Prête à fusionner |
+| P05-C | Quota dossiers + usage | livré code | [#432](https://github.com/skaba89/kora-finance/pull/432) | relance CI | purs + PG isolation | Observe only ; échec précédent = Docker Hub |
 | P06-C | Garde chevauchement factures | livré code | [#429](https://github.com/skaba89/kora-finance/pull/429) | relance CI | overlap + C02 adaptés | Échec précédent = timeout Docker Hub |
 | P07-C | Persistance axes analytiques | livré code | [#431](https://github.com/skaba89/kora-finance/pull/431) | en cours | HTTP isolation + RBAC | Migration 0052 exclusive ; pas de totaux multi-axes |
 | P09-C | UI simulation fiscale | livré code | [#433](https://github.com/skaba89/kora-finance/pull/433) | en cours | API + vitest + E2E | Simulation only ; CGI projet / CNSS secondaire |
