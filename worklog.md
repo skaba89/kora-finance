@@ -3,6 +3,15 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-11 — P08-C catalogue dimensions budgétaires
+
+Migration `0053` `budget_dimensions` (nature projet/département/site, code
+normalisé, libellé, `is_active`, RLS FORCE, INSERT/SELECT). Service + routes
+`/budgets/dimensions` (module `BUDGETS` livré désactivé par défaut, D3 ;
+dépendance analytique). Aucune colonne sur `expense_budgets`. Tests HTTP
+isolation + lecteur 403 + non-régression budget par compte. Reste : rattachement
+aux lignes budgétaires, scénarios, import (non cadrés dans le code).
+
 ## 2026-12-11 — P07-C persistance axes analytiques
 
 Migration `0052` `analytic_axes` (code normalisé, libellé, `is_active`, RLS FORCE,

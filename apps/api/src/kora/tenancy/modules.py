@@ -58,7 +58,9 @@ CATALOG: Mapping[Module, ModuleDefinition] = MappingProxyType(
         Module.ASSETS: ModuleDefinition(True, frozenset({Module.ACCOUNTING})),
         # V08c : livré, désactivé par défaut (décision explicite, comme ASSETS).
         Module.ANALYTICS: ModuleDefinition(True, frozenset({Module.ACCOUNTING})),
-        Module.BUDGETS: ModuleDefinition(False, frozenset({Module.ANALYTICS})),
+        # P08-C : livré pour le catalogue de dimensions (projet/département/site),
+        # désactivé par défaut (D3) ; le suivi par compte reste hors module.
+        Module.BUDGETS: ModuleDefinition(True, frozenset({Module.ANALYTICS})),
         Module.TAX_REPORTING: ModuleDefinition(False, frozenset({Module.ACCOUNTING})),
         Module.FIRM: ModuleDefinition(False),
         Module.FUNDING: ModuleDefinition(False, frozenset({Module.ACCOUNTING})),

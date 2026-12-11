@@ -11,6 +11,11 @@ from sqlalchemy import select
 from kora.accounting import reports
 from kora.accounting.budget_actuals import read_budget_actuals
 from kora.accounting.budget_creation import create_budget
+from kora.accounting.budget_dimension import (
+    BudgetDimensionKind,
+    create_dimension,
+    list_dimensions,
+)
 from kora.accounting.budget_pacing import (
     exercise_months,
     pace,
@@ -38,6 +43,8 @@ from kora.db.snapshot import lecture_instantanee
 from kora.models.common import utcnow
 from kora.models.organization import FiscalYear
 from kora.tenancy.deps import EntriesRead, EntriesWrite
+from kora.tenancy.module_config import require_enabled_module
+from kora.tenancy.modules import Module
 
 router = APIRouter(prefix="/companies/{company_id}", tags=["états comptables"])
 
@@ -424,3 +431,85 @@ def create_expense_budget(tenant: EntriesWrite, db: DbSession, body: BudgetCreat
     )
     db.commit()
     return BudgetCreated(id=budget_id)
+
+
+class BudgetDimensionOut(BaseModel):
+    id: uuid.UUID
+    kind: BudgetDimensionKind
+    code: str
+    label: str
+    is_active: bool
+
+
+class BudgetDimensionPage(BaseModel):
+    items: list[BudgetDimensionOut]
+    limit: int
+    offset: int
+
+
+class BudgetDimensionCreate(RequestBody):
+    kind: BudgetDimensionKind
+    code: str = Field(min_length=1, max_length=64)
+    label: str = Field(min_length=1, max_length=200)
+
+
+class BudgetDimensionCreated(BaseModel):
+    id: uuid.UUID
+
+
+@router.get("/budgets/dimensions", responses=TENANT_ERRORS)
+def list_budget_dimensions(
+    tenant: EntriesRead,
+    db: DbSession,
+    kind: BudgetDimensionKind | None = None,
+    active_only: bool = False,
+    limit: Annotated[int, Query(ge=1, le=200)] = 200,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> BudgetDimensionPage:
+    """Catalogue des dimensions (projet / département / site) ; hors budgets par compte."""
+    require_enabled_module(db, tenant.company_id, Module.BUDGETS)
+    rows = list_dimensions(
+        db,
+        tenant.user,
+        tenant.company_id,
+        kind=kind,
+        active_only=active_only,
+        limit=limit,
+        offset=offset,
+    )
+    return BudgetDimensionPage(
+        items=[
+            BudgetDimensionOut(
+                id=row.id,
+                kind=BudgetDimensionKind(row.kind),
+                code=row.code,
+                label=row.label,
+                is_active=row.is_active,
+            )
+            for row in rows
+        ],
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.post(
+    "/budgets/dimensions",
+    responses=WRITE_ERRORS,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_budget_dimension(
+    tenant: EntriesWrite, db: DbSession, body: BudgetDimensionCreate
+) -> BudgetDimensionCreated:
+    """Ajoute une dimension budgétaire (code normalisé unique par nature) ; audité."""
+    require_enabled_module(db, tenant.company_id, Module.BUDGETS)
+    dimension_id = create_dimension(
+        db,
+        tenant.user,
+        tenant.company_id,
+        kind=body.kind,
+        code=body.code,
+        label=body.label,
+    )
+    db.commit()
+    return BudgetDimensionCreated(id=dimension_id)
