@@ -83,7 +83,6 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
   const salesEnabled = capabilities.some(row => row.module === "sales" && row.configured_status === "enabled");
   const cockpit = selectCockpit(company.role, company.permissions);
   const canRead = can(company, "entries:read");
-  const canWrite = can(company, "entries:write");
   const [fiscalYears, taxRates, members, dashboard, recent] = await Promise.all([
     can(company, "fiscal_years:read") ? getFiscalYears(companyId) : Promise.resolve(null),
     can(company, "taxes:read") ? getTaxRates(companyId) : Promise.resolve(null),

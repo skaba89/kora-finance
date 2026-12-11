@@ -29,8 +29,10 @@ test("cockpit P10-B : le lecteur voit la vue lecture seule sans saisie", async (
     await expect(reader.getByRole("heading", { name: "Que voulez-vous enregistrer ?" })).toHaveCount(0);
     await expect(reader.locator("[data-cockpit-block='priorities']")).toHaveCount(0);
     await expect(reader.locator("[data-cockpit-block='quickActions']")).toHaveCount(0);
-    await expect(reader.getByRole("region", { name: "Accès financiers" })).toBeVisible();
-    await expect(reader.getByRole("link", { name: "États financiers" })).toBeVisible();
+    const financialNav = reader.getByRole("region", { name: "Accès financiers" });
+    await expect(financialNav).toBeVisible();
+    // Le lien existe aussi dans la navigation latérale : rester dans le bloc cockpit.
+    await expect(financialNav.getByRole("link", { name: "États financiers" })).toBeVisible();
   } finally {
     await readerContext.close();
   }
