@@ -45,9 +45,9 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 | P10-B Cockpits | Livré tranche | Cockpits par profil (#430 mergée) | Recette multi-rôles, KPI cabinet |
 | P11 Migration Sage/Odoo | Ouvert | Import CSV/FEC/XLSX + confirm DRAFT | Mapping configurable, connecteurs |
 | P12 MakitiPlus / DSIG | Ouvert | — | Contrat API, idempotence, validation humaine |
-| P13 Kora AI avancé | En cours | 7A+7A-2 + suggestions comptes (vague 2) | Assistant ; jamais auto-post |
+| P13 Kora AI avancé | En cours | 7A+7A-2 + suggestions comptes (#439, jamais auto) | Assistant ; jamais auto-post |
 | P14 UX/conversion | En cours | Premium + WCAG parcours critiques (vague 2) | SEO, conversion |
-| P15 Infra/sécu | Partiel | KF ops + inventaire skips E2E (vague 2) | PROD-1 VPS, charge, MFA admin |
+| P15 Infra/sécu | Partiel | KF ops + inventaire skips E2E (#437 mergée) | PROD-1 VPS, charge, MFA admin |
 | P16 Industrialisation commerciale | Partiel | Offres/licences/admin | Onboarding, SLA, support |
 | P17 RH/paie GN | Partiel | Moteur simulation | Registre, bulletins ; pas de paie officielle |
 | P18 Immobilisations cycle | En cours | Preview/proposition cession (#436) | Statut cédée (`0054` après expert) |
@@ -67,7 +67,7 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 | P05-C | Quota dossiers observe | livré code | [#432](https://github.com/skaba89/kora-finance/pull/432) | post-rebase | purs+isolation | Hold merge (D8) |
 | P09-D | Calendrier / préparatoire | livré code | [#434](https://github.com/skaba89/kora-finance/pull/434) | post-rebase #435 | API+E2E | Hold merge ; 0 migration |
 | P18 | Cessions preview | livré code | [#436](https://github.com/skaba89/kora-finance/pull/436) | post-rebase #435 | purs+HTTP | Hold merge ; 0 migration |
-| P15 | Inventaire skips E2E | 100 % docs | [#437](https://github.com/skaba89/kora-finance/pull/437) | docs-only | `E2E_SKIPS.md` | Hold merge ; D01–D10 à qualifier |
+| P15 | Inventaire skips E2E | 100 % docs | [#437](https://github.com/skaba89/kora-finance/pull/437) | **mergée** | `E2E_SKIPS.md` | D01–D10 à qualifier |
 | P15 | Preuves VPS / PRA réel | 0 % | — | — | — | **Opérateur** |
 | KF-15/16 | Signature expert | 0 % | — | — | — | **ONECCA** |
 
@@ -79,14 +79,14 @@ Lancée 11 déc. soir (Europe/Paris). VMs cloud séparées. Règles anti-conflit
 - **Zéro** migration Alembic dans cette vague (`0054` reste libre).
 - P06 = UI admin uniquement (réutilise APIs billing existantes).
 - P14 = frontend + note WCAG (pas d’API).
-- Docs E2E = documentation.
+- Docs E2E = documentation (#437 mergée).
 
 | Lot | Fonctionnalité | Branche | Worker | OpenAPI | Migration |
 |---|---|---|---|---|---|
 | P13 | Suggestions comptes lecture | `cursor/p13-account-suggestions-db87` | bc-3cc99a8a… | **oui (seul)** | non |
 | P14 | WCAG parcours critiques | `cursor/p14-wcag-critical-db87` | bc-f34afc54… | non | non |
 | P06-C | Relances SaaS (préparation UI) | `cursor/p06c-billing-reminders-ui-db87` | bc-21cc76ff… | non (cible) | non |
-| Docs | Inventaire skips E2E | `cursor/p15-e2e-skips-inventory-db87` | bc-5ef45b55… | non | non |
+| Docs | Inventaire skips E2E | `cursor/p15-e2e-skips-inventory-db87` | bc-5ef45b55… | non | **mergée #437** |
 
 ## 4. Règles de campagne
 

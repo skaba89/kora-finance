@@ -1,4 +1,4 @@
-"""Suggestions extraites du texte reconnu d'une pièce : dates et montants candidats.
+"""Suggestions extraites du texte reconnu d'une pièce : dates, montants et comptes.
 
 Règles volontairement simples et déterministes (aucun modèle génératif : un petit
 modèle local inventerait des montants). Ce ne sont que des **propositions** affichées
@@ -12,15 +12,21 @@ modèle local inventerait des montants). Ce ne sont que des **propositions** aff
   Une partie décimale non nulle écarte le nombre (ce n'est pas un montant GNF).
   Les montants proches de « total », « net à payer », « TTC », « montant » passent
   en premier, puis les plus grands.
+- Comptes : préfixes SYSCOHADA candidats via mots-clés français (loyer→61,
+  salaire→66, client/facture→41, fournisseur→40, banque→52, caisse→57,
+  TVA→443 et 445). Heuristique indicative — à valider par un expert-comptable
+  guinéen ; jamais appliquée automatiquement.
 """
 
 from __future__ import annotations
 
 import re
 from datetime import date
+from unicodedata import normalize
 
 MAX_DATES = 5
 MAX_AMOUNTS = 5
+MAX_ACCOUNTS = 8
 
 _DMY = re.compile(r"(?<!\d)(\d{1,2})[/.\-](\d{1,2})[/.\-](20\d{2})(?!\d)")
 _YMD = re.compile(r"(?<!\d)(20\d{2})-(\d{2})-(\d{2})(?!\d)")
@@ -34,6 +40,20 @@ _AMOUNT = re.compile(
 )
 _KEYWORDS = re.compile(r"total|net\s+[àa]\s+payer|ttc|montant|[àa]\s+payer", re.IGNORECASE)
 _KEYWORD_WINDOW = 40
+
+# Mots-clés FR → préfixes SYSCOHADA usuels (ordre = priorité d'apparition).
+# Affectations à confirmer par un expert-comptable guinéen.
+# Motifs sur texte plié (sans accents) — ex. « rémunération » → « remuneration ».
+_ACCOUNT_RULES: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = (
+    (re.compile(r"\bloyers?\b|\blocations?\b"), ("61",)),
+    (re.compile(r"\bsalaires?\b|\bremunerations?\b|\bpaie\b"), ("66",)),
+    (re.compile(r"\bfournisseurs?\b"), ("40",)),
+    (re.compile(r"\bclients?\b|\bfactures?\b"), ("41",)),
+    (re.compile(r"\bbanques?\b|\bbancaires?\b|\bvirements?\b"), ("52",)),
+    (re.compile(r"\bcaisses?\b|\bespeces\b"), ("57",)),
+    # Collectée (443…) / déductible (445…) : les deux candidats si « TVA » seul.
+    (re.compile(r"\btva\b"), ("443", "445")),
+)
 
 
 def _valid(year: int, month: int, day: int) -> str | None:
@@ -91,5 +111,36 @@ def extract_amounts(text: str) -> list[str]:
     return [digits for digits, _ in ranked][:MAX_AMOUNTS]
 
 
+def _fold(text: str) -> str:
+    """Minuscules sans accents pour matcher loyers / rémunération de façon robuste."""
+    return "".join(
+        c for c in normalize("NFD", text.casefold()) if not ("\u0300" <= c <= "\u036f")
+    )
+
+
+def extract_accounts(text: str) -> list[str]:
+    """Préfixes SYSCOHADA candidats (chaînes), jamais appliqués automatiquement.
+
+    Heuristique déterministe à valider par un expert-comptable guinéen.
+    """
+    folded = _fold(text)
+    found: list[tuple[int, str]] = []
+    for pattern, codes in _ACCOUNT_RULES:
+        for m in pattern.finditer(folded):
+            for code in codes:
+                found.append((m.start(), code))
+    out: list[str] = []
+    for _, code in sorted(found):
+        if code not in out:
+            out.append(code)
+        if len(out) >= MAX_ACCOUNTS:
+            break
+    return out
+
+
 def suggest(text: str) -> dict[str, list[str]]:
-    return {"dates": extract_dates(text), "amounts": extract_amounts(text)}
+    return {
+        "dates": extract_dates(text),
+        "amounts": extract_amounts(text),
+        "accounts": extract_accounts(text),
+    }

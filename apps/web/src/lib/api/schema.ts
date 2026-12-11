@@ -7933,6 +7933,11 @@ export interface components {
         };
         /** ReadingSuggestions */
         ReadingSuggestions: {
+            /**
+             * Accounts
+             * @default []
+             */
+            accounts: string[];
             /** Amounts */
             amounts: string[];
             /** Dates */
