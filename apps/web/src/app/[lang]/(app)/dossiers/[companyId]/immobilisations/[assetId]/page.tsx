@@ -1,15 +1,18 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { DisposalForm } from "@/components/assets/disposal-form";
 import { DataTable } from "@/components/data-table";
 import { Download } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { PageHeader } from "@/components/page-header";
+import { disposalProposalAction } from "@/lib/actions/assets";
 import { api, read } from "@/lib/api/server";
 import { can, getCompany, getModuleCapabilities } from "@/lib/dal";
 import { depreciationExportHref } from "@/lib/exports";
-import { formatDate, formatMoney } from "@/lib/format";
+import { currencyDecimals, formatDate, formatMoney } from "@/lib/format";
 import { getDictionary } from "@/lib/i18n/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -24,8 +27,10 @@ export default async function FixedAssetPage({ params }: PageProps<"/[lang]/doss
   const { asset, periods } = await read((await api()).GET("/api/v1/companies/{company_id}/fixed-assets/{asset_id}/schedule", {
     params: { path: { company_id: companyId, asset_id: assetId } },
   }));
+  const writable = can(company, "entries:write");
   const money = (amount: string) => formatMoney(BigInt(amount), asset.currency, locale);
   const base = (BigInt(asset.cost) - BigInt(asset.residual)).toString();
+  const today = new Date().toISOString().slice(0, 10);
   return (
     <>
       <p className="mb-2 text-sm"><Link href={`/dossiers/${companyId}/immobilisations`} className="text-primary underline-offset-4 hover:underline">← {tr("Registre", "Register")}</Link></p>
@@ -104,6 +109,56 @@ export default async function FixedAssetPage({ params }: PageProps<"/[lang]/doss
       <p className="text-muted-foreground mt-4 text-xs">
         {tr("Calcul en périodes complètes, sans prorata temporis ni écriture comptable : à valider par un expert-comptable guinéen.", "Full periods, no pro rata temporis and no accounting entry: to be validated by a Guinean chartered accountant.")}
       </p>
+
+      {writable ? (
+        <Card className="mt-6">
+          <CardContent className="pt-6">
+            <DisposalForm
+              action={disposalProposalAction.bind(
+                null,
+                companyId,
+                assetId,
+                currencyDecimals(asset.currency),
+                locale === "en",
+                asset.periods,
+              )}
+              currency={asset.currency}
+              locale={locale}
+              maxPeriods={asset.periods}
+              defaultDate={today}
+              labels={{
+                title: tr("Proposer une cession", "Propose a disposal"),
+                date: tr("Date de cession", "Disposal date"),
+                proceeds: tr(`Produit de cession (${asset.currency})`, `Disposal proceeds (${asset.currency})`),
+                periods: tr("Périodes d'amortissement écoulées", "Completed depreciation periods"),
+                periodsHint: tr(
+                  "Périodes complètes uniquement, sans prorata : à valider par un expert-comptable guinéen.",
+                  "Full periods only, no pro rata: to be validated by a Guinean chartered accountant.",
+                ),
+                kind: tr("Nature proposée", "Proposed kind"),
+                kindCurrent: tr("Cession courante (654 / 754)", "Current disposal (654 / 754)"),
+                kindHao: tr("Hors activités ordinaires (81 / 82)", "Non-ordinary activities (81 / 82)"),
+                note: tr("Commentaire (facultatif)", "Note (optional)"),
+                preview: tr("Aperçu des écritures", "Preview entries"),
+                record: tr("Enregistrer la proposition", "Record proposal"),
+                pending: tr("Enregistrement…", "Saving…"),
+                previewTitle: tr("Proposition (non comptabilisée)", "Proposal (not posted)"),
+                role: tr("Rôle", "Role"),
+                accounts: tr("Comptes suggérés", "Suggested accounts"),
+                debit: tr("Débit", "Debit"),
+                credit: tr("Crédit", "Credit"),
+                carrying: tr("Valeur nette", "Carrying amount"),
+                result: tr("Écart (produit - VNA)", "Difference (proceeds - NBV)"),
+                accumulated: tr("Amortissements cumulés", "Accumulated depreciation"),
+                neverPosted: tr(
+                  "Aucune écriture n'est créée ni validée. Comptes indicatifs SYSCOHADA.",
+                  "No journal entry is created or posted. Indicative SYSCOHADA accounts.",
+                ),
+              }}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
     </>
   );
 }

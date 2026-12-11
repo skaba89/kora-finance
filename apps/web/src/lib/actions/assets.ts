@@ -2,7 +2,7 @@
 
 import { refresh } from "next/cache";
 
-import { failure, field } from "@/lib/actions/support";
+import { failure, field, optionalField } from "@/lib/actions/support";
 import { parseAmount } from "@/lib/amounts";
 import { api } from "@/lib/api/server";
 import type { ActionState } from "./state";
@@ -41,4 +41,66 @@ export async function createAssetAction(
   if (!response.ok) return failure(error);
   refresh();
   return { status: "success", message: english ? "Fixed asset recorded." : "Immobilisation enregistrée." };
+}
+
+/**
+ * Cession (P18) : aperçu ou enregistrement de proposition.
+ * Jamais de validation d'écriture — `posting_disabled` côté API.
+ */
+export async function disposalProposalAction(
+  companyId: string,
+  assetId: string,
+  decimals: number,
+  english: boolean,
+  maxPeriods: number,
+  _: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const disposedOn = field(formData, "disposed_on");
+  const proceeds = parseAmount(field(formData, "proceeds"), decimals);
+  const completed = Number.parseInt(field(formData, "completed_periods"), 10);
+  const kind = field(formData, "kind");
+  const note = optionalField(formData, "note");
+  const intent = field(formData, "intent") || "preview";
+  if (
+    !DATE.test(disposedOn) ||
+    proceeds === null ||
+    !(completed >= 0 && completed <= maxPeriods) ||
+    (kind !== "current" && kind !== "hao")
+  ) {
+    return {
+      status: "error",
+      message: english
+        ? "Fill in the disposal date, proceeds and completed periods."
+        : "Renseignez la date de cession, le produit et le nombre de périodes écoulées.",
+    };
+  }
+  const body = {
+    disposed_on: disposedOn,
+    proceeds,
+    completed_periods: completed,
+    kind,
+    note,
+  };
+  const client = await api();
+  if (intent === "record") {
+    const { data, error, response } = await client.POST(
+      "/api/v1/companies/{company_id}/fixed-assets/{asset_id}/disposal-proposals",
+      { params: { path: { company_id: companyId, asset_id: assetId } }, body },
+    );
+    if (!response.ok || !data) return failure(error);
+    return {
+      status: "success",
+      message: english
+        ? "Disposal proposal recorded in the audit trail (no journal entry posted)."
+        : "Proposition de cession enregistrée dans l'audit (aucune écriture validée).",
+      data: { proposal: data },
+    };
+  }
+  const { data, error, response } = await client.POST(
+    "/api/v1/companies/{company_id}/fixed-assets/{asset_id}/disposal-preview",
+    { params: { path: { company_id: companyId, asset_id: assetId } }, body },
+  );
+  if (!response.ok || !data) return failure(error);
+  return { status: "success", data: { proposal: data } };
 }
