@@ -391,21 +391,54 @@ Le rapport donne les totaux exacts en chaînes, le nombre total d'anomalies et
 les 200 premières seulement. Les options du fichier sont persistées au dépôt.
 Aucune écriture comptable n'est créée ; l'assistant frontend reste à livrer.
 
-**5D2c4 — Interface de précontrôle.** Depuis le journal des écritures des
+**5D2c4 — Interface de précontrôle.** ✅ Depuis le journal des écritures des
 dossiers GNF, dépôt CSV/Excel/FEC et précontrôle via Server Action authentifiée,
-rapport des totaux exacts, anomalies bornées et expiration du dépôt. Le parcours
-est distinct de toute génération d'écriture, qui reste à livrer.
+rapport des totaux exacts, anomalies bornées et expiration du dépôt.
+
+**IMP-2 — Confirmation → brouillons.** ✅ `POST …/accounting-imports/{id}/confirm`
+crée des écritures **DRAFT** uniquement (jamais validées ni numérotées
+automatiquement), avec traçabilité batch ↔ écritures, idempotence 409 et
+recontrôle du catalogue sous verrou. UI : panneau de confirmation après
+précontrôle vert.
+
+**IMP-3 — Annulation.** ✅ `POST …/cancel` : dépôt non confirmé effacé ;
+batch confirmé = suppression des seuls brouillons encore DRAFT ; écriture
+validée → 409 (contre-passation obligatoire).
+
+**IMP-4 — Isolation inter-dossiers.** ✅ Même fichier (SHA identique) dans deux
+dossiers : parcours propriétaire intact, voisin systématiquement en 404.
+
+**Reste phase 5.** Import massif asynchrone (objectif 100 000 lignes sans
+timeout), validation humaine optionnelle en masse, et photos de pièces hors
+connexion (2g3b). Les lots 5A–5D2c2 ci-dessus décrivent l'historique des
+incréments ; leur texte « reste à livrer » est caduc une fois le lot suivant
+livré.
 
 ## Phase 6 — Dossier de financement
 Pack généré en un clic, lien signé, révocable et expirable, journal des consultations.
 - Un lien révoqué renvoie 410 et ne donne plus accès à aucun document.
+
+**État (2026-12-11).** Pack / instantané / ratios **internes** (`funding_*`)
+présents côté API. **Absent** : routes HTTP de partage, lien signé révocable,
+expiration et journal des consultations. Le rôle `PARTENAIRE_FINANCIER` reste
+préparé sans permission dossier de financement opérationnelle.
 
 ## Phase 7 — Assistant IA
 Catégorisation avec apprentissage, agent d'audit et verdict de signabilité, questions en
 langage naturel via des métriques paramétrées (jamais de SQL libre).
 - Aucun chemin de code ne crée d'écriture depuis l'IA sans confirmation humaine (testé).
 
+**État (2026-12-11).** ✅ **7A** API lecture assistée (passerelle DSIG) + ✅ **7A-2**
+panneau UI sur les pièces (`reading-panel`). Désactivée par défaut
+(`KORA_AI_READING_ENABLED`) ; suggestions (dates, montants) jamais appliquées
+à la comptabilité. **Reste** : catégorisation, agent d'audit, Q&A métriques.
+
 ## Phase 8 — Espace cabinet et abonnements
 Tableau de bord de portefeuille, affectation des collaborateurs, plans et limites,
 période d'essai, paiement Mobile Money et carte, webhooks idempotents.
 - 10 rejeux du même webhook = 1 seul débit.
+
+**État (2026-12-11).** ✅ Écrans cabinet / membres / affectations ; ✅ cycle
+offres-licences-quotas (observation) ; ✅ facturation abonnements manuelle (C02 :
+reçus, impayés, MRR). **Absent** : paiement en ligne MoMo/carte, webhooks
+idempotents, portefeuille cabinet avancé.

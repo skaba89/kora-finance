@@ -76,7 +76,7 @@ aperçu ; redirection ouverte via caractères de contrôle.
 | P0 métier | Revue expert-comptable guinéen (ONECCA) | `docs/DOSSIER_EXPERT_COMPTABLE.md` |
 | P1 | Gel fonctionnalités **16 décembre** puis qualification DEMO 17–20 | `docs/DECISIONS_PRODUIT_20261207.md` D7 |
 | P1 | Protection de branche `main` | Permission opérateur (jamais sans GO) |
-| P1 | Dérive doc PLAN/CLAUDE vs import confirm + UI IA | Aligner les états « en cours » |
+| P1 | ~~Dérive doc PLAN/CLAUDE vs import confirm + UI IA~~ | **Corrigé** (alignement docs du 11/12) |
 | P2 | CSP sans `unsafe-inline` | Nonces / Report-Only |
 | P2 | Phase 6 partage financement ; 2g3b photos offline | Feuille de route |
 | P3 | Connecteurs MoMo/banques, PSP, multi-pays OHADA | Contrats + expert |

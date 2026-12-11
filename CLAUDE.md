@@ -22,10 +22,10 @@ Journal daté des sessions : `worklog.md`. Le lire en début de session.
 | 2 | Comptabilité générale + états financiers | ✅ livrée — 2a saisie, 2b balance/grand livre, 2c lettrage, 2d clôture, 2e bilan et CR, 2f exports, 2g1 pièces, 2g2 saisie guidée, 2g3a hors connexion, 2h tableau de bord (2026-10-27) ; 2e-bis TFT en méthode directe ✅ (2026-11-11) ; reste 2g3b photos de pièces hors connexion (`docs/PLAN.md`) |
 | 3 | Trésorerie, Mobile Money, rapprochement | ✅ livrée — 3A comptes financiers ✅ (2026-11-11), 3B import relevés OFX/CSV ✅ (2026-11-11), 3E prévisionnel 30/60/90 ✅ (2026-11-12), 3C rapprochement assisté ✅ (2026-11-12), 3D import Mobile Money étiqueté ✅ (2026-11-13) |
 | 4 | Ventes et achats | ✅ livrée — 4A référentiel tiers ✅ (2026-11-13), 4B devis/factures/avoirs sans trou ✅ (2026-11-14), 4B-bis PDF conforme ✅ (2026-11-15), 4C règlements/lettrage/balance âgée ✅ (2026-11-17), 4D relances ✅ (2026-11-17), 4E comptabilisation des ventes ✅ (2026-11-18), 4F achats/décaissements/échéancier/comptabilisation ✅ (2026-11-18), 4D-bis envoi email du document avec PDF ✅ (2026-11-18), B2 relances automatiques configurables ✅ (2026-11-19), B3 acomptes clients/avances fournisseurs/trop-perçus/remboursements/affectation ultérieure ✅ (2026-11-19), B4 échéanciers clients/export de la balance âgée/indicateurs de recouvrement et DSO ✅ (2026-11-20) ; reste imputation multi-comptes, WhatsApp (compte Business requis) (`docs/PLAN.md`) |
-| 5 | Import et migration | En cours — 5A CSV, 5B FEC, 5C Excel, 5D1 contrôle métier, 5D2a catalogue tenant, 5D2b staging et maintenance, 5D2c1 précontrôle et 5D2c2 quotas intégrés ; 5D2c3 API fusionnée, 5D2c4 interface de précontrôle en validation |
-| 6 | Dossier de financement partageable | — |
-| 7 | Assistant IA | En cours — 7A lecture assistée des pièces par la passerelle IA DSIG (API, désactivée par défaut, suggestions jamais appliquées) en revue ; 7A-2 écran à venir |
-| 8 | Espace cabinet et abonnements | — |
+| 5 | Import et migration | ✅ livrée jusqu'aux brouillons — 5A–5D2c4 précontrôle CSV/FEC/XLSX + staging chiffré + quotas + API/UI ; IMP-2 confirmation → brouillons DRAFT (jamais validés auto) ; IMP-3 annulation ; IMP-4 isolation inter-dossiers ; reste : import massif asynchrone 100k lignes, photos hors connexion 2g3b (`docs/PLAN.md`) |
+| 6 | Dossier de financement partageable | Partiel — pack/instantané interne (`funding_*`) ; **lien signé révocable et journal de consultations absents** |
+| 7 | Assistant IA | ✅ 7A + 7A-2 livrés — lecture assistée des pièces (passerelle DSIG, API + panneau UI, **désactivée par défaut**, suggestions jamais appliquées) ; reste : catégorisation, audit IA, questions en langage naturel |
+| 8 | Espace cabinet et abonnements | Partiel — écrans cabinet/affectations ; licences/offres/quotas (observation) ; facturation abonnements manuelle (C02) ; **PSP, webhooks et paiement en ligne absents** |
 
 Durcissement production livré du 2026-11-09 au 2026-11-11 (KF-03 verrou d'exercice,
 KF-05 instantanés REPEATABLE READ, KF-07 verrou de société, KF-09 bucket de sauvegarde
@@ -46,8 +46,11 @@ M3b expose les routes HTTP d'administration et de lecture tenant. M4a applique
 la restriction aux nouveaux calculs et exports prévisionnels, en conservant
 les instantanés historiques et le RBAC existant.
 M5a (PR #159 fusionnée, CI verte) livre l'écran d'administration des modules
-FR/EN réservé à la plateforme ; la recette métier reste à confirmer. Le lot
-M6 (offres et licences) doit rester distinct des choix administratifs et du RBAC.
+FR/EN réservé à la plateforme ; la recette métier reste à confirmer. Le cycle
+M6 offres/licences (persistance, activation, suspension, renouvellement, UI)
+et C02 facturation manuelle sont livrés sans PSP ; les quotas restent en mode
+observation par défaut (`docs/DECISIONS_PRODUIT_20261207.md`). M6 doit rester
+distinct des choix administratifs de modules et du RBAC.
 
 ## Architecture
 
@@ -310,17 +313,8 @@ l'import FEC (format français) pour les cabinets guinéens.
 Le portail plateforme M5b ajoute un accueil FR/EN et le total réel des dossiers ;
 aucune donnée comptable ni indicateur commercial fictif (`docs/MODULARITE.md`).
 
-M6a1 introduit les versions d'offres commerciales sans attribution de droits,
-prix ni mutation de configuration ; voir `docs/MODULARITE.md`.
-
-M6a2 définit les périodes de licence et leurs états commerciaux, sans effet
-sur les permissions ; persistance et audit à livrer dans M6b.
-
-M6b1 prépare le stockage global des offres (0028), en lecture seule pour le
-runtime, sans attribution ni changement des permissions.
-
-M6b2a prépare les périodes de licence (0029), RLS forcée, non-chevauchement
-et lecture seule du runtime jusqu'au service audité.
-
-M6b2b ouvre uniquement l’ajout des offres versionnées via un service plateforme
-avec audit atomique (0030) ; attribution et droits inchangés.
+M6a–M6c et C02 : offres versionnées, licences (activation, suspension,
+renouvellement), quotas en observation, facturation manuelle et écrans
+d'administration — sans coupure des données à l'expiration (D2) et sans PSP.
+Détail : `docs/MODULARITE.md`, `docs/FACTURATION_ABONNEMENTS.md`.
+Audit consolidé du 11 décembre 2026 : `AUDIT_SUIVI_20261211.md`.

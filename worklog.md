@@ -3,6 +3,13 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-11 — Alignement PLAN/CLAUDE après audit
+
+Suite à `AUDIT_SUIVI_20261211.md` : phases 5 (IMP-2/3/4), 7 (7A+7A-2) et
+état partiel des phases 6/8 mis à jour dans `CLAUDE.md` et `docs/PLAN.md`.
+Aucun changement applicatif. Prochaine action ops : qualification DEMO D01–D10
+et preuves PROD-1 (opérateur).
+
 ## 2026-12-11 — Audit consolidé
 
 Référence `main` `c490ab6`, CI run 48763232984 (9/9 verts). Rapport
