@@ -1,0 +1,298 @@
+"""Simulation fiscale guinéenne en lecture seule (P09-C).
+
+Expose le registre versionné et des calculateurs purs. Aucune écriture en base,
+aucune pièce comptable, aucune certification : toujours en mode simulation.
+"""
+
+from datetime import date
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Query
+from pydantic import BaseModel
+
+from kora.api.v1.common import TENANT_ERRORS, Money
+from kora.core.errors import BusinessRuleError
+from kora.fiscal import payroll, taxes
+from kora.fiscal.rules import (
+    RULES,
+    FiscalRule,
+    NoRuleError,
+    RuleNotUsableError,
+    RuleStatus,
+    rule_at,
+)
+from kora.tenancy.deps import TaxesRead
+
+# Montants en entrée GET : entiers GNF (unités mineures). La réponse reste en Money (chaîne).
+GrossAmount = Annotated[int, Query(ge=0, le=10**17, description="Montant entier en GNF")]
+OnDate = Annotated[date, Query(description="Date d'effet")]
+
+router = APIRouter(prefix="/companies/{company_id}/fiscal", tags=["simulation fiscale"])
+
+DISCLAIMER = (
+    "Simulation indicative uniquement. Les montants ne sont pas certifiés et ne "
+    "remplacent pas une déclaration validée par un expert-comptable inscrit ou "
+    "l'administration fiscale guinéenne."
+)
+
+Mode = Literal["simulation"]
+RuleStatusOut = Literal["sourced_official", "sourced_secondary", "unverified"]
+IsCategoryOut = Literal[
+    "IS_TAUX_TELECOM_BANQUE_ASSURANCE_PETROLE",
+    "IS_TAUX_MINIER",
+    "IS_TAUX_AUTRES",
+]
+CompanySizeOut = Literal["moyenne", "grande"]
+
+
+class SourceOut(BaseModel):
+    title: str
+    url: str
+    article: str
+    page: str
+
+
+class BracketOut(BaseModel):
+    upper: int | None
+    rate_bp: int
+
+
+class AmountOut(BaseModel):
+    key: str
+    value: int
+
+
+class FiscalRuleOut(BaseModel):
+    code: str
+    label: str
+    status: RuleStatusOut
+    effective_from: date
+    effective_to: date | None
+    validated_by: str | None
+    notes: str
+    sources: list[SourceOut]
+    rate_bp: int | None
+    brackets: list[BracketOut]
+    amounts: list[AmountOut]
+    usable_in_simulation: bool
+    reviewed_for_emission: bool
+
+
+class FiscalRulesOut(BaseModel):
+    mode: Mode = "simulation"
+    disclaimer: str
+    on: date
+    rules: list[FiscalRuleOut]
+
+
+class RuleRefOut(BaseModel):
+    code: str
+    status: RuleStatusOut
+    url: str
+    article: str
+
+
+class PayslipSimulationOut(BaseModel):
+    mode: Mode = "simulation"
+    disclaimer: str
+    period: date
+    gross: Money
+    cnss_base: Money
+    cnss_employee: Money
+    cnss_employer: Money
+    rts_base: Money
+    rts: Money
+    vf: Money
+    net: Money
+    employer_cost: Money
+    simulation: bool
+    rules_used: list[RuleRefOut]
+
+
+class AmountSimulationOut(BaseModel):
+    mode: Mode = "simulation"
+    disclaimer: str
+    on: date
+    input_amount: Money
+    result: Money
+    rule_code: str
+    rule_status: RuleStatusOut
+    sources: list[SourceOut]
+    simulation: bool
+
+
+def _source(rule: FiscalRule) -> list[SourceOut]:
+    return [
+        SourceOut(title=s.title, url=s.url, article=s.article, page=s.page) for s in rule.sources
+    ]
+
+
+def _status(value: str) -> RuleStatusOut:
+    mapping: dict[str, RuleStatusOut] = {
+        "sourced_official": "sourced_official",
+        "sourced_secondary": "sourced_secondary",
+        "unverified": "unverified",
+    }
+    try:
+        return mapping[value]
+    except KeyError as exc:
+        raise ValueError(f"Statut documentaire inconnu : {value}") from exc
+
+
+def _rule_out(rule: FiscalRule) -> FiscalRuleOut:
+    return FiscalRuleOut(
+        code=rule.code,
+        label=rule.label,
+        status=_status(rule.status.value),
+        effective_from=rule.effective_from,
+        effective_to=rule.effective_to,
+        validated_by=rule.validated_by,
+        notes=rule.notes,
+        sources=_source(rule),
+        rate_bp=rule.rate_bp,
+        brackets=[BracketOut(upper=b.upper, rate_bp=b.rate_bp) for b in rule.brackets],
+        amounts=[AmountOut(key=k, value=v) for k, v in rule.amounts],
+        usable_in_simulation=rule.status is not RuleStatus.UNVERIFIED,
+        reviewed_for_emission=bool(rule.validated_by and rule.validated_by.strip()),
+    )
+
+
+def _map_calc_error(exc: Exception) -> BusinessRuleError:
+    if isinstance(exc, (NoRuleError, RuleNotUsableError, ValueError)):
+        return BusinessRuleError(str(exc))
+    return BusinessRuleError("Simulation fiscale impossible.")
+
+
+@router.get("/rules", responses=TENANT_ERRORS)
+def list_fiscal_rules(tenant: TaxesRead, on: OnDate) -> FiscalRulesOut:
+    """Catalogue des règles en vigueur à la date, sans calcul ni écriture."""
+    del tenant  # contrôle d'accès uniquement ; calcul pur hors tenant
+    applicable = [rule for rule in RULES if rule.applies_on(on)]
+    return FiscalRulesOut(
+        disclaimer=DISCLAIMER,
+        on=on,
+        rules=[_rule_out(rule) for rule in applicable],
+    )
+
+
+@router.get("/simulate/payslip", responses=TENANT_ERRORS)
+def simulate_payslip(
+    tenant: TaxesRead,
+    gross: GrossAmount,
+    on: OnDate,
+    apply_cnss_floor: Annotated[
+        bool, Query(description="Appliquer le plancher CNSS (portée non établie)")
+    ] = False,
+) -> PayslipSimulationOut:
+    """Bulletin mensuel simulé (CNSS secondaire ⇒ toujours simulation)."""
+    del tenant
+    try:
+        slip = payroll.compute_payslip(
+            gross, on, allow_secondary=True, apply_cnss_floor=apply_cnss_floor
+        )
+    except (NoRuleError, RuleNotUsableError, ValueError) as exc:
+        raise _map_calc_error(exc) from exc
+    return PayslipSimulationOut(
+        disclaimer=DISCLAIMER,
+        period=slip.period,
+        gross=slip.gross,
+        cnss_base=slip.cnss_base,
+        cnss_employee=slip.cnss_employee,
+        cnss_employer=slip.cnss_employer,
+        rts_base=slip.rts_base,
+        rts=slip.rts,
+        vf=slip.vf,
+        net=slip.net,
+        employer_cost=slip.employer_cost,
+        simulation=True,  # l'écran ne revendique jamais un calcul certifié
+        rules_used=[
+            RuleRefOut(
+                code=ref.code,
+                status=_status(ref.status),
+                url=ref.url,
+                article=ref.article,
+            )
+            for ref in slip.rules_used
+        ],
+    )
+
+
+@router.get("/simulate/vat", responses=TENANT_ERRORS)
+def simulate_vat(
+    tenant: TaxesRead,
+    base: GrossAmount,
+    on: OnDate,
+    zero_rated: Annotated[
+        bool, Query(description="Taux zéro (export / transport international)")
+    ] = False,
+) -> AmountSimulationOut:
+    """TVA simulée sur une base HT."""
+    del tenant
+    code = "TVA_TAUX_ZERO" if zero_rated else "TVA_TAUX_NORMAL"
+    try:
+        rule = rule_at(code, on)
+        result = taxes.vat_amount(base, on, zero_rated=zero_rated)
+    except (NoRuleError, RuleNotUsableError, ValueError) as exc:
+        raise _map_calc_error(exc) from exc
+    return AmountSimulationOut(
+        disclaimer=DISCLAIMER,
+        on=on,
+        input_amount=base,
+        result=result,
+        rule_code=rule.code,
+        rule_status=_status(rule.status.value),
+        sources=_source(rule),
+        simulation=True,
+    )
+
+
+@router.get("/simulate/corporate-tax", responses=TENANT_ERRORS)
+def simulate_corporate_tax(
+    tenant: TaxesRead,
+    profit: GrossAmount,
+    category: Annotated[IsCategoryOut, Query(description="Catégorie d'IS (art. 229)")],
+    on: OnDate,
+) -> AmountSimulationOut:
+    """Impôt sur les sociétés simulé."""
+    del tenant
+    try:
+        rule = rule_at(category, on)
+        result = taxes.corporate_tax(profit, taxes.IsCategory(category), on)
+    except (NoRuleError, RuleNotUsableError, ValueError) as exc:
+        raise _map_calc_error(exc) from exc
+    return AmountSimulationOut(
+        disclaimer=DISCLAIMER,
+        on=on,
+        input_amount=profit,
+        result=result,
+        rule_code=rule.code,
+        rule_status=_status(rule.status.value),
+        sources=_source(rule),
+        simulation=True,
+    )
+
+
+@router.get("/simulate/minimum-tax", responses=TENANT_ERRORS)
+def simulate_minimum_tax(
+    tenant: TaxesRead,
+    prior_turnover: GrossAmount,
+    size: Annotated[CompanySizeOut, Query(description="Taille pour plafonds IMF (art. 244)")],
+    on: OnDate,
+) -> AmountSimulationOut:
+    """Impôt minimum forfaitaire simulé (moyennes et grandes entreprises)."""
+    del tenant
+    try:
+        rule = rule_at("IMF", on)
+        result = taxes.minimum_tax(prior_turnover, taxes.CompanySize(size), on)
+    except (NoRuleError, RuleNotUsableError, ValueError) as exc:
+        raise _map_calc_error(exc) from exc
+    return AmountSimulationOut(
+        disclaimer=DISCLAIMER,
+        on=on,
+        input_amount=prior_turnover,
+        result=result,
+        rule_code=rule.code,
+        rule_status=_status(rule.status.value),
+        sources=_source(rule),
+        simulation=True,
+    )

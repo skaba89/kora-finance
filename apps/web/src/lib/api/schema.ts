@@ -1304,6 +1304,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/fiscal/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Fiscal Rules
+         * @description Catalogue des règles en vigueur à la date, sans calcul ni écriture.
+         */
+        get: operations["list_fiscal_rules_api_v1_companies__company_id__fiscal_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fiscal/simulate/corporate-tax": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Simulate Corporate Tax
+         * @description Impôt sur les sociétés simulé.
+         */
+        get: operations["simulate_corporate_tax_api_v1_companies__company_id__fiscal_simulate_corporate_tax_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fiscal/simulate/minimum-tax": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Simulate Minimum Tax
+         * @description Impôt minimum forfaitaire simulé (moyennes et grandes entreprises).
+         */
+        get: operations["simulate_minimum_tax_api_v1_companies__company_id__fiscal_simulate_minimum_tax_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fiscal/simulate/payslip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Simulate Payslip
+         * @description Bulletin mensuel simulé (CNSS secondaire ⇒ toujours simulation).
+         */
+        get: operations["simulate_payslip_api_v1_companies__company_id__fiscal_simulate_payslip_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fiscal/simulate/vat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Simulate Vat
+         * @description TVA simulée sur une base HT.
+         */
+        get: operations["simulate_vat_api_v1_companies__company_id__fiscal_simulate_vat_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/fixed-assets": {
         parameters: {
             query?: never;
@@ -3762,6 +3862,50 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** AmountOut */
+        AmountOut: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: number;
+        };
+        /** AmountSimulationOut */
+        AmountSimulationOut: {
+            /** Disclaimer */
+            disclaimer: string;
+            /**
+             * Input Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            input_amount: string;
+            /**
+             * Mode
+             * @default simulation
+             * @constant
+             */
+            mode: "simulation";
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /**
+             * Result
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            result: string;
+            /** Rule Code */
+            rule_code: string;
+            /**
+             * Rule Status
+             * @enum {string}
+             */
+            rule_status: "sourced_official" | "sourced_secondary" | "unverified";
+            /** Simulation */
+            simulation: boolean;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+        };
         /** AnalyticCenterCreate */
         AnalyticCenterCreate: {
             /** Code */
@@ -4196,6 +4340,13 @@ export interface components {
             overdue_amount: string;
             /** Overdue Count */
             overdue_count: number;
+        };
+        /** BracketOut */
+        BracketOut: {
+            /** Rate Bp */
+            rate_bp: number;
+            /** Upper */
+            upper: number | null;
         };
         /** BudgetActualOut */
         BudgetActualOut: {
@@ -5477,6 +5628,59 @@ export interface components {
             legal_name: string;
             /** Trade Name */
             trade_name: string | null;
+        };
+        /** FiscalRuleOut */
+        FiscalRuleOut: {
+            /** Amounts */
+            amounts: components["schemas"]["AmountOut"][];
+            /** Brackets */
+            brackets: components["schemas"]["BracketOut"][];
+            /** Code */
+            code: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Effective To */
+            effective_to: string | null;
+            /** Label */
+            label: string;
+            /** Notes */
+            notes: string;
+            /** Rate Bp */
+            rate_bp: number | null;
+            /** Reviewed For Emission */
+            reviewed_for_emission: boolean;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sourced_official" | "sourced_secondary" | "unverified";
+            /** Usable In Simulation */
+            usable_in_simulation: boolean;
+            /** Validated By */
+            validated_by: string | null;
+        };
+        /** FiscalRulesOut */
+        FiscalRulesOut: {
+            /** Disclaimer */
+            disclaimer: string;
+            /**
+             * Mode
+             * @default simulation
+             * @constant
+             */
+            mode: "simulation";
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /** Rules */
+            rules: components["schemas"]["FiscalRuleOut"][];
         };
         /** FiscalYearIn */
         FiscalYearIn: {
@@ -7083,6 +7287,71 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** PayslipSimulationOut */
+        PayslipSimulationOut: {
+            /**
+             * Cnss Base
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_base: string;
+            /**
+             * Cnss Employee
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employee: string;
+            /**
+             * Cnss Employer
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employer: string;
+            /** Disclaimer */
+            disclaimer: string;
+            /**
+             * Employer Cost
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            employer_cost: string;
+            /**
+             * Gross
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            gross: string;
+            /**
+             * Mode
+             * @default simulation
+             * @constant
+             */
+            mode: "simulation";
+            /**
+             * Net
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            net: string;
+            /**
+             * Period
+             * Format: date
+             */
+            period: string;
+            /**
+             * Rts
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            rts: string;
+            /**
+             * Rts Base
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            rts_base: string;
+            /** Rules Used */
+            rules_used: components["schemas"]["RuleRefOut"][];
+            /** Simulation */
+            simulation: boolean;
+            /**
+             * Vf
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            vf: string;
+        };
         /** PeriodOut */
         PeriodOut: {
             /**
@@ -7856,6 +8125,20 @@ export interface components {
          * @enum {string}
          */
         Role: "SUPER_ADMIN" | "CABINET_ADMIN" | "CABINET_COLLABORATEUR" | "PME_DIRIGEANT" | "PME_COMPTABLE" | "PME_LECTEUR" | "PARTENAIRE_FINANCIER";
+        /** RuleRefOut */
+        RuleRefOut: {
+            /** Article */
+            article: string;
+            /** Code */
+            code: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sourced_official" | "sourced_secondary" | "unverified";
+            /** Url */
+            url: string;
+        };
         /**
          * Scenario
          * @enum {string}
@@ -8074,6 +8357,17 @@ export interface components {
              * @enum {string}
              */
             status: "SAIN" | "SOUS_SURVEILLANCE" | "CRITIQUE";
+        };
+        /** SourceOut */
+        SourceOut: {
+            /** Article */
+            article: string;
+            /** Page */
+            page: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
         };
         /** StatementLineSet */
         StatementLineSet: {
@@ -14130,6 +14424,332 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_fiscal_rules_api_v1_companies__company_id__fiscal_rules_get: {
+        parameters: {
+            query: {
+                /** @description Date d'effet */
+                on: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalRulesOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_corporate_tax_api_v1_companies__company_id__fiscal_simulate_corporate_tax_get: {
+        parameters: {
+            query: {
+                /** @description Montant entier en GNF */
+                profit: number;
+                /** @description Catégorie d'IS (art. 229) */
+                category: "IS_TAUX_TELECOM_BANQUE_ASSURANCE_PETROLE" | "IS_TAUX_MINIER" | "IS_TAUX_AUTRES";
+                /** @description Date d'effet */
+                on: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AmountSimulationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_minimum_tax_api_v1_companies__company_id__fiscal_simulate_minimum_tax_get: {
+        parameters: {
+            query: {
+                /** @description Montant entier en GNF */
+                prior_turnover: number;
+                /** @description Taille pour plafonds IMF (art. 244) */
+                size: "moyenne" | "grande";
+                /** @description Date d'effet */
+                on: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AmountSimulationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_payslip_api_v1_companies__company_id__fiscal_simulate_payslip_get: {
+        parameters: {
+            query: {
+                /** @description Montant entier en GNF */
+                gross: number;
+                /** @description Date d'effet */
+                on: string;
+                /** @description Appliquer le plancher CNSS (portée non établie) */
+                apply_cnss_floor?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayslipSimulationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_vat_api_v1_companies__company_id__fiscal_simulate_vat_get: {
+        parameters: {
+            query: {
+                /** @description Montant entier en GNF */
+                base: number;
+                /** @description Date d'effet */
+                on: string;
+                /** @description Taux zéro (export / transport international) */
+                zero_rated?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AmountSimulationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
