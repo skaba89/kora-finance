@@ -3,6 +3,15 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-11 — P07-C persistance axes analytiques
+
+Migration `0052` `analytic_axes` (code normalisé, libellé, `is_active`, RLS FORCE,
+INSERT/SELECT runtime). Service `analytic_axes` + routes `/analytics/axes` (module
+analytics, `entries:read`/`entries:write`), `normalize_axis_code` à la création.
+UI liste/création sur `/analytique`. Pas de ventilation par axe (pas de double
+comptage). Tests HTTP isolation + lecteur 403. Contrat OpenAPI régénéré hors
+Docker (uv + Node 24). Pytest non exécuté ici (pas de Docker/Postgres).
+
 ## 2026-12-11 — Alignement PLAN/CLAUDE après audit
 
 Suite à `AUDIT_SUIVI_20261211.md` : phases 5 (IMP-2/3/4), 7 (7A+7A-2) et

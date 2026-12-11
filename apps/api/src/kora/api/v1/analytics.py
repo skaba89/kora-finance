@@ -13,6 +13,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, Field
 
+from kora.accounting.analytic_axes import create_axis, list_axes
 from kora.accounting.analytic_centers import create_center
 from kora.accounting.analytic_correction import correct_allocation, current_version
 from kora.accounting.analytic_lines import list_allocable_lines
@@ -48,6 +49,28 @@ class AnalyticCenterCreate(RequestBody):
 
 
 class AnalyticCenterCreated(BaseModel):
+    id: uuid.UUID
+
+
+class AnalyticAxisOut(BaseModel):
+    id: uuid.UUID
+    code: str
+    label: str
+    is_active: bool
+
+
+class AnalyticAxisPage(BaseModel):
+    items: list[AnalyticAxisOut]
+    limit: int
+    offset: int
+
+
+class AnalyticAxisCreate(RequestBody):
+    code: str = Field(min_length=1, max_length=64)
+    label: str = Field(min_length=1, max_length=200)
+
+
+class AnalyticAxisCreated(BaseModel):
     id: uuid.UUID
 
 
@@ -147,6 +170,45 @@ def create_analytic_center(
     center_id = create_center(db, tenant.user, tenant.company_id, code=body.code, label=body.label)
     db.commit()
     return AnalyticCenterCreated(id=center_id)
+
+
+@router.get("/axes", responses=TENANT_ERRORS)
+def list_analytic_axes(
+    tenant: EntriesRead,
+    db: DbSession,
+    active_only: bool = False,
+    limit: Annotated[int, Query(ge=1, le=200)] = 200,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> AnalyticAxisPage:
+    """Catalogue des axes (identité) ; sans ventilation ni cumul de montants."""
+    require_enabled_module(db, tenant.company_id, Module.ANALYTICS)
+    axes = list_axes(
+        db,
+        tenant.user,
+        tenant.company_id,
+        active_only=active_only,
+        limit=limit,
+        offset=offset,
+    )
+    return AnalyticAxisPage(
+        items=[
+            AnalyticAxisOut(id=a.id, code=a.code, label=a.label, is_active=a.is_active)
+            for a in axes
+        ],
+        limit=limit,
+        offset=offset,
+    )
+
+
+@router.post("/axes", status_code=status.HTTP_201_CREATED, responses=WRITE_ERRORS)
+def create_analytic_axis(
+    tenant: EntriesWrite, db: DbSession, body: AnalyticAxisCreate
+) -> AnalyticAxisCreated:
+    """Ajoute un axe (code normalisé unique dans le dossier) ; audité."""
+    require_enabled_module(db, tenant.company_id, Module.ANALYTICS)
+    axis_id = create_axis(db, tenant.user, tenant.company_id, code=body.code, label=body.label)
+    db.commit()
+    return AnalyticAxisCreated(id=axis_id)
 
 
 @router.get("/totals", responses=TENANT_ERRORS)
