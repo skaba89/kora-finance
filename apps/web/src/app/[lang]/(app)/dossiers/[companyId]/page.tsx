@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { ArrowDownLeft, ArrowUpRight, Banknote, ClipboardPlus, FilePlus2, ReceiptText, Wallet, WifiOff, ChartNoAxesCombined, CircleCheck, CircleDashed, type LucideIcon } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Banknote, CircleCheck, CircleDashed, ClipboardPlus, FilePlus2, ReceiptText, Wallet, WifiOff, type LucideIcon } from "lucide-react";
 
+import { CockpitBanner } from "@/components/dashboard/cockpit-banner";
+import { CockpitKpis, type CockpitKpiValues } from "@/components/dashboard/cockpit-kpis";
 import { ModuleCenter } from "@/components/dashboard/module-center";
 import { MonthlyChart } from "@/components/dashboard/monthly-chart";
 import { SteeringPanel } from "@/components/dashboard/steering-panel";
-import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -14,6 +15,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import type { components } from "@/lib/api/schema";
 import { api } from "@/lib/api/server";
+import { cockpitHas, selectCockpit } from "@/lib/cockpit";
 import {
   can,
   getCompany,
@@ -79,8 +81,8 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
   const { companyId } = await params;
   const [{ t, locale }, company, user, capabilities] = await Promise.all([getDictionary(), getCompany(companyId), getCurrentUser(), getModuleCapabilities(companyId)]);
   const salesEnabled = capabilities.some(row => row.module === "sales" && row.configured_status === "enabled");
+  const cockpit = selectCockpit(company.role, company.permissions);
   const canRead = can(company, "entries:read");
-  const canWrite = can(company, "entries:write");
   const [fiscalYears, taxRates, members, dashboard, recent] = await Promise.all([
     can(company, "fiscal_years:read") ? getFiscalYears(companyId) : Promise.resolve(null),
     can(company, "taxes:read") ? getTaxRates(companyId) : Promise.resolve(null),
@@ -92,6 +94,7 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
   const base = `/dossiers/${companyId}`;
   const currency = company.company.currency;
   const money = (value: string) => formatMoney(BigInt(value), currency, locale);
+  const english = locale === "en";
   const ratesToVerify = taxRates?.filter((r) => r.verified_at === null && r.valid_to === null).length ?? 0;
 
   const steps = [
@@ -110,6 +113,54 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
   ].filter((step): step is { label: string; done: boolean; href: string } => Boolean(step));
   const setupPending = steps.some((s) => !s.done);
   const fy = dashboard?.fiscal_year ?? null;
+
+  const kpiValues: CockpitKpiValues | null = dashboard && fy
+    ? {
+        treasury: {
+          primary: true,
+          label: d.treasury,
+          value: money(dashboard.treasury_total),
+          hint: d.treasuryHint,
+          href: can(company, "treasury:read") ? `${base}/tresorerie` : undefined,
+          negative: BigInt(dashboard.treasury_total) < 0n,
+        },
+        revenue: {
+          label: `${d.revenue} — ${d.thisMonth}`,
+          value: money(dashboard.month.revenue),
+          hint: interpolate(d.yearToDate, { amount: money(dashboard.year_to_date.revenue) }),
+        },
+        expenses: {
+          label: `${d.expenses} — ${d.thisMonth}`,
+          value: money(dashboard.month.expenses),
+          hint: interpolate(d.yearToDate, { amount: money(dashboard.year_to_date.expenses) }),
+        },
+        result: {
+          label: d.result,
+          value: money(dashboard.year_to_date.result),
+          hint: d.resultHint,
+          negative: BigInt(dashboard.year_to_date.result) < 0n,
+          href: `${base}/etats-financiers`,
+        },
+        receivables: {
+          label: d.receivables,
+          value: money(dashboard.receivables),
+          href: `${base}/lettrage`,
+        },
+        payables: {
+          label: d.payables,
+          value: money(dashboard.payables),
+          href: `${base}/lettrage`,
+        },
+        netPosition: {
+          label: english ? "Net trade position" : "Position nette clients / fournisseurs",
+          value: money((BigInt(dashboard.receivables) - BigInt(dashboard.payables)).toString()),
+          hint: english
+            ? "Receivables less payables; excludes cash balances."
+            : "Créances moins dettes fournisseurs ; hors soldes de caisse et de banque.",
+          negative: BigInt(dashboard.receivables) < BigInt(dashboard.payables),
+        },
+      }
+    : null;
 
   return (
     <>
@@ -132,6 +183,8 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
       />
 
       <div className="flex flex-col gap-6">
+        <CockpitBanner profile={cockpit.profile} english={english} />
+
         {canRead && !fy ? (
           <Alert role="status">
             <AlertDescription>
@@ -139,6 +192,16 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
               <Link href={`${base}/parametres/exercices`} className="underline underline-offset-4">
                 {d.createFiscalYear}
               </Link>
+            </AlertDescription>
+          </Alert>
+        ) : null}
+
+        {!canRead ? (
+          <Alert role="status">
+            <AlertDescription>
+              {english
+                ? "No financial indicators are available with your current permissions on this company."
+                : "Aucun indicateur financier n'est disponible avec vos droits actuels sur ce dossier."}
             </AlertDescription>
           </Alert>
         ) : null}
@@ -154,95 +217,56 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
           </Alert>
         ) : null}
 
-        {dashboard && fy ? (
-          <section aria-label={d.title} className="grid min-w-0 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            <KpiCard
-              primary
-              icon={Wallet}
-              href={can(company, "treasury:read") ? `${base}/tresorerie` : undefined}
-              label={d.treasury}
-              value={money(dashboard.treasury_total)}
-              hint={d.treasuryHint}
-              negative={BigInt(dashboard.treasury_total) < 0n}
-            />
-            <KpiCard
-              icon={ArrowDownLeft}
-              label={`${d.revenue} — ${d.thisMonth}`}
-              value={money(dashboard.month.revenue)}
-              hint={interpolate(d.yearToDate, { amount: money(dashboard.year_to_date.revenue) })}
-            />
-            <KpiCard
-              icon={ArrowUpRight}
-              label={`${d.expenses} — ${d.thisMonth}`}
-              value={money(dashboard.month.expenses)}
-              hint={interpolate(d.yearToDate, { amount: money(dashboard.year_to_date.expenses) })}
-            />
-            <KpiCard
-              icon={ChartNoAxesCombined}
-              label={d.result}
-              value={money(dashboard.year_to_date.result)}
-              hint={d.resultHint}
-              negative={BigInt(dashboard.year_to_date.result) < 0n}
-              href={`${base}/etats-financiers`}
-            />
-            <KpiCard icon={Banknote} label={d.receivables} value={money(dashboard.receivables)} href={`${base}/lettrage`} />
-            <KpiCard icon={ReceiptText} label={d.payables} value={money(dashboard.payables)} href={`${base}/lettrage`} />
-            <KpiCard
-              icon={ChartNoAxesCombined}
-              label={locale === "en" ? "Net trade position" : "Position nette clients / fournisseurs"}
-              value={money((BigInt(dashboard.receivables) - BigInt(dashboard.payables)).toString())}
-              hint={locale === "en" ? "Receivables less payables; excludes cash balances." : "Créances moins dettes fournisseurs ; hors soldes de caisse et de banque."}
-              negative={BigInt(dashboard.receivables) < BigInt(dashboard.payables)}
-            />
-          </section>
-        ) : null}
+        {kpiValues ? <CockpitKpis kpis={cockpit.kpis} values={kpiValues} label={d.title} /> : null}
 
-        {canWrite && dashboard && (
-          <Card>
+        {cockpitHas(cockpit, "priorities") && dashboard ? (
+          <Card data-cockpit-block="priorities">
             <CardHeader>
-              <CardTitle className="text-base">{locale === "en" ? "Accounting priorities" : "Priorités comptables"}</CardTitle>
-              <p className="text-muted-foreground text-sm">{locale === "en" ? "Review outstanding tasks before closing." : "Traitez les opérations en attente avant la clôture."}</p>
+              <CardTitle className="text-base">{english ? "Accounting priorities" : "Priorités comptables"}</CardTitle>
+              <p className="text-muted-foreground text-sm">{english ? "Review outstanding tasks before closing." : "Traitez les opérations en attente avant la clôture."}</p>
             </CardHeader>
             <CardContent className="grid gap-3 sm:grid-cols-2">
               <Link href={`${base}/ecritures?statut=DRAFT`} className="hover:bg-accent rounded-lg border p-3">
-                <p className="text-muted-foreground text-sm">{locale === "en" ? "Draft entries" : "Écritures en brouillon"}</p>
+                <p className="text-muted-foreground text-sm">{english ? "Draft entries" : "Écritures en brouillon"}</p>
                 <p className="mt-1 text-xl font-semibold tabular-nums">{dashboard.drafts}</p>
               </Link>
               {taxRates !== null && (
                 <Link href={`${base}/parametres/taxes`} className="hover:bg-accent rounded-lg border p-3">
-                  <p className="text-muted-foreground text-sm">{locale === "en" ? "Tax rates to verify" : "Taux de taxes à vérifier"}</p>
+                  <p className="text-muted-foreground text-sm">{english ? "Tax rates to verify" : "Taux de taxes à vérifier"}</p>
                   <p className="mt-1 text-xl font-semibold tabular-nums">{ratesToVerify}</p>
                 </Link>
               )}
             </CardContent>
           </Card>
-        )}
+        ) : null}
 
-        {canRead && fy ? (
+        {cockpitHas(cockpit, "steering") && fy ? (
           <Suspense fallback={null}>
             <Steering companyId={companyId} fiscalYearId={fy.id} base={base} currency={currency} locale={locale} capabilities={capabilities} />
           </Suspense>
         ) : null}
 
-        {canRead && (
-          <section aria-label={locale === "en" ? "Financial shortcuts" : "Accès financiers"} className="grid gap-3 sm:grid-cols-2">
+        {cockpitHas(cockpit, "financialNav") ? (
+          <section aria-label={english ? "Financial shortcuts" : "Accès financiers"} data-cockpit-block="financialNav" className="grid gap-3 sm:grid-cols-2">
             <Link href={`${base}/etats-financiers`} className="hover:bg-accent rounded-xl border p-4">
-              <h2 className="font-semibold">{locale === "en" ? "Financial statements" : "États financiers"}</h2>
-              <p className="text-muted-foreground mt-1 text-sm">{locale === "en" ? "Review financial results and statements." : "Consultez les résultats et les états financiers."}</p>
+              <h2 className="font-semibold">{english ? "Financial statements" : "États financiers"}</h2>
+              <p className="text-muted-foreground mt-1 text-sm">{english ? "Review financial results and statements." : "Consultez les résultats et les états financiers."}</p>
             </Link>
             {can(company, "fiscal_years:read") && (
               <Link href={`${base}/budgets`} className="hover:bg-accent rounded-xl border p-4">
-                <h2 className="font-semibold">{locale === "en" ? "Budget monitoring" : "Suivi budgétaire"}</h2>
-                <p className="text-muted-foreground mt-1 text-sm">{locale === "en" ? "Review budget consumption and alerts." : "Suivez la consommation des budgets et les alertes."}</p>
+                <h2 className="font-semibold">{english ? "Budget monitoring" : "Suivi budgétaire"}</h2>
+                <p className="text-muted-foreground mt-1 text-sm">{english ? "Review budget consumption and alerts." : "Suivez la consommation des budgets et les alertes."}</p>
               </Link>
             )}
           </section>
-        )}
+        ) : null}
 
-        <ModuleCenter base={base} capabilities={capabilities} allowed={permission => can(company, permission)} english={locale === "en"} />
+        {cockpitHas(cockpit, "modules") ? (
+          <ModuleCenter base={base} capabilities={capabilities} allowed={permission => can(company, permission)} english={english} />
+        ) : null}
 
-        {canWrite ? (
-          <section aria-labelledby="actions-rapides" className="flex flex-col gap-3">
+        {cockpitHas(cockpit, "quickActions") ? (
+          <section aria-labelledby="actions-rapides" data-cockpit-block="quickActions" className="flex flex-col gap-3">
             <h2 id="actions-rapides" className="text-base font-semibold tracking-tight">
               {d.quickTitle}
             </h2>
@@ -269,8 +293,8 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
           </section>
         ) : null}
 
-        {dashboard && fy ? (
-          <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        {cockpitHas(cockpit, "chart") && dashboard && fy ? (
+          <div data-cockpit-block="chart" className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">{d.chartTitle}</CardTitle>
@@ -311,8 +335,8 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
         ) : null}
 
         <div className="grid min-w-0 gap-4 xl:grid-cols-2">
-          {recent ? (
-            <Card>
+          {cockpitHas(cockpit, "recent") && recent ? (
+            <Card data-cockpit-block="recent">
               <CardHeader className="flex flex-row items-center justify-between gap-2">
                 <CardTitle className="text-base">{d.recentTitle}</CardTitle>
                 <Link href={`${base}/ecritures`} className="text-sm underline underline-offset-4">
@@ -342,8 +366,8 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
             </Card>
           ) : null}
 
-          {setupPending ? (
-            <Card>
+          {cockpitHas(cockpit, "setup") && setupPending ? (
+            <Card data-cockpit-block="setup">
               <CardHeader>
                 <CardTitle className="text-base">{d.setupTitle}</CardTitle>
               </CardHeader>
@@ -364,7 +388,7 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
           ) : null}
         </div>
 
-        {dashboard ? (
+        {cockpitHas(cockpit, "footnote") && dashboard ? (
           <p className="text-muted-foreground text-xs">
             {d.postedOnly} {d.expertNotice}
           </p>
