@@ -63,11 +63,17 @@ def _url(company: CompanyFixture, suffix: str = "") -> str:
     return f"/api/v1/companies/{company.id}/fixed-assets{suffix}"
 
 
-def _create_asset(client: TestClient, company: CompanyFixture, enable_assets: Callable) -> str:
+def _create_asset(
+    client: TestClient,
+    company: CompanyFixture,
+    enable_assets: Callable[[CompanyFixture], None],
+) -> str:
     enable_assets(company)
     created = client.post(_url(company), headers=company.headers, json=ASSET)
     assert created.status_code == 201, created.text
-    return created.json()["id"]
+    asset_id = created.json()["id"]
+    assert isinstance(asset_id, str)
+    return asset_id
 
 
 def test_preview_cession_sans_persistance_ni_ecriture(

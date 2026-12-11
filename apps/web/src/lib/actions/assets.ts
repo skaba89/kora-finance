@@ -75,12 +75,13 @@ export async function disposalProposalAction(
         : "Renseignez la date de cession, le produit et le nombre de périodes écoulées.",
     };
   }
+  const disposalKind = kind === "hao" ? ("hao" as const) : ("current" as const);
   const body = {
     disposed_on: disposedOn,
     proceeds,
     completed_periods: completed,
-    kind,
-    note,
+    kind: disposalKind,
+    note: note ?? undefined,
   };
   const client = await api();
   if (intent === "record") {
