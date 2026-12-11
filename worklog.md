@@ -22,6 +22,14 @@ Bandeau FR/EN + grille KPI sur le tableau de bord dossier. Vitest sélecteur +
 bandeau ; E2E minimal lecteur sans saisie. Aucune migration ni changement API.
 Suite : CI, recette visuelle multi-rôles.
 
+## 2026-12-11 — P09-C : interface de simulation fiscale
+
+Routes GET `/api/v1/companies/{id}/fiscal/rules` et `/fiscal/simulate/*`
+(bulletin, TVA, IS, IMF) en lecture seule, permission `taxes:read`, toujours
+étiquetées `mode=simulation`. Écran dossier FR/EN `simulation-fiscale` :
+sources, dates d'effet, statut documentaire ; jamais « certifié ». Aucune
+migration. Tests API `test_p09c_fiscal_simulation_api.py`, Vitest pastille de
+statut, E2E minimal. Pas de taux inventé.
 
 ## 2026-12-11 — Alignement PLAN/CLAUDE après audit
 

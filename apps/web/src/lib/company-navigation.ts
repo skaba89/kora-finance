@@ -39,6 +39,7 @@ export function companyNavigation(base: string, t: Labels, allowed: (permission:
       item("budgets", t.budgets, "budgets", "entries:read"),
       item("immobilisations", t.fixedAssets, "assets", "entries:read"),
       item("analytique", t.analytics, "analytics", "entries:read"),
+      item("simulation-fiscale", t.fiscalSimulation, "taxes", "taxes:read"),
     ] },
     { label: t.treasury, items: [
       item("tresorerie", t.treasury, "treasury", "treasury:read", true),

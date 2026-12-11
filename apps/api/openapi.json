@@ -495,6 +495,91 @@
         "title": "AllocationWeight",
         "type": "object"
       },
+      "AmountOut": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "key",
+          "value"
+        ],
+        "title": "AmountOut",
+        "type": "object"
+      },
+      "AmountSimulationOut": {
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "input_amount": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Input Amount",
+            "type": "string"
+          },
+          "mode": {
+            "const": "simulation",
+            "default": "simulation",
+            "title": "Mode",
+            "type": "string"
+          },
+          "on": {
+            "format": "date",
+            "title": "On",
+            "type": "string"
+          },
+          "result": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Result",
+            "type": "string"
+          },
+          "rule_code": {
+            "title": "Rule Code",
+            "type": "string"
+          },
+          "rule_status": {
+            "enum": [
+              "sourced_official",
+              "sourced_secondary",
+              "unverified"
+            ],
+            "title": "Rule Status",
+            "type": "string"
+          },
+          "simulation": {
+            "title": "Simulation",
+            "type": "boolean"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "on",
+          "input_amount",
+          "result",
+          "rule_code",
+          "rule_status",
+          "sources",
+          "simulation"
+        ],
+        "title": "AmountSimulationOut",
+        "type": "object"
+      },
       "AnalyticAxisCreate": {
         "additionalProperties": false,
         "properties": {
@@ -1429,6 +1514,31 @@
           "counts"
         ],
         "title": "BillingMetricsOut",
+        "type": "object"
+      },
+      "BracketOut": {
+        "properties": {
+          "rate_bp": {
+            "title": "Rate Bp",
+            "type": "integer"
+          },
+          "upper": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Upper"
+          }
+        },
+        "required": [
+          "upper",
+          "rate_bp"
+        ],
+        "title": "BracketOut",
         "type": "object"
       },
       "BudgetActualOut": {
@@ -4754,6 +4864,149 @@
           "currency"
         ],
         "title": "FirmPortfolioCompany",
+        "type": "object"
+      },
+      "FiscalRuleOut": {
+        "properties": {
+          "amounts": {
+            "items": {
+              "$ref": "#/components/schemas/AmountOut"
+            },
+            "title": "Amounts",
+            "type": "array"
+          },
+          "brackets": {
+            "items": {
+              "$ref": "#/components/schemas/BracketOut"
+            },
+            "title": "Brackets",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "effective_from": {
+            "format": "date",
+            "title": "Effective From",
+            "type": "string"
+          },
+          "effective_to": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Effective To"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "rate_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate Bp"
+          },
+          "reviewed_for_emission": {
+            "title": "Reviewed For Emission",
+            "type": "boolean"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/SourceOut"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "sourced_official",
+              "sourced_secondary",
+              "unverified"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "usable_in_simulation": {
+            "title": "Usable In Simulation",
+            "type": "boolean"
+          },
+          "validated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validated By"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "status",
+          "effective_from",
+          "effective_to",
+          "validated_by",
+          "notes",
+          "sources",
+          "rate_bp",
+          "brackets",
+          "amounts",
+          "usable_in_simulation",
+          "reviewed_for_emission"
+        ],
+        "title": "FiscalRuleOut",
+        "type": "object"
+      },
+      "FiscalRulesOut": {
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "mode": {
+            "const": "simulation",
+            "default": "simulation",
+            "title": "Mode",
+            "type": "string"
+          },
+          "on": {
+            "format": "date",
+            "title": "On",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/FiscalRuleOut"
+            },
+            "title": "Rules",
+            "type": "array"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "on",
+          "rules"
+        ],
+        "title": "FiscalRulesOut",
         "type": "object"
       },
       "FiscalYearIn": {
@@ -8646,6 +8899,107 @@
         "title": "PaymentsOut",
         "type": "object"
       },
+      "PayslipSimulationOut": {
+        "properties": {
+          "cnss_base": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Cnss Base",
+            "type": "string"
+          },
+          "cnss_employee": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Cnss Employee",
+            "type": "string"
+          },
+          "cnss_employer": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Cnss Employer",
+            "type": "string"
+          },
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "employer_cost": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Employer Cost",
+            "type": "string"
+          },
+          "gross": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Gross",
+            "type": "string"
+          },
+          "mode": {
+            "const": "simulation",
+            "default": "simulation",
+            "title": "Mode",
+            "type": "string"
+          },
+          "net": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Net",
+            "type": "string"
+          },
+          "period": {
+            "format": "date",
+            "title": "Period",
+            "type": "string"
+          },
+          "rts": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Rts",
+            "type": "string"
+          },
+          "rts_base": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Rts Base",
+            "type": "string"
+          },
+          "rules_used": {
+            "items": {
+              "$ref": "#/components/schemas/RuleRefOut"
+            },
+            "title": "Rules Used",
+            "type": "array"
+          },
+          "simulation": {
+            "title": "Simulation",
+            "type": "boolean"
+          },
+          "vf": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Vf",
+            "type": "string"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "period",
+          "gross",
+          "cnss_base",
+          "cnss_employee",
+          "cnss_employer",
+          "rts_base",
+          "rts",
+          "vf",
+          "net",
+          "employer_cost",
+          "simulation",
+          "rules_used"
+        ],
+        "title": "PayslipSimulationOut",
+        "type": "object"
+      },
       "PeriodOut": {
         "properties": {
           "date_from": {
@@ -10697,6 +11051,39 @@
         "title": "Role",
         "type": "string"
       },
+      "RuleRefOut": {
+        "properties": {
+          "article": {
+            "title": "Article",
+            "type": "string"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "sourced_official",
+              "sourced_secondary",
+              "unverified"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "status",
+          "url",
+          "article"
+        ],
+        "title": "RuleRefOut",
+        "type": "object"
+      },
       "Scenario": {
         "enum": [
           "OPTIMISTE",
@@ -11176,6 +11563,34 @@
           "assumptions"
         ],
         "title": "SnapshotOut",
+        "type": "object"
+      },
+      "SourceOut": {
+        "properties": {
+          "article": {
+            "title": "Article",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "url",
+          "article",
+          "page"
+        ],
+        "title": "SourceOut",
         "type": "object"
       },
       "StatementLineSet": {
@@ -21014,6 +21429,578 @@
         "summary": "Reopen Fiscal Year",
         "tags": [
           "clôture"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/fiscal/rules": {
+      "get": {
+        "description": "Catalogue des règles en vigueur à la date, sans calcul ni écriture.",
+        "operationId": "list_fiscal_rules_api_v1_companies__company_id__fiscal_rules_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Date d'effet",
+            "in": "query",
+            "name": "on",
+            "required": true,
+            "schema": {
+              "description": "Date d'effet",
+              "format": "date",
+              "title": "On",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalRulesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Fiscal Rules",
+        "tags": [
+          "simulation fiscale"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/fiscal/simulate/corporate-tax": {
+      "get": {
+        "description": "Impôt sur les sociétés simulé.",
+        "operationId": "simulate_corporate_tax_api_v1_companies__company_id__fiscal_simulate_corporate_tax_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Montant entier en GNF",
+            "in": "query",
+            "name": "profit",
+            "required": true,
+            "schema": {
+              "description": "Montant entier en GNF",
+              "maximum": 100000000000000000,
+              "minimum": 0,
+              "title": "Profit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Catégorie d'IS (art. 229)",
+            "in": "query",
+            "name": "category",
+            "required": true,
+            "schema": {
+              "description": "Catégorie d'IS (art. 229)",
+              "enum": [
+                "IS_TAUX_TELECOM_BANQUE_ASSURANCE_PETROLE",
+                "IS_TAUX_MINIER",
+                "IS_TAUX_AUTRES"
+              ],
+              "title": "Category",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Date d'effet",
+            "in": "query",
+            "name": "on",
+            "required": true,
+            "schema": {
+              "description": "Date d'effet",
+              "format": "date",
+              "title": "On",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmountSimulationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Simulate Corporate Tax",
+        "tags": [
+          "simulation fiscale"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/fiscal/simulate/minimum-tax": {
+      "get": {
+        "description": "Impôt minimum forfaitaire simulé (moyennes et grandes entreprises).",
+        "operationId": "simulate_minimum_tax_api_v1_companies__company_id__fiscal_simulate_minimum_tax_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Montant entier en GNF",
+            "in": "query",
+            "name": "prior_turnover",
+            "required": true,
+            "schema": {
+              "description": "Montant entier en GNF",
+              "maximum": 100000000000000000,
+              "minimum": 0,
+              "title": "Prior Turnover",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Taille pour plafonds IMF (art. 244)",
+            "in": "query",
+            "name": "size",
+            "required": true,
+            "schema": {
+              "description": "Taille pour plafonds IMF (art. 244)",
+              "enum": [
+                "moyenne",
+                "grande"
+              ],
+              "title": "Size",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Date d'effet",
+            "in": "query",
+            "name": "on",
+            "required": true,
+            "schema": {
+              "description": "Date d'effet",
+              "format": "date",
+              "title": "On",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmountSimulationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Simulate Minimum Tax",
+        "tags": [
+          "simulation fiscale"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/fiscal/simulate/payslip": {
+      "get": {
+        "description": "Bulletin mensuel simulé (CNSS secondaire ⇒ toujours simulation).",
+        "operationId": "simulate_payslip_api_v1_companies__company_id__fiscal_simulate_payslip_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Montant entier en GNF",
+            "in": "query",
+            "name": "gross",
+            "required": true,
+            "schema": {
+              "description": "Montant entier en GNF",
+              "maximum": 100000000000000000,
+              "minimum": 0,
+              "title": "Gross",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Date d'effet",
+            "in": "query",
+            "name": "on",
+            "required": true,
+            "schema": {
+              "description": "Date d'effet",
+              "format": "date",
+              "title": "On",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Appliquer le plancher CNSS (portée non établie)",
+            "in": "query",
+            "name": "apply_cnss_floor",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Appliquer le plancher CNSS (portée non établie)",
+              "title": "Apply Cnss Floor",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayslipSimulationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Simulate Payslip",
+        "tags": [
+          "simulation fiscale"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/fiscal/simulate/vat": {
+      "get": {
+        "description": "TVA simulée sur une base HT.",
+        "operationId": "simulate_vat_api_v1_companies__company_id__fiscal_simulate_vat_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Montant entier en GNF",
+            "in": "query",
+            "name": "base",
+            "required": true,
+            "schema": {
+              "description": "Montant entier en GNF",
+              "maximum": 100000000000000000,
+              "minimum": 0,
+              "title": "Base",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Date d'effet",
+            "in": "query",
+            "name": "on",
+            "required": true,
+            "schema": {
+              "description": "Date d'effet",
+              "format": "date",
+              "title": "On",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Taux zéro (export / transport international)",
+            "in": "query",
+            "name": "zero_rated",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Taux zéro (export / transport international)",
+              "title": "Zero Rated",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AmountSimulationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Simulate Vat",
+        "tags": [
+          "simulation fiscale"
         ]
       }
     },

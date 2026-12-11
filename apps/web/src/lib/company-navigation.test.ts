@@ -7,11 +7,12 @@ import { en } from "./i18n/en";
 const base = "/dossiers/test";
 
 describe("navigation des dossiers", () => {
-  it("conserve tous les 22 liens distincts pour un rôle autorisé (budgets inclus)", () => {
+  it("conserve tous les 23 liens distincts pour un rôle autorisé (simulation fiscale incluse)", () => {
     const links = companyNavigation(base, fr.nav, () => true).flatMap(g => g.items);
-    expect(links).toHaveLength(22);
-    expect(new Set(links.map(i => i.href)).size).toBe(22);
+    expect(links).toHaveLength(23);
+    expect(new Set(links.map(i => i.href)).size).toBe(23);
     expect(links.map(i => i.href)).toContain(`${base}/budgets`);
+    expect(links.map(i => i.href)).toContain(`${base}/simulation-fiscale`);
   });
   it("ne transmet aucun lien métier non autorisé et masque les groupes vides", () => {
     const groups = companyNavigation(base, fr.nav, p => p === "sales:read");

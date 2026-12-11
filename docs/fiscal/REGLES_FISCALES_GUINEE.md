@@ -6,7 +6,9 @@ ajout ni déduction. Code : `apps/api/src/kora/fiscal/` (`rules.py`, `payroll.py
 
 **Ce registre n'est pas une certification de conformité.** La validation d'un
 expert-comptable inscrit est recommandée avant tout usage pour des déclarations
-réelles. Le moteur n'est exposé par aucune route ni écran dans ce lot.
+réelles. L'écran dossier `simulation-fiscale` et les routes
+`/api/v1/companies/{id}/fiscal/*` exposent uniquement une **simulation** (P09-C) :
+aucune écriture comptable, aucune certification.
 
 ## Conventions de calcul
 
