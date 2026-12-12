@@ -81,6 +81,7 @@ export const en: typeof fr = {
     fiscalCalendar: "Tax calendar",
     fixedAssets: "Fixed assets",
     analytics: "Cost centres",
+    payroll: "Payroll (simulation)",
     management: "Financial management",
     searchModules: "Search modules",
     noModules: "No modules found",
