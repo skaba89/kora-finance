@@ -18,6 +18,14 @@ d’activation licences ; 0 `test.fixme` / `describe.skip`. Livrable
 skips coché ; D01–D10 et score global inchangés. Docs only, aucun correctif
 runtime (vague licences = seed/isolation, pas bug de sélecteur trivial).
 
+## 2026-12-11 — P06-C relances SaaS préparation
+
+Préparation manuelle de relance sur l'admin facturation pour les factures
+`OVERDUE` : panneau modal FR/EN (texte avec dossier, n° facture, échéance, reste
+dû via `formatMoney`), actions copier + `mailto:` — aucun SMTP automatique, aucun
+paiement en ligne (D5). Zéro endpoint / OpenAPI / Alembic. Vitest montants exacts
++ E2E admin desktop-only. Reste : portail client, ARR/churn, envoi tracé éventuel.
+
 ## 2026-12-11 — P13 suggestions comptes lecture
 
 Lecture assistée des pièces : clé `accounts` (préfixes SYSCOHADA candidats) via
