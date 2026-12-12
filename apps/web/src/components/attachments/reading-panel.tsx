@@ -29,6 +29,16 @@ export async function ReadingPanel({ companyId, attachmentId, canWrite, english 
           {data.confidence_pct != null && <p>{tr("Confiance OCR", "OCR confidence")}: {data.confidence_pct}%</p>}
           <p className="wrap-anywhere">{tr("Dates suggérées", "Suggested dates")}: {data.suggestions?.dates.join(", ") || "—"}</p>
           <p className="wrap-anywhere">{tr("Montants suggérés (GNF)", "Suggested amounts (GNF)")}: {data.suggestions?.amounts.join(", ") || "—"}</p>
+          <p className="wrap-anywhere">
+            {tr("Comptes suggérés (SYSCOHADA)", "Suggested accounts (SYSCOHADA)")}:{" "}
+            {data.suggestions?.accounts?.join(", ") || "—"}
+          </p>
+          <p className="text-muted-foreground text-xs">
+            {tr(
+              "Comptes à vérifier — non appliqués. Heuristique indicative, à valider par un expert-comptable.",
+              "Accounts to verify — not applied. Indicative heuristic; validate with a chartered accountant.",
+            )}
+          </p>
           {data.text_truncated && <p>{tr("Texte tronqué.", "Text truncated.")}</p>}
           {data.text && <details><summary>{tr("Texte reconnu", "Recognized text")}</summary><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap wrap-anywhere text-xs">{data.text}</pre></details>}
         </div>
