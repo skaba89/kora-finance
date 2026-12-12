@@ -1,8 +1,9 @@
 """Assistant IA, lot 7A : lecture assistée des pièces justificatives (table tenant, RLS).
 
 Une lecture = le texte reconnu d'une pièce par la passerelle IA DSIG (OCR local) et
-des **suggestions** (dates, montants entiers) extraites de ce texte. Elle n'est jamais
-appliquée automatiquement : aucune écriture n'est créée ni modifiée par ce module.
+des **suggestions** (dates, montants entiers, préfixes de comptes) extraites de ce
+texte. Elle n'est jamais appliquée automatiquement : aucune écriture n'est créée
+ni modifiée par ce module.
 Une seule lecture par pièce ; une lecture échouée peut être redemandée.
 """
 
@@ -47,7 +48,7 @@ class AttachmentReading(Base):
     pages: Mapped[int | None] = mapped_column(Integer)
     # Confiance moyenne de l'OCR en pourcentage entier (absente pour un PDF texte).
     confidence_pct: Mapped[int | None] = mapped_column(Integer)
-    # {"dates": ["AAAA-MM-JJ", …], "amounts": ["1500000", …]} : chaînes, jamais de flottant.
+    # {"dates": […], "amounts": […], "accounts": ["41", …]} : chaînes, jamais de flottant.
     suggestions: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     error_code: Mapped[str | None] = mapped_column(String(40))
     model: Mapped[str | None] = mapped_column(String(64))

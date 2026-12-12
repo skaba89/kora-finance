@@ -38,19 +38,19 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 | Lot | État | Preuve code | Reste critique |
 |---|---|---|---|
 | P05-C Quotas | Partiel | Usage dossiers observe (#432) | UI conso, enforce (GO DSIG), concurrence 20× |
-| P06-C Facturation SaaS | Avancé | C02 + garde chevauchement (#429) + relances UI (vague 2) | Portail, churn, envoi auto interdit |
+| P06-C Facturation SaaS | Avancé | C02 + garde (#429) + relances UI (#440) | Portail, churn, envoi auto interdit |
 | P07-C Analytique multi-axes | Avancé | Axes persistés `0052` (#431) | Totaux multi-axes, rapports croisés |
 | P08-C Budgets multi-dim | Tranche livrée | Catalogue dimensions `0053` (#435 mergée) | Rattachement budgets, scénarios, import |
 | P09-C Fiscalité GN | Avancé | Simulation UI (#433 mergée) + calendrier (#434) | Validation règles ; pas de taux inventés |
 | P10-B Cockpits | Livré tranche | Cockpits par profil (#430 mergée) | Recette multi-rôles, KPI cabinet |
 | P11 Migration Sage/Odoo | Ouvert | Import CSV/FEC/XLSX + confirm DRAFT | Mapping configurable, connecteurs |
 | P12 MakitiPlus / DSIG | Ouvert | — | Contrat API, idempotence, validation humaine |
-| P13 Kora AI avancé | En cours | 7A+7A-2 + suggestions comptes (vague 2) | Assistant ; jamais auto-post |
+| P13 Kora AI avancé | En cours | 7A+7A-2 + suggestions comptes (#439, jamais auto) | Assistant ; jamais auto-post |
 | P14 UX/conversion | En cours | Premium + WCAG parcours critiques (#441) | SEO, conversion |
-| P15 Infra/sécu | Partiel | KF ops + inventaire skips E2E (vague 2) | PROD-1 VPS, charge, MFA admin |
+| P15 Infra/sécu | Partiel | KF ops + inventaire skips E2E (#437 mergée) | PROD-1 VPS, charge, MFA admin |
 | P16 Industrialisation commerciale | Partiel | Offres/licences/admin | Onboarding, SLA, support |
 | P17 RH/paie GN | Partiel | Moteur simulation | Registre, bulletins ; pas de paie officielle |
-| P18 Immobilisations cycle | En cours | Preview/proposition cession (#436) | Statut cédée (`0054` après expert) |
+| P18 Immobilisations cycle | En cours | Preview/proposition cession (#436, jamais posté) | Statut cédée (`0054` après expert) |
 
 ## 3. Campagne — vague 1 (encore ouverte)
 
@@ -79,14 +79,14 @@ Lancée 11 déc. soir (Europe/Paris). VMs cloud séparées. Règles anti-conflit
 - **Zéro** migration Alembic dans cette vague (`0054` reste libre).
 - P06 = UI admin uniquement (réutilise APIs billing existantes).
 - P14 = frontend + note WCAG (pas d’API).
-- Docs E2E = documentation.
+- Docs E2E = documentation (#437 mergée).
 
 | Lot | Fonctionnalité | Branche | Worker | OpenAPI | Migration |
 |---|---|---|---|---|---|
 | P13 | Suggestions comptes lecture | `cursor/p13-account-suggestions-db87` | bc-3cc99a8a… | **oui (seul)** | non |
 | P14 | WCAG parcours critiques | `cursor/p14-wcag-critical-db87` | bc-f34afc54… | non | non |
 | P06-C | Relances SaaS (préparation UI) | `cursor/p06c-billing-reminders-ui-db87` | bc-21cc76ff… | non (cible) | non |
-| Docs | Inventaire skips E2E | `cursor/p15-e2e-skips-inventory-db87` | bc-5ef45b55… | non | non |
+| Docs | Inventaire skips E2E | `cursor/p15-e2e-skips-inventory-db87` | bc-5ef45b55… | non | **mergée #437** |
 
 ## 4. Règles de campagne
 

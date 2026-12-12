@@ -3384,6 +3384,187 @@
         "title": "DemoRequestStatusUpdate",
         "type": "object"
       },
+      "DisposalIn": {
+        "additionalProperties": false,
+        "properties": {
+          "completed_periods": {
+            "maximum": 1200.0,
+            "minimum": 0.0,
+            "title": "Completed Periods",
+            "type": "integer"
+          },
+          "disposed_on": {
+            "format": "date",
+            "title": "Disposed On",
+            "type": "string"
+          },
+          "kind": {
+            "default": "current",
+            "enum": [
+              "current",
+              "hao"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "proceeds": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Proceeds",
+            "type": "string"
+          }
+        },
+        "required": [
+          "disposed_on",
+          "proceeds",
+          "completed_periods"
+        ],
+        "title": "DisposalIn",
+        "type": "object"
+      },
+      "DisposalLineOut": {
+        "properties": {
+          "credit": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Credit",
+            "type": "string"
+          },
+          "debit": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Debit",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "suggested_accounts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Suggested Accounts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "role",
+          "label",
+          "suggested_accounts",
+          "debit",
+          "credit",
+          "note"
+        ],
+        "title": "DisposalLineOut",
+        "type": "object"
+      },
+      "DisposalProposalOut": {
+        "properties": {
+          "accumulated_depreciation": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Accumulated Depreciation",
+            "type": "string"
+          },
+          "asset": {
+            "$ref": "#/components/schemas/FixedAssetOut"
+          },
+          "carrying_amount": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Carrying Amount",
+            "type": "string"
+          },
+          "completed_periods": {
+            "title": "Completed Periods",
+            "type": "integer"
+          },
+          "disposed_on": {
+            "format": "date",
+            "title": "Disposed On",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "current",
+              "hao"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/DisposalLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "posting_disabled": {
+            "title": "Posting Disabled",
+            "type": "boolean"
+          },
+          "proceeds": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Proceeds",
+            "type": "string"
+          },
+          "recorded": {
+            "default": false,
+            "title": "Recorded",
+            "type": "boolean"
+          },
+          "result_amount": {
+            "description": "Solde signé en unités mineures (positif = débiteur), en chaîne",
+            "pattern": "^-?(0|[1-9][0-9]*)$",
+            "title": "Result Amount",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "asset",
+          "disposed_on",
+          "kind",
+          "proceeds",
+          "completed_periods",
+          "accumulated_depreciation",
+          "carrying_amount",
+          "result_amount",
+          "lines",
+          "warnings",
+          "posting_disabled"
+        ],
+        "title": "DisposalProposalOut",
+        "type": "object"
+      },
       "DocumentCreate": {
         "additionalProperties": false,
         "properties": {
@@ -11211,6 +11392,14 @@
       },
       "ReadingSuggestions": {
         "properties": {
+          "accounts": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
           "amounts": {
             "items": {
               "type": "string"
@@ -24203,6 +24392,228 @@
           }
         ],
         "summary": "Fixed Assets Summary",
+        "tags": [
+          "immobilisations"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/fixed-assets/{asset_id}/disposal-preview": {
+      "post": {
+        "description": "Aperçu de cession : montants et lignes proposées, sans persistance.",
+        "operationId": "disposal_preview_api_v1_companies__company_id__fixed_assets__asset_id__disposal_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Asset Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisposalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisposalProposalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Disposal Preview",
+        "tags": [
+          "immobilisations"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/fixed-assets/{asset_id}/disposal-proposals": {
+      "post": {
+        "description": "Enregistre la proposition dans l'audit ; aucune écriture comptable.",
+        "operationId": "create_disposal_proposal_api_v1_companies__company_id__fixed_assets__asset_id__disposal_proposals_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "asset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Asset Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DisposalIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisposalProposalOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Disposal Proposal",
         "tags": [
           "immobilisations"
         ]

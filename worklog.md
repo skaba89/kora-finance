@@ -29,6 +29,24 @@ d’activation licences ; 0 `test.fixme` / `describe.skip`. Livrable
 skips coché ; D01–D10 et score global inchangés. Docs only, aucun correctif
 runtime (vague licences = seed/isolation, pas bug de sélecteur trivial).
 
+## 2026-12-11 — P06-C relances SaaS préparation
+
+Préparation manuelle de relance sur l'admin facturation pour les factures
+`OVERDUE` : panneau modal FR/EN (texte avec dossier, n° facture, échéance, reste
+dû via `formatMoney`), actions copier + `mailto:` — aucun SMTP automatique, aucun
+paiement en ligne (D5). Zéro endpoint / OpenAPI / Alembic. Vitest montants exacts
++ E2E admin desktop-only. Reste : portail client, ARR/churn, envoi tracé éventuel.
+
+## 2026-12-11 — P13 suggestions comptes lecture
+
+Lecture assistée des pièces : clé `accounts` (préfixes SYSCOHADA candidats) via
+heuristiques déterministes FR→comptes usuels (loyer→61, salaire→66, client/facture→41,
+fournisseur→40, banque→52, caisse→57, TVA→443/445). Suggestions **jamais appliquées** ;
+passerelle toujours désactivée par défaut. Schéma `ReadingSuggestions` + openapi +
+`schema.ts` ; panneau `reading-panel` FR/EN avec rappel « à vérifier / non appliqué ».
+Affectations à valider par un expert-comptable guinéen. Aucune migration. Tests
+unitaires purs + assertions HTTP lecture adaptées. Contrat régénéré hors Docker.
+
 ## 2026-12-11 — P14 WCAG parcours critiques
 
 Branche `cursor/p14-wcag-critical-db87`. Frontend only : formulaires auth
@@ -49,6 +67,16 @@ normalisé, libellé, `is_active`, RLS FORCE, INSERT/SELECT). Service + routes
 dépendance analytique). Aucune colonne sur `expense_budgets`. Tests HTTP
 isolation + lecteur 403 + non-régression budget par compte. Reste : rattachement
 aux lignes budgétaires, scénarios, import (non cadrés dans le code).
+
+## 2026-12-11 — P18 cession immobilisations (tranche preview)
+
+Sans migration : calcul VNA / produit / écart, preview HTTP
+`…/disposal-preview` et enregistrement audit `asset.disposal_proposed`
+(`…/disposal-proposals`) — **jamais d'écriture auto-postée**. Comptes
+654/754 vs 81/82 indicatifs. UI proposition sur la fiche immobilisation.
+Note expert `docs/NOTE_EXPERT_CESSIONS_IMMOBILISATIONS.md`. Tests purs +
+HTTP. Contrat OpenAPI régénéré. Suite : statut « cédée » / table
+(`0054` réservé) après validation expert.
 
 ## 2026-12-11 — P09-D calendrier fiscal & dossiers préparatoires
 
