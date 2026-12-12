@@ -28,6 +28,8 @@ from kora.exports.document import Document
 from kora.models.assets import FixedAsset
 from kora.models.identity import Company, User
 from kora.models.organization import FiscalYear
+from kora.payroll import documents as payroll_documents
+from kora.payroll import runs
 
 Format = Literal["pdf", "xlsx"]
 Kind = Literal["balance", "grand-livre", "ecritures", "etats-financiers", "tft", "balance-agee"]
@@ -107,12 +109,13 @@ def _audit(
     actor_user_id: uuid.UUID,
     ctx: RequestContext,
     details: dict[str, str | int] | None = None,
+    entity_id: uuid.UUID | None = None,
 ) -> None:
     record_event(
         session,
         action="export.generated",
         entity_type="export",
-        entity_id=None,
+        entity_id=entity_id,
         payload={
             "type": kind,
             "format": file_format,
@@ -314,5 +317,50 @@ def generate_axis_report(
         actor_user_id=user.id,
         ctx=ctx,
         details={"axe": axis.code, "valeurs_filtrees": len(set(value_ids))},
+    )
+    return exported
+
+
+PayrollKind = Literal["bulletin-paie", "journal-paie"]
+
+
+def generate_payroll(
+    session: Session,
+    company_id: uuid.UUID,
+    resource_id: uuid.UUID,
+    *,
+    kind: PayrollKind,
+    file_format: Format,
+    actor_user_id: uuid.UUID,
+    ctx: RequestContext,
+) -> ExportFile:
+    """Documents de paie simulée (P17) ; permission et module vérifiés par la route.
+    Nom de fichier et audit ne portent que des identifiants, jamais le nom du salarié."""
+    company = session.get(Company, company_id)
+    if company is None:
+        raise NotFoundError("Dossier introuvable.")
+    # Une ressource absente ou d'un autre dossier ne consomme pas le quota.
+    if kind == "bulletin-paie":
+        runs.get_slip(session, company_id, resource_id)
+    else:
+        runs.get_run(session, company_id, resource_id)
+    _check_quota(actor_user_id, company_id)
+    with lecture_instantanee(company_id) as snap:
+        if kind == "bulletin-paie":
+            document, period = payroll_documents.payslip(snap, company, resource_id)
+        else:
+            document, period = payroll_documents.journal(snap, company, resource_id)
+    exported = _render(
+        company, document, file_format, f"simulation-{kind}", f"{period:%Y%m}-{resource_id.hex[:8]}"
+    )
+    _audit(
+        session,
+        kind=kind,
+        file_format=file_format,
+        rows=sum(len(section.rows) for section in document.sections),
+        periode=f"{period:%Y-%m}",
+        actor_user_id=actor_user_id,
+        ctx=ctx,
+        entity_id=resource_id,
     )
     return exported

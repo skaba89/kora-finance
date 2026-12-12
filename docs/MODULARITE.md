@@ -202,3 +202,20 @@ explicite, même politique que V09c) : aucun dossier existant ne change d'état.
 Budgets historique n'est pas soumis au module. Routes `/companies/{id}/analytics`
 toutes gardées par `require_enabled_module` (403 si inactif), lecture
 `entries:read`, création et ventilation `entries:write`.
+
+## P17 — registre des salariés et paie en SIMULATION (2026-12-12)
+
+`payroll` est ajouté au catalogue avec `released=True`, `default_enabled=False` et une
+dépendance à `accounting`. Deux permissions dédiées, `payroll:read` et `payroll:manage`,
+protègent les salaires : dirigeant, comptable et rôles de cabinet ; jamais le lecteur.
+Toutes les routes `/companies/{id}/payroll` passent par le RBAC puis
+`require_enabled_module` ; l'écran `/dossiers/{id}/paie` exige les deux.
+
+Tout reste une simulation (décision D11) : documents marqués « SIMULATION — document non
+réglementaire », aperçu d'écriture en lecture seule, aucune écriture comptable ni
+déclaration. Les conventions suivantes sont **à valider par un expert-comptable guinéen** :
+gains (primes, indemnités, heures supplémentaires) entièrement dans le brut, absence saisie
+en montant, aucun prorata en cas d'entrée, de sortie ou de changement de contrat en cours de
+mois (avertissement), plancher CNSS non appliqué, comptes suggérés (661, 664, 641, 422, 431,
+447, 442, 421). Hors périmètre : portail salarié, congés, paie réglementaire. La page
+publique garde « En préparation ».
