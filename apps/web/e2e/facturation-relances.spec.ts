@@ -33,10 +33,15 @@ test("facturation SaaS : préparer une relance sur facture échue", async ({ pag
 
   await page.getByLabel("Dossier client").selectOption({ label: company });
   await page.getByLabel("Libellé").fill("Abonnement Kora Finance — Relance E2E");
+  // L'échéance ne peut précéder l'émission : une facture échue a été émise avant.
+  await page.getByLabel("Date d'émission").fill(isoDaysAgo(10));
   await page.getByLabel("Échéance").fill(isoDaysAgo(7));
   await page.getByLabel("Montant HT (GNF)").fill("100000");
   await page.getByLabel(/Taux de TVA/).fill("0");
   await page.getByRole("button", { name: "Émettre la facture" }).click();
+  // Attendre l'émission avant de filtrer : naviguer trop tôt masquerait un refus.
+  const issued = page.getByRole("list", { name: "Factures" }).getByRole("listitem").filter({ hasText: company });
+  await expect(issued).toHaveCount(1);
 
   await page
     .getByRole("navigation", { name: "Filtrer par état" })
