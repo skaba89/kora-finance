@@ -23,7 +23,7 @@ class ScopeUsage:
     collaborators: Usage
 
 
-def _usage(used: int, limit: int | None) -> Usage:
+def usage_of(used: int, limit: int | None) -> Usage:
     """Agrège plafond, capacité restante et autorisation de création pure."""
     return Usage(
         used=used,
@@ -44,6 +44,6 @@ def summarize_scope_usage(
     """Consommations fournies par un appelant autorisé, sans accès aux dossiers."""
     return ScopeUsage(
         scope=scope,
-        dossiers=_usage(active_dossiers, policy.active_dossiers),
-        collaborators=_usage(collaborators, policy.collaborators),
+        dossiers=usage_of(active_dossiers, policy.active_dossiers),
+        collaborators=usage_of(collaborators, policy.collaborators),
     )

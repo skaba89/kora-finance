@@ -55,6 +55,7 @@ class FirmPortfolioCompany(BaseModel):
     trade_name: str | None
     city: str | None
     currency: str
+    archived_at: datetime | None
 
 
 class AssignmentCreate(RequestBody):
@@ -118,6 +119,7 @@ def list_firm_portfolio(
             trade_name=company.trade_name,
             city=company.city,
             currency=company.currency,
+            archived_at=company.archived_at,
         )
         for company in firms.list_firm_portfolio(db, user, firm_id)
     ]

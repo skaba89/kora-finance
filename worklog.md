@@ -3,6 +3,17 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-12 — P05-C périmètres commerciaux, quota de dossiers et archivage
+
+Migration `0055` : abonnement de périmètre (cabinet ou entreprise), rattachements et
+historique en ajout seul. Le quota de dossiers est contrôlé dans la transaction de
+création, de rattachement et de réactivation, sous verrou de l'abonnement. Mode par
+défaut inchangé (`observe`) : un dépassement est tracé, jamais bloqué ; le blocage
+commercial attend une validation DSIG. Archivage d'un dossier : lecture seule par garde
+centrale, réversible, aucune donnée supprimée ; la purge de rétention des imports
+continue. Console plateforme, vue client et vue cabinet FR/EN. Offre fictive
+`recette-quotas` ajoutée au seed de recette. Reste : décision DSIG sur le blocage.
+
 ## 2026-12-11 — Vague 2 Excellence 99 (parallèle)
 
 Campagnes lancées sans migration : P13 suggestions comptes (seul openapi),

@@ -1,13 +1,10 @@
 """Quota commercial de dossiers actifs (P05-C).
 
-Lecture et projection sous périmètre commercial explicite. Le mode
-``KORA_COMMERCIAL_QUOTA_MODE`` est exposé pour l'administration ; ce module
-ne refuse jamais une création (l'enforcement multi-dossiers reste hors lot).
+Lecture et projection pour la licence par dossier (``ScopeKind.COMPANY``), qui garde
+son comportement : ce module ne refuse jamais rien. Le contrôle transactionnel porte
+sur les périmètres persistés (``scope_store``), avec rattachement explicite.
 
-Les dossiers archivés ne sont pas encore modélisés : tout dossier existant
-compte comme actif. Le rattachement multi-dossiers d'un cabinet utilise
-``ScopeKind.FIRM`` ; la licence actuelle reste liée au dossier
-(``ScopeKind.COMPANY``).
+Un dossier archivé ne compte pas comme actif.
 """
 
 from __future__ import annotations
@@ -44,11 +41,15 @@ class CommercialQuotaSnapshot:
 def count_active_dossiers(session: Session, scope: CommercialScope) -> int:
     """Nombre de dossiers actifs du périmètre ; aucune décision d'autorisation."""
     if scope.kind is ScopeKind.COMPANY:
-        exists = session.scalar(select(Company.id).where(Company.id == scope.subject_id))
+        exists = session.scalar(
+            select(Company.id).where(Company.id == scope.subject_id, Company.archived_at.is_(None))
+        )
         return 1 if exists is not None else 0
     return int(
         session.scalar(
-            select(func.count()).select_from(Company).where(Company.firm_id == scope.subject_id)
+            select(func.count())
+            .select_from(Company)
+            .where(Company.firm_id == scope.subject_id, Company.archived_at.is_(None))
         )
         or 0
     )

@@ -138,6 +138,11 @@ class Company(Base):
     created_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = created_at_column()
     updated_at: Mapped[datetime] = updated_at_column()
+    # Dossier archivé : données intactes et consultables, aucune écriture métier
+    # (garde centrale dans `tenancy/deps.py`) ; il ne compte plus dans le quota.
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archived_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    archive_reason: Mapped[str | None] = mapped_column(String(500))
 
     firm: Mapped[Firm | None] = relationship()
 
@@ -145,6 +150,11 @@ class Company(Base):
         CheckConstraint(_in("legal_form", tuple(LegalForm)), name="legal_form_valid"),
         CheckConstraint("currency ~ '^[A-Z]{3}$'", name="currency_iso4217"),
         CheckConstraint("length(trim(legal_name)) > 0", name="legal_name_not_blank"),
+        CheckConstraint(
+            "(archived_at IS NULL) = (archived_by_user_id IS NULL)"
+            " AND (archived_at IS NULL) = (archive_reason IS NULL)",
+            name="archive_consistent",
+        ),
     )
 
 
