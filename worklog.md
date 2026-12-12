@@ -18,6 +18,16 @@ d’activation licences ; 0 `test.fixme` / `describe.skip`. Livrable
 skips coché ; D01–D10 et score global inchangés. Docs only, aucun correctif
 runtime (vague licences = seed/isolation, pas bug de sélecteur trivial).
 
+## 2026-12-11 — P13 suggestions comptes lecture
+
+Lecture assistée des pièces : clé `accounts` (préfixes SYSCOHADA candidats) via
+heuristiques déterministes FR→comptes usuels (loyer→61, salaire→66, client/facture→41,
+fournisseur→40, banque→52, caisse→57, TVA→443/445). Suggestions **jamais appliquées** ;
+passerelle toujours désactivée par défaut. Schéma `ReadingSuggestions` + openapi +
+`schema.ts` ; panneau `reading-panel` FR/EN avec rappel « à vérifier / non appliqué ».
+Affectations à valider par un expert-comptable guinéen. Aucune migration. Tests
+unitaires purs + assertions HTTP lecture adaptées. Contrat régénéré hors Docker.
+
 ## 2026-12-11 — P14 WCAG parcours critiques
 
 Branche `cursor/p14-wcag-critical-db87`. Frontend only : formulaires auth

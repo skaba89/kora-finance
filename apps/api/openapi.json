@@ -11077,6 +11077,14 @@
       },
       "ReadingSuggestions": {
         "properties": {
+          "accounts": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
           "amounts": {
             "items": {
               "type": "string"

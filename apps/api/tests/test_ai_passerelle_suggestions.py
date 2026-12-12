@@ -213,7 +213,51 @@ def test_montants_toujours_des_chaines_de_chiffres_et_bornes() -> None:
 
 
 def test_texte_vide() -> None:
-    assert suggestions.suggest("") == {"dates": [], "amounts": []}
+    assert suggestions.suggest("") == {"dates": [], "amounts": [], "accounts": []}
+
+
+@pytest.mark.parametrize(
+    ("texte", "attendu"),
+    [
+        ("Facture client du 05/12/2026", ["41"]),
+        ("Règlement fournisseur", ["40"]),
+        ("Loyer mensuel du local", ["61"]),
+        ("Salaire et rémunération du personnel", ["66"]),
+        ("Virement bancaire reçu", ["52"]),
+        ("Retrait caisse en espèces", ["57"]),
+        ("TVA 18 %", ["443", "445"]),
+        ("Facture + TVA collectée", ["41", "443", "445"]),
+        ("Aucun mot comptable ici", []),
+    ],
+)
+def test_comptes_par_mots_cles(texte: str, attendu: list[str]) -> None:
+    assert suggestions.extract_accounts(texte) == attendu
+
+
+def test_comptes_sur_facture_type_et_borne() -> None:
+    assert suggestions.extract_accounts(FACTURE) == ["41", "443", "445"]
+    texte = " ".join(
+        [
+            "loyer",
+            "salaire",
+            "fournisseur",
+            "client",
+            "banque",
+            "caisse",
+            "TVA",
+            "facture",
+            "virement",
+        ]
+    )
+    codes = suggestions.extract_accounts(texte)
+    assert len(codes) == suggestions.MAX_ACCOUNTS
+    assert all(isinstance(c, str) and c.isdigit() for c in codes)
+
+
+def test_suggest_inclut_les_trois_cles() -> None:
+    result = suggestions.suggest(FACTURE)
+    assert set(result) == {"dates", "amounts", "accounts"}
+    assert result["accounts"] == ["41", "443", "445"]
 
 
 # --- Règle de la phase 7 : l'IA propose, l'humain décide --------------------------

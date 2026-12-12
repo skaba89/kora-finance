@@ -149,6 +149,9 @@ class ReadingSuggestions(BaseModel):
     dates: list[str]
     # Montants en chaînes de chiffres (unités mineures, jamais de flottant).
     amounts: list[str]
+    # Préfixes SYSCOHADA candidats (heuristique) — jamais appliqués automatiquement.
+    # Défaut vide : lectures antérieures sans la clé restent lisibles.
+    accounts: list[str] = []
 
 
 class ReadingOut(BaseModel):
