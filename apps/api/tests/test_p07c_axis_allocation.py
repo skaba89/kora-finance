@@ -213,6 +213,24 @@ def test_modele_reutilisable_applique_a_une_ligne(analytics: Analytics, db: Sess
 # --- Réconciliation, indépendance des axes, rapport
 
 
+def test_modeles_et_historique_tries_par_code(analytics: Analytics) -> None:
+    """Les identifiants sont aléatoires : l'ordre affiché suit le code de la valeur."""
+    axis = analytics.axis("PROJET")
+    codes = ["P6", "P2", "P5", "P1", "P4", "P3"]
+    values = {code: analytics.value(axis, code) for code in codes}
+    by_id = {value_id: code for code, value_id in values.items()}
+    weights = _weights({value_id: 1 for value_id in values.values()})
+    url = f"/analytics/axes/{axis}"
+    assert analytics.post(f"{url}/templates", {"name": "M", "weights": weights}).status_code == 201
+    allocation = f"{url}/lines/{analytics.line('601', 600)}/allocation"
+    assert analytics.post(allocation, {"weights": weights}).status_code == 201
+
+    template = analytics.get(f"{url}/templates").json()["items"][0]
+    assert [by_id[w["value_id"]] for w in template["weights"]] == sorted(codes)
+    version = analytics.get(allocation).json()["versions"][0]
+    assert [by_id[s["value_id"]] for s in version["shares"]] == sorted(codes)
+
+
 def test_chaque_axe_reconcilie_sans_double_comptage(analytics: Analytics) -> None:
     projet, site = analytics.axis("PROJET"), analytics.axis("SITE")
     p = [analytics.value(projet, f"P{i}") for i in range(3)]

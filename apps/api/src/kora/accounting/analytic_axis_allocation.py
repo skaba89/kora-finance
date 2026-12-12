@@ -25,7 +25,7 @@ from kora.accounting.analytic_lines import ALLOCABLE_CLASSES
 from kora.audit.service import record_event
 from kora.core.errors import BusinessRuleError, ConflictError, NotFoundError
 from kora.models.accounting import Account
-from kora.models.analytics import AnalyticAxisAllocation, AnalyticAxisShare
+from kora.models.analytics import AnalyticAxisAllocation, AnalyticAxisShare, AnalyticAxisValue
 from kora.models.identity import User
 from kora.models.ledger import EntryStatus, JournalEntry, JournalLine
 from kora.models.organization import FiscalYear, FiscalYearStatus
@@ -121,11 +121,13 @@ def _versions(
     shares: dict[uuid.UUID, list[AxisShare]] = {a.id: [] for a in allocations}
     for row in session.scalars(
         select(AnalyticAxisShare)
+        .join(AnalyticAxisValue, AnalyticAxisValue.id == AnalyticAxisShare.value_id)
         .where(
             AnalyticAxisShare.tenant_id == company_id,
+            AnalyticAxisValue.tenant_id == company_id,
             AnalyticAxisShare.allocation_id.in_(shares),
         )
-        .order_by(AnalyticAxisShare.value_id)
+        .order_by(AnalyticAxisValue.code)  # ordre lisible et stable, jamais celui des UUID
     ):
         shares[row.allocation_id].append(AxisShare(row.value_id, row.weight, row.amount))
     return tuple(

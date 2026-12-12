@@ -16,7 +16,11 @@ from sqlalchemy.orm import Session
 from kora.accounting.analytic_axis_access import authorize, check_page, check_weights, get_axis
 from kora.audit.service import record_event
 from kora.core.errors import BusinessRuleError, ConflictError, NotFoundError
-from kora.models.analytics import AnalyticAxisTemplate, AnalyticAxisTemplateWeight
+from kora.models.analytics import (
+    AnalyticAxisTemplate,
+    AnalyticAxisTemplateWeight,
+    AnalyticAxisValue,
+)
 from kora.models.identity import User
 from kora.tenancy.permissions import Permission
 
@@ -55,11 +59,13 @@ def list_templates(
     weights: dict[uuid.UUID, dict[uuid.UUID, int]] = {t.id: {} for t in templates}
     for row in session.scalars(
         select(AnalyticAxisTemplateWeight)
+        .join(AnalyticAxisValue, AnalyticAxisValue.id == AnalyticAxisTemplateWeight.value_id)
         .where(
             AnalyticAxisTemplateWeight.tenant_id == company_id,
+            AnalyticAxisValue.tenant_id == company_id,
             AnalyticAxisTemplateWeight.template_id.in_(weights),
         )
-        .order_by(AnalyticAxisTemplateWeight.value_id)
+        .order_by(AnalyticAxisValue.code)  # ordre lisible et stable, jamais celui des UUID
     ):
         weights[row.template_id][row.value_id] = row.weight
     return [AxisTemplate(t.id, t.name, weights[t.id]) for t in templates]
