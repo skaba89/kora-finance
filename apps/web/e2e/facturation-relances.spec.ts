@@ -52,7 +52,6 @@ test("facturation SaaS : préparer une relance sur facture échue", async ({ pag
   await expect(card).toContainText("Impayée échue");
   await expect(card).toContainText(/100\s000\sGNF/);
 
-  await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await card.getByRole("button", { name: "Préparer une relance" }).click();
   const dialog = page.getByRole("dialog", { name: "Préparer une relance" });
   await expect(dialog).toBeVisible();
@@ -65,5 +64,8 @@ test("facturation SaaS : préparer une relance sur facture échue", async ({ pag
     /^mailto:\?subject=/,
   );
   await dialog.getByRole("button", { name: "Copier le texte" }).click();
-  await expect(dialog.getByRole("button", { name: "Copié" })).toBeVisible();
+  // En E2E (http://web:3000, contexte non sécurisé) le presse-papiers n'existe pas :
+  // l'échec doit être annoncé et le texte sélectionné. La copie réussie est testée en Vitest.
+  await expect(dialog.getByRole("alert")).toContainText("Copie automatique indisponible");
+  await expect(textbox).toBeFocused();
 });

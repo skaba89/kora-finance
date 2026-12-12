@@ -23,7 +23,9 @@ type Props = Omit<BillingReminderFields, "locale"> & {
 export function PrepareBillingReminder(props: Props) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
-  const [copied, setCopied] = useState(false);
+  const textRef = useRef<HTMLTextAreaElement>(null);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const copied = copyState === "copied";
   const fields: BillingReminderFields = props;
   const text = buildBillingReminderText(fields);
   const subject = buildBillingReminderSubject(fields);
@@ -31,7 +33,7 @@ export function PrepareBillingReminder(props: Props) {
   const en = props.locale === "en";
 
   function open() {
-    setCopied(false);
+    setCopyState("idle");
     dialogRef.current?.showModal();
   }
 
@@ -42,9 +44,13 @@ export function PrepareBillingReminder(props: Props) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
-      setCopied(true);
+      setCopyState("copied");
     } catch {
-      setCopied(false);
+      // Presse-papiers refusé ou absent (contexte non HTTPS) : le dire et
+      // sélectionner le texte pour une copie manuelle.
+      setCopyState("failed");
+      textRef.current?.focus();
+      textRef.current?.select();
     }
   }
 
@@ -57,7 +63,7 @@ export function PrepareBillingReminder(props: Props) {
         ref={dialogRef}
         aria-labelledby={titleId}
         className="bg-background text-foreground fixed inset-0 m-auto max-h-[min(90vh,40rem)] w-[min(100%-2rem,36rem)] rounded-lg border p-0 shadow-lg open:flex open:flex-col"
-        onClose={() => setCopied(false)}
+        onClose={() => setCopyState("idle")}
       >
         <div className="flex items-start justify-between gap-3 border-b px-4 py-3">
           <h2 id={titleId} className="text-base font-semibold">
@@ -80,6 +86,7 @@ export function PrepareBillingReminder(props: Props) {
           <label className="grid gap-1.5">
             <span className="font-medium">{en ? "Reminder text" : "Texte de relance"}</span>
             <textarea
+              ref={textRef}
               readOnly
               rows={14}
               className="min-h-48 w-full rounded-md border bg-muted/40 px-3 py-2 font-mono text-xs leading-relaxed"
@@ -87,6 +94,13 @@ export function PrepareBillingReminder(props: Props) {
               aria-label={en ? "Reminder text" : "Texte de relance"}
             />
           </label>
+          {copyState === "failed" ? (
+            <p role="alert" className="text-destructive">
+              {en
+                ? "Automatic copy unavailable. The text is selected: copy it with Ctrl+C (or ⌘C)."
+                : "Copie automatique indisponible. Le texte est sélectionné : copiez-le avec Ctrl+C (ou ⌘C)."}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" onClick={copy}>
               {copied
