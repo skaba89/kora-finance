@@ -1951,6 +1951,87 @@
         "title": "BudgetRevisionCreated",
         "type": "object"
       },
+      "CalendarObligationOut": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "deadline_sourced": {
+            "title": "Deadline Sourced",
+            "type": "boolean"
+          },
+          "due_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due Date"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "legal_basis": {
+            "title": "Legal Basis",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "period_end": {
+            "format": "date",
+            "title": "Period End",
+            "type": "string"
+          },
+          "period_start": {
+            "format": "date",
+            "title": "Period Start",
+            "type": "string"
+          },
+          "preparation_only": {
+            "default": true,
+            "title": "Preparation Only",
+            "type": "boolean"
+          },
+          "rule_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rule Codes",
+            "type": "array"
+          },
+          "source_article": {
+            "title": "Source Article",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "period_start",
+          "period_end",
+          "due_date",
+          "deadline_sourced",
+          "rule_codes",
+          "legal_basis",
+          "source_url",
+          "source_article",
+          "notes"
+        ],
+        "title": "CalendarObligationOut",
+        "type": "object"
+      },
       "CancellationIn": {
         "additionalProperties": false,
         "properties": {
@@ -2276,6 +2357,46 @@
           "mode"
         ],
         "title": "CollaboratorUsageOut",
+        "type": "object"
+      },
+      "CommercialQuotaUsageOut": {
+        "properties": {
+          "collaborators": {
+            "$ref": "#/components/schemas/QuotaDimensionOut"
+          },
+          "dossiers": {
+            "$ref": "#/components/schemas/QuotaDimensionOut"
+          },
+          "licensed": {
+            "title": "Licensed",
+            "type": "boolean"
+          },
+          "mode": {
+            "enum": [
+              "off",
+              "observe",
+              "enforce"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "scope_kind": {
+            "enum": [
+              "company",
+              "firm"
+            ],
+            "title": "Scope Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "scope_kind",
+          "licensed",
+          "mode",
+          "dossiers",
+          "collaborators"
+        ],
+        "title": "CommercialQuotaUsageOut",
         "type": "object"
       },
       "CompanyAccess": {
@@ -4975,6 +5096,76 @@
         "title": "FirmPortfolioCompany",
         "type": "object"
       },
+      "FiscalCalendarOut": {
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "mode": {
+            "const": "preparation",
+            "default": "preparation",
+            "title": "Mode",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "integer"
+          },
+          "obligations": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarObligationOut"
+            },
+            "title": "Obligations",
+            "type": "array"
+          },
+          "year": {
+            "title": "Year",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "year",
+          "month",
+          "obligations"
+        ],
+        "title": "FiscalCalendarOut",
+        "type": "object"
+      },
+      "FiscalPreparationsOut": {
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "mode": {
+            "const": "preparation",
+            "default": "preparation",
+            "title": "Mode",
+            "type": "string"
+          },
+          "on": {
+            "format": "date",
+            "title": "On",
+            "type": "string"
+          },
+          "packs": {
+            "items": {
+              "$ref": "#/components/schemas/PreparationPackOut"
+            },
+            "title": "Packs",
+            "type": "array"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "on",
+          "packs"
+        ],
+        "title": "FiscalPreparationsOut",
+        "type": "object"
+      },
       "FiscalRuleOut": {
         "properties": {
           "amounts": {
@@ -5083,6 +5274,44 @@
           "reviewed_for_emission"
         ],
         "title": "FiscalRuleOut",
+        "type": "object"
+      },
+      "FiscalRuleReviewsOut": {
+        "properties": {
+          "disclaimer": {
+            "title": "Disclaimer",
+            "type": "string"
+          },
+          "mode": {
+            "const": "preparation",
+            "default": "preparation",
+            "title": "Mode",
+            "type": "string"
+          },
+          "on": {
+            "format": "date",
+            "title": "On",
+            "type": "string"
+          },
+          "persistence_note": {
+            "default": "Aucune validation humaine n'est persistée dans ce lot : validated_by reste lu depuis le registre versionné (non pré-rempli).",
+            "title": "Persistence Note",
+            "type": "string"
+          },
+          "reviews": {
+            "items": {
+              "$ref": "#/components/schemas/RuleReviewOut"
+            },
+            "title": "Reviews",
+            "type": "array"
+          }
+        },
+        "required": [
+          "disclaimer",
+          "on",
+          "reviews"
+        ],
+        "title": "FiscalRuleReviewsOut",
         "type": "object"
       },
       "FiscalRulesOut": {
@@ -9161,6 +9390,65 @@
         "title": "PeriodRef",
         "type": "object"
       },
+      "PreparationPackOut": {
+        "properties": {
+          "blockers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Blockers",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "emission_blocked": {
+            "title": "Emission Blocked",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "notes": {
+            "title": "Notes",
+            "type": "string"
+          },
+          "period_kind": {
+            "enum": [
+              "month",
+              "year",
+              "on_demand"
+            ],
+            "title": "Period Kind",
+            "type": "string"
+          },
+          "preparation_only": {
+            "default": true,
+            "title": "Preparation Only",
+            "type": "boolean"
+          },
+          "rule_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Rule Codes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "period_kind",
+          "rule_codes",
+          "emission_blocked",
+          "blockers",
+          "notes"
+        ],
+        "title": "PreparationPackOut",
+        "type": "object"
+      },
       "PreviewLine": {
         "properties": {
           "account_id": {
@@ -10451,6 +10739,53 @@
         "title": "PurchaseRefundOut",
         "type": "object"
       },
+      "QuotaDimensionOut": {
+        "properties": {
+          "exceeded": {
+            "title": "Exceeded",
+            "type": "boolean"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "permits_next": {
+            "title": "Permits Next",
+            "type": "boolean"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "used",
+          "limit",
+          "remaining",
+          "exceeded",
+          "permits_next"
+        ],
+        "title": "QuotaDimensionOut",
+        "type": "object"
+      },
       "ReadingOut": {
         "description": "Lecture assistée d'une pièce (7A) : texte reconnu et SUGGESTIONS, jamais appliquées.",
         "properties": {
@@ -11199,6 +11534,68 @@
           "article"
         ],
         "title": "RuleRefOut",
+        "type": "object"
+      },
+      "RuleReviewOut": {
+        "properties": {
+          "blocker_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocker Reason"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "documentary_source_is_not_approval": {
+            "default": true,
+            "title": "Documentary Source Is Not Approval",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reviewed_for_emission": {
+            "title": "Reviewed For Emission",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "sourced_official",
+              "sourced_secondary",
+              "unverified"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "validated_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validated By"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "status",
+          "validated_by",
+          "reviewed_for_emission",
+          "blocker_reason"
+        ],
+        "title": "RuleReviewOut",
         "type": "object"
       },
       "Scenario": {
@@ -21778,6 +22175,299 @@
         ]
       }
     },
+    "/api/v1/companies/{company_id}/fiscal/calendar": {
+      "get": {
+        "description": "Calendrier préparatoire du mois : échéances sourcées uniquement.",
+        "operationId": "get_fiscal_calendar_api_v1_companies__company_id__fiscal_calendar_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Année civile",
+            "in": "query",
+            "name": "year",
+            "required": true,
+            "schema": {
+              "description": "Année civile",
+              "maximum": 2100,
+              "minimum": 2026,
+              "title": "Year",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Mois civil (1–12)",
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "description": "Mois civil (1–12)",
+              "maximum": 12,
+              "minimum": 1,
+              "title": "Month",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalCalendarOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Fiscal Calendar",
+        "tags": [
+          "fiscalité"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/fiscal/preparations": {
+      "get": {
+        "description": "Dossiers préparatoires : règles requises et blocages d'émission.",
+        "operationId": "list_fiscal_preparations_api_v1_companies__company_id__fiscal_preparations_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Date d'effet",
+            "in": "query",
+            "name": "on",
+            "required": true,
+            "schema": {
+              "description": "Date d'effet",
+              "format": "date",
+              "title": "On",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalPreparationsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Fiscal Preparations",
+        "tags": [
+          "fiscalité"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/fiscal/rule-reviews": {
+      "get": {
+        "description": "Statut de revue humaine (lecture) : source ≠ validation métier.",
+        "operationId": "list_fiscal_rule_reviews_api_v1_companies__company_id__fiscal_rule_reviews_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Date d'effet",
+            "in": "query",
+            "name": "on",
+            "required": true,
+            "schema": {
+              "description": "Date d'effet",
+              "format": "date",
+              "title": "On",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalRuleReviewsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Fiscal Rule Reviews",
+        "tags": [
+          "fiscalité"
+        ]
+      }
+    },
     "/api/v1/companies/{company_id}/fiscal/rules": {
       "get": {
         "description": "Catalogue des règles en vigueur à la date, sans calcul ni écriture.",
@@ -21867,7 +22557,7 @@
         ],
         "summary": "List Fiscal Rules",
         "tags": [
-          "simulation fiscale"
+          "fiscalité"
         ]
       }
     },
@@ -21989,7 +22679,7 @@
         ],
         "summary": "Simulate Corporate Tax",
         "tags": [
-          "simulation fiscale"
+          "fiscalité"
         ]
       }
     },
@@ -22110,7 +22800,7 @@
         ],
         "summary": "Simulate Minimum Tax",
         "tags": [
-          "simulation fiscale"
+          "fiscalité"
         ]
       }
     },
@@ -22228,7 +22918,7 @@
         ],
         "summary": "Simulate Payslip",
         "tags": [
-          "simulation fiscale"
+          "fiscalité"
         ]
       }
     },
@@ -22346,7 +23036,7 @@
         ],
         "summary": "Simulate Vat",
         "tags": [
-          "simulation fiscale"
+          "fiscalité"
         ]
       }
     },
@@ -35831,6 +36521,85 @@
           }
         ],
         "summary": "Platform Module Update",
+        "tags": [
+          "modules"
+        ]
+      }
+    },
+    "/api/v1/platform/module-clients/{client_id}/quota-usage": {
+      "get": {
+        "description": "P05-C : consommation dossiers actifs et collaborateurs (lecture seule).",
+        "operationId": "platform_client_quota_usage_api_v1_platform_module_clients__client_id__quota_usage_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommercialQuotaUsageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Platform Client Quota Usage",
         "tags": [
           "modules"
         ]
