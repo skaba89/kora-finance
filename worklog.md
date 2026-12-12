@@ -3,6 +3,15 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-12 — P17 registre des salariés et paie en simulation
+
+Migration `0056` (parente `0053`, à rechaîner si une autre migration est fusionnée avant).
+Module `payroll` désactivé par défaut, permissions `payroll:read|manage` refusées au lecteur.
+Salariés, contrats sans chevauchement, lots mensuels brouillon → arrêté immuable → annulé,
+bulletins et journal marqués SIMULATION, aperçu d'écriture sans création. `hide_parameters`
+activé sur le moteur SQL. À valider par un expert-comptable guinéen : primes incluses dans le
+brut, absence de prorata, plancher CNSS, comptes suggérés. Reste : portail salarié, congés.
+
 ## 2026-12-11 — Vague 2 Excellence 99 (parallèle)
 
 Campagnes lancées sans migration : P13 suggestions comptes (seul openapi),

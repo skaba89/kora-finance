@@ -34,7 +34,7 @@ def test_api_modules_par_client(
     assert client.get(capabilities, headers=second.headers).status_code == 404
     initial = client.get(config, headers=headers)
     assert initial.status_code == 200
-    assert len(initial.json()) == 19
+    assert len(initial.json()) == 20
     invalid = client.put(f"{config}/ocr", headers=headers, json={**change, "enabled": True})
     assert invalid.status_code == 422
     invalid = client.put(f"{config}/treasury", headers=headers, json={**change, "enabled": "false"})

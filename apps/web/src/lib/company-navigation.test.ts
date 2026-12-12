@@ -72,3 +72,14 @@ describe("modules livrés désactivés par défaut (V09c)", () => {
     expect(links.flatMap(g => g.items).map(i => i.href)).not.toContain(`${base}/immobilisations`);
   });
 });
+
+describe("paie en simulation (P17)", () => {
+  const links = (allowed: (p: string) => boolean, status?: "enabled" | "disabled") =>
+    companyNavigation(base, fr.nav, allowed, status && [{ module: "payroll", configured_status: status }]).flatMap(g => g.items).map(i => i.href);
+  it("exige à la fois le module actif et la permission dédiée", () => {
+    expect(links(() => true, "enabled")).toContain(`${base}/paie`);
+    expect(links(() => true, "disabled")).not.toContain(`${base}/paie`);
+    expect(links(() => true)).not.toContain(`${base}/paie`);
+    expect(links(p => p !== "payroll:read", "enabled")).not.toContain(`${base}/paie`);
+  });
+});

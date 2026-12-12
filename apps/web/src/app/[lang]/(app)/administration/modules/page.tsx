@@ -35,6 +35,7 @@ const names: Record<Module, [string, string]> = {
   ai: ["Intelligence artificielle", "Artificial intelligence"],
   makitiplus: ["MakitiPlus", "MakitiPlus"],
   payments: ["Paiements", "Payments"],
+  payroll: ["Paie (simulation)", "Payroll (simulation)"],
 };
 
 async function ModuleSettings({ searchParams }: { searchParams: PageProps<"/[lang]/administration/modules">["searchParams"] }) {

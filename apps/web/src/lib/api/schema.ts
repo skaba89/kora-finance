@@ -2138,6 +2138,314 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/payroll/employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Employees
+         * @description Registre trié par matricule, avec le contrat le plus récent.
+         */
+        get: operations["list_employees_api_v1_companies__company_id__payroll_employees_get"];
+        put?: never;
+        /** Create Employee */
+        post: operations["create_employee_api_v1_companies__company_id__payroll_employees_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/employees/{employee_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Employee */
+        get: operations["get_employee_api_v1_companies__company_id__payroll_employees__employee_id__get"];
+        /**
+         * Update Employee
+         * @description Met à jour la fiche ; le matricule n'est pas modifiable, ni le salaire (avenant).
+         */
+        put: operations["update_employee_api_v1_companies__company_id__payroll_employees__employee_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/employees/{employee_id}/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Contract
+         * @description Nouveau contrat ou avenant ; aucun chevauchement pour un même salarié.
+         */
+        post: operations["create_contract_api_v1_companies__company_id__payroll_employees__employee_id__contracts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/employees/{employee_id}/contracts/{contract_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** End Contract */
+        put: operations["end_contract_api_v1_companies__company_id__payroll_employees__employee_id__contracts__contract_id__end_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/payslips/{slip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Payslip */
+        get: operations["get_payslip_api_v1_companies__company_id__payroll_payslips__slip_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/payslips/{slip_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Payslip
+         * @description Bulletin PDF simulé ; quota et audit communs aux exports.
+         */
+        get: operations["export_payslip_api_v1_companies__company_id__payroll_payslips__slip_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/payslips/{slip_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Item
+         * @description Ajoute un élément variable en montant et recalcule le bulletin (brouillon).
+         */
+        post: operations["add_item_api_v1_companies__company_id__payroll_payslips__slip_id__items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/payslips/{slip_id}/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Item */
+        delete: operations["remove_item_api_v1_companies__company_id__payroll_payslips__slip_id__items__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Runs */
+        get: operations["list_runs_api_v1_companies__company_id__payroll_runs_get"];
+        put?: never;
+        /**
+         * Create Run
+         * @description Crée le brouillon du mois depuis les contrats actifs ; un seul lot non annulé.
+         */
+        post: operations["create_run_api_v1_companies__company_id__payroll_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_api_v1_companies__company_id__payroll_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Run
+         * @description Annulation motivée : le lot reste consultable, le mois redevient disponible.
+         */
+        post: operations["cancel_run_api_v1_companies__company_id__payroll_runs__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs/{run_id}/entry-proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Entry Proposal
+         * @description Aperçu équilibré de l'écriture de paie ; rien n'est enregistré.
+         */
+        get: operations["entry_proposal_api_v1_companies__company_id__payroll_runs__run_id__entry_proposal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs/{run_id}/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finalize Run
+         * @description Arrête le lot : bulletins et éléments deviennent immuables.
+         */
+        post: operations["finalize_run_api_v1_companies__company_id__payroll_runs__run_id__finalize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs/{run_id}/journal/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Journal
+         * @description Journal de paie simulé du lot, en Excel ou PDF.
+         */
+        get: operations["export_journal_api_v1_companies__company_id__payroll_runs__run_id__journal_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs/{run_id}/payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Payslips */
+        get: operations["list_payslips_api_v1_companies__company_id__payroll_runs__run_id__payslips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs/{run_id}/recalculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recalculate Run
+         * @description Réaligne un brouillon sur le registre ; les éléments variables sont conservés.
+         */
+        post: operations["recalculate_run_api_v1_companies__company_id__payroll_runs__run_id__recalculate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/purchase-payment-refunds/{refund_id}": {
         parameters: {
             query?: never;
@@ -7312,7 +7620,7 @@ export interface components {
          * Module
          * @enum {string}
          */
-        Module: "sales" | "purchases" | "accounting" | "treasury" | "imports" | "forecast" | "offline" | "expenses" | "documents" | "ocr" | "assets" | "analytics" | "budgets" | "tax_reporting" | "firm" | "funding" | "ai" | "makitiplus" | "payments";
+        Module: "sales" | "purchases" | "accounting" | "treasury" | "imports" | "forecast" | "offline" | "expenses" | "documents" | "ocr" | "assets" | "analytics" | "budgets" | "tax_reporting" | "firm" | "funding" | "ai" | "makitiplus" | "payments" | "payroll";
         /** ModuleCapability */
         ModuleCapability: {
             configured_status: components["schemas"]["ModuleStatus"];
@@ -7491,6 +7799,39 @@ export interface components {
         Page_EntrySummaryOut_: {
             /** Items */
             items: components["schemas"]["EntrySummaryOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[PayrollEmployeeRow] */
+        Page_PayrollEmployeeRow_: {
+            /** Items */
+            items: components["schemas"]["PayrollEmployeeRow"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[PayrollRunRow] */
+        Page_PayrollRunRow_: {
+            /** Items */
+            items: components["schemas"]["PayrollRunRow"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[PayrollSlipRow] */
+        Page_PayrollSlipRow_: {
+            /** Items */
+            items: components["schemas"]["PayrollSlipRow"][];
             /** Limit */
             limit: number;
             /** Offset */
@@ -7677,6 +8018,685 @@ export interface components {
             items: components["schemas"]["kora__api__v1__sales__PaymentOut"][];
             /** Total */
             total: number;
+        };
+        /** PayrollCheckOut */
+        PayrollCheckOut: {
+            /**
+             * Actual
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            actual: string;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "GROSS" | "NET_PAYABLE" | "EMPLOYER_COST" | "ITEMS_GAINS" | "ITEMS_ABSENCES" | "ITEMS_DEDUCTIONS";
+            /**
+             * Expected
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            expected: string;
+            /** Ok */
+            ok: boolean;
+        };
+        /** PayrollContractEndIn */
+        PayrollContractEndIn: {
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+        };
+        /** PayrollContractIn */
+        PayrollContractIn: {
+            /**
+             * Amends Current
+             * @description Avenant : clôt la veille le contrat en cours
+             * @default false
+             */
+            amends_current: boolean;
+            /**
+             * Base Salary
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            base_salary: string;
+            /** Ends On */
+            ends_on?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "CDI" | "CDD" | "STAGE" | "AUTRE";
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+        };
+        /** PayrollContractOut */
+        PayrollContractOut: {
+            /**
+             * Base Salary
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            base_salary: string;
+            /** Ends On */
+            ends_on: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "CDI" | "CDD" | "STAGE" | "AUTRE";
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+        };
+        /** PayrollCreatedOut */
+        PayrollCreatedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** PayrollEmployeeDetail */
+        PayrollEmployeeDetail: {
+            /** Category */
+            category: string | null;
+            /** Cnss Number */
+            cnss_number: string | null;
+            /** Contracts */
+            contracts: components["schemas"]["PayrollContractOut"][];
+            /** Department */
+            department: string | null;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Hired On
+             * Format: date
+             */
+            hired_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Title */
+            job_title: string | null;
+            /** Left On */
+            left_on: string | null;
+            /** Matricule */
+            matricule: string;
+        };
+        /** PayrollEmployeeIn */
+        PayrollEmployeeIn: {
+            /** Category */
+            category?: string | null;
+            /** Cnss Number */
+            cnss_number?: string | null;
+            /** Department */
+            department?: string | null;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Hired On
+             * Format: date
+             */
+            hired_on: string;
+            /** Job Title */
+            job_title?: string | null;
+            /** Left On */
+            left_on?: string | null;
+            /** Matricule */
+            matricule: string;
+        };
+        /** PayrollEmployeeRow */
+        PayrollEmployeeRow: {
+            /** Category */
+            category: string | null;
+            /** Cnss Number */
+            cnss_number: string | null;
+            /** Department */
+            department: string | null;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Hired On
+             * Format: date
+             */
+            hired_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Title */
+            job_title: string | null;
+            latest_contract: components["schemas"]["PayrollContractOut"] | null;
+            /** Left On */
+            left_on: string | null;
+            /** Matricule */
+            matricule: string;
+        };
+        /** PayrollFrozenAmountOut */
+        PayrollFrozenAmountOut: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: number;
+        };
+        /** PayrollFrozenBracketOut */
+        PayrollFrozenBracketOut: {
+            /** Rate Bp */
+            rate_bp: number;
+            /** Upper */
+            upper: number | null;
+        };
+        /** PayrollFrozenRuleOut */
+        PayrollFrozenRuleOut: {
+            /** Amounts */
+            amounts: components["schemas"]["PayrollFrozenAmountOut"][];
+            /** Brackets */
+            brackets: components["schemas"]["PayrollFrozenBracketOut"][];
+            /** Code */
+            code: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Label */
+            label: string;
+            /** Rate Bp */
+            rate_bp: number | null;
+            /** Source Article */
+            source_article: string;
+            /** Source Title */
+            source_title: string;
+            /** Source Url */
+            source_url: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sourced_official" | "sourced_secondary" | "unverified";
+        };
+        /** PayrollItemIn */
+        PayrollItemIn: {
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "PRIME" | "INDEMNITE" | "HEURES_SUPPLEMENTAIRES" | "ABSENCE" | "AVANCE" | "AUTRE_RETENUE";
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+        };
+        /** PayrollItemOut */
+        PayrollItemOut: {
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "PRIME" | "INDEMNITE" | "HEURES_SUPPLEMENTAIRES" | "ABSENCE" | "AVANCE" | "AUTRE_RETENUE";
+            /** Label */
+            label: string;
+        };
+        /** PayrollProposalLineOut */
+        PayrollProposalLineOut: {
+            /** Account Label */
+            account_label: string | null;
+            /** Account Root */
+            account_root: string | null;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "GROSS" | "CNSS_EMPLOYER" | "VF_EXPENSE" | "NET_PAYABLE" | "CNSS_DUE" | "RTS_DUE" | "VF_DUE" | "ADVANCES" | "OTHER_DEDUCTIONS";
+            /**
+             * Credit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            credit: string;
+            /**
+             * Debit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            debit: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * PayrollProposalOut
+         * @description Aperçu en lecture seule : aucun brouillon n'est créé.
+         */
+        PayrollProposalOut: {
+            /** Balanced */
+            balanced: boolean;
+            /** Lines */
+            lines: components["schemas"]["PayrollProposalLineOut"][];
+            /** Notice */
+            notice: string;
+            /**
+             * Total Credit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_credit: string;
+            /**
+             * Total Debit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_debit: string;
+            /**
+             * Validated
+             * @default false
+             * @constant
+             */
+            validated: false;
+        };
+        /** PayrollRunCancelIn */
+        PayrollRunCancelIn: {
+            /** Expected Revision */
+            expected_revision: number;
+            /** Reason */
+            reason: string;
+        };
+        /** PayrollRunCreateIn */
+        PayrollRunCreateIn: {
+            /** Month */
+            month: number;
+            /** Year */
+            year: number;
+        };
+        /** PayrollRunDetail */
+        PayrollRunDetail: {
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Checks */
+            checks: components["schemas"]["PayrollCheckOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finalized At */
+            finalized_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Notice */
+            notice: string;
+            /**
+             * Outdated
+             * @description Le registre a changé : recalcul requis avant l'arrêt
+             */
+            outdated: boolean;
+            /**
+             * Period
+             * Format: date
+             */
+            period: string;
+            /** Reconciled */
+            reconciled: boolean;
+            /** Revision */
+            revision: number;
+            /**
+             * Simulation
+             * @default true
+             * @constant
+             */
+            simulation: true;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "FINALIZED" | "CANCELLED";
+            totals: components["schemas"]["PayrollTotalsOut"];
+        };
+        /** PayrollRunFinalizeIn */
+        PayrollRunFinalizeIn: {
+            /** Expected Revision */
+            expected_revision: number;
+        };
+        /** PayrollRunRow */
+        PayrollRunRow: {
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finalized At */
+            finalized_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Period
+             * Format: date
+             */
+            period: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Simulation
+             * @default true
+             * @constant
+             */
+            simulation: true;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "FINALIZED" | "CANCELLED";
+            totals: components["schemas"]["PayrollTotalsOut"];
+        };
+        /** PayrollSlipDetail */
+        PayrollSlipDetail: {
+            /**
+             * Absences
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            absences: string;
+            /**
+             * Advances
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            advances: string;
+            /**
+             * Base Salary
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            base_salary: string;
+            /** Category */
+            category: string | null;
+            /** Checks */
+            checks: components["schemas"]["PayrollCheckOut"][];
+            /**
+             * Cnss Base
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_base: string;
+            /**
+             * Cnss Employee
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employee: string;
+            /**
+             * Cnss Employer
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employer: string;
+            /** Cnss Number */
+            cnss_number: string | null;
+            /**
+             * Contract Kind
+             * @enum {string}
+             */
+            contract_kind: "CDI" | "CDD" | "STAGE" | "AUTRE";
+            /** Department */
+            department: string | null;
+            /**
+             * Employee Id
+             * Format: uuid
+             */
+            employee_id: string;
+            /**
+             * Employer Cost
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            employer_cost: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Gains
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            gains: string;
+            /**
+             * Gross
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            gross: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Items */
+            items: components["schemas"]["PayrollItemOut"][];
+            /** Job Title */
+            job_title: string | null;
+            /** Matricule */
+            matricule: string;
+            /**
+             * Net
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            net: string;
+            /**
+             * Net Payable
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            net_payable: string;
+            /** Notice */
+            notice: string;
+            /**
+             * Other Deductions
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            other_deductions: string;
+            /**
+             * Period
+             * Format: date
+             */
+            period: string;
+            /** Reconciled */
+            reconciled: boolean;
+            /**
+             * Rts
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            rts: string;
+            /**
+             * Rts Base
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            rts_base: string;
+            /** Rules */
+            rules: components["schemas"]["PayrollFrozenRuleOut"][];
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Run Status
+             * @enum {string}
+             */
+            run_status: "DRAFT" | "FINALIZED" | "CANCELLED";
+            /**
+             * Simulation
+             * @default true
+             * @constant
+             */
+            simulation: true;
+            /**
+             * Vf
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            vf: string;
+            /** Warnings */
+            warnings: ("ENTRY_DURING_MONTH" | "EXIT_DURING_MONTH" | "CONTRACT_PARTIAL_MONTH" | "SEVERAL_CONTRACTS" | "CONTRACT_KIND_UNVERIFIED" | "BELOW_CNSS_FLOOR" | "ITEMS_TO_VALIDATE")[];
+        };
+        /** PayrollSlipRow */
+        PayrollSlipRow: {
+            /**
+             * Advances
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            advances: string;
+            /**
+             * Cnss Employee
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employee: string;
+            /**
+             * Cnss Employer
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employer: string;
+            /**
+             * Employee Id
+             * Format: uuid
+             */
+            employee_id: string;
+            /**
+             * Employer Cost
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            employer_cost: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Gross
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            gross: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Title */
+            job_title: string | null;
+            /** Matricule */
+            matricule: string;
+            /**
+             * Net Payable
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            net_payable: string;
+            /**
+             * Other Deductions
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            other_deductions: string;
+            /**
+             * Rts
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            rts: string;
+            /**
+             * Vf
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            vf: string;
+            /** Warnings */
+            warnings: ("ENTRY_DURING_MONTH" | "EXIT_DURING_MONTH" | "CONTRACT_PARTIAL_MONTH" | "SEVERAL_CONTRACTS" | "CONTRACT_KIND_UNVERIFIED" | "BELOW_CNSS_FLOOR" | "ITEMS_TO_VALIDATE")[];
+        };
+        /** PayrollTotalsOut */
+        PayrollTotalsOut: {
+            /**
+             * Absences
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            absences: string;
+            /**
+             * Advances
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            advances: string;
+            /**
+             * Base Salary
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            base_salary: string;
+            /**
+             * Cnss Employee
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employee: string;
+            /**
+             * Cnss Employer
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employer: string;
+            /**
+             * Employer Cost
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            employer_cost: string;
+            /**
+             * Gains
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            gains: string;
+            /**
+             * Gross
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            gross: string;
+            /**
+             * Net
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            net: string;
+            /**
+             * Net Payable
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            net_payable: string;
+            /**
+             * Other Deductions
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            other_deductions: string;
+            /**
+             * Rts
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            rts: string;
+            /** Slips */
+            slips: number;
+            /**
+             * Vf
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            vf: string;
         };
         /** PayslipSimulationOut */
         PayslipSimulationOut: {
@@ -18138,6 +19158,1304 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RefundOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_employees_api_v1_companies__company_id__payroll_employees_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PayrollEmployeeRow_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_employee_api_v1_companies__company_id__payroll_employees_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollEmployeeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollCreatedOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_employee_api_v1_companies__company_id__payroll_employees__employee_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollEmployeeDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_employee_api_v1_companies__company_id__payroll_employees__employee_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollEmployeeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollEmployeeDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_contract_api_v1_companies__company_id__payroll_employees__employee_id__contracts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollContractIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollCreatedOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    end_contract_api_v1_companies__company_id__payroll_employees__employee_id__contracts__contract_id__end_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: string;
+                contract_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollContractEndIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollEmployeeDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_payslip_api_v1_companies__company_id__payroll_payslips__slip_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slip_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSlipDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_payslip_api_v1_companies__company_id__payroll_payslips__slip_id__export_get: {
+        parameters: {
+            query?: {
+                format?: "pdf";
+            };
+            header?: never;
+            path: {
+                slip_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Document simulé, non réglementaire */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_item_api_v1_companies__company_id__payroll_payslips__slip_id__items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slip_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollItemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSlipDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_item_api_v1_companies__company_id__payroll_payslips__slip_id__items__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slip_id: string;
+                item_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSlipDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_companies__company_id__payroll_runs_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PayrollRunRow_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_run_api_v1_companies__company_id__payroll_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRunCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollCreatedOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_run_api_v1_companies__company_id__payroll_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRunDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_run_api_v1_companies__company_id__payroll_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRunCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRunDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    entry_proposal_api_v1_companies__company_id__payroll_runs__run_id__entry_proposal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollProposalOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    finalize_run_api_v1_companies__company_id__payroll_runs__run_id__finalize_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRunFinalizeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRunDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_journal_api_v1_companies__company_id__payroll_runs__run_id__journal_export_get: {
+        parameters: {
+            query: {
+                format: "pdf" | "xlsx";
+            };
+            header?: never;
+            path: {
+                run_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Document simulé, non réglementaire */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_payslips_api_v1_companies__company_id__payroll_runs__run_id__payslips_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PayrollSlipRow_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recalculate_run_api_v1_companies__company_id__payroll_runs__run_id__recalculate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRunDetail"];
                 };
             };
             /** @description Unauthorized */
