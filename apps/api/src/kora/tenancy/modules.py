@@ -30,6 +30,7 @@ class Module(StrEnum):
     AI = "ai"
     MAKITIPLUS = "makitiplus"
     PAYMENTS = "payments"
+    PAYROLL = "payroll"
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,8 @@ CATALOG: Mapping[Module, ModuleDefinition] = MappingProxyType(
         Module.AI: ModuleDefinition(False),
         Module.MAKITIPLUS: ModuleDefinition(False, frozenset({Module.SALES})),
         Module.PAYMENTS: ModuleDefinition(False, frozenset({Module.TREASURY})),
+        # P17 : registre et paie en SIMULATION uniquement ; désactivé par défaut.
+        Module.PAYROLL: ModuleDefinition(True, frozenset({Module.ACCOUNTING})),
     }
 )
 

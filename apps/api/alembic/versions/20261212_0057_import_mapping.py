@@ -11,7 +11,7 @@
   supprimer une trace, ni modifier autre chose que son issue (confirmée, annulée).
 
 Révision : 0057
-Parente  : 0053
+Parente  : 0056
 """
 
 from collections.abc import Sequence
@@ -21,7 +21,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "0057"
-down_revision: str | None = "0053"
+down_revision: str | None = "0056"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

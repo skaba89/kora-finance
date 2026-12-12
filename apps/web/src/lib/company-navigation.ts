@@ -14,7 +14,7 @@ export function moduleNavigationAllowed(path: string, capabilities: readonly Cap
 }
 
 /** Modules livrés désactivés par défaut : visibles seulement si le serveur les déclare actifs. */
-const OPT_IN_MODULES: Record<string, Capability["module"]> = { immobilisations: "assets", analytique: "analytics" };
+const OPT_IN_MODULES: Record<string, Capability["module"]> = { immobilisations: "assets", analytique: "analytics", paie: "payroll" };
 
 function optInAllowed(path: string, capabilities?: readonly Capability[]): boolean {
   const required = OPT_IN_MODULES[path];
@@ -40,6 +40,7 @@ export function companyNavigation(base: string, t: Labels, allowed: (permission:
       item("calendrier-fiscal", t.fiscalCalendar, "calendar", "taxes:read"),
       item("immobilisations", t.fixedAssets, "assets", "entries:read"),
       item("analytique", t.analytics, "analytics", "entries:read"),
+      item("paie", t.payroll, "payroll", "payroll:read"),
       item("simulation-fiscale", t.fiscalSimulation, "taxes", "taxes:read"),
     ] },
     { label: t.treasury, items: [

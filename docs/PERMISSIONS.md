@@ -29,5 +29,7 @@
 | `sales:manage` | Créer, émettre (numérotation définitive), convertir et annuler devis, factures et avoirs | — | ✅ | ✅ | ✅ | ✅ | — | — |
 | `purchases:read` | Consulter les factures et avoirs fournisseurs | — | ✅ | ✅ | ✅ | ✅ | ✅ | — |
 | `purchases:manage` | Créer, émettre (numérotation définitive), annuler et payer factures et avoirs fournisseurs | — | ✅ | ✅ | ✅ | ✅ | — | — |
+| `payroll:read` | Consulter le registre des salariés et la paie en simulation (données sensibles) | — | ✅ | ✅ | ✅ | ✅ | — | — |
+| `payroll:manage` | Gérer salariés et contrats, préparer, arrêter et annuler les lots de paie simulés | — | ✅ | ✅ | ✅ | ✅ | — | — |
 
 SUPER_ADMIN : aucune permission sur les dossiers (administration de la plateforme uniquement). PARTENAIRE_FINANCIER : accès limité aux dossiers de financement partagés (phase 6).

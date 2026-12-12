@@ -78,6 +78,7 @@ export const fr = {
     fiscalCalendar: "Calendrier fiscal",
     fixedAssets: "Immobilisations",
     analytics: "Analytique",
+    payroll: "Paie (simulation)",
     management: "Gestion financière",
     searchModules: "Rechercher un module",
     noModules: "Aucun module trouvé",
