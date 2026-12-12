@@ -13,6 +13,8 @@ from kora.exports.document import Cell, Column, Document, Row, Section, format_d
 _BOLD = Font(bold=True)
 _TITLE = Font(bold=True, size=14)
 _MUTED = Font(italic=True, color="555555")
+_BANNER = Font(bold=True, size=14, color="FFFFFF")
+_BANNER_FILL = PatternFill("solid", fgColor="B91C1C")
 _TOTAL_FILL = PatternFill("solid", fgColor="EEEEEE")
 
 
@@ -31,6 +33,10 @@ def _sheet_title(title: str | None, index: int) -> str:
 
 
 def _header(sheet: Worksheet, document: Document) -> None:
+    if document.banner:
+        _append_literal(sheet, [document.banner])
+        cell = sheet.cell(sheet.max_row, 1)
+        cell.font, cell.fill = _BANNER, _BANNER_FILL
     generated = document.generated_at
     lines = [
         (document.title, _TITLE),

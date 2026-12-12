@@ -59,6 +59,9 @@ class Document:
     sections: list[Section] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     landscape: bool = False
+    # Mention impossible à manquer (ex. simulation) : répétée en tête de chaque page PDF et
+    # de chaque feuille Excel.
+    banner: str | None = None
 
     @property
     def decimals(self) -> int:

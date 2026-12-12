@@ -27,6 +27,8 @@ def get_engine() -> Engine:
         pool_pre_ping=True,
         pool_size=settings.db_pool_size,
         max_overflow=settings.db_max_overflow,
+        # Une erreur SQL journalisée ne doit pas recopier les valeurs (noms, salaires…).
+        hide_parameters=True,
         connect_args={"options": _session_options(settings)},
     )
 

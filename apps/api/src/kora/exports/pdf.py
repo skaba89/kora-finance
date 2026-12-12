@@ -107,10 +107,13 @@ def _table(
 class _NumberedCanvas(Canvas):
     """Pied de page « Page x / y » : le total n'est connu qu'à la fin."""
 
-    def __init__(self, *args: object, footer: str = "", **kwargs: object) -> None:
+    def __init__(
+        self, *args: object, footer: str = "", banner: str | None = None, **kwargs: object
+    ) -> None:
         super().__init__(*args, **kwargs)  # type: ignore[arg-type]
         self._saved_states: list[dict[str, object]] = []
         self._footer = footer
+        self._banner = banner
 
     # Attributs internes de reportlab (_startPage, _pagesize, _pageNumber) : technique
     # usuelle de numérotation « page x / y », non couverte par les stubs de typage.
@@ -118,12 +121,24 @@ class _NumberedCanvas(Canvas):
         self._saved_states.append(dict(self.__dict__))
         self._startPage()  # type: ignore[attr-defined]
 
+    def _draw_banner(self, width: float, height: float, text: str) -> None:
+        """Bandeau rouge en tête de page, dans la marge haute."""
+        self.saveState()
+        self.setFillColor(colors.HexColor("#B91C1C"))
+        self.rect(15 * mm, height - 13 * mm, width - 30 * mm, 8 * mm, stroke=0, fill=1)
+        self.setFillColor(colors.white)
+        self.setFont(FONT_BOLD, 11)
+        self.drawCentredString(width / 2, height - 10.4 * mm, text)
+        self.restoreState()
+
     def save(self) -> None:
         total = len(self._saved_states)
         for state in self._saved_states:
             self.__dict__.update(state)
             self.setFont(FONT, 7)
-            width = self._pagesize[0]  # type: ignore[attr-defined]
+            width, height = self._pagesize  # type: ignore[attr-defined]
+            if self._banner:
+                self._draw_banner(width, height, self._banner)
             self.drawString(15 * mm, 8 * mm, self._footer)
             page = self._pageNumber  # type: ignore[attr-defined]
             self.drawRightString(width - 15 * mm, 8 * mm, f"Page {page} / {total}")
@@ -141,7 +156,7 @@ def render(document: Document) -> bytes:
         pagesize=pagesize,
         leftMargin=15 * mm,
         rightMargin=15 * mm,
-        topMargin=14 * mm,
+        topMargin=(18 if document.banner else 14) * mm,
         bottomMargin=16 * mm,
         title=document.title,
         author="Kora Finance",
@@ -163,5 +178,8 @@ def render(document: Document) -> bytes:
         f"{document.company_name} — {document.title} — généré le "
         f"{format_date(document.generated_at.date())} à {document.generated_at:%H:%M} UTC"
     )
-    doc.build(story, canvasmaker=lambda *a, **k: _NumberedCanvas(*a, footer=footer, **k))  # type: ignore[arg-type]
+    doc.build(
+        story,  # type: ignore[arg-type]
+        canvasmaker=lambda *a, **k: _NumberedCanvas(*a, footer=footer, banner=document.banner, **k),
+    )
     return output.getvalue()
