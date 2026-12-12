@@ -50,7 +50,7 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 | P15 Infra/sécu | Partiel | KF ops + inventaire skips E2E (vague 2) | PROD-1 VPS, charge, MFA admin |
 | P16 Industrialisation commerciale | Partiel | Offres/licences/admin | Onboarding, SLA, support |
 | P17 RH/paie GN | Partiel | Moteur simulation | Registre, bulletins ; pas de paie officielle |
-| P18 Immobilisations cycle | En cours | Preview/proposition cession (#436) | Statut cédée (`0054` après expert) |
+| P18 Immobilisations cycle | En cours | Preview/proposition cession (#436, jamais posté) | Statut cédée (`0054` après expert) |
 
 ## 3. Campagne — vague 1 (encore ouverte)
 
