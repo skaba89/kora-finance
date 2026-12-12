@@ -540,3 +540,20 @@ export async function getSalesReminderPolicy(companyId: string) {
     }),
   );
 }
+
+/** Assistant de migration : profils de correspondance et traces des migrations. */
+export async function getImportProfiles(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/accounting-import-assistant/profiles", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
+
+export async function getImportMappingRuns(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/accounting-import-assistant/runs", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
