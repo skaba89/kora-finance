@@ -49,6 +49,16 @@ dépendance analytique). Aucune colonne sur `expense_budgets`. Tests HTTP
 isolation + lecteur 403 + non-régression budget par compte. Reste : rattachement
 aux lignes budgétaires, scénarios, import (non cadrés dans le code).
 
+## 2026-12-11 — P18 cession immobilisations (tranche preview)
+
+Sans migration : calcul VNA / produit / écart, preview HTTP
+`…/disposal-preview` et enregistrement audit `asset.disposal_proposed`
+(`…/disposal-proposals`) — **jamais d'écriture auto-postée**. Comptes
+654/754 vs 81/82 indicatifs. UI proposition sur la fiche immobilisation.
+Note expert `docs/NOTE_EXPERT_CESSIONS_IMMOBILISATIONS.md`. Tests purs +
+HTTP. Contrat OpenAPI régénéré. Suite : statut « cédée » / table
+(`0054` réservé) après validation expert.
+
 ## 2026-12-11 — P09-D calendrier fiscal & dossiers préparatoires
 
 Branche `cursor/p09d-fiscal-calendar-prep-db87` (depuis `main`, PR séparée de
