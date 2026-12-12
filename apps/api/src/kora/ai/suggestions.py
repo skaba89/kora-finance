@@ -113,9 +113,7 @@ def extract_amounts(text: str) -> list[str]:
 
 def _fold(text: str) -> str:
     """Minuscules sans accents pour matcher loyers / rémunération de façon robuste."""
-    return "".join(
-        c for c in normalize("NFD", text.casefold()) if not ("\u0300" <= c <= "\u036f")
-    )
+    return "".join(c for c in normalize("NFD", text.casefold()) if not ("\u0300" <= c <= "\u036f"))
 
 
 def extract_accounts(text: str) -> list[str]:
