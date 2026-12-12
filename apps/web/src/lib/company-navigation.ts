@@ -37,6 +37,7 @@ export function companyNavigation(base: string, t: Labels, allowed: (permission:
     ] },
     { label: t.steering, items: [
       item("budgets", t.budgets, "budgets", "entries:read"),
+      item("calendrier-fiscal", t.fiscalCalendar, "calendar", "taxes:read"),
       item("immobilisations", t.fixedAssets, "assets", "entries:read"),
       item("analytique", t.analytics, "analytics", "entries:read"),
       item("simulation-fiscale", t.fiscalSimulation, "taxes", "taxes:read"),

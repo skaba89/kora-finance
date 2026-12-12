@@ -1328,6 +1328,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/fiscal/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fiscal Calendar
+         * @description Calendrier préparatoire du mois : échéances sourcées uniquement.
+         */
+        get: operations["get_fiscal_calendar_api_v1_companies__company_id__fiscal_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fiscal/preparations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Fiscal Preparations
+         * @description Dossiers préparatoires : règles requises et blocages d'émission.
+         */
+        get: operations["list_fiscal_preparations_api_v1_companies__company_id__fiscal_preparations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fiscal/rule-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Fiscal Rule Reviews
+         * @description Statut de revue humaine (lecture) : source ≠ validation métier.
+         */
+        get: operations["list_fiscal_rule_reviews_api_v1_companies__company_id__fiscal_rule_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/fiscal/rules": {
         parameters: {
             query?: never;
@@ -4579,6 +4639,42 @@ export interface components {
             /** Revision */
             revision: number;
         };
+        /** CalendarObligationOut */
+        CalendarObligationOut: {
+            /** Code */
+            code: string;
+            /** Deadline Sourced */
+            deadline_sourced: boolean;
+            /** Due Date */
+            due_date: string | null;
+            /** Label */
+            label: string;
+            /** Legal Basis */
+            legal_basis: string;
+            /** Notes */
+            notes: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Preparation Only
+             * @default true
+             */
+            preparation_only: boolean;
+            /** Rule Codes */
+            rule_codes: string[];
+            /** Source Article */
+            source_article: string;
+            /** Source Url */
+            source_url: string;
+        };
         /** CancellationIn */
         CancellationIn: {
             /** Reason */
@@ -5735,6 +5831,41 @@ export interface components {
             /** Trade Name */
             trade_name: string | null;
         };
+        /** FiscalCalendarOut */
+        FiscalCalendarOut: {
+            /** Disclaimer */
+            disclaimer: string;
+            /**
+             * Mode
+             * @default preparation
+             * @constant
+             */
+            mode: "preparation";
+            /** Month */
+            month: number;
+            /** Obligations */
+            obligations: components["schemas"]["CalendarObligationOut"][];
+            /** Year */
+            year: number;
+        };
+        /** FiscalPreparationsOut */
+        FiscalPreparationsOut: {
+            /** Disclaimer */
+            disclaimer: string;
+            /**
+             * Mode
+             * @default preparation
+             * @constant
+             */
+            mode: "preparation";
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /** Packs */
+            packs: components["schemas"]["PreparationPackOut"][];
+        };
         /** FiscalRuleOut */
         FiscalRuleOut: {
             /** Amounts */
@@ -5769,6 +5900,29 @@ export interface components {
             usable_in_simulation: boolean;
             /** Validated By */
             validated_by: string | null;
+        };
+        /** FiscalRuleReviewsOut */
+        FiscalRuleReviewsOut: {
+            /** Disclaimer */
+            disclaimer: string;
+            /**
+             * Mode
+             * @default preparation
+             * @constant
+             */
+            mode: "preparation";
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /**
+             * Persistence Note
+             * @default Aucune validation humaine n'est persistée dans ce lot : validated_by reste lu depuis le registre versionné (non pré-rempli).
+             */
+            persistence_note: string;
+            /** Reviews */
+            reviews: components["schemas"]["RuleReviewOut"][];
         };
         /** FiscalRulesOut */
         FiscalRulesOut: {
@@ -7494,6 +7648,31 @@ export interface components {
              */
             start_date: string;
         };
+        /** PreparationPackOut */
+        PreparationPackOut: {
+            /** Blockers */
+            blockers: string[];
+            /** Code */
+            code: string;
+            /** Emission Blocked */
+            emission_blocked: boolean;
+            /** Label */
+            label: string;
+            /** Notes */
+            notes: string;
+            /**
+             * Period Kind
+             * @enum {string}
+             */
+            period_kind: "month" | "year" | "on_demand";
+            /**
+             * Preparation Only
+             * @default true
+             */
+            preparation_only: boolean;
+            /** Rule Codes */
+            rule_codes: string[];
+        };
         /** PreviewLine */
         PreviewLine: {
             /**
@@ -8257,6 +8436,29 @@ export interface components {
             status: "sourced_official" | "sourced_secondary" | "unverified";
             /** Url */
             url: string;
+        };
+        /** RuleReviewOut */
+        RuleReviewOut: {
+            /** Blocker Reason */
+            blocker_reason: string | null;
+            /** Code */
+            code: string;
+            /**
+             * Documentary Source Is Not Approval
+             * @default true
+             */
+            documentary_source_is_not_approval: boolean;
+            /** Label */
+            label: string;
+            /** Reviewed For Emission */
+            reviewed_for_emission: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sourced_official" | "sourced_secondary" | "unverified";
+            /** Validated By */
+            validated_by: string | null;
         };
         /**
          * Scenario
@@ -14679,6 +14881,194 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_fiscal_calendar_api_v1_companies__company_id__fiscal_calendar_get: {
+        parameters: {
+            query: {
+                /** @description Année civile */
+                year: number;
+                /** @description Mois civil (1–12) */
+                month: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalCalendarOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_fiscal_preparations_api_v1_companies__company_id__fiscal_preparations_get: {
+        parameters: {
+            query: {
+                /** @description Date d'effet */
+                on: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalPreparationsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_fiscal_rule_reviews_api_v1_companies__company_id__fiscal_rule_reviews_get: {
+        parameters: {
+            query: {
+                /** @description Date d'effet */
+                on: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalRuleReviewsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
