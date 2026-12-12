@@ -32,5 +32,6 @@ def test_existing_excess() -> None:
 
 def test_invalid_usage() -> None:
     scope = CommercialScope(kind=ScopeKind.FIRM, subject_id=uuid.uuid4())
-    with pytest.raises(ValueError, match="Consommation de quota invalide"):
+    # Passe par remaining_capacity (scope_guard), pas permits_creation.
+    with pytest.raises(ValueError, match="Consommation invalide"):
         summarize_scope_usage(scope, QuotaPolicy(), active_dossiers=-1, collaborators=0)

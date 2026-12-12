@@ -26,6 +26,18 @@ dû via `formatMoney`), actions copier + `mailto:` — aucun SMTP automatique, a
 paiement en ligne (D5). Zéro endpoint / OpenAPI / Alembic. Vitest montants exacts
 + E2E admin desktop-only. Reste : portail client, ARR/churn, envoi tracé éventuel.
 
+## 2026-12-11 — P14 WCAG parcours critiques
+
+Branche `cursor/p14-wcag-critical-db87`. Frontend only : formulaires auth
+(`Field`/`PasswordField`/`ActionForm` — `aria-invalid`, `aria-describedby`,
+`role="alert"` focusable, `aria-pressed` sur le toggle), connexion/2FA
+(focus visible, région MFA), cockpit (régions nommées, focus visible KPI /
+raccourcis). Helper `lib/a11y.ts`. Vitest ciblés + E2E
+`wcag-parcours-critiques.spec.ts` (desktop). Note
+`docs/WCAG_PARCOURS_CRITIQUES.md` (écarts restants, pas de score inventé).
+Ligne P14 dans `docs/PROGRAMME_EXCELLENCE_99.md`. Aucune API / OpenAPI /
+Alembic. Hold merge.
+
 ## 2026-12-11 — P08-C catalogue dimensions budgétaires
 
 Migration `0053` `budget_dimensions` (nature projet/département/site, code
@@ -34,6 +46,16 @@ normalisé, libellé, `is_active`, RLS FORCE, INSERT/SELECT). Service + routes
 dépendance analytique). Aucune colonne sur `expense_budgets`. Tests HTTP
 isolation + lecteur 403 + non-régression budget par compte. Reste : rattachement
 aux lignes budgétaires, scénarios, import (non cadrés dans le code).
+
+## 2026-12-11 — P09-D calendrier fiscal & dossiers préparatoires
+
+Branche `cursor/p09d-fiscal-calendar-prep-db87` (depuis `main`, PR séparée de
+#433). Moteurs purs `fiscal/calendar.py`, `preparation.py`, extension
+`review.py` (statuts de revue). API GET `…/fiscal/calendar|preparations|rule-reviews`
+(`taxes:read`, mode `preparation`, disclaimer, zéro écriture). UI
+`/calendrier-fiscal` (Pilotage). Échéance RTS = 15 du mois suivant (art. 72) ;
+TVA/VF sans date inventée. Pas de migration (pas de persistance `validated_by`).
+Tests purs + HTTP + vitest nav + E2E minimal. Contrat régénéré hors Docker.
 
 ## 2026-12-11 — P07-C persistance axes analytiques
 
@@ -62,6 +84,15 @@ Routes GET `/api/v1/companies/{id}/fiscal/rules` et `/fiscal/simulate/*`
 sources, dates d'effet, statut documentaire ; jamais « certifié ». Aucune
 migration. Tests API `test_p09c_fiscal_simulation_api.py`, Vitest pastille de
 statut, E2E minimal. Pas de taux inventé.
+
+## 2026-12-11 — P05-C : usage dossiers actifs (lecture)
+
+Service `dossier_quota` : comptage COMPANY/FIRM, projection via
+`permits_creation` + `remaining_capacity`, lecture plateforme combinée
+dossiers/collaborateurs. Route `GET …/quota-usage` (observe, aucun refus).
+Écran licences : consommation affichée. Pas de migration, pas d'enforcement.
+Reste : brancher le refus à la création de dossier (mode enforce), archivage
+des dossiers, périmètre commercial multi-dossiers licencié au cabinet.
 
 ## 2026-12-11 — Alignement PLAN/CLAUDE après audit
 

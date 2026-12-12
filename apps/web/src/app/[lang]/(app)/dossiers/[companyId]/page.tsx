@@ -226,12 +226,18 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
               <p className="text-muted-foreground text-sm">{english ? "Review outstanding tasks before closing." : "Traitez les opérations en attente avant la clôture."}</p>
             </CardHeader>
             <CardContent className="grid gap-3 sm:grid-cols-2">
-              <Link href={`${base}/ecritures?statut=DRAFT`} className="hover:bg-accent rounded-lg border p-3">
+              <Link
+                href={`${base}/ecritures?statut=DRAFT`}
+                className="hover:bg-accent rounded-lg border p-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
                 <p className="text-muted-foreground text-sm">{english ? "Draft entries" : "Écritures en brouillon"}</p>
                 <p className="mt-1 text-xl font-semibold tabular-nums">{dashboard.drafts}</p>
               </Link>
               {taxRates !== null && (
-                <Link href={`${base}/parametres/taxes`} className="hover:bg-accent rounded-lg border p-3">
+                <Link
+                  href={`${base}/parametres/taxes`}
+                  className="hover:bg-accent rounded-lg border p-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
                   <p className="text-muted-foreground text-sm">{english ? "Tax rates to verify" : "Taux de taxes à vérifier"}</p>
                   <p className="mt-1 text-xl font-semibold tabular-nums">{ratesToVerify}</p>
                 </Link>
@@ -248,12 +254,18 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
 
         {cockpitHas(cockpit, "financialNav") ? (
           <section aria-label={english ? "Financial shortcuts" : "Accès financiers"} data-cockpit-block="financialNav" className="grid gap-3 sm:grid-cols-2">
-            <Link href={`${base}/etats-financiers`} className="hover:bg-accent rounded-xl border p-4">
+            <Link
+              href={`${base}/etats-financiers`}
+              className="hover:bg-accent rounded-xl border p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
               <h2 className="font-semibold">{english ? "Financial statements" : "États financiers"}</h2>
               <p className="text-muted-foreground mt-1 text-sm">{english ? "Review financial results and statements." : "Consultez les résultats et les états financiers."}</p>
             </Link>
             {can(company, "fiscal_years:read") && (
-              <Link href={`${base}/budgets`} className="hover:bg-accent rounded-xl border p-4">
+              <Link
+                href={`${base}/budgets`}
+                className="hover:bg-accent rounded-xl border p-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
                 <h2 className="font-semibold">{english ? "Budget monitoring" : "Suivi budgétaire"}</h2>
                 <p className="text-muted-foreground mt-1 text-sm">{english ? "Review budget consumption and alerts." : "Suivez la consommation des budgets et les alertes."}</p>
               </Link>
@@ -275,17 +287,23 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
                   <Link
                     key={op}
                     href={`${base}/saisie-guidee?operation=${op}`}
-                    className="border-border bg-card hover:bg-accent flex min-h-12 min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-sm font-medium"
+                    className="border-border bg-card hover:bg-accent flex min-h-12 min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
                     <Icon aria-hidden className="text-primary size-4 shrink-0" />
                     {t.guided.operations[op].title}
                   </Link>
               ))}
-              <Link href={`${base}/ecritures/nouvelle`} className="text-muted-foreground hover:bg-accent flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-sm">
+              <Link
+                href={`${base}/ecritures/nouvelle`}
+                className="text-muted-foreground hover:bg-accent flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
                 <ClipboardPlus aria-hidden className="size-4 shrink-0" />
                 {d.newEntry}
               </Link>
-              <Link href={`${base}/hors-connexion`} className="text-muted-foreground hover:bg-accent flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-sm">
+              <Link
+                href={`${base}/hors-connexion`}
+                className="text-muted-foreground hover:bg-accent flex min-h-12 items-center gap-3 rounded-lg px-3 py-2 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
                 <WifiOff aria-hidden className="size-4 shrink-0" />
                 {d.offline}
               </Link>

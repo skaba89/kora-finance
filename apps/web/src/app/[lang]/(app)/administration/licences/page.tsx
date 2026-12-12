@@ -74,6 +74,11 @@ async function LicenseList({ searchParams }: { searchParams: Query }) {
         params: { path: { client_id: selected.id }, query: { as_of: asOf } },
       }))
     : [];
+  const quotaUsage = selected
+    ? await read(client.GET("/api/v1/platform/module-clients/{client_id}/quota-usage", {
+        params: { path: { client_id: selected.id } },
+      }))
+    : null;
 
   const kindLabels: Record<string, string> = {
     paid: label("Payante", "Paid"),
@@ -225,6 +230,59 @@ async function LicenseList({ searchParams }: { searchParams: Query }) {
               <p className="text-muted-foreground text-sm">
                 {label("États calculés au", "Statuses calculated as of")} <time dateTime={asOf}>{asOf}</time> (UTC)
               </p>
+              {quotaUsage ? (
+                <section aria-label={label("Quotas commerciaux", "Commercial quotas")} className="space-y-2">
+                  <h3 className="text-sm font-semibold">
+                    {label("Consommation des quotas", "Quota usage")}
+                  </h3>
+                  <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    <div className="rounded-lg border p-3">
+                      <dt className="text-muted-foreground text-xs">
+                        {label("Dossiers actifs", "Active companies")}
+                      </dt>
+                      <dd className="text-xl font-semibold tabular-nums">
+                        {quotaUsage.dossiers.used}
+                        {quotaUsage.dossiers.limit === null
+                          ? ` ${label("(illimité)", "(unlimited)")}`
+                          : ` / ${quotaUsage.dossiers.limit}`}
+                      </dd>
+                      <dd className="text-muted-foreground text-xs">
+                        {quotaUsage.dossiers.remaining === null
+                          ? label("Capacité restante illimitée", "Unlimited remaining capacity")
+                          : label(
+                              `Capacité restante : ${quotaUsage.dossiers.remaining}`,
+                              `Remaining capacity: ${quotaUsage.dossiers.remaining}`,
+                            )}
+                      </dd>
+                    </div>
+                    <div className="rounded-lg border p-3">
+                      <dt className="text-muted-foreground text-xs">
+                        {label("Collaborateurs", "Collaborators")}
+                      </dt>
+                      <dd className="text-xl font-semibold tabular-nums">
+                        {quotaUsage.collaborators.used}
+                        {quotaUsage.collaborators.limit === null
+                          ? ` ${label("(illimité)", "(unlimited)")}`
+                          : ` / ${quotaUsage.collaborators.limit}`}
+                      </dd>
+                      <dd className="text-muted-foreground text-xs">
+                        {quotaUsage.collaborators.remaining === null
+                          ? label("Capacité restante illimitée", "Unlimited remaining capacity")
+                          : label(
+                              `Capacité restante : ${quotaUsage.collaborators.remaining}`,
+                              `Remaining capacity: ${quotaUsage.collaborators.remaining}`,
+                            )}
+                      </dd>
+                    </div>
+                  </dl>
+                  <p className="text-muted-foreground text-xs">
+                    {label(
+                      `Mode ${quotaUsage.mode}${quotaUsage.licensed ? "" : " — aucune licence couvrant aujourd’hui"} ; lecture seule, aucun refus ici.`,
+                      `Mode ${quotaUsage.mode}${quotaUsage.licensed ? "" : " — no license covering today"} ; read-only, no refusal here.`,
+                    )}
+                  </p>
+                </section>
+              ) : null}
               <section aria-label={label("Répartition des états de licence", "License status distribution")} className="space-y-2">
                 <h3 className="text-sm font-semibold">
                   {label("Répartition des périodes du dossier", "Company license periods by status")}

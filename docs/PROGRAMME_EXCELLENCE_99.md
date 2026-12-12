@@ -46,7 +46,7 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 | P11 Migration Sage/Odoo | Ouvert | Import CSV/FEC/XLSX + confirm DRAFT | Mapping configurable, connecteurs |
 | P12 MakitiPlus / DSIG | Ouvert | — | Contrat API, idempotence, validation humaine |
 | P13 Kora AI avancé | En cours | 7A+7A-2 + suggestions comptes (vague 2) | Assistant ; jamais auto-post |
-| P14 UX/conversion | En cours | Premium + WCAG parcours critiques (vague 2) | SEO, conversion |
+| P14 UX/conversion | En cours | Premium + WCAG parcours critiques (#441) | SEO, conversion |
 | P15 Infra/sécu | Partiel | KF ops + inventaire skips E2E (vague 2) | PROD-1 VPS, charge, MFA admin |
 | P16 Industrialisation commerciale | Partiel | Offres/licences/admin | Onboarding, SLA, support |
 | P17 RH/paie GN | Partiel | Moteur simulation | Registre, bulletins ; pas de paie officielle |
