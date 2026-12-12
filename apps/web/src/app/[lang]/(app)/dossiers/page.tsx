@@ -45,6 +45,7 @@ async function CompanyList({ searchParams }: { searchParams: PageProps<"/[lang]/
                 <CardDescription className="flex flex-wrap items-center gap-2">
                   <span>{t.legalForms[company.legal_form as keyof typeof t.legalForms] ?? company.legal_form}</span>
                   <Badge variant="secondary">{t.roles[role]}</Badge>
+                  {company.archived_at ? <Badge variant="outline">{t.archive.badge}</Badge> : null}
                 </CardDescription>
               </CardHeader>
             </Card>

@@ -400,8 +400,36 @@ export async function getCashflowVsActual(companyId: string, snapshotId: string)
 
 export type Company = Awaited<ReturnType<typeof getCompany>>;
 
+/**
+ * Ce que l'écran propose. Un dossier archivé est en lecture seule (l'API refuse toute
+ * écriture) : seules les permissions de consultation restent utiles.
+ */
 export function can(company: Company, permission: string): boolean {
+  if (company.company.archived_at !== null && !permission.endsWith(":read")) return false;
   return company.permissions.includes(permission);
+}
+
+/** Administre le dossier, même archivé : archivage, consommation, retrait d'accès. */
+export function administers(company: Company): boolean {
+  return company.permissions.includes("company:update");
+}
+
+/** Consommation commerciale (réservée aux administrateurs du dossier). */
+export async function getCompanyUsage(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/commercial-usage", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
+
+/** Consommation commerciale du cabinet (réservée à ses administrateurs). */
+export async function getFirmUsage(firmId: string) {
+  return read(
+    (await api()).GET("/api/v1/firms/{firm_id}/commercial-usage", {
+      params: { path: { firm_id: firmId } },
+    }),
+  );
 }
 
 /** Règlements clients du dossier (Phase 4C), filtrables et paginés. */

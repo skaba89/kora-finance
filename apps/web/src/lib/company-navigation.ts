@@ -63,6 +63,7 @@ export function companyNavigation(base: string, t: Labels, allowed: (permission:
       item("parametres/journaux", t.journals, "entries", "entries:read"),
       item("parametres/taxes", t.taxes, "taxes", "taxes:read"),
       item("parametres/utilisateurs", t.members, "partners", "members:read"),
+      item("parametres/abonnement", t.commercialUsage, "company", "company:administer"),
     ] },
     { label: t.security, items: [
       item("journal-audit", t.audit, "audit", "audit:read"),

@@ -15,7 +15,7 @@ import {
   resendInvitationAction,
   revokeInvitationAction,
 } from "@/lib/actions/companies";
-import { can, getCompany, getCurrentUser, getInvitations, getMembers } from "@/lib/dal";
+import { administers, can, getCompany, getCurrentUser, getInvitations, getMembers } from "@/lib/dal";
 import { formatDate } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { getDictionary } from "@/lib/i18n/server";
@@ -39,6 +39,8 @@ export default async function MembersPage({
     getCurrentUser(),
   ]);
   const manage = can(company, "members:manage");
+  // Retirer un accès reste possible sur un dossier archivé ; en donner un, non.
+  const withdraw = manage || (administers(company) && company.permissions.includes("members:manage"));
   const roleOptions = COMPANY_ROLES.map((role) => ({ value: role, label: t.roles[role] }));
 
   return (
@@ -50,7 +52,7 @@ export default async function MembersPage({
             <TableHead>{t.members.name}</TableHead>
             <TableHead className="hidden sm:table-cell">{t.members.email}</TableHead>
             <TableHead>{t.members.role}</TableHead>
-            {manage ? <TableHead>{t.common.actions}</TableHead> : null}
+            {withdraw ? <TableHead>{t.common.actions}</TableHead> : null}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -82,7 +84,7 @@ export default async function MembersPage({
                   t.roles[member.role]
                 )}
               </TableCell>
-              {manage ? (
+              {withdraw ? (
                 <TableCell>
                   <InlineAction
                     action={removeMemberAction.bind(null, companyId, member.id)}
@@ -111,7 +113,7 @@ export default async function MembersPage({
                 <TableHead>{t.members.email}</TableHead>
                 <TableHead>{t.members.role}</TableHead>
                 <TableHead className="hidden sm:table-cell">{t.members.expiresOn}</TableHead>
-                {manage ? <TableHead>{t.common.actions}</TableHead> : null}
+                {withdraw ? <TableHead>{t.common.actions}</TableHead> : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -133,15 +135,17 @@ export default async function MembersPage({
                   <TableCell className="hidden sm:table-cell">
                     {formatDate(invitation.expires_at.slice(0, 10), locale)}
                   </TableCell>
-                  {manage ? (
+                  {withdraw ? (
                     <TableCell>
                       <div className="flex flex-wrap gap-2">
-                        <InlineAction
-                          action={resendInvitationAction.bind(null, companyId, invitation.id)}
-                          label={t.members.resend}
-                          pendingLabel={t.common.pending}
-                          showSuccess
-                        />
+                        {manage ? (
+                          <InlineAction
+                            action={resendInvitationAction.bind(null, companyId, invitation.id)}
+                            label={t.members.resend}
+                            pendingLabel={t.common.pending}
+                            showSuccess
+                          />
+                        ) : null}
                         <InlineAction
                           action={revokeInvitationAction.bind(null, companyId, invitation.id)}
                           label={t.members.revoke}
