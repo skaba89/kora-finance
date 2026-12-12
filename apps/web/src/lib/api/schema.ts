@@ -1658,6 +1658,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/fixed-assets/{asset_id}/disposal-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disposal Preview
+         * @description Aperçu de cession : montants et lignes proposées, sans persistance.
+         */
+        post: operations["disposal_preview_api_v1_companies__company_id__fixed_assets__asset_id__disposal_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fixed-assets/{asset_id}/disposal-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Disposal Proposal
+         * @description Enregistre la proposition dans l'audit ; aucune écriture comptable.
+         */
+        post: operations["create_disposal_proposal_api_v1_companies__company_id__fixed_assets__asset_id__disposal_proposals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/fixed-assets/{asset_id}/schedule": {
         parameters: {
             query?: never;
@@ -5414,6 +5454,97 @@ export interface components {
              */
             status: "NEW" | "CONTACTED" | "QUALIFIED" | "CLOSED";
         };
+        /** DisposalIn */
+        DisposalIn: {
+            /** Completed Periods */
+            completed_periods: number;
+            /**
+             * Disposed On
+             * Format: date
+             */
+            disposed_on: string;
+            /**
+             * Kind
+             * @default current
+             * @enum {string}
+             */
+            kind: "current" | "hao";
+            /** Note */
+            note?: string | null;
+            /**
+             * Proceeds
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            proceeds: string;
+        };
+        /** DisposalLineOut */
+        DisposalLineOut: {
+            /**
+             * Credit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            credit: string;
+            /**
+             * Debit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            debit: string;
+            /** Label */
+            label: string;
+            /** Note */
+            note: string;
+            /** Role */
+            role: string;
+            /** Suggested Accounts */
+            suggested_accounts: string[];
+        };
+        /** DisposalProposalOut */
+        DisposalProposalOut: {
+            /**
+             * Accumulated Depreciation
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            accumulated_depreciation: string;
+            asset: components["schemas"]["FixedAssetOut"];
+            /**
+             * Carrying Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            carrying_amount: string;
+            /** Completed Periods */
+            completed_periods: number;
+            /**
+             * Disposed On
+             * Format: date
+             */
+            disposed_on: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "current" | "hao";
+            /** Lines */
+            lines: components["schemas"]["DisposalLineOut"][];
+            /** Posting Disabled */
+            posting_disabled: boolean;
+            /**
+             * Proceeds
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            proceeds: string;
+            /**
+             * Recorded
+             * @default false
+             */
+            recorded: boolean;
+            /**
+             * Result Amount
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            result_amount: string;
+            /** Warnings */
+            warnings: string[];
+        };
         /** DocumentCreate */
         DocumentCreate: {
             /**
@@ -8491,6 +8622,11 @@ export interface components {
         };
         /** ReadingSuggestions */
         ReadingSuggestions: {
+            /**
+             * Accounts
+             * @default []
+             */
+            accounts: string[];
             /** Amounts */
             amounts: string[];
             /** Dates */
@@ -16575,6 +16711,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disposal_preview_api_v1_companies__company_id__fixed_assets__asset_id__disposal_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisposalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisposalProposalOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_disposal_proposal_api_v1_companies__company_id__fixed_assets__asset_id__disposal_proposals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisposalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisposalProposalOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

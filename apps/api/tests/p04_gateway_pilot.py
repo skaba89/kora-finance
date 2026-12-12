@@ -87,7 +87,11 @@ def test_p04_facture_scan_kora_gateway_sans_ecriture(
     assert reading["pages"] == 1
     assert 0 < reading["confidence_pct"] <= 100
     assert "Kora" in reading["text"]
-    assert reading["suggestions"] == {"dates": ["2026-12-05"], "amounts": ["1475000"]}
+    assert reading["suggestions"] == {
+        "dates": ["2026-12-05"],
+        "amounts": ["1475000"],
+        "accounts": ["41"],
+    }
     assert (
         client.get(
             f"{other.base}/attachments/{attachment_id}/reading", headers=other.company.headers
