@@ -38,7 +38,7 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 | Lot | État | Preuve code | Reste critique |
 |---|---|---|---|
 | P05-C Quotas | Partiel | Usage dossiers observe (#432) | UI conso, enforce (GO DSIG), concurrence 20× |
-| P06-C Facturation SaaS | Avancé | C02 + garde chevauchement (#429) + relances UI (vague 2) | Portail, churn, envoi auto interdit |
+| P06-C Facturation SaaS | Avancé | C02 + garde (#429) + relances UI (#440) | Portail, churn, envoi auto interdit |
 | P07-C Analytique multi-axes | Avancé | Axes persistés `0052` (#431) | Totaux multi-axes, rapports croisés |
 | P08-C Budgets multi-dim | Tranche livrée | Catalogue dimensions `0053` (#435 mergée) | Rattachement budgets, scénarios, import |
 | P09-C Fiscalité GN | Avancé | Simulation UI (#433 mergée) + calendrier (#434) | Validation règles ; pas de taux inventés |
