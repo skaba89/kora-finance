@@ -14,7 +14,7 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 | PR ouvertes | Voir §3 (vague 1 + vague 2) |
 | Alembic | Tête `20261211_0053_budget_dimensions` (`0054` réservée, non attribuée) |
 | Docker local (cet agent) | **Indisponible** — qualification complète via CI |
-| Tests E2E skip | Desktop-only (facturation, licences admin, démo) + skip conditionnel vague licences — inventaire en cours |
+| Tests E2E skip | Inventoriés dans `docs/E2E_SKIPS.md` — desktop-only (facturation, licences admin, démo) + skip conditionnel vague licences ; 0 `fixme` / `describe.skip` |
 | P05–P08 « C » | Briques préparatoires mergées ; tranches produit en PR / livrées |
 
 ### Maturité (grille programme, scores initiaux documentés)
@@ -46,7 +46,7 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 | P11 Migration Sage/Odoo | Ouvert | Import CSV/FEC/XLSX + confirm DRAFT | Mapping configurable, connecteurs |
 | P12 MakitiPlus / DSIG | Ouvert | — | Contrat API, idempotence, validation humaine |
 | P13 Kora AI avancé | En cours | 7A+7A-2 + suggestions comptes (vague 2) | Assistant ; jamais auto-post |
-| P14 UX/conversion | En cours | Premium + WCAG parcours critiques (vague 2) | SEO, conversion |
+| P14 UX/conversion | En cours | Premium + WCAG parcours critiques (#441) | SEO, conversion |
 | P15 Infra/sécu | Partiel | KF ops + inventaire skips E2E (vague 2) | PROD-1 VPS, charge, MFA admin |
 | P16 Industrialisation commerciale | Partiel | Offres/licences/admin | Onboarding, SLA, support |
 | P17 RH/paie GN | Partiel | Moteur simulation | Registre, bulletins ; pas de paie officielle |
@@ -67,6 +67,7 @@ Audit consolidé : `AUDIT_SUIVI_20261211.md`. Cadre produit : `docs/EXCELLENCE_9
 | P05-C | Quota dossiers observe | livré code | [#432](https://github.com/skaba89/kora-finance/pull/432) | post-rebase | purs+isolation | Hold merge (D8) |
 | P09-D | Calendrier / préparatoire | livré code | [#434](https://github.com/skaba89/kora-finance/pull/434) | post-rebase #435 | API+E2E | Hold merge ; 0 migration |
 | P18 | Cessions preview | livré code | [#436](https://github.com/skaba89/kora-finance/pull/436) | post-rebase #435 | purs+HTTP | Hold merge ; 0 migration |
+| P15 | Inventaire skips E2E | 100 % docs | [#437](https://github.com/skaba89/kora-finance/pull/437) | **mergée** | `E2E_SKIPS.md` | D01–D10 à qualifier |
 | P15 | Preuves VPS / PRA réel | 0 % | — | — | — | **Opérateur** |
 | KF-15/16 | Signature expert | 0 % | — | — | — | **ONECCA** |
 
@@ -101,5 +102,6 @@ Lancée 11 déc. soir (Europe/Paris). VMs cloud séparées. Règles anti-conflit
 
 1. Attendre CI verte puis GO merge : #432 → #434 → #436 (ordre recommandé).
 2. Consolider vague 2 dès PR ouvertes (P13 → puis les UI/docs).
-3. Après merges : ne lancer une migration `0054` que pour un lot unique (P18 statut cédée **après** validation expert).
-4. Collecter PROD-1 dès autorisation opérateur.
+3. ~~Documenter skips E2E~~ → fait (`docs/E2E_SKIPS.md`). Reste : qualification DEMO D01–D10.
+4. Après merges : ne lancer une migration `0054` que pour un lot unique (P18 statut cédée **après** validation expert).
+5. Collecter PROD-1 dès autorisation opérateur.

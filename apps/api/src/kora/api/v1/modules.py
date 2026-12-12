@@ -20,6 +20,7 @@ from kora.auth.deps import CurrentUser, DbSession
 from kora.models.licenses import CommercialLicensePeriod
 from kora.tenancy.collaborator_quota import read_collaborator_usage
 from kora.tenancy.deps import CompanyRead
+from kora.tenancy.dossier_quota import read_commercial_quota_usage
 from kora.tenancy.license_activation import activate_license
 from kora.tenancy.license_query import list_license_periods
 from kora.tenancy.license_renewal_assignment import renew_license
@@ -149,6 +150,22 @@ class CollaboratorUsageOut(BaseModel):
     mode: Literal["off", "observe", "enforce"]
 
 
+class QuotaDimensionOut(BaseModel):
+    used: int
+    limit: int | None
+    remaining: int | None
+    exceeded: bool
+    permits_next: bool
+
+
+class CommercialQuotaUsageOut(BaseModel):
+    scope_kind: Literal["company", "firm"]
+    licensed: bool
+    mode: Literal["off", "observe", "enforce"]
+    dossiers: QuotaDimensionOut
+    collaborators: QuotaDimensionOut
+
+
 @router.get("/platform/module-clients/{client_id}/collaborator-usage", responses=TENANT_ERRORS)
 def platform_client_collaborator_usage(
     client_id: uuid.UUID, user: CurrentUser, db: DbSession
@@ -160,6 +177,34 @@ def platform_client_collaborator_usage(
         limit=usage.limit,
         licensed=usage.licensed,
         mode=usage.mode,
+    )
+
+
+@router.get("/platform/module-clients/{client_id}/quota-usage", responses=TENANT_ERRORS)
+def platform_client_quota_usage(
+    client_id: uuid.UUID, user: CurrentUser, db: DbSession
+) -> CommercialQuotaUsageOut:
+    """P05-C : consommation dossiers actifs et collaborateurs (lecture seule)."""
+    snapshot = read_commercial_quota_usage(db, actor_id=user.id, company_id=client_id)
+    usage = snapshot.usage
+    return CommercialQuotaUsageOut(
+        scope_kind=usage.scope.kind.value,
+        licensed=snapshot.licensed,
+        mode=snapshot.mode,
+        dossiers=QuotaDimensionOut(
+            used=usage.dossiers.used,
+            limit=usage.dossiers.limit,
+            remaining=usage.dossiers.remaining,
+            exceeded=usage.dossiers.exceeded,
+            permits_next=usage.dossiers.permits_next,
+        ),
+        collaborators=QuotaDimensionOut(
+            used=usage.collaborators.used,
+            limit=usage.collaborators.limit,
+            remaining=usage.collaborators.remaining,
+            exceeded=usage.collaborators.exceeded,
+            permits_next=usage.collaborators.permits_next,
+        ),
     )
 
 

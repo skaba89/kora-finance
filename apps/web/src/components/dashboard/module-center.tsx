@@ -42,7 +42,18 @@ export function ModuleCenter({ base, capabilities, allowed, english }: {
             <div key={feature.id} className="flex min-h-20 flex-wrap items-center gap-3 rounded-xl border p-3">
               <span className="bg-accent text-accent-foreground flex size-10 shrink-0 items-center justify-center rounded-lg"><Icon aria-hidden className="size-5" /></span>
               <div className="min-w-0 flex-1">
-              {active ? <Link aria-label={english ? `Open module: ${feature.en}` : `Ouvrir le module : ${feature.fr}`} className="text-primary inline-flex items-center gap-1 text-sm font-medium hover:underline" href={`${base}/${feature.path}`}>{english ? feature.en : feature.fr}<ArrowUpRight aria-hidden className="size-3 shrink-0" /></Link> : <span className="text-muted-foreground text-sm">{english ? feature.en : feature.fr}</span>}
+              {active ? (
+                <Link
+                  aria-label={english ? `Open module: ${feature.en}` : `Ouvrir le module : ${feature.fr}`}
+                  className="text-primary inline-flex items-center gap-1 rounded-sm text-sm font-medium hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  href={`${base}/${feature.path}`}
+                >
+                  {english ? feature.en : feature.fr}
+                  <ArrowUpRight aria-hidden className="size-3 shrink-0" />
+                </Link>
+              ) : (
+                <span className="text-muted-foreground text-sm">{english ? feature.en : feature.fr}</span>
+              )}
               </div>
               <Badge variant={active ? "secondary" : "outline"}>{active ? (english ? "Active" : "Actif") : (english ? "Inactive" : "Inactif")}</Badge>
             </div>

@@ -23,5 +23,14 @@ export function KpiCard({ label, value, hint, href, icon: Icon, negative = false
       </CardHeader>
     </Card>
   );
-  return href ? <Link href={href} className="block h-full min-w-0 rounded-xl">{content}</Link> : content;
+  return href ? (
+    <Link
+      href={href}
+      className="block h-full min-w-0 rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      {content}
+    </Link>
+  ) : (
+    content
+  );
 }
