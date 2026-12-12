@@ -35,3 +35,25 @@ test("masque de nouveau le mot de passe à l'envoi du formulaire", () => {
   fireEvent.submit(input.closest("form")!);
   expect(input).toHaveAttribute("type", "password");
 });
+
+test("expose aria-pressed et relie l'erreur au champ", () => {
+  render(
+    <form onSubmit={(event) => event.preventDefault()}>
+      <PasswordField
+        label="Mot de passe"
+        name="password"
+        showLabel="Afficher le mot de passe"
+        hideLabel="Masquer le mot de passe"
+        error="Mot de passe trop court."
+      />
+    </form>,
+  );
+  const input = screen.getByLabelText("Mot de passe");
+  const toggle = screen.getByRole("button", { name: "Afficher le mot de passe" });
+  expect(toggle).toHaveAttribute("aria-pressed", "false");
+  expect(input).toHaveAttribute("aria-invalid", "true");
+  expect(input).toHaveAttribute("aria-describedby", "champ-password-erreur");
+  expect(screen.getByRole("alert")).toHaveTextContent("Mot de passe trop court.");
+  fireEvent.click(toggle);
+  expect(toggle).toHaveAttribute("aria-pressed", "true");
+});

@@ -39,15 +39,17 @@ async function MfaForm({
 export default async function MfaPage(props: PageProps<"/[lang]/connexion/verification">) {
   const { t } = await getDictionary();
   return (
-    <Card>
+    <Card role="region" aria-labelledby="mfa-title">
       <CardHeader>
         <CardTitle>
-          <h1 className="text-xl">{t.auth.mfaTitle}</h1>
+          <h1 id="mfa-title" className="text-xl">
+            {t.auth.mfaTitle}
+          </h1>
         </CardTitle>
         <CardDescription>{t.auth.mfaSubtitle}</CardDescription>
       </CardHeader>
       <CardContent>
-        <Suspense fallback={<div className="bg-muted h-32 animate-pulse rounded" />}>
+        <Suspense fallback={<div className="bg-muted h-32 animate-pulse rounded" aria-hidden />}>
           <MfaForm searchParams={props.searchParams} />
         </Suspense>
       </CardContent>
