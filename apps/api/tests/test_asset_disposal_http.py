@@ -93,9 +93,10 @@ def test_preview_cession_sans_persistance_ni_ecriture(
     body = response.json()
     assert body["posting_disabled"] is True
     assert body["recorded"] is False
-    assert body["accumulated_depreciation"] == "6700000"
-    assert body["carrying_amount"] == "4300000"
-    assert body["result_amount"] == "700000"  # 5 000 000 - 4 300 000
+    # Base amortissable 10 000 000 sur 3 périodes : 2/3 arrondis à l'unité la plus proche.
+    assert body["accumulated_depreciation"] == "6666667"
+    assert body["carrying_amount"] == "4333333"
+    assert body["result_amount"] == "666667"  # 5 000 000 - 4 333 333
     assert body["proceeds"] == "5000000"
     assert sum(int(line["debit"]) for line in body["lines"]) == sum(
         int(line["credit"]) for line in body["lines"]
@@ -140,9 +141,9 @@ def test_enregistrement_proposition_audit_sans_ecriture(
             AuditEvent.action == "asset.disposal_proposed",
         )
     ).one()
-    assert event.entity_id == uuid.UUID(asset_id)
+    assert event.entity_id == asset_id
     assert event.payload["proceeds"] == 5_000_000
-    assert event.payload["carrying_amount"] == 4_300_000
+    assert event.payload["carrying_amount"] == 4_333_333
     assert event.payload["posting_disabled"] is True
     assert event.payload["note"] == "Cession au garage voisin"
     assert db.scalars(select(JournalEntry).where(JournalEntry.tenant_id == company.id)).all() == []
