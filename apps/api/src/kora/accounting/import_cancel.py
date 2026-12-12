@@ -26,7 +26,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from kora.accounting.entries import Actor
@@ -38,7 +38,7 @@ from kora.db.session import get_sessionmaker
 from kora.db.tenant import bind_tenant
 from kora.models.common import utcnow
 from kora.models.identity import Company, User
-from kora.models.imports import ImportBatch, ImportBatchEntry
+from kora.models.imports import ImportBatch, ImportBatchEntry, ImportMappingRun
 from kora.models.ledger import EntryStatus, JournalEntry, JournalLine
 from kora.tenancy.access import resolve_role
 from kora.tenancy.permissions import Permission, permissions_for
@@ -122,6 +122,11 @@ def cancel_staged_import(
                 purge_keys.extend(attachments.detach_all(session, company_id, entry.id))
                 session.delete(entry)
                 removed += 1
+        session.execute(
+            update(ImportMappingRun)
+            .where(ImportMappingRun.tenant_id == company_id, ImportMappingRun.batch_id == batch_id)
+            .values(cancelled_at=cancelled_at)
+        )
         purge_keys.append(batch.storage_key)
         session.delete(batch)
         record_event(

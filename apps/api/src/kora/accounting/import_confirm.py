@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from io import StringIO
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from kora.accounting.entries import Actor, EntryData, LineData, create_draft
@@ -35,6 +35,7 @@ from kora.accounting.import_validation import (
     ImportIssue,
     ImportLine,
     ImportReport,
+    validate_mapped_csv,
     validate_normalized_csv,
 )
 from kora.accounting.import_xlsx import validate_xlsx
@@ -45,7 +46,7 @@ from kora.db.tenant import bind_tenant
 from kora.models.accounting import Account
 from kora.models.common import utcnow
 from kora.models.identity import Company, User
-from kora.models.imports import ImportBatch, ImportBatchEntry
+from kora.models.imports import ImportBatch, ImportBatchEntry, ImportMappingRun
 from kora.models.ledger import Journal
 from kora.tenancy.access import resolve_role
 from kora.tenancy.permissions import Permission, permissions_for
@@ -98,14 +99,16 @@ def _parse_and_collect(
     """Analyse pure du fichier déchiffré, sans accès au tenant : la structure du
     précontrôle (mêmes analyseurs, FEC à l'échelle 0), les lignes valides remontées
     groupées par écriture."""
-    if staged.file_format == "csv":
+    if staged.file_format in ("csv", "mapped"):
         if len(staged.content) > MAX_CSV_BYTES:
             return ImportReport(issues=[ImportIssue(1, "file_size_limit")])
         try:
             stream = StringIO(staged.content.decode("utf-8-sig"), newline="")
         except UnicodeError:
             return ImportReport(issues=[ImportIssue(1, "invalid_encoding")])
-        return validate_normalized_csv(stream, on_line=collect)
+        mapped = staged.file_format == "mapped"
+        validate = validate_mapped_csv if mapped else validate_normalized_csv
+        return validate(stream, on_line=collect)
     if staged.file_format == "fec":
         return validate_fec(
             staged.content, scale=0, delimiter=staged.fec_delimiter, on_line=collect
@@ -212,7 +215,7 @@ def confirm_staged_import(
                         account_id=account_ids[line.account],
                         debit=line.debit,
                         credit=line.credit,
-                        label=line.label,
+                        label=line.line_label or line.label,
                     )
                     for line in group.lines
                 ],
@@ -226,6 +229,12 @@ def confirm_staged_import(
         batch.confirmed_at = now
         batch.confirmed_by_user_id = actor.user_id
         batch.confirmed_entries = created
+        # Migration par correspondances : sa trace survit à la purge du batch.
+        session.execute(
+            update(ImportMappingRun)
+            .where(ImportMappingRun.tenant_id == company_id, ImportMappingRun.batch_id == batch_id)
+            .values(confirmed_at=now)
+        )
         record_event(
             session,
             action="import.confirmed",

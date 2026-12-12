@@ -3,6 +3,15 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-12 — P11 assistant de migration comptable
+
+Migration `0057` : profils de correspondance et trace des migrations (RLS FORCE). Export
+CSV ou XLSX quelconque → lecture proposée, correspondance des colonnes, comptes et
+journaux, simulation (anomalies, doublons, totaux source et cible rapprochés), puis dépôt
+dans le circuit d'import existant : brouillons seulement, annulation possible. Balance
+d'ouverture prise en charge. Aucun format propriétaire annoncé : voir
+`docs/MIGRATION_COMPTABLE.md` pour les fichiers réels à fournir.
+
 ## 2026-12-12 — P17 registre des salariés et paie en simulation
 
 Migration `0056` (parente `0053`, à rechaîner si une autre migration est fusionnée avant).
