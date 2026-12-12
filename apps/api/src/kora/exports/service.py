@@ -3,6 +3,7 @@
 import re
 import unicodedata
 import uuid
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal
@@ -10,10 +11,12 @@ from typing import Literal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from kora.accounting.analytic_axis_access import get_axis
+from kora.accounting.analytic_axis_report import axis_report_document, read_axis_report
 from kora.accounting.analytic_export import read_analytic_document
 from kora.accounting.asset_export import read_depreciation_document
 from kora.accounting.budget_export import read_budget_document
-from kora.accounting.reports import Period
+from kora.accounting.reports import Period, resolve_period
 from kora.audit.service import record_event
 from kora.auth.service import RequestContext
 from kora.core import quota
@@ -103,6 +106,7 @@ def _audit(
     periode: str,
     actor_user_id: uuid.UUID,
     ctx: RequestContext,
+    details: dict[str, str | int] | None = None,
 ) -> None:
     record_event(
         session,
@@ -114,6 +118,7 @@ def _audit(
             "format": file_format,
             "periode": periode,
             "lignes": rows,
+            **(details or {}),
         },
         actor_user_id=actor_user_id,
         ip_address=ctx.ip_address,
@@ -268,5 +273,46 @@ def generate_advanced(
         periode=document.period,
         actor_user_id=user.id,
         ctx=ctx,
+    )
+    return exported
+
+
+def generate_axis_report(
+    session: Session,
+    user: User,
+    company_id: uuid.UUID,
+    axis_id: uuid.UUID,
+    *,
+    fiscal_year_id: uuid.UUID,
+    date_from: date | None,
+    date_to: date | None,
+    value_ids: Sequence[uuid.UUID],
+    file_format: Format,
+    ctx: RequestContext,
+) -> ExportFile:
+    """Marge par valeur d'un axe analytique (P07-C) : mêmes quota, instantané et audit
+    que les autres exports. Axe, exercice et période sont vérifiés avant le quota."""
+    company = session.get(Company, company_id)
+    if company is None:
+        raise NotFoundError("Dossier introuvable.")
+    axis = get_axis(session, company_id, axis_id)
+    resolve_period(session, company_id, fiscal_year_id, date_from, date_to)
+    _check_quota(user.id, company_id)
+    report = read_axis_report(
+        user, company_id, axis_id,
+        fiscal_year_id=fiscal_year_id, date_from=date_from, date_to=date_to, value_ids=value_ids,
+    )  # fmt: skip
+    document = axis_report_document(report, company)
+    suffix = f"{_slug(axis.code)}-{report.date_from:%Y%m%d}-{report.date_to:%Y%m%d}"
+    exported = _render(company, document, file_format, "analytique-axe", suffix)
+    _audit(
+        session,
+        kind="analytique-axe",
+        file_format=file_format,
+        rows=sum(len(section.rows) for section in document.sections),
+        periode=document.period,
+        actor_user_id=user.id,
+        ctx=ctx,
+        details={"axe": axis.code, "valeurs_filtrees": len(set(value_ids))},
     )
     return exported

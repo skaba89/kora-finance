@@ -13,6 +13,7 @@ export const EXPORT_KINDS = {
   "balance-agee": "/api/v1/companies/{company_id}/receivables/aging/export",
   budget: "/api/v1/companies/{company_id}/exports/budget",
   analytique: "/api/v1/companies/{company_id}/exports/analytic",
+  "analytique-axe": "/api/v1/companies/{company_id}/exports/analytic-axis",
   amortissements: "/api/v1/companies/{company_id}/exports/fixed-assets/{asset_id}/depreciation-schedule",
 } as const;
 
@@ -34,6 +35,9 @@ export type ExportQuery = {
   account_id?: string;
 };
 
+/** Marge par axe analytique (P07-C) : un seul axe, valeurs facultatives. */
+export type AxisExportQuery = ExportQuery & { axis_id: string; value_id?: string[] };
+
 export type PrevisionsExportQuery = {
   format: ExportFormat;
   horizon: 30 | 60 | 90;
@@ -53,7 +57,7 @@ const SCENARIOS = new Set(["OPTIMISTE", "NEUTRE", "PRUDENT"]);
 export function exportQuery(
   kind: ExportKind,
   params: URLSearchParams,
-): ExportQuery | PrevisionsExportQuery | AgingExportQuery | null {
+): ExportQuery | AxisExportQuery | PrevisionsExportQuery | AgingExportQuery | null {
   const format = params.get("format");
   if (format !== "pdf" && format !== "xlsx") return null;
   if (kind === "amortissements") {
@@ -84,6 +88,13 @@ export function exportQuery(
   const account = params.get("compte_id");
   if (from && DATE.test(from)) query.date_from = from;
   if (to && DATE.test(to)) query.date_to = to;
+  if (kind === "analytique-axe") {
+    const axis = params.get("axe") ?? "";
+    const values = params.getAll("valeur");
+    // Une valeur illisible est refusée : l'ignorer élargirait le filtre demandé.
+    if (!UUID.test(axis) || values.length > 200 || !values.every((value) => UUID.test(value))) return null;
+    return { ...query, axis_id: axis, ...(values.length > 0 ? { value_id: values } : {}) };
+  }
   if (account && UUID.test(account)) query.account_id = account;
   return query;
 }
@@ -100,6 +111,17 @@ export function exportHref(
   if (params.dateTo) search.set("au", params.dateTo);
   if (params.accountId) search.set("compte_id", params.accountId);
   return `/dossiers/${companyId}/exports/${kind}?${search.toString()}`;
+}
+
+/** Lien de téléchargement de la marge d'un axe analytique (P07-C). */
+export function axisExportHref(
+  companyId: string,
+  format: ExportFormat,
+  params: { fiscalYearId: string; axisId: string; dateFrom: string; dateTo: string; valueIds: string[] },
+): string {
+  const search = new URLSearchParams({ format, exercice: params.fiscalYearId, axe: params.axisId, du: params.dateFrom, au: params.dateTo });
+  for (const value of params.valueIds) search.append("valeur", value);
+  return `/dossiers/${companyId}/exports/analytique-axe?${search.toString()}`;
 }
 
 /** Lien de téléchargement de la balance âgée clients (lot B-4). */
