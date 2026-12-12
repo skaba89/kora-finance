@@ -16,6 +16,7 @@ from kora.auth.service import RequestContext, get_user_by_email
 from kora.core.errors import BusinessRuleError, ConflictError, ForbiddenError, NotFoundError
 from kora.db.tenant import bind_tenant
 from kora.models.identity import Company, Firm, FirmAssignment, FirmMembership, User
+from kora.tenancy.archive import ensure_not_archived
 from kora.tenancy.roles import FIRM_ROLES, Role
 
 
@@ -191,6 +192,8 @@ def assign_collaborator(
     ).scalar_one_or_none()
     if company is None:
         raise NotFoundError("Dossier introuvable dans ce cabinet.")
+    # Hors de la garde centrale (route de cabinet) : pas de nouvel accès à un archivé.
+    ensure_not_archived(session, company.id)
     assignment = FirmAssignment(firm_membership_id=membership.id, company_id=company.id)
     session.add(assignment)
     try:

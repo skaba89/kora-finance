@@ -13,11 +13,11 @@ from kora.auth import recovery
 from kora.core.config import get_settings
 from kora.core.logging import configure_logging
 from kora.db.session import get_sessionmaker
-from kora.db.tenant import bind_tenant
 from kora.email import outbox, sender
 from kora.email.sender import OutgoingEmail, SerializedEmail
 from kora.organization import invitations
 from kora.storage import objects
+from kora.tenancy.archive import bind_active_dossier
 from kora.worker import broker as _broker  # noqa: F401  (enregistre le broker)
 
 configure_logging(get_settings().log_level)
@@ -27,6 +27,11 @@ logger = logging.getLogger(__name__)
 _RETRIES = 8
 _MIN_BACKOFF_MS = 10_000
 _MAX_BACKOFF_MS = 30 * 60_000
+
+
+def _skip_archived(task: str, tenant_id: str) -> None:
+    """Dossier archivé entre la mise en file et l'exécution : rien n'est modifié."""
+    logger.info("dossier archivé, tâche ignorée", extra={"tache": task, "dossier": tenant_id})
 
 
 @dramatiq.actor(max_retries=0)
@@ -164,7 +169,9 @@ def send_sales_reminder(tenant_id: str, reminder_id: str) -> None:
 
     try:
         with get_sessionmaker()() as session:
-            bind_tenant(session, uuid.UUID(tenant_id))
+            if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+                _skip_archived("send_sales_reminder", tenant_id)
+                return
             email = reminders.prepare_email(session, uuid.UUID(reminder_id))
     except LookupError:
         # La relance a disparu (dossier supprimé) : aucun envoi, aucun réessai.
@@ -190,7 +197,9 @@ def send_sales_document_email(tenant_id: str, document_email_id: str) -> None:
 
     try:
         with get_sessionmaker()() as session:
-            bind_tenant(session, uuid.UUID(tenant_id))
+            if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+                _skip_archived("send_sales_document_email", tenant_id)
+                return
             email = document_emails.prepare_email(session, uuid.UUID(document_email_id))
     except LookupError:
         # L'envoi a disparu (dossier supprimé) : aucun envoi, aucun réessai.
@@ -233,7 +242,7 @@ def scan_automatic_reminders() -> None:
     from kora.models.identity import Company  # noqa: PLC0415
 
     with get_sessionmaker()() as session:
-        ids = list(session.execute(select(Company.id)).scalars())
+        ids = list(session.scalars(select(Company.id).where(Company.archived_at.is_(None))))
     for company_id in ids:
         run_reminder_policy.send(str(company_id))
     logger.info("balayage des relances automatiques enfilé", extra={"dossiers": len(ids)})
@@ -253,7 +262,9 @@ def run_reminder_policy(tenant_id: str, as_of_iso: str | None = None) -> None:
 
     as_of = date.fromisoformat(as_of_iso) if as_of_iso else utcnow().date()
     with get_sessionmaker()() as session:
-        bind_tenant(session, uuid.UUID(tenant_id))
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("run_reminder_policy", tenant_id)
+            return
         run = auto_reminders.run_policy(session, uuid.UUID(tenant_id), as_of)
     if not run.enabled:
         logger.info("politique de relance inactive", extra={"dossier": tenant_id})
@@ -280,7 +291,10 @@ def run_reminder_policy(tenant_id: str, as_of_iso: str | None = None) -> None:
 
 @dramatiq.actor(max_retries=0)
 def scan_import_maintenance() -> None:
-    """Enfile la maintenance par dossier, sans accès aux imports hors RLS."""
+    """Enfile la maintenance par dossier, sans accès aux imports hors RLS.
+
+    Dossiers archivés compris : la purge de rétention des fichiers source temporaires
+    n'est pas une écriture métier."""
     from sqlalchemy import select  # noqa: PLC0415
 
     from kora.models.identity import Company  # noqa: PLC0415
@@ -323,5 +337,8 @@ def read_attachment(tenant_id: str, reading_id: str) -> None:
     from kora.ai import reading  # noqa: PLC0415  (même cycle d'import que les ventes)
 
     with get_sessionmaker()() as session:
-        bind_tenant(session, uuid.UUID(tenant_id))
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            # La lecture reste « en attente » : elle pourra être redemandée après réactivation.
+            _skip_archived("read_attachment", tenant_id)
+            return
         reading.perform(session, uuid.UUID(reading_id))

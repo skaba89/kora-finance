@@ -53,12 +53,15 @@ from kora.tenancy.licenses import LicenseKind, LicensePeriod
 from kora.tenancy.modules import Module
 from kora.tenancy.offer_publication import publish_offer
 from kora.tenancy.offers import OfferVersion
+from kora.tenancy.quota_policy import QuotaPolicy
 
 ADMIN_EMAIL = "admin@recette.kora.gn"
 ADMIN_PASSWORD = "Recette-Plateforme-2026!"  # noqa: S105 — mot de passe fictif de recette
 ADMIN_FULL_NAME = "Admin Recette Plateforme"
 OFFER_CODE = "recette-plateforme"
 OFFER_VERSION = 1
+# Plafonds fictifs de recette (P05-C), sans rapport avec la grille commerciale.
+QUOTA_OFFER_CODE = "recette-quotas"
 SLOT_COUNT = 4
 CONSULTATION = "A Recette Licences Consultation"
 SUSPENSION = "A Recette Licences Suspension"
@@ -93,7 +96,7 @@ def ensure_admin(session: Session) -> User:
 
 
 def ensure_offer(session: Session, actor_id: uuid.UUID) -> None:
-    """Publie la version d'offre de recette si elle n'existe pas encore."""
+    """Publie les versions d'offre de recette (sans plafond, et à un dossier)."""
     bind_tenant(session, None)
     if session.get(CommercialOfferVersion, (OFFER_CODE, OFFER_VERSION)) is None:
         publish_offer(
@@ -105,6 +108,19 @@ def ensure_offer(session: Session, actor_id: uuid.UUID) -> None:
         )
         session.commit()
         print(f"Offre {OFFER_CODE} v{OFFER_VERSION} publiée.")
+    if session.get(CommercialOfferVersion, (QUOTA_OFFER_CODE, OFFER_VERSION)) is None:
+        publish_offer(
+            session,
+            actor_id=actor_id,
+            offer=OfferVersion(
+                code=QUOTA_OFFER_CODE,
+                version=OFFER_VERSION,
+                modules=frozenset({Module.ACCOUNTING}),
+                quotas=QuotaPolicy(active_dossiers=1, collaborators=3),
+            ),
+        )
+        session.commit()
+        print(f"Offre {QUOTA_OFFER_CODE} v{OFFER_VERSION} publiée.")
 
 
 def ensure_company(session: Session, admin: User, legal_name: str) -> Company:
