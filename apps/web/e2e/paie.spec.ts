@@ -47,7 +47,8 @@ test("paie simulée : activée par la plateforme, du salarié au lot arrêté pu
   await expect(page.getByRole("heading", { level: 1, name: "E-001 — Mariama Bah" })).toBeVisible();
   await page.getByRole("textbox", { name: /Salaire de base mensuel/ }).fill("3 000 000");
   await page.getByRole("button", { name: "Enregistrer le contrat" }).click();
-  await expect(page.getByText("Contrat enregistré.")).toBeVisible();
+  // Par rôle : Next 16 garde la page précédente, masquée, dans le DOM.
+  await expect(page.getByRole("status").getByText("Contrat enregistré.")).toBeVisible();
 
   // Lot de mars : entrée en cours de mois, salaire entier et avertissement.
   await page.goto(`/dossiers/${companyId}/paie`);
