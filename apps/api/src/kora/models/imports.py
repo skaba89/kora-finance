@@ -2,6 +2,7 @@
 
 import uuid
 from datetime import datetime
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -15,11 +16,13 @@ from sqlalchemy import (
     LargeBinary,
     String,
     UniqueConstraint,
+    text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from kora.db.base import Base
-from kora.models.common import created_at_column, uuid_pk
+from kora.models.common import created_at_column, updated_at_column, uuid_pk
 
 
 class ImportBatch(Base):
@@ -58,7 +61,10 @@ class ImportBatch(Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "id"),
         UniqueConstraint("tenant_id", "sha256", "format", "currency", "delimiter"),
-        CheckConstraint("format IN ('csv', 'fec', 'xlsx')", name="format_valid"),
+        CheckConstraint(
+            "format IN ('csv', 'fec', 'xlsx', 'raw-csv', 'raw-xlsx', 'mapped')",
+            name="format_valid",
+        ),
         CheckConstraint("currency = 'GNF'", name="currency_valid"),
         CheckConstraint(
             "(format = 'fec' AND delimiter IN ('PIPE', 'TAB')) OR "
@@ -66,7 +72,7 @@ class ImportBatch(Base):
             name="delimiter_valid",
         ),
         CheckConstraint(
-            "size_bytes > 0 AND size_bytes <= CASE WHEN format = 'xlsx' "
+            "size_bytes > 0 AND size_bytes <= CASE WHEN format IN ('xlsx', 'raw-xlsx') "
             "THEN 16777216 ELSE 33554432 END",
             name="size_valid",
         ),
@@ -150,4 +156,83 @@ class ImportBatchEntry(Base):
             ondelete="CASCADE",
         ),
         UniqueConstraint("tenant_id", "entry_id"),
+    )
+
+
+class ImportProfile(Base):
+    """Correspondance réutilisable d'un dossier. `version` augmente à chaque modification ;
+    chaque migration conserve la copie exacte des réglages qu'elle a employés."""
+
+    __tablename__ = "accounting_import_profiles"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))
+    name: Mapped[str] = mapped_column(String(80))
+    kind: Mapped[str] = mapped_column(String(16))
+    version: Mapped[int] = mapped_column(Integer, server_default=text("1"), default=1)
+    config: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    updated_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = created_at_column()
+    updated_at: Mapped[datetime] = updated_at_column()
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        UniqueConstraint("tenant_id", "name"),
+        CheckConstraint("length(trim(name)) > 0", name="name_present"),
+        CheckConstraint("kind IN ('journal', 'opening_balance')", name="kind_valid"),
+        CheckConstraint("version >= 1", name="version_positive"),
+        CheckConstraint("jsonb_typeof(config) = 'object'", name="config_object"),
+    )
+
+
+class ImportMappingRun(Base):
+    """Trace durable d'une correspondance appliquée : empreinte du fichier source,
+    réglages, totaux et issue. Survit à la purge des fichiers (24 h), d'où l'absence de
+    clé étrangère vers les batches."""
+
+    __tablename__ = "accounting_import_mapping_runs"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))
+    source_batch_id: Mapped[uuid.UUID]
+    batch_id: Mapped[uuid.UUID]
+    kind: Mapped[str] = mapped_column(String(16))
+    source_format: Mapped[str] = mapped_column(String(8))
+    source_sha256: Mapped[str] = mapped_column(String(64))
+    mapped_sha256: Mapped[str] = mapped_column(String(64))
+    config: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    config_sha256: Mapped[str] = mapped_column(String(64))
+    profile_id: Mapped[uuid.UUID | None]
+    profile_version: Mapped[int | None] = mapped_column(Integer)
+    source_rows: Mapped[int] = mapped_column(Integer)
+    ignored_rows: Mapped[int] = mapped_column(Integer)
+    entries: Mapped[int] = mapped_column(Integer)
+    debit: Mapped[int] = mapped_column(BigInteger)
+    credit: Mapped[int] = mapped_column(BigInteger)
+    warnings: Mapped[int] = mapped_column(Integer)
+    created_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = created_at_column()
+    confirmed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "source_batch_id"),
+        CheckConstraint("kind IN ('journal', 'opening_balance')", name="kind_valid"),
+        CheckConstraint("source_format IN ('raw-csv', 'raw-xlsx')", name="source_format_valid"),
+        CheckConstraint(
+            "source_sha256 ~ '^[0-9a-f]{64}$' AND mapped_sha256 ~ '^[0-9a-f]{64}$' "
+            "AND config_sha256 ~ '^[0-9a-f]{64}$'",
+            name="sha256_format",
+        ),
+        CheckConstraint(
+            "debit = credit AND debit > 0 AND entries >= 1 AND source_rows >= 1 "
+            "AND ignored_rows >= 0 AND warnings >= 0",
+            name="totals_valid",
+        ),
+        CheckConstraint(
+            "(profile_id IS NULL) = (profile_version IS NULL)", name="profile_complete"
+        ),
+        Index("ix_accounting_import_mapping_runs_tenant_batch", "tenant_id", "batch_id"),
+        Index("ix_accounting_import_mapping_runs_tenant_source", "tenant_id", "source_sha256"),
     )

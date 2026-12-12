@@ -3,14 +3,16 @@
 import csv
 import re
 from collections.abc import Callable, Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
-from typing import Protocol, TextIO
+from typing import Protocol, Self, TextIO
 
 from kora.accounting.limits import MAX_LINE_AMOUNT, MAX_LINES_PER_ENTRY
 
 MAX_IMPORT_ROWS = 100_000
 COLUMNS = ("journal", "ecriture", "date", "compte", "libelle", "debit", "credit")
+# Sortie interne de l'assistant de migration : jamais acceptée en dépôt direct.
+MAPPED_COLUMNS = (*COLUMNS, "libelle_ligne", "ligne_source")
 
 
 @dataclass(frozen=True)
@@ -29,6 +31,8 @@ class ImportLine:
     label: str
     debit: int
     credit: int
+    # Libellé propre à la ligne (assistant de migration) ; vide : libellé de l'écriture.
+    line_label: str = ""
 
 
 @dataclass
@@ -166,3 +170,43 @@ def validate_rows(
         if group.debit != group.credit or group.count < 2:
             report.issues.append(ImportIssue(group.first_row, "unbalanced_entry"))
     return report
+
+
+class _MappedRows:
+    """Retire les deux colonnes propres à l'assistant ; `line_num` devient la ligne du
+    fichier **source**, pour que chaque anomalie désigne une ligne que l'utilisateur voit."""
+
+    def __init__(self, stream: TextIO) -> None:
+        self._reader = csv.reader(stream, delimiter=";", strict=True)
+        self.line_num = 1
+        self.line_label = ""
+
+    def __iter__(self) -> Self:
+        return self
+
+    def __next__(self) -> list[str]:
+        row = next(self._reader)
+        if len(row) != len(MAPPED_COLUMNS):
+            raise csv.Error("colonnes")
+        *normalized, self.line_label, source_row = row
+        if row == list(MAPPED_COLUMNS):
+            return normalized
+        if not re.fullmatch(r"[0-9]{1,7}", source_row) or not (
+            self.line_label == "" or _text(self.line_label, 200)
+        ):
+            raise csv.Error("colonnes")
+        self.line_num = int(source_row)
+        return normalized
+
+
+def validate_mapped_csv(
+    stream: TextIO, *, on_line: Callable[[ImportLine], None] | None = None
+) -> ImportReport:
+    """Mêmes contrôles que le CSV normalisé, sur la sortie de l'assistant de migration."""
+    reader = _MappedRows(stream)
+
+    def labelled(line: ImportLine) -> None:
+        if on_line is not None:
+            on_line(replace(line, line_label=reader.line_label))
+
+    return validate_rows(reader, COLUMNS, lambda row: row, on_line=labelled)

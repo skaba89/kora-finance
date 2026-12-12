@@ -12,6 +12,7 @@ from kora.accounting.import_validation import (
     ImportIssue,
     ImportLine,
     ImportReport,
+    validate_mapped_csv,
     validate_normalized_csv,
 )
 from kora.accounting.import_xlsx import validate_xlsx
@@ -89,7 +90,7 @@ class ImportCatalog:
 def validate_import(
     content: bytes,
     *,
-    file_format: Literal["csv", "fec", "xlsx"],
+    file_format: Literal["csv", "fec", "xlsx", "mapped"],
     catalog: ImportCatalog,
     fec_scale: Literal[0, 2] = 0,
     fec_delimiter: Literal["\t", "|"] = "|",
@@ -100,14 +101,15 @@ def validate_import(
     def check(line: ImportLine) -> None:
         issues.extend(catalog.check(line))
 
-    if file_format == "csv":
+    if file_format in ("csv", "mapped"):
         if len(content) > MAX_CSV_BYTES:
             return ImportReport(issues=[ImportIssue(1, "file_size_limit")])
         try:
             stream = StringIO(content.decode("utf-8-sig"), newline="")
         except UnicodeError:
             return ImportReport(issues=[ImportIssue(1, "invalid_encoding")])
-        report = validate_normalized_csv(stream, on_line=check)
+        validate = validate_mapped_csv if file_format == "mapped" else validate_normalized_csv
+        report = validate(stream, on_line=check)
     elif file_format == "fec":
         report = validate_fec(content, scale=fec_scale, delimiter=fec_delimiter, on_line=check)
     elif file_format == "xlsx":

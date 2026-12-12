@@ -9,7 +9,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from kora.accounting.import_business import ImportCatalog, ImportPeriod, validate_import
-from kora.accounting.import_storage import load_staged_content
+from kora.accounting.import_storage import StagedFormat, load_staged_content
 from kora.accounting.import_validation import ImportIssue, ImportReport
 from kora.core.errors import ForbiddenError, NotFoundError
 from kora.db.session import get_sessionmaker
@@ -58,7 +58,7 @@ def precheck_import_for_company(
     company_id: uuid.UUID,
     content: bytes,
     *,
-    file_format: Literal["csv", "fec", "xlsx"],
+    file_format: StagedFormat,
     source_currency: str,
     fec_delimiter: Literal["\t", "|"] = "|",
 ) -> ImportReport:

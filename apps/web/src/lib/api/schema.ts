@@ -323,6 +323,143 @@ export interface paths {
         patch: operations["update_company_api_v1_companies__company_id__patch"];
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/accounting-import-assistant/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Import Profiles */
+        get: operations["list_import_profiles_api_v1_companies__company_id__accounting_import_assistant_profiles_get"];
+        put?: never;
+        /** Create Import Profile */
+        post: operations["create_import_profile_api_v1_companies__company_id__accounting_import_assistant_profiles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/accounting-import-assistant/profiles/{profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Import Profile */
+        put: operations["update_import_profile_api_v1_companies__company_id__accounting_import_assistant_profiles__profile_id__put"];
+        post?: never;
+        /** Delete Import Profile */
+        delete: operations["delete_import_profile_api_v1_companies__company_id__accounting_import_assistant_profiles__profile_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/accounting-import-assistant/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Import Mapping Runs
+         * @description Migrations récentes du dossier, conservées après la purge des fichiers.
+         */
+        get: operations["list_import_mapping_runs_api_v1_companies__company_id__accounting_import_assistant_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/accounting-import-assistant/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Import Source
+         * @description Dépose le fichier d'origine, chiffré, pour 24 heures. Aucune écriture n'est créée.
+         */
+        post: operations["upload_import_source_api_v1_companies__company_id__accounting_import_assistant_sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/accounting-import-assistant/sources/{source_id}/inspection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inspect Import Source
+         * @description Propose une lecture du fichier, à confirmer ou à corriger par l'utilisateur.
+         */
+        post: operations["inspect_import_source_api_v1_companies__company_id__accounting_import_assistant_sources__source_id__inspection_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/accounting-import-assistant/sources/{source_id}/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stage Import Mapping
+         * @description Refait la simulation et, si elle est sans anomalie, dépose sa sortie. Le batch rendu
+         *     se précontrôle, se confirme en brouillons et s'annule comme tout import.
+         */
+        post: operations["stage_import_mapping_api_v1_companies__company_id__accounting_import_assistant_sources__source_id__mapping_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/accounting-import-assistant/sources/{source_id}/simulation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulate Import Source
+         * @description Anomalies, doublons et rapprochement des totaux, sans rien enregistrer.
+         */
+        post: operations["simulate_import_source_api_v1_companies__company_id__accounting_import_assistant_sources__source_id__simulation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/accounting-imports": {
         parameters: {
             query?: never;
@@ -3928,6 +4065,19 @@ export interface components {
             /** Weight */
             weight: number;
         };
+        /** AmountFormatOut */
+        AmountFormatOut: {
+            /**
+             * Decimal Separator
+             * @enum {string}
+             */
+            decimal_separator: "none" | "," | ".";
+            /**
+             * Thousands Separator
+             * @enum {string}
+             */
+            thousands_separator: "none" | "space" | "." | "," | "'";
+        };
         /** AmountOut */
         AmountOut: {
             /** Key */
@@ -4807,6 +4957,17 @@ export interface components {
             /** Used */
             used: number;
         };
+        /**
+         * ColumnRef
+         * @description Colonne désignée par sa position **et** son en-tête : un profil appliqué à un
+         *     fichier dont les colonnes ont bougé est refusé au lieu de lire la mauvaise colonne.
+         */
+        ColumnRef: {
+            /** Header */
+            header: string;
+            /** Index */
+            index: number;
+        };
         /** CommercialQuotaUsageOut */
         CommercialQuotaUsageOut: {
             collaborators: components["schemas"]["QuotaDimensionOut"];
@@ -5376,6 +5537,16 @@ export interface components {
             lines: components["schemas"]["kora__api__v1__ledger__LineIn"][];
             /** Reference */
             reference?: string | null;
+        };
+        /** EntryDifferenceOut */
+        EntryDifferenceOut: {
+            /**
+             * Difference
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            difference: string;
+            /** Row */
+            row: number;
         };
         /** EntryIn */
         EntryIn: {
@@ -6362,6 +6533,53 @@ export interface components {
             /** Valid */
             valid: boolean;
         };
+        /** InspectionOut */
+        InspectionOut: {
+            /** Columns */
+            columns: components["schemas"]["SourceColumnOut"][];
+            /** Delimiter */
+            delimiter: (";" | "," | "\t" | "|") | null;
+            /** Delimiter Certain */
+            delimiter_certain: boolean;
+            /** Encoding */
+            encoding: ("utf-8" | "cp1252" | "cp850" | "utf-16") | null;
+            /** Encoding Certain */
+            encoding_certain: boolean;
+            /** Header Row */
+            header_row: number;
+            /** Proposed Columns */
+            proposed_columns: {
+                [key: string]: number;
+            };
+            /** Rows */
+            rows: number;
+            /** Sheet */
+            sheet: number;
+            /** Sheets */
+            sheets: string[];
+        };
+        /**
+         * InspectionRequest
+         * @description Tout champ omis est détecté ; tout champ fourni est respecté.
+         */
+        InspectionRequest: {
+            /** Delimiter */
+            delimiter?: (";" | "," | "\t" | "|") | null;
+            /** Encoding */
+            encoding?: ("utf-8" | "cp1252" | "cp850" | "utf-16") | null;
+            /** Header Row */
+            header_row?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "journal" | "opening_balance";
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+        };
         /** InvitationAcceptedResponse */
         InvitationAcceptedResponse: {
             /** Access Token */
@@ -7041,6 +7259,155 @@ export interface components {
             /** Password */
             password: string;
         };
+        /**
+         * MappingConfig
+         * @description Réglages d'une correspondance. `version` est celle de ce schéma.
+         */
+        MappingConfig: {
+            /**
+             * Accounts
+             * @default {}
+             */
+            accounts: {
+                [key: string]: string;
+            };
+            /**
+             * Aggregate Accounts
+             * @default false
+             */
+            aggregate_accounts: boolean;
+            /**
+             * Amount Mode
+             * @enum {string}
+             */
+            amount_mode: "debit_credit" | "signed" | "amount_direction";
+            /** Columns */
+            columns: {
+                [key: string]: components["schemas"]["ColumnRef"];
+            };
+            /**
+             * Credit Values
+             * @default []
+             */
+            credit_values: string[];
+            /** Date Format */
+            date_format?: ("DD/MM/YYYY" | "MM/DD/YYYY" | "YYYY-MM-DD" | "DD/MM/YY" | "YYYYMMDD" | "DDMMYYYY") | null;
+            /**
+             * Debit Values
+             * @default []
+             */
+            debit_values: string[];
+            /**
+             * Decimal Separator
+             * @enum {string}
+             */
+            decimal_separator: "none" | "," | ".";
+            /**
+             * Entry Key
+             * @default journal_piece
+             * @enum {string}
+             */
+            entry_key: "journal_piece" | "journal_piece_date";
+            /** Fixed Journal */
+            fixed_journal?: string | null;
+            /**
+             * Ignore Rows Without Account
+             * @default false
+             */
+            ignore_rows_without_account: boolean;
+            /**
+             * Ignore Zero Rows
+             * @default false
+             */
+            ignore_zero_rows: boolean;
+            /**
+             * Journals
+             * @default {}
+             */
+            journals: {
+                [key: string]: string;
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "journal" | "opening_balance";
+            /**
+             * Positive Is
+             * @default debit
+             * @enum {string}
+             */
+            positive_is: "debit" | "credit";
+            read: components["schemas"]["ReadConfig"];
+            /**
+             * Thousands Separator
+             * @enum {string}
+             */
+            thousands_separator: "none" | "space" | "." | "," | "'";
+            /**
+             * Version
+             * @default 1
+             * @constant
+             */
+            version: 1;
+        };
+        /** MappingRequest */
+        MappingRequest: {
+            /**
+             * Acknowledge Warnings
+             * @default false
+             */
+            acknowledge_warnings: boolean;
+            config: components["schemas"]["MappingConfig"];
+            opening?: components["schemas"]["OpeningRequest"] | null;
+            /** Profile Id */
+            profile_id?: string | null;
+        };
+        /**
+         * MappingRunOut
+         * @description Trace d'une migration : l'empreinte désigne le fichier d'origine, octet pour octet.
+         */
+        MappingRunOut: {
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Credit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            credit: string;
+            /**
+             * Debit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            debit: string;
+            /** Entries */
+            entries: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ignored Rows */
+            ignored_rows: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "journal" | "opening_balance";
+            /** Source Rows */
+            source_rows: number;
+            /** Source Sha256 */
+            source_sha256: string;
+            /** Warnings */
+            warnings: number;
+        };
         /** MatchCandidateOut */
         MatchCandidateOut: {
             /**
@@ -7275,6 +7642,18 @@ export interface components {
             note: string;
             /** Vat Possible */
             vat_possible: boolean;
+        };
+        /** OpeningRequest */
+        OpeningRequest: {
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /** Journal */
+            journal: string;
+            /** Label */
+            label: string;
         };
         /**
          * Operation
@@ -7694,6 +8073,58 @@ export interface components {
              * @description Montant entier en unités mineures, sous forme de chaîne
              */
             debit: string;
+        };
+        /** PreviousImportOut */
+        PreviousImportOut: {
+            /**
+             * Confirmed At
+             * Format: date-time
+             */
+            confirmed_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Entries */
+            entries: number;
+        };
+        /** ProfileCreate */
+        ProfileCreate: {
+            config: components["schemas"]["MappingConfig"];
+            /** Name */
+            name: string;
+        };
+        /** ProfileOut */
+        ProfileOut: {
+            config: components["schemas"]["MappingConfig"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "journal" | "opening_balance";
+            /** Name */
+            name: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** ProfileUpdate */
+        ProfileUpdate: {
+            config: components["schemas"]["MappingConfig"];
+            /** Expected Version */
+            expected_version: number;
+            /** Name */
+            name: string;
         };
         /** PurchaseAllocationIn */
         PurchaseAllocationIn: {
@@ -8125,6 +8556,23 @@ export interface components {
             remaining: number | null;
             /** Used */
             used: number;
+        };
+        /**
+         * ReadConfig
+         * @description Lecture du fichier : toujours explicite une fois l'étape « fichier » confirmée.
+         */
+        ReadConfig: {
+            /** Delimiter */
+            delimiter?: (";" | "," | "\t" | "|") | null;
+            /** Encoding */
+            encoding?: ("utf-8" | "cp1252" | "cp850" | "utf-16") | null;
+            /** Header Row */
+            header_row: number;
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
         };
         /**
          * ReadingOut
@@ -8630,6 +9078,94 @@ export interface components {
             /** Warning Floor */
             warning_floor: string | null;
         };
+        /**
+         * SimulationOut
+         * @description Aucun contenu du fichier, hormis les codes de comptes et de journaux à associer.
+         */
+        SimulationOut: {
+            /** Accounts */
+            accounts: components["schemas"]["ValueMatchOut"][];
+            /** Blank Rows */
+            blank_rows: number;
+            /** Entries */
+            entries: number;
+            /**
+             * Gap Credit
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            gap_credit: string;
+            /**
+             * Gap Debit
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            gap_debit: string;
+            /**
+             * Ignored Credit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            ignored_credit: string;
+            /**
+             * Ignored Debit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            ignored_debit: string;
+            /** Ignored Rows */
+            ignored_rows: number;
+            /**
+             * Imbalance
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            imbalance: string;
+            /** Issue Count */
+            issue_count: number;
+            /** Issues */
+            issues: components["schemas"]["ImportIssueOut"][];
+            /** Journals */
+            journals: components["schemas"]["ValueMatchOut"][];
+            /** Previous Imports */
+            previous_imports: components["schemas"]["PreviousImportOut"][];
+            /** Ready */
+            ready: boolean;
+            /** Rejected Rows */
+            rejected_rows: number;
+            /**
+             * Source Credit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            source_credit: string;
+            /**
+             * Source Debit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            source_debit: string;
+            /** Source Rows */
+            source_rows: number;
+            /**
+             * Target Credit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            target_credit: string;
+            /**
+             * Target Debit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            target_debit: string;
+            /** Unbalanced Entries */
+            unbalanced_entries: components["schemas"]["EntryDifferenceOut"][];
+            /** Unreadable Amounts */
+            unreadable_amounts: number;
+            /** Unresolved */
+            unresolved: number;
+            /** Warning Count */
+            warning_count: number;
+            /** Warnings */
+            warnings: components["schemas"]["ImportIssueOut"][];
+        };
+        /** SimulationRequest */
+        SimulationRequest: {
+            config: components["schemas"]["MappingConfig"];
+            opening?: components["schemas"]["OpeningRequest"] | null;
+        };
         /** SnapshotOut */
         SnapshotOut: {
             /**
@@ -8678,6 +9214,19 @@ export interface components {
              * @enum {string}
              */
             status: "SAIN" | "SOUS_SURVEILLANCE" | "CRITIQUE";
+        };
+        /** SourceColumnOut */
+        SourceColumnOut: {
+            /** Amount Formats */
+            amount_formats: components["schemas"]["AmountFormatOut"][];
+            /** Date Formats */
+            date_formats: ("DD/MM/YYYY" | "MM/DD/YYYY" | "YYYY-MM-DD" | "DD/MM/YY" | "YYYYMMDD" | "DDMMYYYY")[];
+            /** Header */
+            header: string;
+            /** Index */
+            index: number;
+            /** Samples */
+            samples: string[];
         };
         /** SourceOut */
         SourceOut: {
@@ -8921,6 +9470,22 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** ValueMatchOut */
+        ValueMatchOut: {
+            /** Rows */
+            rows: number;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "exact" | "mapped" | "unresolved";
+            /** Suggestion */
+            suggestion: string | null;
+            /** Target */
+            target: string | null;
         };
         /** VatOut */
         VatOut: {
@@ -10391,6 +10956,819 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_import_profiles_api_v1_companies__company_id__accounting_import_assistant_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_import_profile_api_v1_companies__company_id__accounting_import_assistant_profiles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_import_profile_api_v1_companies__company_id__accounting_import_assistant_profiles__profile_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_import_profile_api_v1_companies__company_id__accounting_import_assistant_profiles__profile_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_import_mapping_runs_api_v1_companies__company_id__accounting_import_assistant_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingRunOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upload_import_source_api_v1_companies__company_id__accounting_import_assistant_sources_post: {
+        parameters: {
+            query: {
+                file_format: "csv" | "xlsx";
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Export CSV ou XLSX d'un autre logiciel (10 Mio maximum) */
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    inspect_import_source_api_v1_companies__company_id__accounting_import_assistant_sources__source_id__inspection_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stage_import_mapping_api_v1_companies__company_id__accounting_import_assistant_sources__source_id__mapping_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    simulate_import_source_api_v1_companies__company_id__accounting_import_assistant_sources__source_id__simulation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

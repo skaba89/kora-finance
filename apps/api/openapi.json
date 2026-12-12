@@ -495,6 +495,36 @@
         "title": "AllocationWeight",
         "type": "object"
       },
+      "AmountFormatOut": {
+        "properties": {
+          "decimal_separator": {
+            "enum": [
+              "none",
+              ",",
+              "."
+            ],
+            "title": "Decimal Separator",
+            "type": "string"
+          },
+          "thousands_separator": {
+            "enum": [
+              "none",
+              "space",
+              ".",
+              ",",
+              "'"
+            ],
+            "title": "Thousands Separator",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decimal_separator",
+          "thousands_separator"
+        ],
+        "title": "AmountFormatOut",
+        "type": "object"
+      },
       "AmountOut": {
         "properties": {
           "key": {
@@ -2359,6 +2389,29 @@
         "title": "CollaboratorUsageOut",
         "type": "object"
       },
+      "ColumnRef": {
+        "additionalProperties": false,
+        "description": "Colonne désignée par sa position **et** son en-tête : un profil appliqué à un\nfichier dont les colonnes ont bougé est refusé au lieu de lire la mauvaise colonne.",
+        "properties": {
+          "header": {
+            "maxLength": 80,
+            "title": "Header",
+            "type": "string"
+          },
+          "index": {
+            "exclusiveMaximum": 60.0,
+            "minimum": 0.0,
+            "title": "Index",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "index",
+          "header"
+        ],
+        "title": "ColumnRef",
+        "type": "object"
+      },
       "CommercialQuotaUsageOut": {
         "properties": {
           "collaborators": {
@@ -4070,6 +4123,26 @@
           "lines"
         ],
         "title": "EntryCreate",
+        "type": "object"
+      },
+      "EntryDifferenceOut": {
+        "properties": {
+          "difference": {
+            "description": "Solde signé en unités mineures (positif = débiteur), en chaîne",
+            "pattern": "^-?(0|[1-9][0-9]*)$",
+            "title": "Difference",
+            "type": "string"
+          },
+          "row": {
+            "title": "Row",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "row",
+          "difference"
+        ],
+        "title": "EntryDifferenceOut",
         "type": "object"
       },
       "EntryIn": {
@@ -6325,6 +6398,185 @@
         "title": "ImportReportOut",
         "type": "object"
       },
+      "InspectionOut": {
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/SourceColumnOut"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "delimiter": {
+            "anyOf": [
+              {
+                "enum": [
+                  ";",
+                  ",",
+                  "\t",
+                  "|"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delimiter"
+          },
+          "delimiter_certain": {
+            "title": "Delimiter Certain",
+            "type": "boolean"
+          },
+          "encoding": {
+            "anyOf": [
+              {
+                "enum": [
+                  "utf-8",
+                  "cp1252",
+                  "cp850",
+                  "utf-16"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encoding"
+          },
+          "encoding_certain": {
+            "title": "Encoding Certain",
+            "type": "boolean"
+          },
+          "header_row": {
+            "title": "Header Row",
+            "type": "integer"
+          },
+          "proposed_columns": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "propertyNames": {
+              "enum": [
+                "journal",
+                "entry",
+                "date",
+                "account",
+                "label",
+                "debit",
+                "credit",
+                "amount",
+                "direction"
+              ]
+            },
+            "title": "Proposed Columns",
+            "type": "object"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "sheet": {
+            "title": "Sheet",
+            "type": "integer"
+          },
+          "sheets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sheets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "encoding",
+          "encoding_certain",
+          "delimiter",
+          "delimiter_certain",
+          "sheet",
+          "sheets",
+          "header_row",
+          "rows",
+          "columns",
+          "proposed_columns"
+        ],
+        "title": "InspectionOut",
+        "type": "object"
+      },
+      "InspectionRequest": {
+        "additionalProperties": false,
+        "description": "Tout champ omis est détecté ; tout champ fourni est respecté.",
+        "properties": {
+          "delimiter": {
+            "anyOf": [
+              {
+                "enum": [
+                  ";",
+                  ",",
+                  "\t",
+                  "|"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delimiter"
+          },
+          "encoding": {
+            "anyOf": [
+              {
+                "enum": [
+                  "utf-8",
+                  "cp1252",
+                  "cp850",
+                  "utf-16"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encoding"
+          },
+          "header_row": {
+            "anyOf": [
+              {
+                "maximum": 200000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Header Row"
+          },
+          "kind": {
+            "enum": [
+              "journal",
+              "opening_balance"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "sheet": {
+            "default": 0,
+            "exclusiveMaximum": 20.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "InspectionRequest",
+        "type": "object"
+      },
       "InvitationAcceptedResponse": {
         "properties": {
           "access_token": {
@@ -7799,6 +8051,337 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "MappingConfig": {
+        "additionalProperties": false,
+        "description": "Réglages d'une correspondance. `version` est celle de ce schéma.",
+        "properties": {
+          "accounts": {
+            "additionalProperties": {
+              "pattern": "^[0-9]{1,12}$",
+              "type": "string"
+            },
+            "default": {},
+            "maxProperties": 5000,
+            "propertyNames": {
+              "maxLength": 60,
+              "minLength": 1
+            },
+            "title": "Accounts",
+            "type": "object"
+          },
+          "aggregate_accounts": {
+            "default": false,
+            "title": "Aggregate Accounts",
+            "type": "boolean"
+          },
+          "amount_mode": {
+            "enum": [
+              "debit_credit",
+              "signed",
+              "amount_direction"
+            ],
+            "title": "Amount Mode",
+            "type": "string"
+          },
+          "columns": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/ColumnRef"
+            },
+            "propertyNames": {
+              "enum": [
+                "journal",
+                "entry",
+                "date",
+                "account",
+                "label",
+                "debit",
+                "credit",
+                "amount",
+                "direction"
+              ]
+            },
+            "title": "Columns",
+            "type": "object"
+          },
+          "credit_values": {
+            "default": [],
+            "items": {
+              "maxLength": 20,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Credit Values",
+            "type": "array"
+          },
+          "date_format": {
+            "anyOf": [
+              {
+                "enum": [
+                  "DD/MM/YYYY",
+                  "MM/DD/YYYY",
+                  "YYYY-MM-DD",
+                  "DD/MM/YY",
+                  "YYYYMMDD",
+                  "DDMMYYYY"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Format"
+          },
+          "debit_values": {
+            "default": [],
+            "items": {
+              "maxLength": 20,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Debit Values",
+            "type": "array"
+          },
+          "decimal_separator": {
+            "enum": [
+              "none",
+              ",",
+              "."
+            ],
+            "title": "Decimal Separator",
+            "type": "string"
+          },
+          "entry_key": {
+            "default": "journal_piece",
+            "enum": [
+              "journal_piece",
+              "journal_piece_date"
+            ],
+            "title": "Entry Key",
+            "type": "string"
+          },
+          "fixed_journal": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z0-9]{1,8}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixed Journal"
+          },
+          "ignore_rows_without_account": {
+            "default": false,
+            "title": "Ignore Rows Without Account",
+            "type": "boolean"
+          },
+          "ignore_zero_rows": {
+            "default": false,
+            "title": "Ignore Zero Rows",
+            "type": "boolean"
+          },
+          "journals": {
+            "additionalProperties": {
+              "pattern": "^[A-Z0-9]{1,8}$",
+              "type": "string"
+            },
+            "default": {},
+            "maxProperties": 200,
+            "propertyNames": {
+              "maxLength": 60,
+              "minLength": 1
+            },
+            "title": "Journals",
+            "type": "object"
+          },
+          "kind": {
+            "enum": [
+              "journal",
+              "opening_balance"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "positive_is": {
+            "default": "debit",
+            "enum": [
+              "debit",
+              "credit"
+            ],
+            "title": "Positive Is",
+            "type": "string"
+          },
+          "read": {
+            "$ref": "#/components/schemas/ReadConfig"
+          },
+          "thousands_separator": {
+            "enum": [
+              "none",
+              "space",
+              ".",
+              ",",
+              "'"
+            ],
+            "title": "Thousands Separator",
+            "type": "string"
+          },
+          "version": {
+            "const": 1,
+            "default": 1,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "read",
+          "columns",
+          "amount_mode",
+          "decimal_separator",
+          "thousands_separator"
+        ],
+        "title": "MappingConfig",
+        "type": "object"
+      },
+      "MappingRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "acknowledge_warnings": {
+            "default": false,
+            "title": "Acknowledge Warnings",
+            "type": "boolean"
+          },
+          "config": {
+            "$ref": "#/components/schemas/MappingConfig"
+          },
+          "opening": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpeningRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "profile_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Profile Id"
+          }
+        },
+        "required": [
+          "config"
+        ],
+        "title": "MappingRequest",
+        "type": "object"
+      },
+      "MappingRunOut": {
+        "description": "Trace d'une migration : l'empreinte désigne le fichier d'origine, octet pour octet.",
+        "properties": {
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "credit": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Credit",
+            "type": "string"
+          },
+          "debit": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Debit",
+            "type": "string"
+          },
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "ignored_rows": {
+            "title": "Ignored Rows",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "journal",
+              "opening_balance"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "source_rows": {
+            "title": "Source Rows",
+            "type": "integer"
+          },
+          "source_sha256": {
+            "title": "Source Sha256",
+            "type": "string"
+          },
+          "warnings": {
+            "title": "Warnings",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "source_sha256",
+          "source_rows",
+          "ignored_rows",
+          "entries",
+          "debit",
+          "credit",
+          "warnings",
+          "created_at",
+          "confirmed_at",
+          "cancelled_at"
+        ],
+        "title": "MappingRunOut",
+        "type": "object"
+      },
       "MatchCandidateOut": {
         "properties": {
           "amount": {
@@ -8353,6 +8936,34 @@
           "account"
         ],
         "title": "NatureChoiceOut",
+        "type": "object"
+      },
+      "OpeningRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "fiscal_year_id": {
+            "format": "uuid",
+            "title": "Fiscal Year Id",
+            "type": "string"
+          },
+          "journal": {
+            "pattern": "^[A-Z0-9]{1,8}$",
+            "title": "Journal",
+            "type": "string"
+          },
+          "label": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fiscal_year_id",
+          "journal",
+          "label"
+        ],
+        "title": "OpeningRequest",
         "type": "object"
       },
       "Operation": {
@@ -9485,6 +10096,127 @@
           "credit"
         ],
         "title": "PreviewLine",
+        "type": "object"
+      },
+      "PreviousImportOut": {
+        "properties": {
+          "confirmed_at": {
+            "format": "date-time",
+            "title": "Confirmed At",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "created_at",
+          "confirmed_at",
+          "entries"
+        ],
+        "title": "PreviousImportOut",
+        "type": "object"
+      },
+      "ProfileCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/MappingConfig"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "config"
+        ],
+        "title": "ProfileCreate",
+        "type": "object"
+      },
+      "ProfileOut": {
+        "properties": {
+          "config": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MappingConfig"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "journal",
+              "opening_balance"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "version",
+          "updated_at",
+          "config"
+        ],
+        "title": "ProfileOut",
+        "type": "object"
+      },
+      "ProfileUpdate": {
+        "additionalProperties": false,
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/MappingConfig"
+          },
+          "expected_version": {
+            "minimum": 1.0,
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "config",
+          "expected_version"
+        ],
+        "title": "ProfileUpdate",
         "type": "object"
       },
       "PurchaseAllocationIn": {
@@ -10786,6 +11518,64 @@
         "title": "QuotaDimensionOut",
         "type": "object"
       },
+      "ReadConfig": {
+        "additionalProperties": false,
+        "description": "Lecture du fichier : toujours explicite une fois l'étape « fichier » confirmée.",
+        "properties": {
+          "delimiter": {
+            "anyOf": [
+              {
+                "enum": [
+                  ";",
+                  ",",
+                  "\t",
+                  "|"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delimiter"
+          },
+          "encoding": {
+            "anyOf": [
+              {
+                "enum": [
+                  "utf-8",
+                  "cp1252",
+                  "cp850",
+                  "utf-16"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encoding"
+          },
+          "header_row": {
+            "maximum": 200000.0,
+            "minimum": 1.0,
+            "title": "Header Row",
+            "type": "integer"
+          },
+          "sheet": {
+            "default": 0,
+            "exclusiveMaximum": 20.0,
+            "minimum": 0.0,
+            "title": "Sheet",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "header_row"
+        ],
+        "title": "ReadConfig",
+        "type": "object"
+      },
       "ReadingOut": {
         "description": "Lecture assistée d'une pièce (7A) : texte reconnu et SUGGESTIONS, jamais appliquées.",
         "properties": {
@@ -11974,6 +12764,199 @@
         "title": "SettingsOut",
         "type": "object"
       },
+      "SimulationOut": {
+        "description": "Aucun contenu du fichier, hormis les codes de comptes et de journaux à associer.",
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/ValueMatchOut"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "blank_rows": {
+            "title": "Blank Rows",
+            "type": "integer"
+          },
+          "entries": {
+            "title": "Entries",
+            "type": "integer"
+          },
+          "gap_credit": {
+            "description": "Solde signé en unités mineures (positif = débiteur), en chaîne",
+            "pattern": "^-?(0|[1-9][0-9]*)$",
+            "title": "Gap Credit",
+            "type": "string"
+          },
+          "gap_debit": {
+            "description": "Solde signé en unités mineures (positif = débiteur), en chaîne",
+            "pattern": "^-?(0|[1-9][0-9]*)$",
+            "title": "Gap Debit",
+            "type": "string"
+          },
+          "ignored_credit": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Ignored Credit",
+            "type": "string"
+          },
+          "ignored_debit": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Ignored Debit",
+            "type": "string"
+          },
+          "ignored_rows": {
+            "title": "Ignored Rows",
+            "type": "integer"
+          },
+          "imbalance": {
+            "description": "Solde signé en unités mineures (positif = débiteur), en chaîne",
+            "pattern": "^-?(0|[1-9][0-9]*)$",
+            "title": "Imbalance",
+            "type": "string"
+          },
+          "issue_count": {
+            "title": "Issue Count",
+            "type": "integer"
+          },
+          "issues": {
+            "items": {
+              "$ref": "#/components/schemas/ImportIssueOut"
+            },
+            "title": "Issues",
+            "type": "array"
+          },
+          "journals": {
+            "items": {
+              "$ref": "#/components/schemas/ValueMatchOut"
+            },
+            "title": "Journals",
+            "type": "array"
+          },
+          "previous_imports": {
+            "items": {
+              "$ref": "#/components/schemas/PreviousImportOut"
+            },
+            "title": "Previous Imports",
+            "type": "array"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "rejected_rows": {
+            "title": "Rejected Rows",
+            "type": "integer"
+          },
+          "source_credit": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Source Credit",
+            "type": "string"
+          },
+          "source_debit": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Source Debit",
+            "type": "string"
+          },
+          "source_rows": {
+            "title": "Source Rows",
+            "type": "integer"
+          },
+          "target_credit": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Target Credit",
+            "type": "string"
+          },
+          "target_debit": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Target Debit",
+            "type": "string"
+          },
+          "unbalanced_entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryDifferenceOut"
+            },
+            "title": "Unbalanced Entries",
+            "type": "array"
+          },
+          "unreadable_amounts": {
+            "title": "Unreadable Amounts",
+            "type": "integer"
+          },
+          "unresolved": {
+            "title": "Unresolved",
+            "type": "integer"
+          },
+          "warning_count": {
+            "title": "Warning Count",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "$ref": "#/components/schemas/ImportIssueOut"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ready",
+          "source_rows",
+          "blank_rows",
+          "ignored_rows",
+          "rejected_rows",
+          "unreadable_amounts",
+          "entries",
+          "source_debit",
+          "source_credit",
+          "ignored_debit",
+          "ignored_credit",
+          "target_debit",
+          "target_credit",
+          "gap_debit",
+          "gap_credit",
+          "imbalance",
+          "unresolved",
+          "accounts",
+          "journals",
+          "issue_count",
+          "issues",
+          "warning_count",
+          "warnings",
+          "unbalanced_entries",
+          "previous_imports"
+        ],
+        "title": "SimulationOut",
+        "type": "object"
+      },
+      "SimulationRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/MappingConfig"
+          },
+          "opening": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpeningRequest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "config"
+        ],
+        "title": "SimulationRequest",
+        "type": "object"
+      },
       "SnapshotOut": {
         "properties": {
           "as_of": {
@@ -12069,6 +13052,56 @@
           "assumptions"
         ],
         "title": "SnapshotOut",
+        "type": "object"
+      },
+      "SourceColumnOut": {
+        "properties": {
+          "amount_formats": {
+            "items": {
+              "$ref": "#/components/schemas/AmountFormatOut"
+            },
+            "title": "Amount Formats",
+            "type": "array"
+          },
+          "date_formats": {
+            "items": {
+              "enum": [
+                "DD/MM/YYYY",
+                "MM/DD/YYYY",
+                "YYYY-MM-DD",
+                "DD/MM/YY",
+                "YYYYMMDD",
+                "DDMMYYYY"
+              ],
+              "type": "string"
+            },
+            "title": "Date Formats",
+            "type": "array"
+          },
+          "header": {
+            "title": "Header",
+            "type": "string"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "samples": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Samples",
+            "type": "array"
+          }
+        },
+        "required": [
+          "index",
+          "header",
+          "samples",
+          "date_formats",
+          "amount_formats"
+        ],
+        "title": "SourceColumnOut",
         "type": "object"
       },
       "SourceOut": {
@@ -12652,6 +13685,58 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "ValueMatchOut": {
+        "properties": {
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "exact",
+              "mapped",
+              "unresolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "suggestion": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggestion"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          }
+        },
+        "required": [
+          "source",
+          "rows",
+          "target",
+          "status",
+          "suggestion"
+        ],
+        "title": "ValueMatchOut",
         "type": "object"
       },
       "VatOut": {
@@ -14899,6 +15984,1133 @@
         "summary": "Update Company",
         "tags": [
           "dossiers"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/accounting-import-assistant/profiles": {
+      "get": {
+        "operationId": "list_import_profiles_api_v1_companies__company_id__accounting_import_assistant_profiles_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProfileOut"
+                  },
+                  "title": "Response List Import Profiles Api V1 Companies  Company Id  Accounting Import Assistant Profiles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Import Profiles",
+        "tags": [
+          "import-assistant"
+        ]
+      },
+      "post": {
+        "operationId": "create_import_profile_api_v1_companies__company_id__accounting_import_assistant_profiles_post",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Import Profile",
+        "tags": [
+          "import-assistant"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/accounting-import-assistant/profiles/{profile_id}": {
+      "delete": {
+        "operationId": "delete_import_profile_api_v1_companies__company_id__accounting_import_assistant_profiles__profile_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Import Profile",
+        "tags": [
+          "import-assistant"
+        ]
+      },
+      "put": {
+        "operationId": "update_import_profile_api_v1_companies__company_id__accounting_import_assistant_profiles__profile_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Import Profile",
+        "tags": [
+          "import-assistant"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/accounting-import-assistant/runs": {
+      "get": {
+        "description": "Migrations récentes du dossier, conservées après la purge des fichiers.",
+        "operationId": "list_import_mapping_runs_api_v1_companies__company_id__accounting_import_assistant_runs_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MappingRunOut"
+                  },
+                  "title": "Response List Import Mapping Runs Api V1 Companies  Company Id  Accounting Import Assistant Runs Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Import Mapping Runs",
+        "tags": [
+          "import-assistant"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/accounting-import-assistant/sources": {
+      "post": {
+        "description": "Dépose le fichier d'origine, chiffré, pour 24 heures. Aucune écriture n'est créée.",
+        "operationId": "upload_import_source_api_v1_companies__company_id__accounting_import_assistant_sources_post",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "file_format",
+            "required": true,
+            "schema": {
+              "enum": [
+                "csv",
+                "xlsx"
+              ],
+              "title": "File Format",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "format": "binary",
+                "type": "string"
+              }
+            }
+          },
+          "description": "Export CSV ou XLSX d'un autre logiciel (10 Mio maximum)",
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportBatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Content Too Large"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Upload Import Source",
+        "tags": [
+          "import-assistant"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/accounting-import-assistant/sources/{source_id}/inspection": {
+      "post": {
+        "description": "Propose une lecture du fichier, à confirmer ou à corriger par l'utilisateur.",
+        "operationId": "inspect_import_source_api_v1_companies__company_id__accounting_import_assistant_sources__source_id__inspection_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InspectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InspectionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Inspect Import Source",
+        "tags": [
+          "import-assistant"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/accounting-import-assistant/sources/{source_id}/mapping": {
+      "post": {
+        "description": "Refait la simulation et, si elle est sans anomalie, dépose sa sortie. Le batch rendu\nse précontrôle, se confirme en brouillons et s'annule comme tout import.",
+        "operationId": "stage_import_mapping_api_v1_companies__company_id__accounting_import_assistant_sources__source_id__mapping_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MappingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImportBatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Stage Import Mapping",
+        "tags": [
+          "import-assistant"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/accounting-import-assistant/sources/{source_id}/simulation": {
+      "post": {
+        "description": "Anomalies, doublons et rapprochement des totaux, sans rien enregistrer.",
+        "operationId": "simulate_import_source_api_v1_companies__company_id__accounting_import_assistant_sources__source_id__simulation_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "source_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Source Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimulationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SimulationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Service Unavailable"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Simulate Import Source",
+        "tags": [
+          "import-assistant"
         ]
       }
     },
