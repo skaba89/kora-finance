@@ -150,7 +150,7 @@ def test_acces_refuse_hors_dossier(
     assert denied.status_code == 404
 
 
-SIMULATIONS = (
+SIMULATIONS: tuple[tuple[str, dict[str, str | int]], ...] = (
     ("payslip", {"gross": 1_000_000}),
     ("vat", {"base": 1_000_000}),
     ("corporate-tax", {"profit": 1_000_000, "category": "IS_TAUX_AUTRES"}),
@@ -172,7 +172,8 @@ def test_simulation_refusee_pour_un_dossier_hors_gnf(
         )
         assert response.status_code == 422, (route, response.text)
         assert response.json()["code"] == "regle_metier"
-        assert "GNF" in response.json()["detail"] and "XOF" in response.json()["detail"]
+        assert "GNF" in response.json()["detail"]
+        assert "XOF" in response.json()["detail"]
     # Le catalogue des règles reste consultable : il ne calcule rien.
     rules = client.get(
         f"/api/v1/companies/{company.id}/fiscal/rules",
