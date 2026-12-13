@@ -40,6 +40,18 @@ Consulter docs/DEPLOIEMENT.md pour les procédures opérateur. Les essais de pan
 et de restauration doivent se faire dans un environnement isolé explicitement autorisé.
 La CI synthétique ne constitue pas un PRA de production.
 
+## Vérifications publiques non intrusives — 13 décembre 2026
+
+Depuis l'extérieur, sans accès au serveur ni action sur la production.
+
+| Contrôle | Résultat |
+|---|---|
+| Certificat TLS `kora.51-75-248-4.sslip.io` | Let's Encrypt (YE2), expire le **24 janv. 2027** |
+| En-têtes | HSTS 1 an, `nosniff`, `Referrer-Policy`, CSP stricte hors `'unsafe-inline'` (scripts, styles) |
+| Ports 5432, 55432, 6379, 56379, 8000, 8100, 3000, 3100, 3900, 53900 | fermés ou filtrés (une tentative TCP chacun) |
+| `/health/live`, `/health/ready` | **307 → `/connexion`** : la sonde KF-12 ne peut pas réussir en mode proxy commun (risque R-13-6, correctif #448) |
+| SHA déployé, images, migrations, sauvegardes B2, timers, MFA admin, SMTP/DMARC | **non vérifiés** : accès serveur non autorisé dans cette session |
+
 ## Décision
 
 GO technique CI pour la référence testée. NO-GO qualification production complète

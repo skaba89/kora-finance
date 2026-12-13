@@ -44,11 +44,11 @@ automatique ni utilisation des identifiants fictifs sur une pile réelle.
 
 | Champ | Valeur |
 | --- | --- |
-| Commit candidat | À renseigner |
+| Commit candidat | À renseigner (gel le 16 déc.) ; préqualification du 13 déc. sur `f3f7a89` + #443 + #444 |
 | Images et digests | À renseigner |
 | Date et environnement | À renseigner |
-| Résultats D01-D10 | À renseigner |
-| Incidents et écarts | À renseigner |
+| Résultats D01-D10 | 13 déc. (pile locale, préqualification) : D01, D03, D04, D05 PASS ; D10 PASS sauf MFA admin ; autres à exécuter. Voir `docs/PROGRAMME_EXCELLENCE_99.md` §0.4 |
+| Incidents et écarts | Menu mobile ouvert par défaut (#450) ; cockpit à trésorerie négative dû au scénario du jeu (R-13-11) ; modules analytique, immobilisations et paie non activés sur le dossier démo |
 | Décision et validateur | À renseigner |
 
 Gel des fonctionnalités proposé : 16 décembre. Recette et répétition avant

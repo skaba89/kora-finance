@@ -3,6 +3,21 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-13 — Sprint final : G0 actualisé, intégration #443/#444, précision monétaire, sondes, recette
+
+Référence `f3f7a89` (CI 48997372089 verte). #443 et #444 conflictuelles (worklog + contrat) et
+parentées sur `0056` : `0054` rechaînée sur `0057`, contrat régénéré (sur-ensemble strict vérifié).
+L'utilisateur a fusionné #448, #446 puis #443 (`main` `dac1dc5`, tête `0054`, CI 9/9) ; #444 rechaînée
+`0055 → 0054`, tête unique `0055`. #446 : refus des simulations fiscales hors GNF, montants exacts
+au-delà de 2^53, saisies ventes/achats non arrondies, test d'activation de licence sans faux vert.
+#448 : `/health/ready` répondait 307 vers `/connexion` en production (proxy commun) ; le web relaie
+désormais les sondes. #449 : job API annulé à 45 min sans échec ; `test_l15b_demo_requests.py`
+357–930 s en CI seulement (cause à localiser). #450 : menu mobile fermé par défaut (contenu à
+y = 1 765 px à 360 px). Recette API locale 23/23 (D01, D03, D04, D05, D10 hors MFA admin), captures
+réelles dans `docs/captures/recette-20261213/`. Reste : D02, D06–D09, D11–D17 ; MFA admin et preuves
+VPS (accès non autorisé dans la session) ; scénario 4011 du jeu démo à arbitrer avec un expert-comptable.
+Score maintenu à 87/100 (détails : `docs/PROGRAMME_EXCELLENCE_99.md` §0).
+
 ## 2026-12-12 — P07-C ventilation analytique multi-axes
 
 Migration `0054` (chaînée après `0057`) : valeurs d'axe, modèles de répartition, ventilations versionnées en
