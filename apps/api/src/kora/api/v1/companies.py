@@ -28,6 +28,7 @@ from kora.tenancy.deps import (
     MembersManage,
     MembersRead,
     TenantContext,
+    allowed_when_archived,
 )
 from kora.tenancy.permissions import permissions_for
 from kora.tenancy.roles import Role
@@ -98,6 +99,8 @@ class CompanyOut(BaseModel):
     phone: str | None
     firm_id: uuid.UUID | None
     created_at: datetime
+    # Non nul : dossier archivé, en lecture seule (P05-C).
+    archived_at: datetime | None
 
     @classmethod
     def of(cls, company: Company) -> "CompanyOut":
@@ -297,6 +300,7 @@ def change_member_role(
     status_code=status.HTTP_204_NO_CONTENT,
     responses=WRITE_ERRORS,
 )
+@allowed_when_archived
 def remove_member(membership_id: uuid.UUID, tenant: MembersManage, db: DbSession, ctx: Ctx) -> None:
     service.remove_member(db, _actor(tenant), membership_id, ctx)
 
@@ -325,6 +329,7 @@ def resend_invitation(
     status_code=status.HTTP_204_NO_CONTENT,
     responses=WRITE_ERRORS,
 )
+@allowed_when_archived
 def revoke_invitation(
     invitation_id: uuid.UUID, tenant: MembersManage, db: DbSession, ctx: Ctx
 ) -> None:

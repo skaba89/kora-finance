@@ -123,3 +123,12 @@ export async function postEntry(
   await page.getByRole("button", { name: "Enregistrer et valider" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(entry.label);
 }
+
+/**
+ * Ouvre le menu du dossier sur téléphone (fermé par défaut, refermé après chaque
+ * navigation) ; sans effet sur ordinateur, où la navigation reste affichée.
+ */
+export async function openCompanyMenu(page: Page) {
+  const toggle = page.getByRole("navigation", { name: "Menu principal" }).getByRole("button", { name: "Ouvrir le menu" });
+  if (await toggle.isVisible()) await toggle.click();
+}

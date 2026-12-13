@@ -79,7 +79,7 @@ api-typecheck: ## mypy strict
 	$(API) mypy
 
 api-test: ## Tests pytest (vraie base kora_test)
-	$(API) pytest --cov --cov-report=term-missing
+	$(API) pytest --cov --cov-report=term-missing --durations=25
 
 api-lock: ## Régénère uv.lock après modification de pyproject.toml
 	$(API) uv lock

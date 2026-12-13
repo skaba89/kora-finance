@@ -57,6 +57,15 @@ async function PlatformDashboard() {
           </CardContent>
         </Card>
         <Card>
+          <CardHeader><CardTitle>{label("Abonnements et quotas", "Subscriptions and quotas")}</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-muted-foreground text-sm">{label("Périmètres des cabinets et des entreprises, dossiers rattachés, consommation et dépassements.", "Firm and company scopes, attached companies, usage and overruns.")}</p>
+            <Link href="/administration/abonnements" className="text-primary font-medium underline underline-offset-4">
+              {label("Gérer les abonnements", "Manage subscriptions")}
+            </Link>
+          </CardContent>
+        </Card>
+        <Card>
           <CardHeader><CardTitle>{label("Facturation des abonnements", "Subscription billing")}</CardTitle></CardHeader>
           <CardContent className="space-y-3">
             <p className="text-muted-foreground text-sm">{label("Factures, paiements saisis, reçus, impayés et MRR, sans paiement en ligne.", "Invoices, recorded payments, receipts, overdue and MRR, with no online payment.")}</p>

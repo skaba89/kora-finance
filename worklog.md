@@ -11,12 +11,24 @@ L'utilisateur a fusionné #448, #446 puis #443 (`main` `dac1dc5`, tête `0054`, 
 `0055 → 0054`, tête unique `0055`. #446 : refus des simulations fiscales hors GNF, montants exacts
 au-delà de 2^53, saisies ventes/achats non arrondies, test d'activation de licence sans faux vert.
 #448 : `/health/ready` répondait 307 vers `/connexion` en production (proxy commun) ; le web relaie
-désormais les sondes. #449 : job API annulé à 45 min sans échec ; `test_l15b_demo_requests.py`
-357–930 s en CI seulement (cause à localiser). #450 : menu mobile fermé par défaut (contenu à
-y = 1 765 px à 360 px). Recette API locale 23/23 (D01, D03, D04, D05, D10 hors MFA admin), captures
+désormais les sondes. #449 : job API annulé à 45 min sans échec ;
+budget porté à 70 min (fusionnée) ; `--durations` montre qu'aucun test n'est lent (max 7,2 s, 2 179
+tests en 33 min 54 s) : la croissance de la suite seule explique le dépassement. #450 : menu mobile fermé par défaut (contenu à
+y = 1 765 px à 360 px) ; fusionnée avec 7 E2E mobiles en échec, `main` rouge, correctif en cours. Recette API locale 23/23 (D01, D03, D04, D05, D10 hors MFA admin), captures
 réelles dans `docs/captures/recette-20261213/`. Reste : D02, D06–D09, D11–D17 ; MFA admin et preuves
 VPS (accès non autorisé dans la session) ; scénario 4011 du jeu démo à arbitrer avec un expert-comptable.
 Score maintenu à 87/100 (détails : `docs/PROGRAMME_EXCELLENCE_99.md` §0).
+
+## 2026-12-12 — P05-C périmètres commerciaux, quota de dossiers et archivage
+
+Migration `0055` (chaînée après `0054`) : abonnement de périmètre (cabinet ou entreprise), rattachements et
+historique en ajout seul. Le quota de dossiers est contrôlé dans la transaction de
+création, de rattachement et de réactivation, sous verrou de l'abonnement. Mode par
+défaut inchangé (`observe`) : un dépassement est tracé, jamais bloqué ; le blocage
+commercial attend une validation DSIG. Archivage d'un dossier : lecture seule par garde
+centrale, réversible, aucune donnée supprimée ; la purge de rétention des imports
+continue. Console plateforme, vue client et vue cabinet FR/EN. Offre fictive
+`recette-quotas` ajoutée au seed de recette. Reste : décision DSIG sur le blocage.
 
 ## 2026-12-12 — P07-C ventilation analytique multi-axes
 

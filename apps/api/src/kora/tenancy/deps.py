@@ -3,6 +3,10 @@
 Toute route sous `/companies/{company_id}/…` doit passer par `require(permission)`.
 Le test `test_isolation_tenants.py` vérifie automatiquement qu'aucune route de ce type
 ne répond autre chose que 404 à un utilisateur sans accès au dossier.
+
+Lecture seule d'un dossier archivé (P05-C) : `get_tenant` refuse (409) toute méthode
+d'écriture. La garde est donc acquise à toute nouvelle route ; une exception se déclare
+explicitement avec `allowed_when_archived` (liste figée dans les tests).
 """
 
 import uuid
@@ -10,15 +14,30 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Annotated
 
-from fastapi import Depends, Path
+from fastapi import Depends, Path, Request
 
 from kora.auth.deps import CurrentUser, DbSession
 from kora.core.errors import ForbiddenError, NotFoundError
 from kora.db.tenant import bind_tenant
 from kora.models.identity import User
 from kora.tenancy.access import resolve_role
+from kora.tenancy.archive import ensure_not_archived
 from kora.tenancy.permissions import Permission, permissions_for
 from kora.tenancy.roles import Role
+
+_READ_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
+_ARCHIVED_FLAG = "kora_allowed_when_archived"
+
+
+def allowed_when_archived[F: Callable[..., object]](endpoint: F) -> F:
+    """Autorise une route d'écriture sur un dossier archivé (réactivation, retrait
+    d'accès). À placer sous le décorateur de route."""
+    setattr(endpoint, _ARCHIVED_FLAG, True)
+    return endpoint
+
+
+def is_allowed_when_archived(endpoint: object) -> bool:
+    return getattr(endpoint, _ARCHIVED_FLAG, False) is True
 
 
 @dataclass(frozen=True)
@@ -31,6 +50,7 @@ class TenantContext:
 
 def get_tenant(
     company_id: Annotated[uuid.UUID, Path(description="Identifiant du dossier d'entreprise")],
+    request: Request,
     user: CurrentUser,
     db: DbSession,
 ) -> TenantContext:
@@ -38,6 +58,10 @@ def get_tenant(
     if role is None:
         # 404 et non 403 : on ne révèle pas l'existence d'un dossier inaccessible.
         raise NotFoundError("Dossier introuvable.")
+    if request.method not in _READ_METHODS and not is_allowed_when_archived(
+        request.scope.get("endpoint")
+    ):
+        ensure_not_archived(db, company_id)
     bind_tenant(db, company_id)
     return TenantContext(company_id, user, role, permissions_for(role))
 

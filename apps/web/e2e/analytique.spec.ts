@@ -1,11 +1,12 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
-import { createCompany, postEntry, registerAndLogin, uniqueEmail } from "./helpers";
+import { createCompany, openCompanyMenu, postEntry, registerAndLogin, uniqueEmail } from "./helpers";
 
 const ADMIN_EMAIL = "admin@recette.kora.gn";
 const ADMIN_PASSWORD = "Recette-Plateforme-2026!";
 
 async function nav(page: Page) {
+  await openCompanyMenu(page);
   return page.getByRole("navigation").filter({ has: page.getByRole("searchbox", { name: "Rechercher un module" }) });
 }
 

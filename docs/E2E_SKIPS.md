@@ -12,7 +12,7 @@ n’est présent au moment de cet inventaire.
 
 | Catégorie | Occurrences | Fichiers |
 |---|---:|---|
-| Desktop-only (`project.name !== "chromium"`) | 3 sites | `administration-licences`, `demande-demo`, `facturation-abonnements` |
+| Desktop-only (`project.name !== "chromium"`) | 4 sites | `abonnements-archivage`, `administration-licences`, `demande-demo`, `facturation-abonnements` |
 | Conditionnel « vague licences » | 0 (supprimé le 2026-12-13) | — |
 | `fixme` / `describe.skip` | 0 | — |
 
@@ -26,6 +26,7 @@ qui **ne** skippent **pas** le mobile.
 
 | Fichier | Site | Motif | Impact recette DEMO | Action proposée |
 |---|---|---|---|---|
+| `apps/web/e2e/abonnements-archivage.spec.ts` | Test « abonnement d'entreprise… » : `test.skip(project !== "chromium", …)` | Console des abonnements (P05-C) : ordinateur uniquement. | Hors D01–D10. L'archivage d'un dossier (même fichier) tourne aussi en mobile. | **Garder** + documenter. |
 | `apps/web/e2e/administration-licences.spec.ts` | `test.beforeEach` L30–33 : `test.skip(project !== "chromium", …)` | Console admin plateforme : recette ordinateur uniquement. S’applique aux **8** tests du fichier. | Hors D01–D08. D09 porte sur la config modules (autre spec). Couverture mobile de licences absente par design. Sur `chromium`, la suite SEC-1 / M6 reste exécutée. | **Garder** + documenter (choix produit desktop-only). |
 | `apps/web/e2e/administration-licences.spec.ts` | Test « activation : conversion… » | **Skip conditionnel supprimé (2026-12-13)**. Le test ouvrait la vague la plus récente alors que le seed garantit seulement qu’*une* vague garde un essai : vague récente consommée ⇒ skip ⇒ faux vert. Désormais il parcourt toutes les vagues et **échoue** si aucune période d’essai n’est disponible. | Pas un parcours D01–D10. | Fait. |
 | `apps/web/e2e/demande-demo.spec.ts` | Test « reçue puis suivie… » L41 : `test.skip(project !== "chromium", …)` | Partie admin (suivi prospects) : ordinateur uniquement. | Le test « consentement obligatoire » (L26) tourne aussi en mobile. Le suivi plateforme n’est pas dans D01–D10. | **Garder** + documenter. |
