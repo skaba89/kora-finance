@@ -13,7 +13,7 @@ accèdent. Les licences par dossier (`commercial_license_periods`) ne changent p
 aucun dossier existant n'est rattaché d'office : aucun plafond n'apparaît.
 
 Révision : 0055
-Parente  : 0057 (à rechaîner sur 0054 après la fusion de #443)
+Parente  : 0054
 """
 
 from collections.abc import Sequence
@@ -23,7 +23,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "0055"
-down_revision: str | None = "0057"
+down_revision: str | None = "0054"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

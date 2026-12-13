@@ -11,6 +11,10 @@
 #   	header Strict-Transport-Security "max-age=31536000"
 #   	reverse_proxy kora-web:3000
 #   }
+#
+# Sondes de santé (KF-12) : dans ce mode, `/health/live` et `/health/ready` arrivent au
+# serveur web, qui relaie le statut de l'API (ok | erreur, sans détail) : la sonde
+# externe probe.sh fonctionne sans route supplémentaire dans le proxy commun.
 services:
   web:
     networks:

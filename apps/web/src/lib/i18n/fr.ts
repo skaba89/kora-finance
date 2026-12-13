@@ -445,6 +445,8 @@ export const fr = {
     inputAmount: "Montant saisi",
     noResult: "Saisissez un montant et lancez la simulation.",
     invalidAmount: "Montant invalide. Saisissez un entier en GNF, sans décimale.",
+    currencyNotGnf:
+      "Les règles fiscales guinéennes sont exprimées en GNF ; ce dossier est tenu en {currency}. Aucune simulation ni conversion n'est proposée.",
   },
   imports: {
     title: "Importer des écritures",

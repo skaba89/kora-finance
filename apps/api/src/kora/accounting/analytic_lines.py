@@ -1,20 +1,26 @@
 """Lignes validées ventilables (V08c) : charges (classe 6) et produits (classe 7).
 
 Lecture seule : aucune ligne du grand livre n'est modifiée. Le statut « ventilée »
-est déduit de la table séparée des ventilations.
+est déduit de la table séparée des ventilations : par centre, ou sur un axe précis
+(P07-C) quand `axis_id` est fourni. Les deux ventilations sont indépendantes.
 """
 
 import uuid
 from dataclasses import dataclass
 from datetime import date
 
-from sqlalchemy import exists, func, or_, select
+from sqlalchemy import ColumnElement, exists, func, or_, select
 from sqlalchemy.orm import Session
 
 from kora.core.errors import BusinessRuleError, ForbiddenError, NotFoundError
 from kora.db.tenant import bind_tenant
 from kora.models.accounting import Account
-from kora.models.analytics import AnalyticAllocation, AnalyticAllocationCorrection
+from kora.models.analytics import (
+    AnalyticAllocation,
+    AnalyticAllocationCorrection,
+    AnalyticAxis,
+    AnalyticAxisAllocation,
+)
 from kora.models.identity import User
 from kora.models.ledger import EntryStatus, Journal, JournalEntry, JournalLine
 from kora.models.organization import FiscalYear
@@ -36,13 +42,33 @@ class AllocableLine:
     account_label: str
     amount: int  # débit - crédit, signé
     allocated: bool
-    version: int = 0  # V08d : 0 = ventilation initiale, n = n-ième correction
+    # V08d (centres) : 0 = ventilation initiale, n = n-ième correction.
+    # P07-C (axe) : 0 = non ventilée, 1 = initiale, n = version courante.
+    version: int = 0
 
 
 @dataclass(frozen=True)
 class AllocableLinePage:
     items: tuple[AllocableLine, ...]
     total: int
+
+
+def _axis_status(
+    company_id: uuid.UUID, axis_id: uuid.UUID
+) -> tuple[ColumnElement[bool], ColumnElement[int]]:
+    """(ventilée sur l'axe, version courante) de la ligne de la requête englobante."""
+    matches = (
+        AnalyticAxisAllocation.tenant_id == company_id,
+        AnalyticAxisAllocation.axis_id == axis_id,
+        AnalyticAxisAllocation.line_id == JournalLine.id,
+    )
+    version = (
+        select(func.coalesce(func.max(AnalyticAxisAllocation.version), 0))
+        .where(*matches)
+        .correlate(JournalLine)
+        .scalar_subquery()
+    )
+    return exists().where(*matches).correlate(JournalLine), version
 
 
 def list_allocable_lines(
@@ -54,6 +80,7 @@ def list_allocable_lines(
     pending_only: bool,
     limit: int,
     offset: int,
+    axis_id: uuid.UUID | None = None,
 ) -> AllocableLinePage:
     role = resolve_role(session, user, company_id)
     if role is None:
@@ -71,7 +98,7 @@ def list_allocable_lines(
     if year is None:
         raise NotFoundError("Exercice introuvable.")
 
-    allocated = (
+    allocated: ColumnElement[bool] = (
         exists()
         .where(
             AnalyticAllocation.tenant_id == company_id,
@@ -79,7 +106,7 @@ def list_allocable_lines(
         )
         .correlate(JournalLine)
     )
-    version = (
+    version: ColumnElement[int] = (
         select(func.coalesce(func.max(AnalyticAllocationCorrection.version), 0))
         .where(
             AnalyticAllocationCorrection.tenant_id == company_id,
@@ -88,6 +115,15 @@ def list_allocable_lines(
         .correlate(JournalLine)
         .scalar_subquery()
     )
+    if axis_id is not None:
+        known = session.scalar(
+            select(AnalyticAxis.id).where(
+                AnalyticAxis.tenant_id == company_id, AnalyticAxis.id == axis_id
+            )
+        )
+        if known is None:
+            raise NotFoundError("Axe analytique introuvable.")
+        allocated, version = _axis_status(company_id, axis_id)
     conditions = [
         JournalLine.tenant_id == company_id,
         JournalEntry.tenant_id == company_id,

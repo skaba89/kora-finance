@@ -446,6 +446,8 @@ export const en: typeof fr = {
     inputAmount: "Input amount",
     noResult: "Enter an amount and run the simulation.",
     invalidAmount: "Invalid amount. Enter a whole number in GNF, with no decimals.",
+    currencyNotGnf:
+      "Guinean tax rules are expressed in GNF; this company keeps its books in {currency}. No simulation or conversion is offered.",
   },
   imports: {
     title: "Import entries",

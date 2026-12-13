@@ -101,18 +101,26 @@ async function openFirstMatching(
   );
 }
 
+/** Période d'essai active avec son bouton de conversion (délai élargi : premier rendu lent). */
+const trialToActivate = (page: Page) =>
+  waitForState(async () =>
+    Boolean(
+      (await page.getByText("Type : Essai").isVisible())
+        && (await page.getByRole("button", { name: "Activer", exact: true }).isVisible()),
+    ),
+  8_000);
+
 /**
- * Ouvre la vague d'activation la plus récente. La conversion essai → payé
- * étant définitive, les vagues sont consommables : le seed numérote les
- * dossiers « Activation {n} » et fournit une nouvelle vague quand aucune
- * période d'essai du préfixe reste disponible. Le tri de la liste étant
- * alphabétique (« 10 » avant « 2 »), le numéro le plus haut se détermine
- * numériquement. Le rendu de la liste est différé (Server Component en
- * Suspense) : `allTextContents` sur une page non encore rendue renvoie une
- * liste vide sans attendre — la collecte est donc pollée jusqu'au premier
- * lien visible, comme les autres états d'écran.
+ * Ouvre un dossier « Activation {n} » qui garde une période d'essai à convertir.
+ * La conversion essai → payé est définitive : les vagues sont consommables. Le
+ * seed garantit avant chaque exécution qu'AU MOINS UN dossier du préfixe garde
+ * un essai — pas forcément le plus récent. Le test parcourt donc les vagues du
+ * plus haut numéro au plus bas (tri numérique : la liste est alphabétique, « 10 »
+ * avant « 2 ») et ÉCHOUE si aucune n'est disponible : un `test.skip` masquerait
+ * une régression de l'activation ou du seed (faux vert). La liste est rendue en
+ * Suspense : la collecte des liens est pollée jusqu'au premier lien visible.
  */
-async function openLatestActivation(page: Page): Promise<void> {
+async function openActivationWithTrial(page: Page): Promise<void> {
   await page.goto("/administration/licences");
   const links = page.getByRole("link", { name: new RegExp(`^${ACTIVATION} \\d+$`) });
   let names: string[] = [];
@@ -123,10 +131,21 @@ async function openLatestActivation(page: Page): Promise<void> {
   if (!rendu) {
     throw new Error(`Aucun dossier « ${ACTIVATION} {n} » ; relancez le seed plateforme.`);
   }
-  const latest = Math.max(...names.map((name) => Number(name.split(" ").pop())));
-  const link = page.getByRole("link", { name: `${ACTIVATION} ${latest}` });
-  await link.click();
-  await expect(page.getByRole("heading", { level: 2, name: `${ACTIVATION} ${latest}` })).toBeVisible();
+  const numbers = [...new Set(names.map((name) => Number(name.trim().split(" ").pop())))]
+    .filter(Number.isInteger)
+    .sort((a, b) => b - a);
+  for (const number of numbers) {
+    await page.goto("/administration/licences");
+    const link = page.getByRole("link", { name: `${ACTIVATION} ${number}`, exact: true });
+    if (!(await waitForState(() => link.isVisible()))) continue;
+    await link.click();
+    await expect(page.getByRole("heading", { level: 2, name: `${ACTIVATION} ${number}` })).toBeVisible();
+    if (await trialToActivate(page)) return;
+  }
+  throw new Error(
+    `Aucune période d'essai à convertir parmi « ${ACTIVATION} ${numbers.join(", ")} » : `
+      + "le seed plateforme doit en fournir une avant chaque exécution.",
+  );
 }
 
 test("l'administrateur plateforme consulte les licences et filtre par état", async ({ page }) => {
@@ -193,19 +212,7 @@ test("renouvellement : période adjacente créée, période actuelle inchangée"
 test("activation : conversion définitive d'une période d'essai en payante", async ({ page }) => {
   await loginAdmin(page);
   acceptDialogs(page);
-  await openLatestActivation(page);
-
-  // État attendu : une période d'essai active, avec son bouton de conversion.
-  // La vague la plus récente peut avoir déjà été consommée par une exécution
-  // interrompue : le seed fournira une vague fraîche à la prochaine relance.
-  // Premier chargement de la pile post-fusion : rendu lent, délai élargi.
-  const pret = await waitForState(async () =>
-    Boolean(
-      (await page.getByText("Type : Essai").isVisible())
-        && (await page.getByRole("button", { name: "Activer", exact: true }).isVisible()),
-    ),
-  8_000);
-  test.skip(!pret, "aucune période d'essai disponible dans la vague courante");
+  await openActivationWithTrial(page);
 
   await page.getByLabel("Motif de l’activation").fill("Paiement d'ouverture reçu — activation recette.");
   await page.getByRole("button", { name: "Activer", exact: true }).click();
