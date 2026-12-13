@@ -26,8 +26,8 @@ const TOKEN_PAGES = ["/reinitialisation-mot-de-passe", "/verification-email", "/
 
 /** Pages réservées aux visiteurs non connectés (redirigent vers les dossiers sinon). */
 const GUEST_ONLY = ["/connexion", "/inscription", "/mot-de-passe-oublie"];
-/** Pages accessibles avec ou sans session. */
-const PUBLIC = ["/hors-connexion", "/connexion/verification", ...TOKEN_PAGES];
+/** Pages accessibles avec ou sans session. `/health` : sondes de santé relayées (KF-12). */
+const PUBLIC = ["/hors-connexion", "/connexion/verification", "/health", ...TOKEN_PAGES];
 
 type Tokens = { access_token: string; refresh_token: string; expires_in: number };
 
