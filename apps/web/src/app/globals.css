@@ -233,7 +233,7 @@
   --kfg-navy: #14243d;
 }
 
-/* Lot 6A — finitions premium : liseré de marque, monogramme, accents de titre. */
+/* Lot 13A — finitions premium : liseré de marque, monogramme, accents de titre. */
 .kfg-topbar {
   border-top: 3px solid var(--kfg-navy, #0b2a55);
   box-shadow: inset 0 1px 0 var(--kfg-gold, #b18a3d);

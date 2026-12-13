@@ -30,7 +30,7 @@ export function CockpitKpis({
   label: string;
 }) {
   if (kpis.length === 0) return null;
-  // Lot 6A : un nombre impair d'indicateurs laissait une carte isolée en fin de grille.
+  // Lot 13A : un nombre impair d'indicateurs laissait une carte isolée en fin de grille.
   // Le premier indicateur (trésorerie) occupe alors deux colonnes, sur une grille de 4 en xl.
   const featured = kpis.length % 2 === 1;
   return (

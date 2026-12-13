@@ -12,7 +12,7 @@ export function KpiCard({ label, value, hint, href, icon: Icon, negative = false
     <Card
       className={cn(
         "relative h-full min-w-0 overflow-hidden shadow-xs",
-        // Lot 6A : indicateur principal signalé par un liseré de marque et une teinte, jamais par la couleur seule (libellé + position).
+        // Lot 13A : indicateur principal signalé par un liseré de marque et une teinte, jamais par la couleur seule (libellé + position).
         primary && "bg-gradient-to-br from-primary/[0.07] via-card to-card ring-primary/25",
         href && "transition-[box-shadow,transform] duration-200 hover:-translate-y-px hover:shadow-md hover:ring-primary/50",
       )}

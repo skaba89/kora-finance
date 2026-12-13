@@ -368,7 +368,7 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
                   <ul className="flex flex-col gap-2 text-sm">
                     {recent.items.map((e) => (
                       <li key={e.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 border-b pb-2 last:border-b-0 last:pb-0">
-                        {/* Lot 6A : libellé tronqué sur une ligne, montant toujours aligné à droite sur la même ligne. */}
+                        {/* Lot 13A : libellé tronqué sur une ligne, montant toujours aligné à droite sur la même ligne. */}
                         <Link href={`${base}/ecritures/${e.id}`} className="min-w-0 underline-offset-4 hover:underline">
                           <span className="text-muted-foreground block text-xs tabular-nums">
                             {formatDate(e.entry_date, locale)} · {e.journal_code}{e.number ? ` n° ${e.number}` : ""}

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { LayoutGrid } from "lucide-react";
 
 /** Structure commune des pages connectées ; les slots de session restent serveur.
- *  Lot 6A : monogramme KFG décoratif (aria-hidden) ; le nom accessible du lien
+ *  Lot 13A : monogramme KFG décoratif (aria-hidden) ; le nom accessible du lien
  *  reste exactement `appName`. */
 export function TopBar({ appName, companiesLabel, children }: { appName: string; companiesLabel: string; children: React.ReactNode }) {
   return (
