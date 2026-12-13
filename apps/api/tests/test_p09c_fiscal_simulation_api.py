@@ -148,3 +148,77 @@ def test_acces_refuse_hors_dossier(
         headers=stranger.headers(client),
     )
     assert denied.status_code == 404
+
+
+SIMULATIONS = (
+    ("payslip", {"gross": 1_000_000}),
+    ("vat", {"base": 1_000_000}),
+    ("corporate-tax", {"profit": 1_000_000, "category": "IS_TAUX_AUTRES"}),
+    ("minimum-tax", {"prior_turnover": 1_000_000, "size": "moyenne"}),
+)
+
+
+def test_simulation_refusee_pour_un_dossier_hors_gnf(
+    client: TestClient, make_company: MakeCompany
+) -> None:
+    """Les seuils et montants du registre sont en GNF : aucune application silencieuse
+    à un dossier tenu dans une autre devise, et aucune conversion implicite."""
+    company = make_company(currency="XOF")
+    for route, params in SIMULATIONS:
+        response = client.get(
+            f"/api/v1/companies/{company.id}/fiscal/simulate/{route}",
+            params={**params, "on": ON},
+            headers=company.headers,
+        )
+        assert response.status_code == 422, (route, response.text)
+        assert response.json()["code"] == "regle_metier"
+        assert "GNF" in response.json()["detail"] and "XOF" in response.json()["detail"]
+    # Le catalogue des règles reste consultable : il ne calcule rien.
+    rules = client.get(
+        f"/api/v1/companies/{company.id}/fiscal/rules",
+        params={"on": ON},
+        headers=company.headers,
+    )
+    assert rules.status_code == 200
+
+
+def test_simulation_acceptee_pour_un_dossier_gnf(
+    client: TestClient, make_company: MakeCompany
+) -> None:
+    company = make_company(currency="GNF")
+    for route, params in SIMULATIONS:
+        response = client.get(
+            f"/api/v1/companies/{company.id}/fiscal/simulate/{route}",
+            params={**params, "on": ON},
+            headers=company.headers,
+        )
+        assert response.status_code == 200, (route, response.text)
+
+
+def test_montant_au_dela_de_2_53_conserve_exactement(
+    client: TestClient, make_company: MakeCompany
+) -> None:
+    """2^53 + 1 n'est pas représentable en flottant IEEE 754 : l'API doit le restituer
+    à l'unité près (chaîne), et la TVA doit être calculée sur la valeur exacte."""
+    company = make_company()
+    base = 2**53 + 1
+    response = client.get(
+        f"/api/v1/companies/{company.id}/fiscal/simulate/vat",
+        params={"base": base, "on": ON},
+        headers=company.headers,
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["input_amount"] == str(base)
+    assert isinstance(body["result"], str)
+
+
+def test_montant_au_dela_du_plafond_refuse(client: TestClient, make_company: MakeCompany) -> None:
+    company = make_company()
+    for value in (10**17 + 1, -1):
+        response = client.get(
+            f"/api/v1/companies/{company.id}/fiscal/simulate/vat",
+            params={"base": value, "on": ON},
+            headers=company.headers,
+        )
+        assert response.status_code == 422, (value, response.text)

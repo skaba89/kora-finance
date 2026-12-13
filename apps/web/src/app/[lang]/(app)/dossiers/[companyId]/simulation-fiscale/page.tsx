@@ -10,7 +10,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { DataTable } from "@/components/data-table";
 import { api, read, toApiError } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
-import { parseAmount } from "@/lib/amounts";
+import { parseAmount, safeIntegerAmount } from "@/lib/amounts";
 import { can, getCompany } from "@/lib/dal";
 import { formatDate, formatMoney, formatRate } from "@/lib/format";
 import { getDictionary } from "@/lib/i18n/server";
@@ -28,9 +28,11 @@ function pickString(value: string | string[] | undefined): string | undefined {
   return typeof value === "string" && value.trim() !== "" ? value : undefined;
 }
 
-function moneyOrNull(raw: string | undefined): string | null {
+/** Montant GNF saisi : chiffres seuls, puis entier JavaScript exact (null sinon). */
+function amountOrNull(raw: string | undefined): number | null {
   if (raw === undefined) return null;
-  return parseAmount(raw, 0);
+  const minor = parseAmount(raw, 0);
+  return minor === null ? null : safeIntegerAmount(minor);
 }
 
 export default async function FiscalSimulationPage({
@@ -67,16 +69,21 @@ export default async function FiscalSimulationPage({
   let imf: AmountOut | null = null;
   let amountError: string | null = null;
   let simError: string | null = null;
+  // Le registre est exprimé en GNF : aucune simulation pour un dossier tenu dans une
+  // autre devise (l'API le refuse aussi), plutôt qu'un résultat faux présenté en XOF/EUR.
+  const gnfCompany = currency === "GNF";
+  const simulate = kind !== "rules" && gnfCompany;
+  if (kind !== "rules" && !gnfCompany) simError = labels.currencyNotGnf.replace("{currency}", currency);
 
-  if (kind === "payslip") {
-    const gross = moneyOrNull(pickString(query.gross));
+  if (simulate && kind === "payslip") {
+    const gross = amountOrNull(pickString(query.gross));
     if (gross === null) amountError = labels.invalidAmount;
-    else if (gross !== "0" || pickString(query.gross) === "0") {
+    else if (gross !== 0 || pickString(query.gross) === "0") {
       const result = await client.GET("/api/v1/companies/{company_id}/fiscal/simulate/payslip", {
         params: {
           path: { company_id: companyId },
           query: {
-            gross: Number(gross),
+            gross: gross,
             on,
             apply_cnss_floor: pickString(query.apply_cnss_floor) === "1",
           },
@@ -87,15 +94,15 @@ export default async function FiscalSimulationPage({
     }
   }
 
-  if (kind === "vat") {
-    const base = moneyOrNull(pickString(query.base));
+  if (simulate && kind === "vat") {
+    const base = amountOrNull(pickString(query.base));
     if (base === null) amountError = labels.invalidAmount;
     else {
       const result = await client.GET("/api/v1/companies/{company_id}/fiscal/simulate/vat", {
         params: {
           path: { company_id: companyId },
           query: {
-            base: Number(base),
+            base: base,
             on,
             zero_rated: pickString(query.zero_rated) === "1",
           },
@@ -106,8 +113,8 @@ export default async function FiscalSimulationPage({
     }
   }
 
-  if (kind === "is") {
-    const profit = moneyOrNull(pickString(query.profit));
+  if (simulate && kind === "is") {
+    const profit = amountOrNull(pickString(query.profit));
     const category = pickString(query.category) ?? "IS_TAUX_AUTRES";
     if (profit === null) amountError = labels.invalidAmount;
     else {
@@ -115,7 +122,7 @@ export default async function FiscalSimulationPage({
         params: {
           path: { company_id: companyId },
           query: {
-            profit: Number(profit),
+            profit: profit,
             category: category as "IS_TAUX_TELECOM_BANQUE_ASSURANCE_PETROLE" | "IS_TAUX_MINIER" | "IS_TAUX_AUTRES",
             on,
           },
@@ -126,8 +133,8 @@ export default async function FiscalSimulationPage({
     }
   }
 
-  if (kind === "imf") {
-    const prior = moneyOrNull(pickString(query.prior_turnover));
+  if (simulate && kind === "imf") {
+    const prior = amountOrNull(pickString(query.prior_turnover));
     const size = pickString(query.size) ?? "moyenne";
     if (prior === null) amountError = labels.invalidAmount;
     else {
@@ -135,7 +142,7 @@ export default async function FiscalSimulationPage({
         params: {
           path: { company_id: companyId },
           query: {
-            prior_turnover: Number(prior),
+            prior_turnover: prior,
             size: size as "moyenne" | "grande",
             on,
           },

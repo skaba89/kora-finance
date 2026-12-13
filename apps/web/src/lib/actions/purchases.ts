@@ -5,6 +5,7 @@ import { refresh } from "next/cache";
 import { api } from "@/lib/api/server";
 import { actionDictionary, failure, field } from "@/lib/actions/support";
 import type { ActionState } from "./state";
+import { integerAmountInput } from "@/lib/amounts";
 
 type LineBody = {
   label: string;
@@ -144,7 +145,7 @@ export async function createPurchasePaymentAction(
   formData: FormData,
 ): Promise<ActionState> {
   const documentId = field(formData, "document_id");
-  const amount = Number(field(formData, "amount") || "0");
+  const amount = integerAmountInput(field(formData, "amount"));
   const method = field(formData, "method") || "BANK_TRANSFER";
   if (!documentId || !Number.isFinite(amount) || amount <= 0) {
     const t = await actionDictionary();
@@ -163,7 +164,7 @@ export async function createPurchasePaymentAction(
           | "CHECK"
           | "CARD"
           | "OTHER",
-        allocations: [{ document_id: documentId, amount: Math.round(amount) }],
+        allocations: [{ document_id: documentId, amount: amount }],
         reference: field(formData, "reference") || undefined,
         notes: field(formData, "notes") || undefined,
       },
@@ -239,7 +240,7 @@ export async function createAdvanceAction(
 ): Promise<ActionState> {
   const t = await actionDictionary();
   const partnerId = field(formData, "partner_id");
-  const amount = Number(field(formData, "amount") || "0");
+  const amount = integerAmountInput(field(formData, "amount"));
   if (!partnerId || !Number.isFinite(amount) || amount <= 0) {
     return { status: "error", message: t.purchases.advanceAmountRequired };
   }
@@ -257,7 +258,7 @@ export async function createAdvanceAction(
           | "CARD"
           | "OTHER",
         allocations: [],
-        amount: Math.round(amount),
+        amount: amount,
         partner_id: partnerId,
         reference: field(formData, "reference") || undefined,
         notes: field(formData, "notes") || undefined,
@@ -280,7 +281,7 @@ export async function allocatePurchasePaymentAction(
 ): Promise<ActionState> {
   const t = await actionDictionary();
   const documentId = field(formData, "document_id");
-  const target = Number(field(formData, "target") || "0");
+  const target = integerAmountInput(field(formData, "target"));
   if (!documentId || !Number.isFinite(target) || target <= 0) {
     return { status: "error", message: t.purchases.allocationTargetRequired };
   }
@@ -288,7 +289,7 @@ export async function allocatePurchasePaymentAction(
     "/api/v1/companies/{company_id}/purchase-payments/{payment_id}/allocations",
     {
       params: { path: { company_id: companyId, payment_id: paymentId } },
-      body: { allocations: [{ document_id: documentId, amount: Math.round(target) }] },
+      body: { allocations: [{ document_id: documentId, amount: target }] },
     },
   );
   if (!response.ok) return failure(error);
@@ -305,7 +306,7 @@ export async function refundPurchasePaymentAction(
   formData: FormData,
 ): Promise<ActionState> {
   const t = await actionDictionary();
-  const amount = Number(field(formData, "amount") || "0");
+  const amount = integerAmountInput(field(formData, "amount"));
   if (!Number.isFinite(amount) || amount <= 0) {
     return { status: "error", message: t.purchases.refundAmountRequired };
   }
@@ -322,7 +323,7 @@ export async function refundPurchasePaymentAction(
           | "CHECK"
           | "CARD"
           | "OTHER",
-        amount: Math.round(amount),
+        amount: amount,
         reference: field(formData, "reference") || undefined,
         notes: field(formData, "notes") || undefined,
       },
