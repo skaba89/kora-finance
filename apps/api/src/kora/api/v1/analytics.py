@@ -92,7 +92,7 @@ class AllocableLineOut(BaseModel):
     account_label: str
     amount: SignedMoney
     allocated: bool
-    version: int = 0  # V08d : version courante de la ventilation
+    version: int = 0  # version courante (par centre : V08d ; sur un axe : P07-C)
 
 
 class AllocableLinePage(BaseModel):
@@ -230,6 +230,10 @@ def list_analytic_lines(
     db: DbSession,
     fiscal_year_id: uuid.UUID,
     pending_only: bool = False,
+    axis_id: Annotated[
+        uuid.UUID | None,
+        Query(description="Statut de ventilation sur cet axe ; par centre si absent"),
+    ] = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
     offset: Annotated[int, Query(ge=0)] = 0,
 ) -> AllocableLinePage:
@@ -241,6 +245,7 @@ def list_analytic_lines(
         tenant.company_id,
         fiscal_year_id,
         pending_only=pending_only,
+        axis_id=axis_id,
         limit=limit,
         offset=offset,
     )
