@@ -393,3 +393,55 @@ prérendue), `robots.txt` (espace connecté et pages à jeton exclus) et
 stockage), carte de l'Afrique, captures réelles d'un environnement de
 démonstration isolé, pages légales approuvées (mentions, CGU, confidentialité),
 mesures Lighthouse.
+
+### Lot 13A — identité de l'espace connecté et finitions du cockpit
+
+Analyse visuelle du 13 déc. 2026 (pile démo locale `main` `001dcd2`, 1440 px
+pleine page) : connexion, tableau de bord, ventes, trésorerie, écritures,
+balance, états financiers, prévision, tiers, liste des dossiers.
+
+Constats, par ordre d'impact sur la perception « éditeur spécialisé » :
+
+1. **Rupture d'identité après connexion** : la connexion porte la charte KFG
+   marine et or ; l'espace connecté n'affiche qu'un texte « Kora Finance ».
+2. **Grille d'indicateurs du dirigeant** : 7 cartes sur 3 colonnes → une carte
+   isolée en troisième ligne.
+3. **Dernières écritures** : le montant passe à la ligne sous le libellé.
+4. **Tableau de bord trop long** (≈ 2 800 px) : raccourcis « États financiers /
+   Suivi budgétaire » et « Modules actifs » redondants avec la navigation ;
+   bandeau brouillons redondant avec « Priorités comptables ».
+5. **Pages de saisie** (trésorerie : 4 formulaires ouverts sous les tableaux ;
+   ventes : formulaire d'envoi d'email permanent) : longues, boutons de
+   tailles hétérogènes (« Créer », « Mouvement » plus petits).
+6. **Textes réglementaires en paragraphes nus** sous les titres (ventes,
+   trésorerie) au lieu d'un encart d'information discret.
+7. **États vides** sans illustration ni action principale (ventes « Aucun
+   document »).
+8. **Barre de contexte** : sélecteur de dossier et bouton désactivé « Ouvrir le
+   dossier » au-dessus de chaque titre (comportement voulu, `docs/UX_TOPBAR.md`),
+   visuellement lourd.
+
+Livré dans ce lot (présentation uniquement : aucun calcul, droit, route, appel
+API ni texte traduit modifié) :
+
+- `--kfg-gold` / `--kfg-navy` dans `.kfg-workspace` (clair et sombre),
+  **décoratifs uniquement** ; jamais porteurs d'information.
+- `TopBar` : monogramme KFG (`aria-hidden`), liseré marine/or ; le nom
+  accessible du lien reste `appName`.
+- `PageHeader` : accent or commun au-dessus du titre.
+- `KpiCard` : indicateur principal signalé par liseré, teinte et taille
+  (en plus du libellé et de la position) ; élévation au survol des cartes
+  cliquables (mouvement réduit respecté par la règle globale).
+- `CockpitKpis` : nombre impair d'indicateurs → premier indicateur sur deux
+  colonnes, grille de 4 en `xl` (`data-kpi-layout="featured"`).
+- Dernières écritures : grille libellé/montant, libellé tronqué avec `title`,
+  montant toujours sur la ligne.
+- `CockpitBanner` : liseré de marque.
+
+Suite proposée (lots distincts, chacun avec CI et recette visuelle) :
+13B tableau de bord resserré (constat 4, sans retirer d'information) ;
+13C formulaires secondaires repliables et tailles de boutons homogènes
+(constat 5) ; 13D encart d'information réglementaire et états vides avec
+action (constats 6 et 7) ; 13E barre de contexte allégée (constat 8, à
+arbitrer avec `docs/UX_TOPBAR.md`). Après le gel du 16 déc., sauf décision
+produit contraire.

@@ -11,7 +11,8 @@ export function CockpitBanner({ profile, english }: { profile: CockpitProfileId;
       data-cockpit-profile={profile}
       role="region"
       aria-labelledby={titleId}
-      className="border-border bg-muted/40 rounded-xl border px-4 py-3"
+      // Lot 13A : liseré de marque décoratif ; le titre porte l'information.
+      className="border-border bg-card relative overflow-hidden rounded-xl border py-3 pr-4 pl-5 shadow-xs before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-[var(--kfg-gold,#b18a3d)]"
     >
       <p id={titleId} className="text-sm font-semibold tracking-tight">
         {title}

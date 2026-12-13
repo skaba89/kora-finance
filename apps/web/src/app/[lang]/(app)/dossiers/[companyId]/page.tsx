@@ -367,14 +367,17 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
                 ) : (
                   <ul className="flex flex-col gap-2 text-sm">
                     {recent.items.map((e) => (
-                      <li key={e.id} className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-b pb-2 last:border-b-0 last:pb-0">
-                        <Link href={`${base}/ecritures/${e.id}`} className="min-w-0 wrap-anywhere underline-offset-4 hover:underline">
-                          {formatDate(e.entry_date, locale)} · {e.journal_code}
-                          {e.number ? ` n° ${e.number}` : ""} — {e.label}
+                      <li key={e.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 gap-y-1 border-b pb-2 last:border-b-0 last:pb-0">
+                        {/* Lot 13A : libellé tronqué sur une ligne, montant toujours aligné à droite sur la même ligne. */}
+                        <Link href={`${base}/ecritures/${e.id}`} className="min-w-0 underline-offset-4 hover:underline">
+                          <span className="text-muted-foreground block text-xs tabular-nums">
+                            {formatDate(e.entry_date, locale)} · {e.journal_code}{e.number ? ` n° ${e.number}` : ""}
+                          </span>
+                          <span className="block truncate" title={e.label}>{e.label}</span>
                         </Link>
-                        <span className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+                        <span className="flex min-w-0 items-center justify-end gap-2 self-center">
                           {e.status === "DRAFT" ? <Badge variant="outline">{d.draft}</Badge> : null}
-                          <span className="wrap-anywhere text-right font-medium tabular-nums">{money(e.total_debit)}</span>
+                          <span className="whitespace-nowrap text-right font-medium tabular-nums">{money(e.total_debit)}</span>
                         </span>
                       </li>
                     ))}
