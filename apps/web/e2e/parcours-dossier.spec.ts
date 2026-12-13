@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompany, registerAndLogin } from "./helpers";
+import { createCompany, openCompanyMenu, registerAndLogin } from "./helpers";
 
 test("inscription, création d'un dossier et paramétrage comptable", async ({ page }, testInfo) => {
   await registerAndLogin(page);
@@ -53,6 +53,7 @@ test("inscription, création d'un dossier et paramétrage comptable", async ({ p
   await expect(page.getByRole("alert").filter({ hasText: "chevauche" })).toBeVisible();
 
   // Journal d'audit : toutes ces actions sont tracées et la chaîne est intègre.
+  await openCompanyMenu(page);
   await page.getByRole("link", { name: "Journal d'audit" }).click();
   await expect(page.getByRole("cell", { name: "Création d'un compte" })).toBeVisible();
   await expect(page.getByRole("cell", { name: "Confirmation d'un taux de taxe" })).toBeVisible();

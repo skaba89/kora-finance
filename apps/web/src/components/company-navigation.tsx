@@ -17,7 +17,10 @@ type Labels = { mainMenu: string; searchModules: string; noModules: string; expa
 export function CompanyNavigation({ groups, labels, header }: { groups: NavigationGroup[]; labels: Labels; header: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [compact, setCompact] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(true);
+  // Téléphone : menu fermé par défaut et refermé après chaque navigation, sinon
+  // ~1 600 px de navigation précèdent le contenu de chaque page (recette P14 du
+  // 13 déc. 2026, 360 px). Sans effet au-dessus de 48rem (globals.css).
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
   const menuId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -69,7 +72,7 @@ export function CompanyNavigation({ groups, labels, header }: { groups: Navigati
             <div id={groupId} className={`flex flex-col gap-1 ${expanded ? "" : "hidden"}`}>
             {group.items.map(item => {
               const Icon = icons[item.icon as keyof typeof icons] ?? FileText;
-              return <NavLink key={item.href} href={item.href} exact={item.exact} title={item.label} onNavigate={() => setQuery("")}><Icon aria-hidden className="size-4 shrink-0" /><span className="company-navigation-label">{item.label}</span></NavLink>;
+              return <NavLink key={item.href} href={item.href} exact={item.exact} title={item.label} onNavigate={() => { setQuery(""); setMobileOpen(false); }}><Icon aria-hidden className="size-4 shrink-0" /><span className="company-navigation-label">{item.label}</span></NavLink>;
             })}
             </div>
           </div>
