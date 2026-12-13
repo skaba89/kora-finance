@@ -3,6 +3,21 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-13 (soir) — Lot UI Premium 13A fusionné ; poste de développement saturé
+
+- Analyse visuelle de 10 écrans réels (pile démo `main` `001dcd2`, 1440 px) : rupture d'identité KFG
+  après connexion, carte isolée dans la grille du dirigeant, montants qui passent à la ligne,
+  tableau de bord trop long, formulaires secondaires toujours ouverts. Détail et suite 13B–13E :
+  `docs/STYLE_UI.md` §10, lot 13A.
+- #454 (lot 13A, présentation uniquement) : CI 9/9, rendu vérifié sur les captures E2E de la CI,
+  fusionnée avec l'accord de l'utilisateur (« merger les PR si tout est vert »).
+- `main` `001dcd2` : CI 9/9, job API 50 min (budget 70 min).
+- Incident poste : disque C: plein (629 Mo libres) → plantages de Docker Desktop et échec de
+  `npm ci`. `node_modules` supprimés dans 6 worktrees de lots fusionnés (régénérables) : 4,4 Go
+  libres. Libération d'espace supplémentaire à faire par l'utilisateur.
+- Toujours en attente : autorisation explicite de déploiement (#448 et migrations 0054–0057),
+  décision expert-comptable sur le chèque de 195 M GNF du jeu démo (4011 ou 409).
+
 ## 2026-12-13 (après-midi) — Recette D02, D06–D10 sur pile démo locale
 
 - Docker Desktop relancé après sa panne mémoire ; pile `kora-wt-integ` (jeu fictif Djouma) redémarrée seule.
