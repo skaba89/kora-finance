@@ -3,6 +3,18 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-13 (après-midi) — Recette D02, D06–D10 sur pile démo locale
+
+- Docker Desktop relancé après sa panne mémoire ; pile `kora-wt-integ` (jeu fictif Djouma) redémarrée seule.
+- `scripts/recette-demo-plateforme.py` : 36/36 PASS (D06 import et rapprochement, D07 prévisions,
+  D08 rejeu idempotent, D09 modules et dépendances, D10 MFA admin avec
+  `KORA_PLATFORM_ADMIN_REQUIRE_MFA=true`). Détails : `docs/PROGRAMME_EXCELLENCE_99.md` §0.4.
+- D02 : captures FR/EN à 360, 768 et 1440 px, aucun débordement horizontal.
+- Constat : le premier login TOTP juste après l'activation est refusé, car le même pas de 30 s
+  vient d'être consommé (anti-rejeu voulu, `auth/mfa.py`).
+- D11–D17 ne sont définis dans aucun document du dépôt : à définir avant de les exécuter.
+- Aucun déploiement ; données de démonstration non modifiées (chèque 195 M GNF en 4011 : décision en attente).
+
 ## 2026-12-13 — Sprint final : G0 actualisé, intégration #443/#444, précision monétaire, sondes, recette
 
 Référence `f3f7a89` (CI 48997372089 verte). #443 et #444 conflictuelles (worklog + contrat) et
