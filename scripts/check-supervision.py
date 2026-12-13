@@ -12,7 +12,9 @@ Contrats mécaniques vérifiés sur les sources :
   d'API exposés publiquement) ;
 - alert.sh : trace locale puis email via kora.scripts.notify ;
 - notification : kora.scripts.notify existe, KORA_ALERT_EMAIL dans la config API,
-  le Compose VPS et le modèle d'environnement VPS.
+  le Compose VPS et le modèle d'environnement VPS ;
+- chaque script appelé par un ExecStart= systemd est exécutable dans l'index Git
+  (mode 100755), sinon l'unité échoue en 203/EXEC sur le serveur.
 Exécuté par la CI (job API), après check-deploy-versioning.py.
 """
 
@@ -43,6 +45,37 @@ def bash_syntax(path: Path) -> None:
     )
     if result.returncode:
         raise SystemExit(f"{path.relative_to(ROOT)} : syntaxe bash invalide.\n{result.stderr}")
+
+
+def executable_in_git(path: Path) -> None:
+    """Un script lancé directement par systemd (ExecStart=) doit être exécutable dans
+    l'index Git : sinon le clone du serveur l'a sans bit x et l'unité échoue (code 203).
+    Constaté en production le 13 déc. 2026 (probe.sh, backup-status.sh, alert.sh)."""
+    rel = path.relative_to(ROOT).as_posix()
+    result = subprocess.run(  # noqa: S603 (commande fixe, fichier interne au dépôt)
+        ["git", "-C", str(ROOT), "ls-files", "-s", "--", rel],  # noqa: S607
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if result.returncode or not result.stdout:
+        raise SystemExit(f"{rel} : absent de l'index Git.")
+    if not result.stdout.startswith("100755 "):
+        raise SystemExit(
+            f"{rel} : non exécutable dans Git (mode {result.stdout.split()[0]}) ; "
+            "son lancement direct échouerait (systemd 203/EXEC, ou « Permission denied » "
+            f"par ./). Corriger : git update-index --chmod=+x {rel}"
+        )
+
+
+def systemd_scripts() -> list[Path]:
+    """Scripts appelés par les unités systemd du VPS (ExecStart=__DIR__/<script>)."""
+    scripts: set[Path] = set()
+    for unit in sorted(VPS.glob("kora-*.service")):
+        for line in read(unit).splitlines():
+            if line.startswith("ExecStart=__DIR__/"):
+                scripts.add(VPS / line.removeprefix("ExecStart=__DIR__/").split()[0])
+    return sorted(scripts)
 
 
 def main() -> int:
@@ -147,6 +180,13 @@ def main() -> int:
     )
     for name in ("alert.sh", "backup-status.sh", "probe.sh", "preflight-readonly.sh"):
         bash_syntax(VPS / name)
+    scripts = systemd_scripts()
+    if len(scripts) < 4:
+        raise SystemExit(f"ExecStart des unités systemd : {len(scripts)} script(s) trouvé(s), 4 attendus.")
+    # Scripts que la documentation et deploy.sh demandent de lancer par « ./ ».
+    direct = [VPS / name for name in ("deploy.sh", "backup.sh", "restore.sh", "rollback.sh", "install-backup-timer.sh")]
+    for script in sorted({*scripts, *direct}):
+        executable_in_git(script)
 
     print("Supervision vérifiée (KF-12) : alerte OnFailure, fraîcheur quotidienne, sonde externe.")
     return 0
