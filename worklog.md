@@ -5,7 +5,7 @@ vérifié, et ce qui reste.
 
 ## 2026-12-12 — P05-C périmètres commerciaux, quota de dossiers et archivage
 
-Migration `0055` : abonnement de périmètre (cabinet ou entreprise), rattachements et
+Migration `0055` (chaînée après `0057` ; sur `0054` après #443) : abonnement de périmètre (cabinet ou entreprise), rattachements et
 historique en ajout seul. Le quota de dossiers est contrôlé dans la transaction de
 création, de rattachement et de réactivation, sous verrou de l'abonnement. Mode par
 défaut inchangé (`observe`) : un dépassement est tracé, jamais bloqué ; le blocage
@@ -13,6 +13,15 @@ commercial attend une validation DSIG. Archivage d'un dossier : lecture seule pa
 centrale, réversible, aucune donnée supprimée ; la purge de rétention des imports
 continue. Console plateforme, vue client et vue cabinet FR/EN. Offre fictive
 `recette-quotas` ajoutée au seed de recette. Reste : décision DSIG sur le blocage.
+
+## 2026-12-12 — P11 assistant de migration comptable
+
+Migration `0057` : profils de correspondance et trace des migrations (RLS FORCE). Export
+CSV ou XLSX quelconque → lecture proposée, correspondance des colonnes, comptes et
+journaux, simulation (anomalies, doublons, totaux source et cible rapprochés), puis dépôt
+dans le circuit d'import existant : brouillons seulement, annulation possible. Balance
+d'ouverture prise en charge. Aucun format propriétaire annoncé : voir
+`docs/MIGRATION_COMPTABLE.md` pour les fichiers réels à fournir.
 
 ## 2026-12-12 — P17 registre des salariés et paie en simulation
 
