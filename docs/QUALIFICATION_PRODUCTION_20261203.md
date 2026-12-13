@@ -52,6 +52,30 @@ Depuis l'extérieur, sans accès au serveur ni action sur la production.
 | `/health/live`, `/health/ready` | **307 → `/connexion`** : la sonde KF-12 ne peut pas réussir en mode proxy commun (risque R-13-6, correctif #448) |
 | SHA déployé, images, migrations, sauvegardes B2, timers, MFA admin, SMTP/DMARC | **non vérifiés** : accès serveur non autorisé dans cette session |
 
+## Déploiement `a3d7fea` — 13 décembre 2026 (GO utilisateur)
+
+Accès SSH par clé, `~/kora-production/deploy/vps`, procédure `docs/DEPLOIEMENT.md` §4.
+
+| Étape / contrôle | Résultat |
+|---|---|
+| CI `main` `a3d7fea` | 9/9 |
+| `preflight-readonly.sh` avant | 3 anomalies : `kora-freshness.timer` et `kora-probe.timer` **absents** (unités systemd jamais installées), sonde HTTPS en échec (307) |
+| Release précédente | `8b57026073f5` (8 déc.) ; MFA admin `KORA_PLATFORM_ADMIN_REQUIRE_MFA=true` |
+| Sauvegarde pré-migration imposée | `backups/kora-20261213T212835Z.dump.enc`, envoyée et vérifiée |
+| Migrations | appliquées par `migrate` ; `alembic_version` = **0055** (0053→0056→0057→0054→0055) |
+| Bascule | api, worker, scheduler, web `healthy` ; `releases.log` : `2026-12-13T21:29:24Z a3d7fea050f4` ; retour arrière disponible vers `8b57026073f5` |
+| `/health/live`, `/health/ready`, `/connexion` (public) | **200**, 200 (`{"status":"ok"}`), 200 — R-13-6 levé |
+| `preflight-readonly.sh` après | 2 anomalies : timers `kora-freshness` et `kora-probe` absents (supervision KF-12 incomplète) |
+| Sauvegarde nocturne | `kora-backup.timer` actif, dernier passage 13 déc. 02:37 UTC |
+
+Incident de session : une commande de vérification a affiché dans la sortie locale l'URL de
+connexion du rôle `kora_app`. Aucune diffusion externe, PostgreSQL non exposé ; **rotation du
+mot de passe `kora_app` recommandée**.
+
+Reste à faire (autorisation distincte : changement de configuration système) : installer
+`kora-freshness` et `kora-probe` (unités systemd fournies dans `deploy/vps/`), puis vérifier
+l'alerte email.
+
 ## Décision
 
 GO technique CI pour la référence testée. NO-GO qualification production complète

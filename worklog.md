@@ -3,6 +3,17 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-13 (nuit) — Déploiement production `a3d7fea` (GO utilisateur)
+
+- `deploy.sh` sur le VPS : sauvegarde pré-migration vérifiée, migrations jusqu'à 0055, bascule
+  `healthy`, retour arrière disponible vers `8b57026073f5`. `/health/ready` public : 200.
+- Supervision : `kora-freshness.timer` et `kora-probe.timer` jamais installés (seul
+  `kora-backup.timer` est actif) — installation à autoriser séparément.
+- Incident : URL de connexion `kora_app` affichée dans une sortie locale de session ; rotation
+  du mot de passe recommandée. Détail : `docs/QUALIFICATION_PRODUCTION_20261203.md`.
+- Poste : cache de build Docker purgé (21,4 Go) mais le disque virtuel `docker_data.vhdx` (46 Go)
+  doit être compacté avec les droits administrateur pour rendre l'espace à Windows.
+
 ## 2026-12-13 (soir) — Lot UI Premium 13A fusionné ; poste de développement saturé
 
 - Analyse visuelle de 10 écrans réels (pile démo `main` `001dcd2`, 1440 px) : rupture d'identité KFG
