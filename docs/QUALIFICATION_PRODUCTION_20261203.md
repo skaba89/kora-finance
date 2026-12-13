@@ -72,9 +72,18 @@ Incident de session : une commande de vérification a affiché dans la sortie lo
 connexion du rôle `kora_app`. Aucune diffusion externe, PostgreSQL non exposé ; **rotation du
 mot de passe `kora_app` recommandée**.
 
-Reste à faire (autorisation distincte : changement de configuration système) : installer
-`kora-freshness` et `kora-probe` (unités systemd fournies dans `deploy/vps/`), puis vérifier
-l'alerte email.
+Suites du même soir (accord utilisateur) :
+
+| Action | Résultat |
+|---|---|
+| `./install-backup-timer.sh` | 7 unités installées ; `kora-backup` gagne `OnFailure=` (alerte) ; `kora-freshness` (03:45 UTC) et `kora-probe` (5 min) actifs |
+| Premier essai | **203/EXEC** : `probe.sh`, `backup-status.sh`, `alert.sh` en `100644` dans Git (aussi `rollback.sh`) → correctif #457 (modes + contrôle CI `check-supervision.py`) ; copie de production réalignée sur `0a3e51b` |
+| Essai après correctif | sonde `https://kora.51-75-248-4.sslip.io/health/ready OK` ; dernière sauvegarde 0,3 h ; `preflight-readonly.sh` : **0 anomalie** |
+| Rotation `kora_app` | nouveau mot de passe aléatoire (jamais affiché), `ALTER ROLE` puis `.env`, recréation `api`/`worker`/`scheduler` sur `a3d7fea050f4` ; `/health/ready` 200 ; aucun échec d'authentification |
+| Alerte email | **non testée** (un essai enverrait un vrai email d'exploitation) ; `KORA_ALERT_EMAIL` renseigné, `KORA_EMAIL_BACKEND=smtp` |
+
+Note : la variable `KORA_DB_APP_PASSWORD` du conteneur `postgres` garde l'ancienne valeur
+jusqu'à sa recréation ; elle ne sert qu'à l'initialisation d'un volume vide.
 
 ## Décision
 

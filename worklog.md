@@ -3,6 +3,14 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-13 (nuit, suite) — Supervision KF-12 active, rotation `kora_app`, disque du poste
+
+- Timers `kora-freshness` / `kora-probe` installés ; échec 203/EXEC dû aux modes Git des scripts →
+  #457 (fusionnée, CI 9/9) ; production réalignée sur `0a3e51b`, preflight 0 anomalie.
+- Mot de passe `kora_app` changé sans affichage ; services sains.
+- Poste : `fstrim` dans la VM Docker puis compactage de `docker_data.vhdx` (46 → 13,8 Go) :
+  39 Go libres sur C:.
+
 ## 2026-12-13 (nuit) — Déploiement production `a3d7fea` (GO utilisateur)
 
 - `deploy.sh` sur le VPS : sauvegarde pré-migration vérifiée, migrations jusqu'à 0055, bascule
