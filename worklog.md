@@ -3,6 +3,13 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-14 — Démonstration publique sur demo.kora-finance.com
+
+Pile `kora-demo` du VPS passée de `120cbbd` à la release `a3d7fea` (sauvegarde puis migrations
+0036 → 0055), exposée par le proxy commun avec `noindex`. Comptes fictifs : mot de passe aléatoire
+hors dépôt, 2FA réinitialisée (accord utilisateur). Incident de résolution `api` sur le réseau
+`edge` corrigé. Détail : `docs/DEMO_20261221_QUALIFICATION.md`.
+
 ## 2026-12-14 — Domaine kora-finance.com en production ; Docker du poste réparé
 
 - DNS LWS basculé par l'utilisateur ; proxy commun, certificat Let's Encrypt, `KORA_DOMAIN`,
