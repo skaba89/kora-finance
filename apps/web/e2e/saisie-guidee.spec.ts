@@ -1,10 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompany, registerAndLogin } from "./helpers";
+import { createCompany, openCompanyMenu, registerAndLogin } from "./helpers";
 
 test("saisie guidée : vente encaissée avec TVA, aperçu puis validation", async ({ page }) => {
   await registerAndLogin(page);
   const companyId = await createCompany(page, "Boutique de Madina SARL");
+  await openCompanyMenu(page);
   await page.getByRole("link", { name: "Saisie guidée" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Saisie guidée");
   await page.getByRole("link", { name: /J'ai vendu et j'ai été payé/ }).click();
