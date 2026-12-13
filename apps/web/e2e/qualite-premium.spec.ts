@@ -1,7 +1,7 @@
 import axe, { type AxeResults } from "axe-core";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
-import { createCompany, registerAndLogin } from "./helpers";
+import { createCompany, openCompanyMenu, registerAndLogin } from "./helpers";
 
 async function audit(page: Page, name: string, testInfo: TestInfo) {
   await page.addScriptTag({ content: axe.source });
@@ -33,6 +33,7 @@ test("audit WCAG automatisé : connexion FR/EN et tableau de bord", async ({ pag
   }
   await registerAndLogin(page);
   await createCompany(page, "Qualité UX SARL");
+  await openCompanyMenu(page);
   await expect(page.getByRole("searchbox", { name: "Rechercher un module" })).toBeVisible();
   await audit(page, "dashboard", testInfo);
   await page.getByRole("combobox", { name: "Thème d’affichage" }).selectOption("dark");
@@ -83,6 +84,7 @@ test("mesure laboratoire : tableau de bord sur réseau ralenti", async ({ page }
   try {
     await page.goto(`/dossiers/${company}`);
     await expect(page.getByRole("heading", { level: 1, name: "Performance UX SARL" })).toBeVisible({ timeout: 20_000 });
+    await openCompanyMenu(page);
     const search = page.getByRole("searchbox", { name: "Rechercher un module" });
     await expect(search).toBeVisible({ timeout: 20_000 });
     await page.evaluate(() => document.fonts.ready);
