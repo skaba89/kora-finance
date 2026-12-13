@@ -96,7 +96,10 @@ jusqu'à sa recréation ; elle ne sert qu'à l'initialisation d'un volume vide.
 | Contrôles | `/health/ready` 200, `/connexion` 200, sonde `kora-probe` OK sur le nouveau domaine, `preflight-readonly.sh` 0 anomalie, canonique `https://kora-finance.com/fr`, sitemap sur le nouveau domaine |
 
 Effet : sessions ouvertes sur l'ancienne adresse à rouvrir (cookies liés à l'hôte).
-Reste : SPF/DKIM/DMARC du domaine pour l'envoi SMTP (enregistrement `TXT` vide aujourd'hui).
+Messagerie : envoi par le serveur LWS `mail.kora-finance.com` (465). Enregistrements DNS
+présents (vérifiés le 14 déc. sur 1.1.1.1) : SPF `mx a:mail.kora-finance.com … -all`, DKIM
+sélecteur `dkim`, DMARC `p=quarantine`. Reste : réception réelle d'un email de l'application
+à confirmer (aucun envoi de test déclenché).
 
 ## Décision
 

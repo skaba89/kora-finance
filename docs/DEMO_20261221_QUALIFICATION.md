@@ -53,3 +53,15 @@ automatique ni utilisation des identifiants fictifs sur une pile réelle.
 
 Gel des fonctionnalités proposé : 16 décembre. Recette et répétition avant
 le 21 décembre. Tout report de fonctionnalité doit être indiqué au présentateur.
+
+## Arbitrages du 14 décembre 2026 (délégués par l'utilisateur)
+
+| Sujet | Décision | Motif |
+|---|---|---|
+| Chèque postdaté de 195 M GNF (jeu de démonstration) | **Inchangé** : la tension de trésorerie reste voulue ; le choix 4011/409 relève de la comptabilité réelle et reste **à valider par un expert-comptable guinéen** | Règle comptable incertaine : ne pas l'inventer (CLAUDE.md, règle 3) |
+| Pile `kora-demo` du VPS | **Non exposée en l'état** : elle tourne sur `120cbbd` (30 nov.), sans les correctifs livrés depuis | Ne pas publier une version en retard de sécurité ; exposition sur `demo.kora-finance.com` seulement après mise à niveau sur la release de production et nouvelle recette |
+| Support de la démonstration du 21 déc. | Pile de démonstration à jour (recette D01–D10 PASS) ; adresse publique dès que l'enregistrement DNS `demo` existe | Données fictives jamais chargées dans la base de production |
+| D11–D17 | **Non inventés** : la recette de référence reste D01–D10 | Aucun critère dans le dépôt ; un scénario créé a posteriori ne prouverait rien |
+| Lots UI 13B–13E | **Après la démonstration** (gel au 16 déc.) | Pas de changement visuel non requalifié avant le 21 déc. |
+| Authentification email | Déjà configurée chez LWS (SPF, DKIM, DMARC) | Aucune action DNS requise |
+
