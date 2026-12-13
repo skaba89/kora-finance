@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 
+import { ReasonForm } from "@/components/commercial/reason-form";
 import { ActionForm } from "@/components/forms/action-form";
 import { Field, SelectField } from "@/components/forms/field";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { switchArchiveAction } from "@/lib/actions/commercial";
 import { updateCompanyAction } from "@/lib/actions/companies";
-import { can, getCompany } from "@/lib/dal";
+import { administers, can, getCompany } from "@/lib/dal";
 import { getDictionary } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -78,6 +80,29 @@ export default async function CompanySettingsPage({
       )}
         </CardContent>
       </Card>
+      {administers({ company, ...access }) ? (
+        <Card className="mt-6 max-w-3xl">
+          <CardHeader><CardTitle>{t.archive.title}</CardTitle></CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-muted-foreground text-sm">
+              {company.archived_at ? t.archive.archivedHint : t.archive.activeHint}
+            </p>
+            <ReasonForm
+              key={company.archived_at ?? "actif"}
+              action={switchArchiveAction.bind(null, companyId, company.archived_at ? "reactivation" : "archive")}
+              fieldId="archivage"
+              variant={company.archived_at ? "outline" : "destructive"}
+              labels={{
+                submit: company.archived_at ? t.archive.reactivate : t.archive.archive,
+                confirm: company.archived_at ? t.archive.reactivateConfirm : t.archive.archiveConfirm,
+                reason: t.archive.reason,
+                reasonHint: t.archive.reasonHint,
+                pending: t.common.pending,
+              }}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
     </>
   );
 }

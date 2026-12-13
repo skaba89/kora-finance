@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { ScopeUsageCard } from "@/components/commercial/scope-usage-card";
 import { PageHeader } from "@/components/page-header";
+import { Badge } from "@/components/ui/badge";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getFirmPortfolio, getFirms } from "@/lib/dal";
+import { getFirmPortfolio, getFirms, getFirmUsage } from "@/lib/dal";
+import { getDictionary } from "@/lib/i18n/server";
 
 export const metadata: Metadata = { title: "Portefeuille cabinet" };
 
@@ -16,7 +19,11 @@ export default async function FirmPortfolioPage({
   const firm = firms.find((item) => item.id === firmId);
   if (!firm) notFound();
 
-  const companies = await getFirmPortfolio(firmId);
+  const [companies, usage, { t, locale }] = await Promise.all([
+    getFirmPortfolio(firmId),
+    firm.role === "CABINET_ADMIN" ? getFirmUsage(firmId) : null,
+    getDictionary(),
+  ]);
   return (
     <main id="main-content" tabIndex={-1}>
       <nav aria-label="Navigation des cabinets" className="mb-4 text-sm">
@@ -48,6 +55,16 @@ export default async function FirmPortfolioPage({
           Gérer les membres du cabinet
         </Link>
       ) : null}
+      {usage ? (
+        <section aria-labelledby="abonnement-cabinet" className="mb-6">
+          <h2 id="abonnement-cabinet" className="mb-2 text-base font-semibold">{t.usage.title}</h2>
+          {usage.scope ? (
+            <ScopeUsageCard scope={usage.scope} mode={usage.mode} t={t.usage} locale={locale} />
+          ) : (
+            <p className="text-muted-foreground text-sm">{t.usage.noFirmScope}</p>
+          )}
+        </section>
+      ) : null}
       {companies.length === 0 ? (
         <p className="rounded-lg border border-dashed p-8 text-center text-sm">
           Aucun dossier client accessible pour le moment.
@@ -64,6 +81,9 @@ export default async function FirmPortfolioPage({
                       {[company.trade_name, company.city, company.currency]
                         .filter(Boolean)
                         .join(" · ")}
+                      {company.archived_at ? (
+                        <Badge variant="outline" className="ml-2">{t.archive.badge}</Badge>
+                      ) : null}
                     </CardDescription>
                   </CardHeader>
                 </Card>

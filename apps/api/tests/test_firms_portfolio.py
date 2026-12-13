@@ -27,7 +27,7 @@ def test_portefeuille_admin_et_collaborateur_sont_isoles(
     assert admin_response.status_code == 200, admin_response.text
     assert {row["id"] for row in admin_response.json()} == {str(first.id), str(second.id)}
     assert all(
-        set(row) == {"id", "legal_name", "trade_name", "city", "currency"}
+        set(row) == {"id", "legal_name", "trade_name", "city", "currency", "archived_at"}
         for row in admin_response.json()
     )
 
