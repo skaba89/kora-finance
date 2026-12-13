@@ -11,6 +11,7 @@ test("inscription, création d'un dossier et paramétrage comptable", async ({ p
   await expect(setup).toContainText("Vérifier les taux de taxes auprès de la DGI — 2 taux à vérifier");
 
   // Plan comptable SYSCOHADA préchargé et recherche.
+  await openCompanyMenu(page);
   await page.getByRole("link", { name: "Plan comptable" }).click();
   await expect(page.getByText("1–50 sur 520")).toBeVisible();
   await page.getByRole("combobox", { name: "Taille de page" }).selectOption("25");
@@ -35,6 +36,7 @@ test("inscription, création d'un dossier et paramétrage comptable", async ({ p
   await expect(page.getByRole("cell", { name: "Orange Money – compte principal" })).toBeVisible();
 
   // Confirmation du taux de TVA après vérification auprès de la DGI.
+  await openCompanyMenu(page);
   await page.getByRole("link", { name: "Taxes" }).click();
   const tvaRow = page.getByRole("row").filter({ hasText: "TVA_NORMAL" });
   await expect(tvaRow).toContainText("18 %");
@@ -42,6 +44,7 @@ test("inscription, création d'un dossier et paramétrage comptable", async ({ p
   await expect(tvaRow.getByText("Vérifié")).toBeVisible();
 
   // Exercice suivant, puis refus d'un chevauchement.
+  await openCompanyMenu(page);
   await page.getByRole("link", { name: "Exercices" }).click();
   await page.getByLabel("Début").fill("2027-01-01");
   await page.getByLabel("Fin").fill("2027-12-31");
@@ -92,6 +95,7 @@ test("un comptable invité n'a pas les droits du dirigeant", async ({ browser })
   await expect(accountant.locator("dl").getByText("Transports Fria SA")).toBeVisible();
   await expect(accountant.getByRole("button", { name: "Enregistrer" })).toHaveCount(0);
   // Gestion des utilisateurs en lecture seule : la liste est visible, sans actions.
+  await openCompanyMenu(accountant);
   await expect(accountant.getByRole("link", { name: "Utilisateurs" })).toBeVisible();
   await accountant.goto(`/dossiers/${companyId}/parametres/utilisateurs`);
   await expect(accountant.getByRole("button", { name: "Retirer" })).toHaveCount(0);

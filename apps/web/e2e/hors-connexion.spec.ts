@@ -1,6 +1,6 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 
-import { createCompany, fillLine, registerAndLogin } from "./helpers";
+import { createCompany, fillLine, openCompanyMenu, registerAndLogin } from "./helpers";
 
 // Service worker, IndexedDB chiffrée et WebCrypto exigent un contexte sécurisé : la pile
 // E2E est servie en http://web:3000, que Chromium traite ici comme sécurisée (HTTPS en
@@ -40,6 +40,7 @@ test("saisie sans réseau, synchronisation en brouillons, correction d'un refus 
 }) => {
   await registerAndLogin(page);
   const companyId = await createCompany(page, "Épicerie de Kaloum SARL");
+  await openCompanyMenu(page);
   await page.getByRole("link", { name: "Hors connexion", exact: true }).click();
   await prepareDevice(page, companyId);
 

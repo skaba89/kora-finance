@@ -19,9 +19,9 @@ test("navigation premium : recherche et accès au module", async ({ page }, test
   await expect(nav.getByRole("link", { name: "Achats", exact: true })).toHaveCount(0);
   await nav.getByRole("link", { name: "Écritures", exact: true }).click();
   await expect(page).toHaveURL(new RegExp(`/dossiers/${companyId}/ecritures`));
-  await expect(search).toHaveValue("");
   // Téléphone : le menu se referme après la navigation.
   if (!desktop) await nav.getByRole("button", { name: "Ouvrir le menu" }).click();
+  await expect(search).toHaveValue("");
   await expect(nav.getByRole("link", { name: "Achats", exact: true })).toHaveCount(1);
   await search.fill("xyz-inexistant");
   await expect(nav.getByRole("status")).toHaveText("Aucun module trouvé");

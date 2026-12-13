@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompany, postEntry, registerAndLogin } from "./helpers";
+import { createCompany, openCompanyMenu, postEntry, registerAndLogin } from "./helpers";
 
 test("bilan équilibré, compte de résultat et flux de trésorerie", async ({ page, isMobile }, testInfo) => {
   const item = isMobile ? "listitem" : "row";
@@ -23,6 +23,7 @@ test("bilan équilibré, compte de résultat et flux de trésorerie", async ({ p
     amount: "1200000",
   });
 
+  await openCompanyMenu(page);
   await page.getByRole("link", { name: "États financiers" }).click();
   await expect(page.getByText("Bilan équilibré")).toBeVisible();
   await expect(page.getByText(/à valider par un expert-comptable guinéen/)).toBeVisible();
