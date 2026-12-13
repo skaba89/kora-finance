@@ -41,6 +41,7 @@ from kora.email.sender import OutgoingEmail
 from kora.models.common import utcnow
 from kora.models.identity import Company, CompanyMembership, Invitation, User
 from kora.organization.service import MemberRow, TenantLike, add_member, check_company_role
+from kora.tenancy.archive import ensure_not_archived
 from kora.tenancy.collaborator_quota import check_collaborator_quota
 
 _INVALID = "Cette invitation est invalide, a expiré ou a été annulée."
@@ -245,7 +246,7 @@ def prepare_email(session: Session, invitation_id: uuid.UUID) -> OutgoingEmail |
         return None
     company = session.get(Company, invitation.company_id)
     inviter = session.get(User, invitation.invited_by_user_id)
-    if company is None or inviter is None:
+    if company is None or inviter is None or company.archived_at is not None:
         return None
     token, digest = new_token()
     invitation.token_hash = digest
@@ -301,6 +302,8 @@ def preview(session: Session, token: str) -> InvitationPreview:
 def _join(
     session: Session, invitation: Invitation, user: User, ctx: RequestContext
 ) -> CompanyMembership:
+    # Route publique, hors de la garde centrale : pas de nouvel accès à un archivé.
+    ensure_not_archived(session, invitation.company_id)
     now = utcnow()
     invitation.accepted_at = now
     invitation.accepted_user_id = user.id

@@ -18,6 +18,7 @@ from kora.models.identity import Company, CompanyMembership, FirmMembership, Use
 from kora.models.organization import FiscalYear
 from kora.tenancy.collaborator_quota import check_collaborator_quota
 from kora.tenancy.roles import COMPANY_ROLES, Role
+from kora.tenancy.scope_store import check_creation_in_firm, insert_attachment
 
 # Durée maximale d'un exercice. Règle générale OHADA : 12 mois ; un premier exercice
 # ou un exercice de transition peut être plus court ou plus long.
@@ -98,6 +99,7 @@ def create_company(
     first_fiscal_year: tuple[date, date] | None,
     ctx: RequestContext,
 ) -> Company:
+    subscription = overrun = None
     if firm_id is not None:
         role = session.execute(
             select(FirmMembership.role).where(
@@ -108,6 +110,10 @@ def create_company(
             raise NotFoundError("Cabinet introuvable.")
         if role != Role.CABINET_ADMIN:
             raise ForbiddenError("Seul un administrateur du cabinet peut créer un dossier client.")
+        # P05-C : quota de dossiers actifs du cabinet, sous verrou et avant toute écriture.
+        subscription, overrun = check_creation_in_firm(
+            session, firm_id, actor_id=user.id, ip_address=ctx.ip_address
+        )
 
     company = Company(
         legal_name=data.legal_name.strip(),
@@ -140,6 +146,18 @@ def create_company(
         payload=_company_snapshot(company),
         ctx=ctx,
     )
+    if subscription is not None:
+        # Créer le dossier DANS le cabinet est le choix explicite qui le rattache.
+        insert_attachment(
+            session,
+            subscription,
+            company_id=company.id,
+            actor_id=user.id,
+            origin="creation",
+            reason=None,
+            overrun=overrun,
+            ip_address=ctx.ip_address,
+        )
 
     # Import différé : le module de paramétrage comptable dépend de ce module.
     from kora.accounting.setup import initialize_company  # noqa: PLC0415
