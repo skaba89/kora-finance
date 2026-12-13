@@ -30,3 +30,26 @@ export function amountInputValue(minor: string, decimals: number): string {
 export function sumAmounts(values: readonly string[]): bigint {
   return values.reduce((total, value) => total + BigInt(value), 0n);
 }
+
+/**
+ * Entier JavaScript exact d'un montant en unités mineures, ou null s'il dépasse
+ * Number.MAX_SAFE_INTEGER (2^53 − 1). Au-delà, Number() arrondit silencieusement
+ * (9007199254740993 devient 9007199254740992) : on refuse plutôt que de transmettre
+ * un montant faux. Réservé aux contrats d'API qui typent encore le montant en entier.
+ */
+export function safeIntegerAmount(minor: string): number | null {
+  if (!/^(0|[1-9]\d*)$/.test(minor)) return null;
+  if (BigInt(minor) > BigInt(Number.MAX_SAFE_INTEGER)) return null;
+  return Number(minor);
+}
+
+/**
+ * Montant saisi dans un formulaire dont l'API attend un entier en unités mineures :
+ * chiffres seuls (espaces de milliers tolérés), sans décimale, exposant ni signe, et
+ * au plus Number.MAX_SAFE_INTEGER. NaN sinon, pour que la validation existante
+ * (`!Number.isFinite(x) || x <= 0`) refuse la saisie au lieu de l'arrondir.
+ */
+export function integerAmountInput(raw: string): number {
+  const minor = raw.trim() === "" ? null : parseAmount(raw, 0);
+  return (minor === null ? null : safeIntegerAmount(minor)) ?? Number.NaN;
+}

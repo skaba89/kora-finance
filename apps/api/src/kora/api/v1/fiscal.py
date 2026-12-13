@@ -10,8 +10,11 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel, Field
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from kora.api.v1.common import TENANT_ERRORS, Money
+from kora.auth.deps import DbSession
 from kora.core.errors import BusinessRuleError
 from kora.fiscal import payroll, taxes
 from kora.fiscal.calendar import calendar_for_month
@@ -25,7 +28,8 @@ from kora.fiscal.rules import (
     RuleStatus,
     rule_at,
 )
-from kora.tenancy.deps import TaxesRead
+from kora.models.identity import Company
+from kora.tenancy.deps import TaxesRead, TenantContext
 
 # Montants en entrée GET : entiers GNF (unités mineures). La réponse reste en Money (chaîne).
 GrossAmount = Annotated[int, Query(ge=0, le=10**17, description="Montant entier en GNF")]
@@ -235,6 +239,22 @@ def _rule_out(rule: FiscalRule) -> FiscalRuleOut:
     )
 
 
+# Les règles du registre sont exprimées en GNF (seuils, plafonds, montants fixes).
+SIMULATION_CURRENCY = "GNF"
+
+
+def _require_gnf_company(tenant: TenantContext, db: Session) -> None:
+    """Refuse d'appliquer les règles guinéennes aux montants d'un dossier tenu dans une
+    autre devise : un seuil en GNF appliqué à des XOF ou des EUR donnerait un résultat
+    faux présenté comme plausible."""
+    currency = db.scalar(select(Company.currency).where(Company.id == tenant.company_id))
+    if currency != SIMULATION_CURRENCY:
+        raise BusinessRuleError(
+            "Les règles fiscales guinéennes sont exprimées en GNF ; ce dossier est tenu en "
+            f"{currency}. Simulation refusée : aucune conversion n'est appliquée."
+        )
+
+
 def _map_calc_error(exc: Exception) -> BusinessRuleError:
     if isinstance(exc, (NoRuleError, RuleNotUsableError, ValueError)):
         return BusinessRuleError(str(exc))
@@ -256,6 +276,7 @@ def list_fiscal_rules(tenant: TaxesRead, on: OnDate) -> FiscalRulesOut:
 @router.get("/simulate/payslip", responses=TENANT_ERRORS)
 def simulate_payslip(
     tenant: TaxesRead,
+    db: DbSession,
     gross: GrossAmount,
     on: OnDate,
     apply_cnss_floor: Annotated[
@@ -263,7 +284,7 @@ def simulate_payslip(
     ] = False,
 ) -> PayslipSimulationOut:
     """Bulletin mensuel simulé (CNSS secondaire ⇒ toujours simulation)."""
-    del tenant
+    _require_gnf_company(tenant, db)
     try:
         slip = payroll.compute_payslip(
             gross, on, allow_secondary=True, apply_cnss_floor=apply_cnss_floor
@@ -298,6 +319,7 @@ def simulate_payslip(
 @router.get("/simulate/vat", responses=TENANT_ERRORS)
 def simulate_vat(
     tenant: TaxesRead,
+    db: DbSession,
     base: GrossAmount,
     on: OnDate,
     zero_rated: Annotated[
@@ -305,7 +327,7 @@ def simulate_vat(
     ] = False,
 ) -> AmountSimulationOut:
     """TVA simulée sur une base HT."""
-    del tenant
+    _require_gnf_company(tenant, db)
     code = "TVA_TAUX_ZERO" if zero_rated else "TVA_TAUX_NORMAL"
     try:
         rule = rule_at(code, on)
@@ -327,12 +349,13 @@ def simulate_vat(
 @router.get("/simulate/corporate-tax", responses=TENANT_ERRORS)
 def simulate_corporate_tax(
     tenant: TaxesRead,
+    db: DbSession,
     profit: GrossAmount,
     category: Annotated[IsCategoryOut, Query(description="Catégorie d'IS (art. 229)")],
     on: OnDate,
 ) -> AmountSimulationOut:
     """Impôt sur les sociétés simulé."""
-    del tenant
+    _require_gnf_company(tenant, db)
     try:
         rule = rule_at(category, on)
         result = taxes.corporate_tax(profit, taxes.IsCategory(category), on)
@@ -353,12 +376,13 @@ def simulate_corporate_tax(
 @router.get("/simulate/minimum-tax", responses=TENANT_ERRORS)
 def simulate_minimum_tax(
     tenant: TaxesRead,
+    db: DbSession,
     prior_turnover: GrossAmount,
     size: Annotated[CompanySizeOut, Query(description="Taille pour plafonds IMF (art. 244)")],
     on: OnDate,
 ) -> AmountSimulationOut:
     """Impôt minimum forfaitaire simulé (moyennes et grandes entreprises)."""
-    del tenant
+    _require_gnf_company(tenant, db)
     try:
         rule = rule_at("IMF", on)
         result = taxes.minimum_tax(prior_turnover, taxes.CompanySize(size), on)
