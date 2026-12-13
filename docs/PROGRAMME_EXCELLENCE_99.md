@@ -74,8 +74,21 @@ Djouma, script `scripts/recette-demo-api.py`) : **23/23 PASS**.
 | D03 | brouillon équilibré créé ; déséquilibré non validable (422) ; validé n° attribué ; rejeu idempotent ; écriture validée immuable (422) | PASS |
 | D04 | écriture refusée au lecteur (403) ; nombre d'écritures inchangé | PASS |
 | D05 | balance `balanced=true`, totaux D=C (période 845 295 000 / 845 295 000) ; états consultables ; aucun compte non affecté ; exports Excel balance, grand livre, états | PASS |
-| D10 (partiel) | compte extérieur : 404 sur dossier, écritures, balance, journaux et en écriture ; sans jeton 401 | PASS ; **MFA admin non vérifiée** |
-| D02, D06–D09, D11–D17 | non exécutés dans cette vague | BLOCKED (à exécuter) |
+| D10 | compte extérieur : 404 sur dossier, écritures, balance, journaux et en écriture ; sans jeton 401 | PASS |
+| D11–D17 | non définis dans `docs/DEMO_20261221_QUALIFICATION.md` (seuls D01–D10 y figurent) | À DÉFINIR |
+
+**Seconde vague (13 déc. après-midi, même pile, script `scripts/recette-demo-plateforme.py`) : 36/36 PASS.**
+API lancée avec `KORA_PLATFORM_ADMIN_REQUIRE_MFA=true` ; administrateur fictif créé par
+`seed_platform_recette`.
+
+| Parcours | Résultat observé | Verdict |
+|---|---|---|
+| D02 | tableau de bord FR et EN à 360, 768 et 1440 px : `lang` conforme, aucun débordement horizontal (6/6) ; captures `docs/captures/recette-20261213/02-tableau-de-bord-{fr,en}-{360,768,1440}.png` | PASS (image web de la pile antérieure à #450 : menu mobile à revérifier sur `main`) |
+| D06 | import refusé au lecteur (403) ; CSV valide importé (2 lignes) ; même fichier réimporté refusé (409) ; faux fichier refusé (422) ; lignes en attente, aucun rapprochement automatique ; candidat proposé, rapprochement confirmé puis annulé ; ligne ignorée ; état de rapprochement lisible par le lecteur | PASS |
+| D07 | horizons 30/60/90 j ; scénarios PRUDENT et OPTIMISTE ; horizon 120 refusé (422) ; hypothèses exposées (méthode, périmètre classe 5 hors 58x) ; montants en chaînes entières ; export Excel | PASS — statut **CRITIQUE** sur le jeu démo (trésorerie d'ouverture −10 095 000 GNF, voir R-13-12) |
+| D08 (API) | trois envois du même brouillon (même identifiant) : 201, 200, 200, un seul brouillon créé | PASS ; parcours navigateur couvert par `e2e/hors-connexion.spec.ts` (CI) |
+| D09 | liste plateforme réservée à l'admin (dirigeant 403) ; désactivation de la trésorerie → prévision `dependency_disabled` et 403 ; révision obsolète 409 ; réactivation → prévision identique (ouverture inchangée) ; événement `module.configuration_changed` dans l'audit | PASS |
+| D10 MFA admin | admin sans 2FA refusé (403) ; enrôlement avec réauthentification (mauvais mot de passe 401) ; connexion exige le second facteur ; code faux 401 ; code déjà consommé refusé (anti-rejeu) ; connexion avec TOTP valide | PASS — en production, `deploy.sh` bloque toute mise à jour si le flag n'est pas `true` ; état réel du VPS non vérifié (pas d'accès SSH) |
 
 **Recette visuelle réelle** (Playwright, 1440 et 360 px, FR, captures dans
 `docs/captures/recette-20261213/`) : tableau de bord, balance, prévision, simulation fiscale, ventes
