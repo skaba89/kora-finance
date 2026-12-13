@@ -3,6 +3,15 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-14 — Domaine kora-finance.com en production ; Docker du poste réparé
+
+- DNS LWS basculé par l'utilisateur ; proxy commun, certificat Let's Encrypt, `KORA_DOMAIN`,
+  redirections 301 (www, ancienne adresse sslip). Contrôles et sonde OK. Détail :
+  `docs/QUALIFICATION_PRODUCTION_20261203.md`.
+- Poste : après compactage manuel, `docker_data.vhdx` était resté attaché à Windows (moteur
+  Docker bloqué au démarrage) ; détaché par `Dismount-VHD` (administrateur), images et volumes
+  intacts, 40 Go libres.
+
 ## 2026-12-13 (nuit, suite) — Supervision KF-12 active, rotation `kora_app`, disque du poste
 
 - Timers `kora-freshness` / `kora-probe` installés ; échec 203/EXEC dû aux modes Git des scripts →

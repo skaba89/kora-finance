@@ -85,6 +85,19 @@ Suites du même soir (accord utilisateur) :
 Note : la variable `KORA_DB_APP_PASSWORD` du conteneur `postgres` garde l'ancienne valeur
 jusqu'à sa recréation ; elle ne sert qu'à l'initialisation d'un volume vide.
 
+## Domaine `kora-finance.com` — 14 décembre 2026
+
+| Étape | Résultat |
+|---|---|
+| DNS (LWS) | `A` @ et `www` → `51.75.248.4` ; `AAAA` supprimés ; `MX` (messagerie LWS) inchangé ; propagation vérifiée (1.1.1.1, 8.8.8.8, ns17.lwsdns.com) |
+| Proxy commun `~/vps-proxy/sites/kora.caddy` | sauvegarde `.bak-…` ; `kora-finance.com` servi ; `www.kora-finance.com` et `kora.51-75-248-4.sslip.io` → **301** vers `https://kora-finance.com{uri}` ; HTTP → HTTPS 308 |
+| Certificat | Let's Encrypt (YE2) `CN=kora-finance.com`, expire le 13 mars 2027 |
+| `deploy/vps/.env` | `KORA_DOMAIN=kora-finance.com` (`KORA_PUBLIC_URL` et `KORA_WEB_PUBLIC_URL` en dérivent) ; api, worker, scheduler, web recréés sur `a3d7fea050f4` |
+| Contrôles | `/health/ready` 200, `/connexion` 200, sonde `kora-probe` OK sur le nouveau domaine, `preflight-readonly.sh` 0 anomalie, canonique `https://kora-finance.com/fr`, sitemap sur le nouveau domaine |
+
+Effet : sessions ouvertes sur l'ancienne adresse à rouvrir (cookies liés à l'hôte).
+Reste : SPF/DKIM/DMARC du domaine pour l'envoi SMTP (enregistrement `TXT` vide aujourd'hui).
+
 ## Décision
 
 GO technique CI pour la référence testée. NO-GO qualification production complète
