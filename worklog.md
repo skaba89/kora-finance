@@ -5,13 +5,22 @@ vérifié, et ce qui reste.
 
 ## 2026-12-12 — P07-C ventilation analytique multi-axes
 
-Migration `0054` : valeurs d'axe, modèles de répartition, ventilations versionnées en
+Migration `0054` (chaînée après `0057`) : valeurs d'axe, modèles de répartition, ventilations versionnées en
 ajout seul (RLS FORCE, ni UPDATE ni DELETE pour `kora_app`). Chaque axe répartit la
 totalité de la ligne validée (classes 6 et 7) ; un déclencheur différé vérifie la somme
 et le signe des parts. Exercice clôturé : ventilation refusée. Rapport de marge par axe
 rapproché du grand livre, export Excel / PDF, vue « Par axe » FR/EN. Le grand livre et la
 ventilation par centre ne changent pas. Reste : budgets par dimension (P08-C) ;
 périmètre « classes 6 et 7, hors classe 8 » à valider par un expert-comptable guinéen.
+
+## 2026-12-12 — P11 assistant de migration comptable
+
+Migration `0057` : profils de correspondance et trace des migrations (RLS FORCE). Export
+CSV ou XLSX quelconque → lecture proposée, correspondance des colonnes, comptes et
+journaux, simulation (anomalies, doublons, totaux source et cible rapprochés), puis dépôt
+dans le circuit d'import existant : brouillons seulement, annulation possible. Balance
+d'ouverture prise en charge. Aucun format propriétaire annoncé : voir
+`docs/MIGRATION_COMPTABLE.md` pour les fichiers réels à fournir.
 
 ## 2026-12-12 — P17 registre des salariés et paie en simulation
 

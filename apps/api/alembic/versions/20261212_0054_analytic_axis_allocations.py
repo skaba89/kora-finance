@@ -8,7 +8,7 @@ vérifie en fin de transaction. Ni le grand livre ni la ventilation par centre
 (`analytic_allocations`) ne sont touchés. Le runtime n'a ni UPDATE ni DELETE.
 
 Révision : 0054
-Parente  : 0056
+Parente  : 0057
 """
 
 from collections.abc import Sequence
@@ -17,7 +17,7 @@ import sqlalchemy as sa
 from alembic import op
 
 revision: str = "0054"
-down_revision: str | None = "0056"
+down_revision: str | None = "0057"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

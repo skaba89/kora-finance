@@ -31,13 +31,20 @@ class _RejectedError(ValueError):
         self.row = row
 
 
-def _check_xml(content: bytes) -> None:
+def _column_index(letters: str) -> int:
+    index = 0
+    for letter in letters:
+        index = index * 26 + ord(letter) - 64
+    return index
+
+
+def _check_xml(content: bytes, *, max_columns: int, max_row: int) -> None:
     # UTF-8 uniquement : aucune DTD (même interne), ni expansion d'entité.
     decoded = content.decode("utf-8-sig")
     if "\x00" in decoded or "<!DOCTYPE" in decoded or "<!ENTITY" in decoded:
         raise _RejectedError("unsafe_xml")
     row = 0
-    column = ""
+    column = 0
     worksheet = False
 
     def start(name: str, attrs: dict[str, str]) -> None:
@@ -54,15 +61,16 @@ def _check_xml(content: bytes) -> None:
             if not re.fullmatch(r"[0-9]{1,6}", number):
                 raise _RejectedError("row_limit")
             next_row = int(number)
-            if not row < next_row <= MAX_IMPORT_ROWS + 2:
+            if not row < next_row <= max_row:
                 raise _RejectedError("row_limit", next_row)
             row = next_row
-            column = ""
+            column = 0
         elif local == "c":
-            reference = attrs.get("r", "")
-            if not re.fullmatch(rf"[A-G]{row}", reference) or reference[0] <= column:
+            match = re.fullmatch(rf"([A-Z]{{1,3}}){row}", attrs.get("r", ""))
+            next_column = _column_index(match[1]) if match else 0
+            if not column < next_column <= max_columns:
                 raise _RejectedError("column_count", row)
-            column = reference[0]
+            column = next_column
             if attrs.get("t") in ("e", "b"):
                 raise _RejectedError("invalid_cell_type", row)
         elif local == "f":
@@ -75,7 +83,11 @@ def _check_xml(content: bytes) -> None:
     parser.Parse(decoded, True)
 
 
-def _check_archive(content: bytes) -> None:
+def _check_archive(
+    content: bytes, *, max_columns: int = len(COLUMNS), max_row: int = MAX_IMPORT_ROWS + 2
+) -> None:
+    """Mêmes protections pour un classeur normalisé (bornes par défaut) et pour le
+    fichier source de l'assistant de migration (davantage de colonnes admises)."""
     with zipfile.ZipFile(BytesIO(content)) as archive:
         members = archive.infolist()
         expanded = sum(item.file_size for item in members)
@@ -90,7 +102,7 @@ def _check_archive(content: bytes) -> None:
                 raise _RejectedError("unsupported_xlsx_part")
             if name.startswith(("xl/externalLinks/", "xl/macrosheets/", "xl/embeddings/")):
                 raise _RejectedError("unsupported_xlsx_part")
-            _check_xml(archive.read(item))
+            _check_xml(archive.read(item), max_columns=max_columns, max_row=max_row)
 
 
 def _cell(value: object, index: int) -> str:
