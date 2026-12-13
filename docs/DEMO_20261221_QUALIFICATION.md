@@ -65,3 +65,22 @@ le 21 décembre. Tout report de fonctionnalité doit être indiqué au présenta
 | Lots UI 13B–13E | **Après la démonstration** (gel au 16 déc.) | Pas de changement visuel non requalifié avant le 21 déc. |
 | Authentification email | Déjà configurée chez LWS (SPF, DKIM, DMARC) | Aucune action DNS requise |
 
+## Mise en ligne de la démonstration — 14 décembre 2026
+
+| Élément | État |
+|---|---|
+| Adresse | `https://demo.kora-finance.com` (DNS `A demo` chez LWS → `51.75.248.4`) ; certificat Let's Encrypt jusqu'au 13 mars 2027 ; `X-Robots-Tag: noindex, nofollow` |
+| Pile | projet Docker `kora-demo` (base, Redis, stockage, secrets distincts de la production) ; images `kora-demo-api/web:a3d7fea050f4` ; migrations `0036 → 0055` ; sauvegarde préalable `~/kora-demo/sauvegardes/kora-demo-20261213T232624Z.dump` |
+| Proxy | fichier dédié `~/vps-proxy/sites/kora-demo.caddy`, alias réseau `kora-demo-web` ; le site de production n'est pas modifié |
+| Comptes | `directeur@`, `comptable@`, `lecteur@demo.kora.gn` : mot de passe aléatoire hors dépôt (`~/kora-demo/.demo-identifiants`, 600) ; double authentification de ces comptes fictifs réinitialisée avec accord de l'utilisateur |
+| Contrôles | connexion des trois profils, cookies `Secure` + `httpOnly`, rôle lecture seule respecté, aucun débordement à 390 px et 1440 px ; production toujours 200 |
+
+Incident corrigé : `KORA_API_INTERNAL_URL: http://api:8000` résolvait, sur le réseau partagé `edge`,
+l'API d'un **autre projet** du serveur. La démo vise désormais `kora-demo-api-1` (comme la production
+vise `kora-api-1`). Règle : sur un réseau Docker partagé, ne jamais adresser un service par un nom
+générique ; mot de passe de démonstration régénéré par précaution.
+
+Point de présentation : trésorerie disponible négative (−9 495 000 GNF) et chiffre d'affaires du mois
+nul, car les écritures fictives sont datées d'octobre-novembre ; données inchangées (pas d'écriture
+inventée pour embellir la démonstration).
+
