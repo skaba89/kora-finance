@@ -106,3 +106,23 @@ pièce ne se lit qu'une fois) :
 Hors périmètre : assistant conversationnel (reste de la phase 7, non commencé). Ne pas l'annoncer
 comme disponible.
 
+
+## Répétition en lecture seule — 14 décembre 2026
+
+Parcours automatisé de `https://demo.kora-finance.com` (navigateur Chromium, requêtes GET
+uniquement, aucune action ni saisie) : connexion de chaque profil puis visite de toutes les pages
+du dossier atteignables par lien, y compris les fiches d'écritures, de documents et de tiers.
+
+| Profil et écran | Pages | Anomalies |
+|---|---|---|
+| `directeur@` — 1440 px | 77 | 0 |
+| `comptable@` — 1440 px | 76 | 0 |
+| `comptable@` — 390 px | 76 | 0 |
+| `lecteur@` — 1440 px | 70 | 0 |
+
+Critères vérifiés sur chaque page : statut HTTP < 400, aucun message d'erreur (« Une erreur
+inattendue », page introuvable…), un titre `h1`, aucun débordement horizontal, aucune erreur dans la
+console du navigateur, chargement < 8 s (le plus lent : tableau de bord, 2,4 s). Seul signalement :
+l'ouverture d'une pièce jointe, qui renvoie le fichier lui-même et non une page (pas de `h1`
+attendu). Non couverts par ce parcours : les actions (création, validation, envoi), les exports
+téléchargés et la lecture IA, vérifiée séparément ci-dessus.
