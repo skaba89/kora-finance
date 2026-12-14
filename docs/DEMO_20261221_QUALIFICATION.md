@@ -84,3 +84,25 @@ Point de présentation : trésorerie disponible négative (−9 495 000 GNF) et 
 nul, car les écritures fictives sont datées d'octobre-novembre ; données inchangées (pas d'écriture
 inventée pour embellir la démonstration).
 
+## IA visible le 21 décembre — lecture assistée des pièces (lot 7A)
+
+| Élément | État (14 déc.) |
+|---|---|
+| Passerelle | projet Docker `kora-demo-ia` (`~/kora-demo/ia/compose.yml`), image `dsig-ai-gateway:local` (V20, Tesseract `fra`/`eng`), **sans modèle de langage ni Ollama** ; aucun port publié, joignable seulement depuis le réseau `kora-demo_default` (alias `kora-demo-ia`) ; 512 Mo, 0,5 CPU, lecture seule, `cap_drop: ALL` |
+| Clé | identifiant dédié `kora-finance/kora-demo`, portée `documents:write` ; empreinte SHA-256 dans `~/kora-demo/ia/secrets/keys.json` (600), clé dans `~/kora-demo/.env.demo` ; jamais affichée |
+| Kora | `KORA_AI_READING_ENABLED=true`, `KORA_AI_GATEWAY_URL=http://kora-demo-ia:8000` sur la **démonstration seulement** ; production inchangée (désactivée) |
+| Mesures | 4 pièces fictives : confiance OCR 92 à 94 %, 7 à 11 s par photo ; date et total TTC (proposé en premier) justes sur les 4 |
+| Défauts trouvés | montants et dates bruts, actualisation manuelle → PR #476 ; loyer suggéré en 61 et facture fournisseur en 41 → PR #477 |
+
+**Déroulé de présentation conseillé** (pièces fictives dans `Documents/kora-demo-pieces/`, une
+pièce ne se lit qu'une fois) :
+
+1. Profil `comptable@demo.kora.gn` → Écritures → un brouillon (ou Nouvelle écriture).
+2. Pièces justificatives → joindre la photo → **Lire la pièce** → confirmer l'envoi au service DSIG.
+3. Commenter le résultat : texte reconnu, date, montants, comptes **suggérés et jamais appliqués**.
+4. Message clé : IA **souveraine** (traitement sur le serveur, aucun fournisseur extérieur) et
+   **sous contrôle humain** (aucune écriture créée ni modifiée par l'IA).
+
+Hors périmètre : assistant conversationnel (reste de la phase 7, non commencé). Ne pas l'annoncer
+comme disponible.
+
