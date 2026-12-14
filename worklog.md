@@ -3,6 +3,14 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-14 — Lecture IA : comptes suggérés alignés sur le plan SYSCOHADA de Kora
+
+Recette de la lecture assistée sur la démonstration : une facture de loyer suggérait **61**
+(« Transports » dans `syscohada_revise_2017.csv`) alors que la saisie guidée impute le loyer en
+**622** ; toute facture, même fournisseur, suggérait **41** (clients). Corrigé : loyer → 622,
+« facture » seule ne suggère plus de compte. Nouveau test : chaque préfixe suggéré existe dans le
+plan préchargé. Toujours de simples suggestions, à valider par un expert-comptable guinéen.
+
 ## 2026-12-14 — Lignes de documents (ventes, achats) : aucune perte ni arrondi silencieux
 
 Les deux formulaires de création partageaient un analyseur `Number()` + `Math.round` : une

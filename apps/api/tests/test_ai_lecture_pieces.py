@@ -130,7 +130,8 @@ def test_lecture_complete_texte_et_suggestions(
     assert reading["suggestions"] == {
         "dates": ["2026-12-05"],
         "amounts": ["1475000"],
-        "accounts": ["41"],
+        # « Facture » seule ne dit pas achat ou vente : aucun compte suggéré.
+        "accounts": [],
     }
     assert reading["error_code"] is None
     assert reading["completed_at"] is not None

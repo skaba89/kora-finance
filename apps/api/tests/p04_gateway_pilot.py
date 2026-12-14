@@ -90,7 +90,8 @@ def test_p04_facture_scan_kora_gateway_sans_ecriture(
     assert reading["suggestions"] == {
         "dates": ["2026-12-05"],
         "amounts": ["1475000"],
-        "accounts": ["41"],
+        # « Facture » seule ne dit pas achat ou vente : aucun compte suggéré.
+        "accounts": [],
     }
     assert (
         client.get(
