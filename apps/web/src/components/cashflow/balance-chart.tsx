@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState, type PointerEvent } from "react";
 
-import { AXIS_BOTTOM, AXIS_LEFT, CHART_TOP, ChartTooltip, SERIES, ValueGrid, chartKeys, useElementWidth } from "@/components/charts/chart-kit";
+import { AXIS_BOTTOM, AXIS_LEFT, CHART_TOP, ChartTooltip, EmptyOverlay, SERIES, ValueGrid, chartKeys, useElementWidth } from "@/components/charts/chart-kit";
 import { compactAmount, valueAxis, yPosition } from "@/lib/chart-scale";
 import { statusLabel, type DailyProjection } from "@/lib/cashflow";
 import { formatMoney } from "@/lib/format";
@@ -11,7 +11,7 @@ import type { Locale } from "@/lib/i18n/config";
 const PLOT_HEIGHT = 200;
 const RIGHT = 12;
 
-type Labels = { title: string; balance: string; inflow: string; outflow: string; lowest: string; status: string };
+type Labels = { title: string; balance: string; inflow: string; outflow: string; lowest: string; status: string; flat: string };
 
 /**
  * Solde projeté jour par jour : courbe et aire sur une seule échelle graduée, ligne zéro
@@ -51,6 +51,7 @@ export function BalanceChart({
 
   const line = balances.map((b, i) => `${i === 0 ? "M" : "L"}${xOf(i).toFixed(2)},${yOf(b).toFixed(2)}`).join(" ");
   const area = `${line} L${xOf(balances.length - 1).toFixed(2)},${zero} L${xOf(0).toFixed(2)},${zero} Z`;
+  const flat = balances.every((b) => b === balances[0]);
   const lowest = balances.reduce((lo, b, i) => (b < (balances[lo] ?? b) ? i : lo), 0);
   const lowY = yOf(balances[lowest] ?? 0n);
   const lowLabelY = lowY > CHART_TOP + PLOT_HEIGHT - 24 ? lowY - 10 : lowY + 18;
@@ -101,7 +102,8 @@ export function BalanceChart({
             </text>
           ) : null,
         )}
-        {days.length > 1 ? (
+        {flat ? <EmptyOverlay x={AXIS_LEFT} width={plotWidth} label={labels.flat} /> : null}
+        {days.length > 1 && !flat ? (
           <g aria-hidden>
             <circle cx={xOf(lowest)} cy={lowY} r={4} strokeWidth={2} className={`${SERIES[0].fill} stroke-background`} />
             <text x={lowLabelX} y={lowLabelY} textAnchor="middle" className="fill-foreground text-[11px] font-medium">

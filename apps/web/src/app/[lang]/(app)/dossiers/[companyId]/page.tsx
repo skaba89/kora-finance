@@ -322,7 +322,7 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
                   points={dashboard.monthly}
                   currency={currency}
                   locale={locale}
-                  labels={{ revenue: d.revenue, expenses: d.expenses, gap: d.chartGap, month: d.month, table: d.chartTable, title: d.chartTitle }}
+                  labels={{ revenue: d.revenue, expenses: d.expenses, gap: d.chartGap, empty: d.chartEmpty, month: d.month, table: d.chartTable, title: d.chartTitle }}
                 />
               </CardContent>
             </Card>

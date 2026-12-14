@@ -150,6 +150,15 @@ export function ValueGrid({ ticks, axis, plotHeight, width, currency, locale }: 
   );
 }
 
+/** Message centré sur la zone de tracé quand aucune valeur n'est différente de zéro. */
+export function EmptyOverlay({ x, width, label }: { x: number; width: number; label: string }) {
+  return (
+    <text x={x + width / 2} y={CHART_TOP + 90} textAnchor="middle" className="fill-muted-foreground text-xs">
+      {label}
+    </text>
+  );
+}
+
 /** Colonne posée sur la ligne de base, extrémité arrondie (4 px) du côté de la valeur. */
 export function columnPath(x: number, baseline: number, w: number, top: number): string {
   const h = baseline - top;
@@ -172,7 +181,7 @@ export type BarGroup = {
 };
 
 const PLOT_HEIGHT = 180;
-const MIN_BAND = 30;
+const MIN_BAND = 22;
 
 /**
  * Colonnes groupées interactives sur une seule échelle (jamais deux axes) : survol ou
@@ -185,6 +194,7 @@ export function GroupedBars({
   currency,
   locale,
   ariaLabel,
+  emptyLabel,
   active: controlled,
   onActiveChange,
 }: {
@@ -193,10 +203,13 @@ export function GroupedBars({
   currency: string;
   locale: Locale;
   ariaLabel: string;
+  /** Message affiché quand toutes les valeurs sont nulles. */
+  emptyLabel?: string;
   active?: number | null;
   onActiveChange?: (index: number | null) => void;
 }) {
   const box = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const measured = useElementWidth(box);
   const [own, setOwn] = useState<number | null>(null);
   const active = controlled === undefined ? own : controlled;
@@ -207,6 +220,7 @@ export function GroupedBars({
 
   const count = Math.max(groups.length, 1);
   const width = Math.max(measured, AXIS_LEFT + count * MIN_BAND + 8);
+  // Libellés d'axe ancrés sur la dernière période (toujours étiquetée), un sur `every`.
   const band = (width - AXIS_LEFT - 8) / count;
   const gap = 2;
   const bar = Math.max(3, Math.min(18, (band * 0.7 - gap * (seriesLabels.length - 1)) / seriesLabels.length));
@@ -219,9 +233,15 @@ export function GroupedBars({
   const centre = (i: number) => AXIS_LEFT + i * band + band / 2;
   const money = (v: bigint) => formatMoney(v, currency, locale);
 
+  // Trop étroit pour tout afficher : la période la plus récente (à droite) reste visible.
+  useEffect(() => {
+    const node = scroller.current;
+    if (node) node.scrollLeft = node.scrollWidth;
+  }, [width]);
+
   return (
     <div ref={box} className="relative min-w-0">
-      <div className="overflow-x-auto">
+      <div ref={scroller} className="overflow-x-auto">
         <svg
           width={width}
           height={height}
@@ -235,6 +255,9 @@ export function GroupedBars({
           className="focus-visible:ring-ring/50 block rounded-md outline-none focus-visible:ring-[3px]"
         >
           <ValueGrid ticks={axis.ticks} axis={axis} plotHeight={PLOT_HEIGHT} width={width} currency={currency} locale={locale} />
+          {emptyLabel && groups.every((g) => g.values.every((v) => v === 0n)) ? (
+            <EmptyOverlay x={AXIS_LEFT} width={width - AXIS_LEFT} label={emptyLabel} />
+          ) : null}
           {groups.map((group, i) => {
             const x0 = centre(i) - cluster / 2;
             const dim = active !== null && active !== i;
@@ -258,7 +281,7 @@ export function GroupedBars({
                     />
                   ) : null;
                 })}
-                {i % every === 0 ? (
+                {(count - 1 - i) % every === 0 ? (
                   <text x={centre(i)} y={CHART_TOP + PLOT_HEIGHT + 17} textAnchor="middle" className={`text-[11px] ${active === i ? "fill-foreground font-medium" : "fill-muted-foreground"}`}>
                     {group.tick}
                   </text>

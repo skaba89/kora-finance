@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { MonthlyChart } from "./monthly-chart";
 
-const labels = { revenue: "Chiffre d'affaires", expenses: "Charges", gap: "Écart CA − charges", month: "Mois", table: "Voir les chiffres", title: "CA et charges" };
+const labels = { revenue: "Chiffre d'affaires", expenses: "Charges", gap: "Écart CA − charges", empty: "Aucun montant", month: "Mois", table: "Voir les chiffres", title: "CA et charges" };
 const points = [
   { month: "2026-10-01", revenue: "155230000", expenses: "119745000" },
   { month: "2026-11-01", revenue: "0", expenses: "9007199254740993" },

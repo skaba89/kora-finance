@@ -7,7 +7,7 @@ import { formatMoney } from "@/lib/format";
 const labels = {
   balance: "Solde", inflow: "Entrées", outflow: "Sorties", week: "Semaine", table: "Prévision",
   balanceTitle: "Solde projeté, jour par jour", flowsTitle: "Entrées et sorties par semaine",
-  lowest: "Point bas", status: "Statut",
+  lowest: "Point bas", status: "Statut", flat: "Solde constant", noFlows: "Aucun flux",
 };
 const day = (flow_date: string, balance: string, inflow: string, status: DailyProjection["status"] = "SAIN"): DailyProjection => ({
   flow_date, balance, inflow, outflow: "0", status, committed_inflow: inflow,
@@ -44,6 +44,14 @@ describe("ForecastChart", () => {
     expect(screen.getByText(/Solde -2\s000 GNF.*Statut Critique/)).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Semaine" })).toHaveValue("2026-11-16");
     expect(screen.getByText(/Point bas/)).toBeInTheDocument();
+  });
+
+  it("horizon sans mouvement : message explicite, pas de « point bas » trompeur", () => {
+    const calm: Forecast = { ...forecast, days: [day("2026-12-15", "0", "0"), day("2026-12-22", "0", "0")] };
+    render(<ForecastChart forecast={calm} locale="fr" currency="GNF" labels={labels} />);
+    expect(screen.getByText("Solde constant")).toBeInTheDocument();
+    expect(screen.getByText("Aucun flux")).toBeInTheDocument();
+    expect(screen.queryByText(/Point bas/)).not.toBeInTheDocument();
   });
 
   it("ne rend pas de graphique sans données", () => {

@@ -18,6 +18,8 @@ type Labels = {
   flowsTitle: string;
   lowest: string;
   status: string;
+  flat: string;
+  noFlows: string;
 };
 
 /**
@@ -70,7 +72,7 @@ export function ForecastChart({
           days={forecast.days}
           currency={currency}
           locale={locale}
-          labels={{ title: labels.balanceTitle, balance: labels.balance, inflow: labels.inflow, outflow: labels.outflow, lowest: labels.lowest, status: labels.status }}
+          labels={{ title: labels.balanceTitle, balance: labels.balance, inflow: labels.inflow, outflow: labels.outflow, lowest: labels.lowest, status: labels.status, flat: labels.flat }}
           onActiveChange={(day) => highlight(day === null ? null : (weekOfDay[day] ?? null))}
         />
       </section>
@@ -81,6 +83,7 @@ export function ForecastChart({
         </div>
         <GroupedBars
           ariaLabel={labels.flowsTitle}
+          emptyLabel={labels.noFlows}
           currency={currency}
           locale={locale}
           seriesLabels={[labels.inflow, labels.outflow]}

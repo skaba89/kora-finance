@@ -6,7 +6,7 @@ import type { Locale } from "@/lib/i18n/config";
 
 export type MonthPoint = { month: string; revenue: string; expenses: string };
 
-type Labels = { revenue: string; expenses: string; gap: string; month: string; table: string; title: string };
+type Labels = { revenue: string; expenses: string; gap: string; empty: string; month: string; table: string; title: string };
 
 /**
  * Chiffre d'affaires et charges par mois : colonnes groupées sur une seule échelle
@@ -35,6 +35,7 @@ export function MonthlyChart({
       <Legend items={[{ label: labels.revenue, swatch: SERIES[0].bg }, { label: labels.expenses, swatch: SERIES[1].bg }]} />
       <GroupedBars
         ariaLabel={labels.title}
+        emptyLabel={labels.empty}
         currency={currency}
         locale={locale}
         seriesLabels={[labels.revenue, labels.expenses]}
@@ -53,7 +54,7 @@ export function MonthlyChart({
       <details className="text-sm">
         <summary className="text-muted-foreground hover:text-foreground cursor-pointer py-2 font-medium">{labels.table}</summary>
         <div className="min-w-0 overflow-x-auto">
-          <table className="mt-2 w-full min-w-[20rem] text-left">
+          <table className="mt-2 w-full min-w-[28rem] text-left">
             <thead>
               <tr className="text-muted-foreground">
                 <th className="py-1 font-normal">{labels.month}</th>

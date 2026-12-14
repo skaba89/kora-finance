@@ -143,6 +143,8 @@ export default async function CashflowPage({
               flowsTitle: t.cashflow.chartFlowsTitle,
               lowest: t.cashflow.chartLowest,
               status: t.cashflow.chartStatus,
+              flat: t.cashflow.chartFlat,
+              noFlows: t.cashflow.chartNoFlows,
             }}
           />
         </CardContent>
