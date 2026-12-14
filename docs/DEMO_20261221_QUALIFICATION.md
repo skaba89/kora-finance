@@ -155,3 +155,23 @@ le 14 déc. avec l'accord de l'utilisateur : une seule correspondance, statut br
 `docs/captures/demo-20261214/` — tableau de bord, balance, états financiers, prévision de trésorerie,
 ventes, écritures à 1440 px ; tableau de bord D02 FR/EN à 360, 768 et 1440 px (FR 1440 = `01-tableau-de-bord.png`).
 
+## Modules analytique, budgets, immobilisations et paie sur la démo (L7) — 14 décembre 2026
+
+Demande de l'utilisateur : rendre ces modules livrés visibles sur la démonstration. **Configuration
+et données fictives seulement : version inchangée (`7667d75`).**
+
+| Étape | Détail |
+|---|---|
+| Sauvegarde | `~/kora-demo/sauvegardes/kora-demo-20261214T190355Z.dump` (PGDMP) |
+| Administrateur temporaire | `admin@demo.kora.gn` créé par l'inscription ; rôle plateforme accordé **par l'utilisateur** (commande SQL lancée à sa demande) ; double authentification enrôlée ; mot de passe et secret dans `~/kora-demo/.demo-admin` et `.demo-admin-totp` (600, jamais affichés) |
+| Activation | `analytics`, `budgets`, `assets`, `payroll` par l'API plateforme (MFA, révision attendue, journal d'audit) — `scripts/demo-activer-modules.py` (PR #489) |
+| Données fictives | par l'API du produit — `scripts/demo-enrichir-modules.py` (PR #489) : axe et 3 centres par site (Kaloum, Matoto, Kindia), 49 lignes ventilées (100 %) ; 3 immobilisations (349 000 000 GNF) ; 4 salariés en CDI ; campagne de paie 11/2026 **en simulation, non finalisée** |
+| Grand livre | inchangé : 80 écritures (77 validées, 3 brouillons) avant et après |
+| Clôture | administrateur temporaire **retiré** (`is_platform_admin = false`, `is_active = false`) ; connexion refusée (401) |
+| Recette après changement | `recette-demo-lecture.py` 25/25 ; écrans analytique, budgets, immobilisations, paie OK pour comptable et dirigeant ; paie introuvable pour le lecteur (droit `payroll:read` réservé, voulu) |
+| Captures | `docs/captures/demo-20261214/10-analytique.png` à `13-paie.png` |
+
+Message de présentation : la paie est une **simulation** (bandeau « document non réglementaire ») ; les
+immobilisations n'ont pas d'écriture automatique ; l'analytique ventile sans modifier le grand livre.
+Toutes les règles restent **à valider par un expert-comptable guinéen**.
+
