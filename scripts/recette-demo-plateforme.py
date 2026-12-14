@@ -86,6 +86,8 @@ if admin_tok and not secret:
     check("D10", "setup refusé sans bon mot de passe", st in (400, 401, 403, 422), f"HTTP {st}")
     st, _ = call("POST", "/api/v1/auth/mfa/enable", admin_tok, body={"password": ADMIN[1], "code": totp(secret)})
     check("D10", "TOTP activé", st in (200, 204), f"HTTP {st}")
+    # Le code ayant servi à l'activation est consommé (anti-rejeu) : attendre le pas suivant.
+    time.sleep(30 - time.time() % 30 + 0.5)
     admin_tok, how = login(*ADMIN, secret)
 _, without = login(*ADMIN, None)
 check("D10", "connexion admin exige le second facteur", without == "mfa_required", without)

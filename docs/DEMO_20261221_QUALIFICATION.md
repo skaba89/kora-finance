@@ -47,7 +47,7 @@ automatique ni utilisation des identifiants fictifs sur une pile réelle.
 | Commit candidat | **Proposé : `7667d75`** (CI 9/9, déployé sur la démo le 14 déc., voir `AUDIT_MATURITE_20261214.md` §5) ; préqualification du 13 déc. sur `f3f7a89` + #443 + #444 |
 | Images et digests | `kora-demo-api:7667d75fd7ca`, `kora-demo-web:7667d75fd7ca` (construites hors serveur) ; digests à consigner au gel |
 | Date et environnement | À renseigner |
-| Résultats D01-D10 | 13 déc. (pile locale, préqualification) : D01 à D10 PASS (59 contrôles API + captures D02 FR/EN 360/768/1440) ; à rejouer sur l'environnement de démonstration avant le GO. Voir `docs/PROGRAMME_EXCELLENCE_99.md` §0.4 |
+| Résultats D01-D10 | **14 déc., `7667d75`** : démo réelle 25/25 (lecture et refus) + D02 6/6 ; copie locale jetable 23/23 + 36/36 (parcours avec mutation) — voir « Recette D01–D10 sur `7667d75` » ci-dessous. 13 déc. : préqualification locale 59/59 |
 | Incidents et écarts | Menu mobile ouvert par défaut (#450) ; cockpit à trésorerie négative dû au scénario du jeu (R-13-11) ; modules analytique, immobilisations et paie non activés sur le dossier démo |
 | Décision et validateur | À renseigner |
 
@@ -126,3 +126,27 @@ console du navigateur, chargement < 8 s (le plus lent : tableau de bord, 2,4 s).
 l'ouverture d'une pièce jointe, qui renvoie le fichier lui-même et non une page (pas de `h1`
 attendu). Non couverts par ce parcours : les actions (création, validation, envoi), les exports
 téléchargés et la lecture IA, vérifiée séparément ci-dessus.
+
+## Recette D01–D10 sur `7667d75` — 14 décembre 2026
+
+Une écriture validée est immuable : rejouer sur la démo les parcours qui créent des données
+modifierait définitivement les chiffres présentés. La recette est donc partagée :
+
+| Où | Script | Parcours | Résultat |
+|---|---|---|---|
+| Démo réelle `demo.kora-finance.com`, 16:37 UTC, depuis le conteneur API | `scripts/recette-demo-lecture.py` (aucune mutation ; seuls les exports sont tracés dans l'audit) | D01 connexions et visibilité ; D04 refus au lecteur, 81 → 81 écritures ; D05 balance équilibrée (844 845 000 / 357 460 000), états, 3 exports Excel ; D06 import refusé au lecteur ; D07 30/60/90 j, scénarios, horizon 120 → 422 ; D09 administration refusée au dirigeant ; D10 401 sans jeton ou jeton invalide, 404 sur dossier inconnu | **25/25 PASS** |
+| Démo réelle, navigateur | Playwright | D02 tableau de bord FR et EN à 360, 768 et 1440 px : `lang` conforme, aucun débordement, aucune erreur | **6/6 PASS** |
+| Copie locale jetable (mêmes sources `7667d75`, jeu Djouma, `KORA_PLATFORM_ADMIN_REQUIRE_MFA=true`) | `scripts/recette-demo-api.py` | D01, D03 saisie/validation/idempotence/immuabilité, D04, D05, D10 isolation par compte extérieur | **23/23 PASS** |
+| idem | `scripts/recette-demo-plateforme.py` | D06 import, doublon 409, rapprochement confirmé puis annulé ; D07 ; D08 idempotence hors connexion ; D09 modules ; D10 MFA admin (enrôlement, anti-rejeu, connexion TOTP) | **36/36 PASS** |
+
+MFA administrateur imposée (`true`) vérifiée sur la démo et la production. D08 côté navigateur :
+`e2e/hors-connexion.spec.ts` (CI verte).
+
+Défaut de script corrigé : `recette-demo-plateforme.py` se reconnectait avec le code TOTP déjà
+consommé par l'activation et échouait de façon aléatoire (refus anti-rejeu, comportement attendu de
+l'API) ; il attend désormais le pas TOTP suivant.
+
+**Bloquant pour les captures de secours** : le brouillon manuel « TESTT » (7 475 838 485 GNF) est
+visible dans « Dernières écritures » du tableau de bord et compté dans les brouillons. Captures à
+refaire après sa suppression par l'utilisateur.
+
