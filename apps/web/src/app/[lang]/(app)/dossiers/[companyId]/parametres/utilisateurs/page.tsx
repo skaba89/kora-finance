@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { DataTable } from "@/components/data-table";
 
 import { ActionForm } from "@/components/forms/action-form";
@@ -31,9 +32,12 @@ export default async function MembersPage({
   params,
 }: PageProps<"/[lang]/dossiers/[companyId]/parametres/utilisateurs">) {
   const { companyId } = await params;
-  const [{ t, locale }, company, members, invitations, me] = await Promise.all([
+  // Sans droit de lecture des membres (lecteur), « introuvable » plutôt qu'un 403 de l'API
+  // affiché comme une erreur : même règle que les autres écrans réservés.
+  const company = await getCompany(companyId);
+  if (!can(company, "members:read")) notFound();
+  const [{ t, locale }, members, invitations, me] = await Promise.all([
     getDictionary(),
-    getCompany(companyId),
     getMembers(companyId),
     getInvitations(companyId),
     getCurrentUser(),
