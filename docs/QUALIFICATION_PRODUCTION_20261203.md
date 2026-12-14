@@ -112,7 +112,16 @@ sélecteur `dkim`, DMARC `p=quarantine`. Reste : réception réelle d'un email d
 | Rétablissement | `docker compose up -d --wait` sur la **même release** `a3d7fea050f4` ; `/health/ready` 200, `/connexion` 200, `preflight-readonly.sh` : 0 anomalie |
 | Non rétabli par Kora | conteneurs des autres projets du serveur (hors périmètre) : signalés à l'exploitant |
 
-Mesures proposées (à autoriser) : ne plus compiler d'images sur le VPS pendant les heures
+Suites (accord de l'utilisateur, même jour) :
+
+| Action | Résultat |
+|---|---|
+| Redémarrage à l'identique (`docker start`, bases avant applications) des **29** conteneurs arrêtés à 09:31 | tous `running`, `healthy` lorsqu'ils ont un contrôle ; sites publics du proxy en 200 (401/403 attendus sur les sites protégés) |
+| Anomalies **antérieures** à l'incident, non modifiées | `rec-geovision.dsig-consulting.com` sans DNS ; conteneur `guinee-logistique-rec` inexistant (502) |
+| `/etc/docker/daemon.json` créé : `{"live-restore": true}` | validé par `dockerd --validate`, appliqué par `systemctl reload docker` ; 55 conteneurs actifs avant et après ; Kora 200 |
+| Compilations sur le VPS | règle : hors des heures d'usage ; `deploy.sh` compile encore sur le serveur (procédure KF-11) — compiler hors serveur reste à étudier |
+
+Mesures proposées initialement : ne plus compiler d'images sur le VPS pendant les heures
 d'usage (ou compiler hors serveur) ; `live-restore: true` dans `/etc/docker/daemon.json` pour que les
 conteneurs survivent à un redémarrage du démon ; suivre un correctif de Docker 29.1.x. Note :
 `preflight-readonly.sh` est en `100644` dans Git (lancé par `bash`).
