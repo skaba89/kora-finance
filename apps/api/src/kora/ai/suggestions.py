@@ -12,8 +12,8 @@ modèle local inventerait des montants). Ce ne sont que des **propositions** aff
   Une partie décimale non nulle écarte le nombre (ce n'est pas un montant GNF).
   Les montants proches de « total », « net à payer », « TTC », « montant » passent
   en premier, puis les plus grands.
-- Comptes : préfixes SYSCOHADA candidats via mots-clés français (loyer→61,
-  salaire→66, client/facture→41, fournisseur→40, banque→52, caisse→57,
+- Comptes : préfixes SYSCOHADA candidats via mots-clés français (loyer→622,
+  salaire→66, client→41, fournisseur→40, banque→52, caisse→57,
   TVA→443 et 445). Heuristique indicative — à valider par un expert-comptable
   guinéen ; jamais appliquée automatiquement.
 """
@@ -45,10 +45,13 @@ _KEYWORD_WINDOW = 40
 # Affectations à confirmer par un expert-comptable guinéen.
 # Motifs sur texte plié (sans accents) — ex. « rémunération » → « remuneration ».
 _ACCOUNT_RULES: tuple[tuple[re.Pattern[str], tuple[str, ...]], ...] = (
-    (re.compile(r"\bloyers?\b|\blocations?\b"), ("61",)),
+    # 622 « Locations et charges locatives » (61 = Transports en SYSCOHADA révisé),
+    # comme la saisie guidée (data/saisie_guidee_v1.csv, nature LOYER).
+    (re.compile(r"\bloyers?\b|\blocations?\b"), ("622",)),
     (re.compile(r"\bsalaires?\b|\bremunerations?\b|\bpaie\b"), ("66",)),
     (re.compile(r"\bfournisseurs?\b"), ("40",)),
-    (re.compile(r"\bclients?\b|\bfactures?\b"), ("41",)),
+    # « Facture » seule ne dit pas si la pièce est un achat ou une vente : aucun compte.
+    (re.compile(r"\bclients?\b"), ("41",)),
     (re.compile(r"\bbanques?\b|\bbancaires?\b|\bvirements?\b"), ("52",)),
     (re.compile(r"\bcaisses?\b|\bespeces\b"), ("57",)),
     # Collectée (443…) / déductible (445…) : les deux candidats si « TVA » seul.
