@@ -33,6 +33,14 @@ test("cockpit P10-B : le lecteur voit la vue lecture seule sans saisie", async (
     await expect(financialNav).toBeVisible();
     // Le lien existe aussi dans la navigation latérale : rester dans le bloc cockpit.
     await expect(financialNav.getByRole("link", { name: "États financiers" })).toBeVisible();
+
+    // Écrans réservés ouverts par leur adresse : « introuvable », jamais l'écran d'erreur
+    // (le lecteur n'a ni audit:read ni members:read ; l'API répondrait 403).
+    for (const path of ["journal-audit", "parametres/utilisateurs"]) {
+      await reader.goto(`/dossiers/${id}/${path}`);
+      await expect(reader.getByRole("heading", { name: "Page introuvable" })).toBeVisible();
+      await expect(reader.getByText("Une erreur est survenue")).toHaveCount(0);
+    }
   } finally {
     await readerContext.close();
   }
