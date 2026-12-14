@@ -101,6 +101,22 @@ présents (vérifiés le 14 déc. sur 1.1.1.1) : SPF `mx a:mail.kora-finance.com
 sélecteur `dkim`, DMARC `p=quarantine`. Reste : réception réelle d'un email de l'application
 à confirmer (aucun envoi de test déclenché).
 
+## Incident — arrêt de Docker, 14 décembre 2026 09:31 UTC
+
+| Élément | Constat |
+|---|---|
+| Cause | `dockerd` 29.1.3 **plante** (`panic: nil pointer dereference` dans BuildKit, `llbsolver.filterHistoryEvents`) pendant une compilation d'images de la **pile de démonstration** lancée sur le VPS |
+| Effet | arrêt de **tous** les conteneurs du serveur (Kora production, démonstration, autres projets) ; non redémarrés par `restart: unless-stopped` |
+| Production Kora | indisponible de **09:31 à 09:42 UTC** (~11 min, 502) ; sonde `kora-probe` en échec puis « de nouveau OK après 2 échec(s) » |
+| Données | PostgreSQL arrêté proprement (« database system was shut down at 09:31:30 »), redémarrage sans récupération |
+| Rétablissement | `docker compose up -d --wait` sur la **même release** `a3d7fea050f4` ; `/health/ready` 200, `/connexion` 200, `preflight-readonly.sh` : 0 anomalie |
+| Non rétabli par Kora | conteneurs des autres projets du serveur (hors périmètre) : signalés à l'exploitant |
+
+Mesures proposées (à autoriser) : ne plus compiler d'images sur le VPS pendant les heures
+d'usage (ou compiler hors serveur) ; `live-restore: true` dans `/etc/docker/daemon.json` pour que les
+conteneurs survivent à un redémarrage du démon ; suivre un correctif de Docker 29.1.x. Note :
+`preflight-readonly.sh` est en `100644` dans Git (lancé par `bash`).
+
 ## Décision
 
 GO technique CI pour la référence testée. NO-GO qualification production complète
