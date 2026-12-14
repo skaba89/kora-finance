@@ -3,6 +3,17 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-14 (fin d'après-midi) — Audit de maturité, démo sur `7667d75`, second incident VPS
+
+- Audit consolidé : `docs/AUDIT_MATURITE_20261214.md`. Score recalculé sous preuves **88** (87,7 ;
+  était 87) : UX +1, finance avancée +1, industrialisation +1, infrastructure +1, commercialisation +3.
+  Palier 90 non atteint (infrastructure 73, conformité 70, commercialisation 75).
+- Démo mise à jour sur `7667d75fd7ca` (images construites hors serveur, sauvegarde préalable,
+  aucune migration) ; 3 profils, graphiques et garde lecteur vérifiés.
+- Incident 14:58–15:03 UTC : mémoire du VPS épuisée par des conteneurs de test d'autres agents ;
+  production et démo injoignables ~5 min ; piles `korawt-p05/p07/p11` arrêtées avec accord
+  (volumes conservés). À 16:25 UTC, swap de nouveau plein (conteneur tiers, non touché).
+
 ## 2026-12-14 — Lecture IA : comptes suggérés alignés sur le plan SYSCOHADA de Kora
 
 Recette de la lecture assistée sur la démonstration : une facture de loyer suggérait **61**
