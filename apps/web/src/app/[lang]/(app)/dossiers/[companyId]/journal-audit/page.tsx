@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import { DataTable } from "@/components/data-table";
 import { TableDensitySelect } from "@/components/table-density-select";
 
@@ -7,7 +8,7 @@ import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { verifyAuditChainAction } from "@/lib/actions/companies";
-import { getAuditEvents } from "@/lib/dal";
+import { can, getAuditEvents, getCompany } from "@/lib/dal";
 import { formatDateTime } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { getDictionary } from "@/lib/i18n/server";
@@ -26,6 +27,9 @@ export default async function AuditPage({
 }: PageProps<"/[lang]/dossiers/[companyId]/journal-audit">) {
   const { companyId } = await params;
   const { page, size, density, offset } = tablePreferences(await searchParams);
+  // Sans droit de lecture du journal (lecteur), « introuvable » plutôt qu'un 403 de l'API
+  // affiché comme une erreur : même règle que les autres écrans réservés.
+  if (!can(await getCompany(companyId), "audit:read")) notFound();
   const [{ t, locale }, events] = await Promise.all([
     getDictionary(),
     getAuditEvents(companyId, size, offset),

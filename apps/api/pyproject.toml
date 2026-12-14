@@ -5,7 +5,7 @@ description = "Kora Finance — API et worker (FastAPI, SQLAlchemy, Dramatiq)"
 requires-python = ">=3.13,<3.14"
 dependencies = [
     "fastapi>=0.161,<0.166",
-    "uvicorn[standard]>=0.54,<0.56",
+    "uvicorn[standard]>=0.54,<0.57",
     "sqlalchemy>=2.1.6,<2.2",
     "alembic>=1.20,<1.21",
     "psycopg[binary]>=3.3,<3.4",
@@ -22,14 +22,14 @@ dependencies = [
     "openpyxl>=3.1.5,<3.2",
     "reportlab>=5.0.1,<5.2",
     # Publié chaque jour : version exacte, au moins deux semaines d'ancienneté.
-    "boto3==1.44.18",
+    "boto3==1.44.23",
 ]
 
 [dependency-groups]
 dev = [
     "pytest>=9.1,<9.3",
     "pytest-cov>=7.1,<7.2",
-    "httpx2>=2.16,<2.18",
+    "httpx2>=2.16,<2.19",
     "ruff>=0.17,<0.18",
     "mypy>=2.4,<2.5",
     "hypothesis>=6.170,<6.171",
@@ -37,7 +37,7 @@ dev = [
     "time-machine>=3.5,<3.7",
     "types-openpyxl==3.1.5.20261204",
     "types-reportlab==5.1.0.20261204",
-    "types-boto3[s3]==1.44.18",
+    "types-boto3[s3]==1.44.22",
 ]
 
 # Pas de paquet installable : le code vit dans src/ et PYTHONPATH=src
