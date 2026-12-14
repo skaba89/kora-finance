@@ -50,7 +50,7 @@ automatique ni utilisation des identifiants fictifs sur une pile réelle.
 | Résultats D01-D10 | **14 déc., `7667d75`** : démo réelle 25/25 (lecture et refus) + D02 6/6 ; copie locale jetable 23/23 + 36/36 (parcours avec mutation) — voir « Recette D01–D10 sur `7667d75` » ci-dessous. 13 déc. : préqualification locale 59/59 |
 | Captures de secours | `docs/captures/demo-20261214/` (14 déc., `7667d75`) |
 | Incidents et écarts | Menu mobile ouvert par défaut (#450, corrigé) ; cockpit à trésorerie négative dû au scénario du jeu (R-13-11) ; modules analytique, immobilisations et paie non activés sur le dossier démo |
-| Décision et validateur | À renseigner |
+| Décision et validateur | **GO démonstration** du 21 déc. 2026, donné le 14 déc. par le responsable produit (propriétaire du dépôt `skaba89`) sur `7667d75`, recette D01–D10 du 14 déc. et captures de secours. **Ne vaut pas GO production clients** ; gel des fonctionnalités maintenu au 16 déc. ; toute nouvelle version de la démo avant le 21 déc. exige une nouvelle recette |
 
 Gel des fonctionnalités proposé : 16 décembre. Recette et répétition avant
 le 21 décembre. Tout report de fonctionnalité doit être indiqué au présentateur.
