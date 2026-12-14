@@ -4,9 +4,13 @@ import { ForecastChart } from "./forecast-chart";
 import type { DailyProjection, Forecast } from "@/lib/cashflow";
 import { formatMoney } from "@/lib/format";
 
-const labels = { balance: "Solde", inflow: "Entrées", outflow: "Sorties", week: "Semaine", table: "Prévision", independentScales: "Échelles distinctes" };
-const day = (flow_date: string, balance: string, inflow: string): DailyProjection => ({
-  flow_date, balance, inflow, outflow: "0", status: "SAIN", committed_inflow: inflow,
+const labels = {
+  balance: "Solde", inflow: "Entrées", outflow: "Sorties", week: "Semaine", table: "Prévision",
+  balanceTitle: "Solde projeté, jour par jour", flowsTitle: "Entrées et sorties par semaine",
+  lowest: "Point bas", status: "Statut",
+};
+const day = (flow_date: string, balance: string, inflow: string, status: DailyProjection["status"] = "SAIN"): DailyProjection => ({
+  flow_date, balance, inflow, outflow: "0", status, committed_inflow: inflow,
   committed_outflow: "0", estimated_inflow: "0", estimated_outflow: "0",
 });
 const forecast: Forecast = {
@@ -24,7 +28,22 @@ describe("ForecastChart", () => {
     fireEvent.change(select, { target: { value: "2026-11-16" } });
     const values = screen.getAllByRole("definition").map((node) => node.textContent);
     expect(values).toEqual([formatMoney(9007199254740993n, "GNF"), formatMoney(0n, "GNF"), formatMoney(9007199254741116n, "GNF")]);
-    expect(screen.getByText("Échelles distinctes")).toBeInTheDocument();
+  });
+
+  it("deux graphiques distincts, chacun sur sa propre échelle (jamais deux axes)", () => {
+    render(<ForecastChart forecast={forecast} locale="fr" currency="GNF" labels={labels} />);
+    expect(screen.getByRole("group", { name: "Solde projeté, jour par jour" })).toBeInTheDocument();
+    expect(screen.getByRole("group", { name: "Entrées et sorties par semaine" })).toBeInTheDocument();
+  });
+
+  it("clavier sur le solde : jour annoncé avec son statut, semaine retenue synchronisée", () => {
+    const tense: Forecast = { ...forecast, days: [day("2026-11-09", "500", "0"), day("2026-11-16", "-2000", "0", "CRITIQUE")] };
+    render(<ForecastChart forecast={tense} locale="fr" currency="GNF" labels={labels} />);
+    const chart = screen.getByRole("group", { name: "Solde projeté, jour par jour" });
+    fireEvent.keyDown(chart, { key: "End" });
+    expect(screen.getByText(/Solde -2\s000 GNF.*Statut Critique/)).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Semaine" })).toHaveValue("2026-11-16");
+    expect(screen.getByText(/Point bas/)).toBeInTheDocument();
   });
 
   it("ne rend pas de graphique sans données", () => {
