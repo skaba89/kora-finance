@@ -38,7 +38,10 @@ test("tableau de bord : raccourcis, indicateurs après une vente et une dépense
   await expect(page.getByRole("status").filter({ hasText: "1 brouillon(s) à relire et valider." })).toBeVisible();
   const chart = page.getByRole("group", { name: "Chiffre d'affaires et charges par mois" });
   await expect(chart).toBeVisible();
-  await expect(chart.getByRole("button").first()).toBeVisible();
+  // Graphique interactif au clavier : le mois actif est annoncé avec ses montants exacts.
+  await chart.focus();
+  await page.keyboard.press("Home");
+  await expect(page.locator("[aria-live='polite']").filter({ hasText: "Écart CA − charges" })).toContainText(/Chiffre d'affaires \d/);
   await page.getByText("Voir les chiffres").click();
   await expect(page.getByRole("row").filter({ hasText: "1 000 000" }).first()).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "Caisse siège social" })).toContainText(/1\s180\s000 GNF/);
