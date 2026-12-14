@@ -115,7 +115,9 @@ ces modules sont présentés.
 
 ### 0.6 Maturité
 
-Score global **inchangé : 87/100**. Les correctifs de la vague sont en PR Draft, pas fusionnés ;
+**Mise à jour du 14 déc. :** score recalculé sous preuves **88/100** (87,7), voir `docs/AUDIT_MATURITE_20261214.md`.
+
+Score global (13 déc.) **inchangé : 87/100**. Les correctifs de la vague sont en PR Draft, pas fusionnés ;
 aucune qualification de recette ni de production nouvelle. Le palier 90 exige la fusion autorisée de
 #443/#444, la CI verte sur `main` et les correctifs de précision intégrés (§12 du brief).
 

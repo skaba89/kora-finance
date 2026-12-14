@@ -44,8 +44,8 @@ automatique ni utilisation des identifiants fictifs sur une pile réelle.
 
 | Champ | Valeur |
 | --- | --- |
-| Commit candidat | À renseigner (gel le 16 déc.) ; préqualification du 13 déc. sur `f3f7a89` + #443 + #444 |
-| Images et digests | À renseigner |
+| Commit candidat | **Proposé : `7667d75`** (CI 9/9, déployé sur la démo le 14 déc., voir `AUDIT_MATURITE_20261214.md` §5) ; préqualification du 13 déc. sur `f3f7a89` + #443 + #444 |
+| Images et digests | `kora-demo-api:7667d75fd7ca`, `kora-demo-web:7667d75fd7ca` (construites hors serveur) ; digests à consigner au gel |
 | Date et environnement | À renseigner |
 | Résultats D01-D10 | 13 déc. (pile locale, préqualification) : D01 à D10 PASS (59 contrôles API + captures D02 FR/EN 360/768/1440) ; à rejouer sur l'environnement de démonstration avant le GO. Voir `docs/PROGRAMME_EXCELLENCE_99.md` §0.4 |
 | Incidents et écarts | Menu mobile ouvert par défaut (#450) ; cockpit à trésorerie négative dû au scénario du jeu (R-13-11) ; modules analytique, immobilisations et paie non activés sur le dossier démo |
