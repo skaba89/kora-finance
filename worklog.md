@@ -3,6 +3,15 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-14 — Lignes de documents (ventes, achats) : aucune perte ni arrondi silencieux
+
+Les deux formulaires de création partageaient un analyseur `Number()` + `Math.round` : une
+ligne nommée sans quantité ou avec une valeur illisible était **ignorée sans message**, un prix
+« 12.7 » arrondi à 13, « 1e6 » accepté, la quantité calculée en flottant. Nouveau module pur
+`lib/document-lines.ts` (quantité en millièmes, prix entier, remise en points de base via
+`parseAmount`/`safeIntegerAmount`) : une ligne invalide est refusée avec son numéro
+(`lineInvalid` FR/EN). Contrat d'API inchangé ; le typage entier des montants ventes/achats
+(R-13-4) reste un lot de contrat distinct. Vitest 270/270 (13 nouveaux), ESLint et tsc OK.
 ## 2026-12-14 — Proxy commun : l'API n'est plus adressée par un nom générique
 
 `deploy/vps/compose.proxy-externe.yml` laissait le web appeler `http://api:8000` alors qu'il

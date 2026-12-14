@@ -6,45 +6,7 @@ import { api } from "@/lib/api/server";
 import { actionDictionary, failure, field } from "@/lib/actions/support";
 import type { ActionState } from "./state";
 import { integerAmountInput } from "@/lib/amounts";
-
-type LineBody = {
-  label: string;
-  quantity: number;
-  unit_price_ht: number;
-  discount_bp: number;
-  tax_rate_id?: string;
-  tax_exempt_reason?: string;
-};
-
-/** Lit jusqu'à trois lignes du formulaire de création (quantités en unités,
- * converties en millièmes pour l'API : jamais de flottant). */
-function parseLines(formData: FormData): LineBody[] {
-  const lines: LineBody[] = [];
-  for (let slot = 1; slot <= 3; slot += 1) {
-    const label = field(formData, `label_${slot}`);
-    if (!label) continue;
-    const units = Number(field(formData, `qty_${slot}`) || "0");
-    const price = Number(field(formData, `price_${slot}`) || "0");
-    if (!Number.isFinite(units) || units <= 0 || !Number.isFinite(price) || price < 0) continue;
-    const discountPercent = Number(field(formData, `discount_${slot}`) || "0");
-    const line: LineBody = {
-      label,
-      quantity: Math.round(units * 1000),
-      unit_price_ht: Math.round(price),
-      discount_bp: Math.max(0, Math.min(10000, Math.round(discountPercent * 100))),
-    };
-    const mode = field(formData, `tax_mode_${slot}`);
-    if (mode === "rate") {
-      const rate = field(formData, `tax_rate_${slot}`);
-      if (rate) line.tax_rate_id = rate;
-      else line.tax_exempt_reason = "Taux manquant : à compléter";
-    } else {
-      line.tax_exempt_reason = field(formData, `tax_reason_${slot}`) || "Exonéré";
-    }
-    lines.push(line);
-  }
-  return lines;
-}
+import { parseDocumentLines } from "@/lib/document-lines";
 
 /** Crée un brouillon d'achat (facture ou avoir fournisseur) : jamais numéroté à
  * la création. Le numéro imprimé par le fournisseur est conservé dans
@@ -58,7 +20,12 @@ export async function createPurchaseDocumentAction(
   if (kind !== "supplier_invoice" && kind !== "supplier_credit_note") {
     return { status: "error", message: "Type de document inconnu." };
   }
-  const lines = parseLines(formData);
+  const parsed = parseDocumentLines((name) => field(formData, name));
+  if (!parsed.ok) {
+    const t = await actionDictionary();
+    return { status: "error", message: t.purchases.lineInvalid.replace("{line}", String(parsed.slot)) };
+  }
+  const lines = parsed.lines;
   if (lines.length === 0) {
     const t = await actionDictionary();
     return { status: "error", message: t.purchases.lineRequired };
