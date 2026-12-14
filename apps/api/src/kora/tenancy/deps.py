@@ -104,3 +104,4 @@ PurchasesRead = Annotated[TenantContext, Depends(require(Permission.PURCHASES_RE
 PurchasesManage = Annotated[TenantContext, Depends(require(Permission.PURCHASES_MANAGE))]
 PayrollRead = Annotated[TenantContext, Depends(require(Permission.PAYROLL_READ))]
 PayrollManage = Annotated[TenantContext, Depends(require(Permission.PAYROLL_MANAGE))]
+FundingShare = Annotated[TenantContext, Depends(require(Permission.FUNDING_SHARE))]

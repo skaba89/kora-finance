@@ -64,7 +64,9 @@ CATALOG: Mapping[Module, ModuleDefinition] = MappingProxyType(
         Module.BUDGETS: ModuleDefinition(True, frozenset({Module.ANALYTICS})),
         Module.TAX_REPORTING: ModuleDefinition(False, frozenset({Module.ACCOUNTING})),
         Module.FIRM: ModuleDefinition(False),
-        Module.FUNDING: ModuleDefinition(False, frozenset({Module.ACCOUNTING})),
+        # Phase 6 : paquet figé et liens de consultation signés, révocables et
+        # expirables ; livré, désactivé par défaut (données transmises à un tiers).
+        Module.FUNDING: ModuleDefinition(True, frozenset({Module.ACCOUNTING})),
         Module.AI: ModuleDefinition(False),
         Module.MAKITIPLUS: ModuleDefinition(False, frozenset({Module.SALES})),
         Module.PAYMENTS: ModuleDefinition(False, frozenset({Module.TREASURY})),
