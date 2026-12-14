@@ -129,6 +129,14 @@ export async function postEntry(
  * navigation) ; sans effet sur ordinateur, où la navigation reste affichée.
  */
 export async function openCompanyMenu(page: Page) {
-  const toggle = page.getByRole("navigation", { name: "Menu principal" }).getByRole("button", { name: "Ouvrir le menu" });
-  if (await toggle.isVisible()) await toggle.click();
+  const nav = page.getByRole("navigation", { name: "Menu principal" });
+  const toggle = nav.getByRole("button", { name: /^(Ouvrir|Fermer) le menu$/ });
+  // Ordinateur : bouton masqué, menu toujours déplié.
+  if (!(await toggle.isVisible())) return;
+  // Un appui avant l'hydratation de React est perdu (aria-expanded reste « false ») :
+  // réappuyer jusqu'à l'ouverture effective, puis vérifier qu'elle tient.
+  await expect(async () => {
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true", { timeout: 1000 });
+  }).toPass({ timeout: 15000 });
 }
