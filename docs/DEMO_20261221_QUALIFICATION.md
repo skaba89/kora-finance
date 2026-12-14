@@ -48,7 +48,8 @@ automatique ni utilisation des identifiants fictifs sur une pile réelle.
 | Images et digests | `kora-demo-api:7667d75fd7ca`, `kora-demo-web:7667d75fd7ca` (construites hors serveur) ; digests à consigner au gel |
 | Date et environnement | À renseigner |
 | Résultats D01-D10 | **14 déc., `7667d75`** : démo réelle 25/25 (lecture et refus) + D02 6/6 ; copie locale jetable 23/23 + 36/36 (parcours avec mutation) — voir « Recette D01–D10 sur `7667d75` » ci-dessous. 13 déc. : préqualification locale 59/59 |
-| Incidents et écarts | Menu mobile ouvert par défaut (#450) ; cockpit à trésorerie négative dû au scénario du jeu (R-13-11) ; modules analytique, immobilisations et paie non activés sur le dossier démo |
+| Captures de secours | `docs/captures/demo-20261214/` (14 déc., `7667d75`) |
+| Incidents et écarts | Menu mobile ouvert par défaut (#450, corrigé) ; cockpit à trésorerie négative dû au scénario du jeu (R-13-11) ; modules analytique, immobilisations et paie non activés sur le dossier démo |
 | Décision et validateur | À renseigner |
 
 Gel des fonctionnalités proposé : 16 décembre. Recette et répétition avant
@@ -146,7 +147,11 @@ Défaut de script corrigé : `recette-demo-plateforme.py` se reconnectait avec l
 consommé par l'activation et échouait de façon aléatoire (refus anti-rejeu, comportement attendu de
 l'API) ; il attend désormais le pas TOTP suivant.
 
-**Bloquant pour les captures de secours** : le brouillon manuel « TESTT » (7 475 838 485 GNF) est
-visible dans « Dernières écritures » du tableau de bord et compté dans les brouillons. Captures à
-refaire après sa suppression par l'utilisateur.
+Brouillon manuel « TESTT » (7 475 838 485 GNF, visible dans « Dernières écritures ») **supprimé**
+le 14 déc. avec l'accord de l'utilisateur : une seule correspondance, statut brouillon, 81 → 80
+écritures, sauvegarde préalable `kora-demo-20261214T162622Z.dump`.
+
+**Captures de secours** (démo réelle, `7667d75`, profil dirigeant, données fictives) :
+`docs/captures/demo-20261214/` — tableau de bord, balance, états financiers, prévision de trésorerie,
+ventes, écritures à 1440 px ; tableau de bord D02 FR/EN à 360, 768 et 1440 px (FR 1440 = `01-tableau-de-bord.png`).
 
