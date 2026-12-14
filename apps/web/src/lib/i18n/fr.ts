@@ -988,6 +988,8 @@ export const fr = {
     lineTaxNone: "Aucun taux",
     lineTaxReason: "Motif d'exonération",
     lineRequired: "Renseignez au moins une ligne (désignation, quantité, prix).",
+    lineInvalid:
+      "Ligne {line} : quantité supérieure à 0 (3 décimales au plus), prix entier sans exposant, remise entre 0 et 100 % (2 décimales au plus).",
     dueOn: "Échéance",
     validUntil: "Valable jusqu'au",
     apply: "Filtrer",
@@ -1227,6 +1229,8 @@ export const fr = {
     lineTaxNone: "Aucun taux",
     lineTaxReason: "Motif d'exonération",
     lineRequired: "Renseignez au moins une ligne (désignation, quantité, prix).",
+    lineInvalid:
+      "Ligne {line} : quantité supérieure à 0 (3 décimales au plus), prix entier sans exposant, remise entre 0 et 100 % (2 décimales au plus).",
     dueOn: "Échéance",
     apply: "Filtrer",
     issued: "Document enregistré : numéro interne attribué, mentions figées.",

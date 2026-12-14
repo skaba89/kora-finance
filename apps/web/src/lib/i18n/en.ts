@@ -988,6 +988,8 @@ export const en: typeof fr = {
     lineTaxNone: "No rate",
     lineTaxReason: "Exemption reason",
     lineRequired: "Fill at least one line (description, quantity, price).",
+    lineInvalid:
+      "Line {line}: quantity above 0 (at most 3 decimals), whole price without exponent, discount between 0 and 100% (at most 2 decimals).",
     dueOn: "Due date",
     validUntil: "Valid until",
     apply: "Filter",
@@ -1227,6 +1229,8 @@ export const en: typeof fr = {
     lineTaxNone: "No rate",
     lineTaxReason: "Exemption reason",
     lineRequired: "Fill at least one line (description, quantity, price).",
+    lineInvalid:
+      "Line {line}: quantity above 0 (at most 3 decimals), whole price without exponent, discount between 0 and 100% (at most 2 decimals).",
     dueOn: "Due date",
     apply: "Filter",
     issued: "Document recorded: internal number assigned, details frozen.",
