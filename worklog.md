@@ -12,6 +12,14 @@ ligne nommée sans quantité ou avec une valeur illisible était **ignorée sans
 `parseAmount`/`safeIntegerAmount`) : une ligne invalide est refusée avec son numéro
 (`lineInvalid` FR/EN). Contrat d'API inchangé ; le typage entier des montants ventes/achats
 (R-13-4) reste un lot de contrat distinct. Vitest 270/270 (13 nouveaux), ESLint et tsc OK.
+## 2026-12-14 — Proxy commun : l'API n'est plus adressée par un nom générique
+
+`deploy/vps/compose.proxy-externe.yml` laissait le web appeler `http://api:8000` alors qu'il
+rejoint le réseau partagé `edge` : ce nom peut y désigner l'API d'un autre projet (cas réel sur
+la démonstration). La production n'était protégée que par une surcharge locale non versionnée
+(`compose.kora-prod.yml`). Correctif : alias `kora-api-interne` sur le réseau interne ;
+`check-runtime-db-separation.py` refuse désormais tout nom de service générique dans les URL
+d'un service relié à un réseau externe (échec vérifié sur l'ancienne configuration).
 
 ## 2026-12-14 — Démonstration publique sur demo.kora-finance.com
 
