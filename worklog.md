@@ -3,6 +3,15 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-14 — Proxy commun : l'API n'est plus adressée par un nom générique
+
+`deploy/vps/compose.proxy-externe.yml` laissait le web appeler `http://api:8000` alors qu'il
+rejoint le réseau partagé `edge` : ce nom peut y désigner l'API d'un autre projet (cas réel sur
+la démonstration). La production n'était protégée que par une surcharge locale non versionnée
+(`compose.kora-prod.yml`). Correctif : alias `kora-api-interne` sur le réseau interne ;
+`check-runtime-db-separation.py` refuse désormais tout nom de service générique dans les URL
+d'un service relié à un réseau externe (échec vérifié sur l'ancienne configuration).
+
 ## 2026-12-14 — Démonstration publique sur demo.kora-finance.com
 
 Pile `kora-demo` du VPS passée de `120cbbd` à la release `a3d7fea` (sauvegarde puis migrations
