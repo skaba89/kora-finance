@@ -1574,6 +1574,30 @@ export const fr = {
     online: "La connexion est revenue.",
     goSync: "Ouvrir Kora pour synchroniser",
     loading: "Chargement…",
+    photosTitle: "Photos de la pièce (facultatif)",
+    photosHint:
+      "Jusqu'à {max} photos ou PDF par saisie (facture, reçu). Conservés chiffrés sur l'appareil, ils seront joints au brouillon comme pièces justificatives à la synchronisation.",
+    photosAdd: "Prendre ou choisir une photo",
+    photosPreparing: "Préparation des photos…",
+    photosSelected: "Photos jointes à cette saisie",
+    photoRemove: "Retirer",
+    photoProblems: {
+      type: "« {name} » : format non accepté (JPEG, PNG, WebP ou PDF).",
+      size: "« {name} » : fichier vide ou trop lourd (10 Mo au plus).",
+      count: "« {name} » : {max} photos au plus par saisie.",
+    },
+    photosSaved: "{n} photo(s) enregistrée(s) avec la saisie : elles seront envoyées après la création du brouillon.",
+    photoPending: "photo en attente d'envoi",
+    photoRejected: "photo refusée",
+    photoRejectedReason: "Motif : {message}",
+    photoDeleteConfirm: "Retirer définitivement cette photo de l'appareil ?",
+    photoBadType: "Format de photo non accepté (JPEG, PNG, WebP ou PDF).",
+    photoTooBig: "Photo vide ou trop lourde (10 Mo au plus).",
+    photosSent: "{n} photo(s) jointe(s) aux brouillons.",
+    photosRejected: "{n} photo(s) refusée(s) par le serveur.",
+    bannerPhotos: "{n} photo(s) de pièces prises hors connexion pas encore envoyée(s).",
+    logoutPhotos:
+      "{n} photo(s) de pièces prises hors connexion n'ont pas encore été envoyées. Se déconnecter les effacera de cet appareil. Se déconnecter quand même ?",
   },
 
   cashflow: {

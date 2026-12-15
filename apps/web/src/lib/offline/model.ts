@@ -65,6 +65,64 @@ export type SyncOutcome =
   /** Session expirée : il faut se reconnecter. */
   | { status: "auth" };
 
+/**
+ * Photos de pièces prises hors connexion (2g3b) : conservées chiffrées sur l'appareil,
+ * rattachées à une saisie, envoyées comme pièces justificatives du brouillon une fois
+ * celui-ci créé. Le serveur relit le type réel et ignore un second envoi du même fichier.
+ */
+export const MAX_PHOTOS_PER_ITEM = 5;
+export const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp", "application/pdf"] as const;
+export const MAX_PHOTO_BYTES = 10 * 1024 * 1024;
+
+export type PhotoStatus = "pending" | "rejected";
+
+/** Description d'une photo (le contenu reste chiffré à part). */
+export type PhotoMeta = {
+  id: string;
+  itemId: string;
+  companyId: string;
+  name: string;
+  type: string;
+  size: number;
+  createdAt: string;
+  status: PhotoStatus;
+  /** Refus du serveur (format ou taille non acceptés). */
+  message?: string;
+};
+
+export type PhotoProblem = "type" | "size" | "count";
+
+/** Motif de refus immédiat d'une photo, avant même de l'enregistrer ; null = acceptée. */
+export function photoProblem(file: { type: string; size: number }, alreadyAttached: number): PhotoProblem | null {
+  if (alreadyAttached >= MAX_PHOTOS_PER_ITEM) return "count";
+  if (!(PHOTO_TYPES as readonly string[]).includes(file.type)) return "type";
+  if (file.size <= 0 || file.size > MAX_PHOTO_BYTES) return "size";
+  return null;
+}
+
+/** Résultat de l'envoi d'une photo (Server Action). */
+export type PhotoOutcome =
+  | { status: "sent" }
+  | { status: "rejected"; message: string }
+  | { status: "retry" }
+  | { status: "auth" };
+
+/** Photos à envoyer : celles d'une saisie devenue brouillon, encore en attente. */
+export function photosToSend(items: QueueItem[], photos: PhotoMeta[]): { item: QueueItem & { entryId: string }; photo: PhotoMeta }[] {
+  const ready = new Map(
+    items
+      .filter((i): i is QueueItem & { entryId: string } => i.status === "synced" && i.entryId !== undefined)
+      .map((i) => [i.id, i]),
+  );
+  return photos
+    .filter((p) => p.status === "pending" && ready.has(p.itemId))
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    .flatMap((photo) => {
+      const item = ready.get(photo.itemId);
+      return item ? [{ item, photo }] : [];
+    });
+}
+
 export function snapshotExpiry(fetchedAt: Date): string {
   return new Date(fetchedAt.getTime() + SNAPSHOT_DAYS * DAY_MS).toISOString();
 }
@@ -105,10 +163,19 @@ export function toSync(items: QueueItem[]): QueueItem[] {
   return items.filter((i) => i.status === "pending").sort((a, b) => a.createdAt.localeCompare(b.createdAt));
 }
 
-/** Saisies synchronisées depuis plus longtemps que la durée de rétention. */
-export function expiredSynced(items: QueueItem[], now: Date): QueueItem[] {
+/**
+ * Saisies synchronisées depuis plus longtemps que la durée de rétention. Une saisie dont
+ * une photo reste sur l'appareil (en attente ou refusée) est conservée : la photo ne doit
+ * pas disparaître sans que la personne l'ait vue.
+ */
+export function expiredSynced(items: QueueItem[], now: Date, photos: PhotoMeta[] = []): QueueItem[] {
+  const withPhotos = new Set(photos.map((p) => p.itemId));
   return items.filter(
-    (i) => i.status === "synced" && i.syncedAt !== undefined && Date.parse(i.syncedAt) + SYNCED_RETENTION_DAYS * DAY_MS <= now.getTime(),
+    (i) =>
+      i.status === "synced" &&
+      i.syncedAt !== undefined &&
+      !withPhotos.has(i.id) &&
+      Date.parse(i.syncedAt) + SYNCED_RETENTION_DAYS * DAY_MS <= now.getTime(),
   );
 }
 

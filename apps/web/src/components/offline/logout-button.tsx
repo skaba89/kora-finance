@@ -5,12 +5,12 @@ import { LogOut } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { interpolate } from "@/lib/i18n/interpolate";
-import { offlineSupported, purgeUser, unsyncedCount } from "@/lib/offline/store";
+import { offlineSupported, purgeUser, unsentPhotoCount, unsyncedCount } from "@/lib/offline/store";
 
 /**
  * Déconnexion : efface d'abord ce que l'appareil conserve pour la saisie hors connexion
  * (données du dossier, file d'attente, clé). Si des saisies ne sont pas encore devenues
- * des brouillons, la personne est prévenue et peut renoncer. Sans JavaScript, la
+ * des brouillons, ou si des photos de pièces n'ont pas été envoyées, la personne est prévenue et peut renoncer. Sans JavaScript, la
  * déconnexion fonctionne (il n'y a alors rien sur l'appareil).
  */
 export function LogoutButton({
@@ -18,11 +18,13 @@ export function LogoutButton({
   userId,
   label,
   confirmTemplate,
+  photosTemplate,
 }: {
   action: () => Promise<void>;
   userId: string;
   label: string;
   confirmTemplate: string;
+  photosTemplate: string;
 }) {
   const cleared = useRef(false);
   return (
@@ -34,8 +36,9 @@ export function LogoutButton({
         const form = event.currentTarget;
         void (async () => {
           try {
-            const n = await unsyncedCount(userId);
-            if (n > 0 && !window.confirm(interpolate(confirmTemplate, { n }))) return;
+            const [n, photos] = await Promise.all([unsyncedCount(userId), unsentPhotoCount(userId)]);
+            const warning = n > 0 ? interpolate(confirmTemplate, { n }) : photos > 0 ? interpolate(photosTemplate, { n: photos }) : null;
+            if (warning && !window.confirm(warning)) return;
             await purgeUser(userId);
           } catch (error) {
             // Stockage illisible : la déconnexion ne doit pas être bloquée.

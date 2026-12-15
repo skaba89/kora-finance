@@ -29,7 +29,7 @@ async function UserMenu() {
         <UserRound aria-hidden className="text-primary size-5 shrink-0" />
         <span className="sr-only sm:not-sr-only sm:max-w-36 sm:truncate">{user.full_name}</span>
       </Link>
-      <LogoutButton action={logoutAction} userId={user.id} label={t.nav.logout} confirmTemplate={t.offline.logoutConfirm} />
+      <LogoutButton action={logoutAction} userId={user.id} label={t.nav.logout} confirmTemplate={t.offline.logoutConfirm} photosTemplate={t.offline.logoutPhotos} />
     </div>
   );
 }

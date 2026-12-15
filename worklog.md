@@ -3,6 +3,28 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-15 — L3 : photos de pièces prises hors connexion (2g3b, PR Draft)
+
+- Saisie hors connexion : bloc « Photos de la pièce (facultatif) » ; jusqu'à 5 photos ou PDF
+  par saisie, photos réduites dans le navigateur (2000 px, JPEG) avant d'être rangées.
+- IndexedDB passe en version 2 : magasin `photos` (description et contenu chiffrés à part en
+  AES-GCM, clé non exportable de l'utilisateur, identifiants liés au chiffré). La mise à niveau
+  conserve les données de la version 1.
+- Synchronisation : saisies d'abord (brouillons), puis photos des saisies devenues brouillons,
+  envoyées par la Server Action `syncOfflinePhotoAction` sur la route des pièces existante.
+  Aucun changement d'API. Le serveur relit le type réel et ignore un second envoi du même
+  fichier, donc un renvoi après une coupure ne crée pas de doublon. Photo envoyée : effacée de
+  l'appareil. Photo refusée : gardée avec le motif jusqu'à ce que la personne la retire. Rien
+  n'est validé hors connexion.
+- Bandeau et déconnexion : les photos non envoyées sont signalées ; la suppression d'une
+  saisie, la purge à la déconnexion et la rétention de 7 jours tiennent compte des photos.
+- Vérifié : tsc, eslint, 295 tests vitest (règles des photos, chiffrement binaire) ; E2E
+  `hors-connexion.spec.ts` (3 tests, dont le nouveau) et `pieces.spec.ts`, 4/4 sur ordinateur
+  et mobile en exécution séquentielle. En parallèle, sur un poste chargé, l'inscription a
+  dépassé son délai de 5 s : contention locale, sans lien avec ce lot ; la CI fait foi.
+- Reste : recette visuelle sur un vrai téléphone (appareil photo) ; mise à niveau v1 → v2
+  vérifiée par relecture du code seulement.
+
 ## 2026-12-15 — L2 : imports en tâche de fond et validation en masse (API + écran, PR Draft)
 
 - Constat : l'import acceptait déjà 100 000 lignes, mais précontrôle et confirmation
