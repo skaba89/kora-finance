@@ -14,7 +14,7 @@ export function moduleNavigationAllowed(path: string, capabilities: readonly Cap
 }
 
 /** Modules livrés désactivés par défaut : visibles seulement si le serveur les déclare actifs. */
-const OPT_IN_MODULES: Record<string, Capability["module"]> = { immobilisations: "assets", analytique: "analytics", paie: "payroll" };
+const OPT_IN_MODULES: Record<string, Capability["module"]> = { immobilisations: "assets", analytique: "analytics", paie: "payroll", financement: "funding" };
 
 function optInAllowed(path: string, capabilities?: readonly Capability[]): boolean {
   const required = OPT_IN_MODULES[path];
@@ -56,6 +56,7 @@ export function companyNavigation(base: string, t: Labels, allowed: (permission:
     ] },
     { label: t.statements, items: [
       item("etats-financiers", t.statements, "statements", "entries:read"),
+      item("financement", t.funding, "funding", "funding:share"),
     ] },
     { label: t.settings, items: [
       item("parametres/entreprise", t.company, "company", "company:read"),
