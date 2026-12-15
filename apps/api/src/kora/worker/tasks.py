@@ -342,3 +342,15 @@ def read_attachment(tenant_id: str, reading_id: str) -> None:
             _skip_archived("read_attachment", tenant_id)
             return
         reading.perform(session, uuid.UUID(reading_id))
+
+
+@dramatiq.actor(max_retries=0, time_limit=20 * 60_000)
+def run_import_job(tenant_id: str, job_id: str) -> None:
+    """Précontrôle, confirmation ou validation en masse d'un import (lot L2).
+
+    Aucun réessai automatique : la tâche consigne son résultat ou son motif d'échec,
+    l'utilisateur relance. Limite de durée = `import_jobs.JOB_TIME_LIMIT_MS` ; une tâche
+    interrompue est déclarée perdue à la demande suivante (`STALE_AFTER`)."""
+    from kora.accounting import import_jobs  # noqa: PLC0415  (même cycle d'import que les ventes)
+
+    import_jobs.run_job(uuid.UUID(tenant_id), uuid.UUID(job_id))
