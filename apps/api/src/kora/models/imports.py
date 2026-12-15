@@ -236,3 +236,68 @@ class ImportMappingRun(Base):
         Index("ix_accounting_import_mapping_runs_tenant_batch", "tenant_id", "batch_id"),
         Index("ix_accounting_import_mapping_runs_tenant_source", "tenant_id", "source_sha256"),
     )
+
+
+class ImportJob(Base):
+    """Tâche de fond d'un import (lot L2) : précontrôle, confirmation ou validation en
+    masse exécutés par le worker, jamais dans la requête HTTP.
+
+    Une seule tâche active (en file ou en cours) par batch, imposée par un index unique
+    partiel. Le rôle applicatif ne peut que créer une tâche et faire évoluer son état :
+    aucune suppression (la purge du batch l'emporte par CASCADE). Le résultat ne
+    contient que des comptes, jamais le contenu du fichier.
+    """
+
+    __tablename__ = "accounting_import_jobs"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))
+    batch_id: Mapped[uuid.UUID]
+    kind: Mapped[str] = mapped_column(String(16))
+    status: Mapped[str] = mapped_column(String(16), server_default=text("'queued'"))
+    requested_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    ip_address: Mapped[str | None] = mapped_column(String(45))
+    created_at: Mapped[datetime] = created_at_column()
+    started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    error_detail: Mapped[str | None] = mapped_column(String(500))
+    error_samples: Mapped[list[str] | None] = mapped_column(JSONB)
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        ForeignKeyConstraint(
+            ["tenant_id", "batch_id"],
+            ["accounting_import_batches.tenant_id", "accounting_import_batches.id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint("kind IN ('precheck', 'confirm', 'post')", name="kind_valid"),
+        CheckConstraint(
+            "status IN ('queued', 'running', 'succeeded', 'failed')", name="status_valid"
+        ),
+        CheckConstraint(
+            "(status = 'queued' AND started_at IS NULL AND finished_at IS NULL "
+            "AND result IS NULL AND error_detail IS NULL) "
+            "OR (status = 'running' AND started_at IS NOT NULL AND finished_at IS NULL "
+            "AND result IS NULL AND error_detail IS NULL) "
+            "OR (status = 'succeeded' AND finished_at IS NOT NULL AND result IS NOT NULL "
+            "AND error_detail IS NULL) "
+            "OR (status = 'failed' AND finished_at IS NOT NULL AND result IS NULL "
+            "AND error_detail IS NOT NULL)",
+            name="status_coherent",
+        ),
+        CheckConstraint("result IS NULL OR jsonb_typeof(result) = 'object'", name="result_object"),
+        CheckConstraint(
+            "error_samples IS NULL OR (jsonb_typeof(error_samples) = 'array' "
+            "AND jsonb_array_length(error_samples) <= 10)",
+            name="error_samples_bounded",
+        ),
+        Index("ix_accounting_import_jobs_tenant_batch", "tenant_id", "batch_id", "created_at"),
+        Index(
+            "uq_accounting_import_jobs_active",
+            "tenant_id",
+            "batch_id",
+            unique=True,
+            postgresql_where=text("status IN ('queued', 'running')"),
+        ),
+    )

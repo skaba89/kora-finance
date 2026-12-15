@@ -3,6 +3,37 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-15 — L2 : imports en tâche de fond et validation en masse (API + écran, PR Draft)
+
+- Constat : l'import acceptait déjà 100 000 lignes, mais précontrôle et confirmation
+  tournaient dans la requête HTTP (délai dépassé sur un gros fichier) ; aucune validation
+  en masse des brouillons importés.
+- Migration **0059** `accounting_import_jobs` (tenant, RLS forcée) : création et évolution
+  d'état seulement (ni suppression, ni changement de nature, de batch ou de demandeur) ;
+  une seule tâche active par import (index unique partiel) ; purge/annulation du batch par
+  CASCADE.
+- Routes : `POST …/{batch}/jobs` (précontrôle ou confirmation, `entries:write`),
+  `POST …/{batch}/post-job` (validation en masse, `entries:post`), `GET …/jobs[/{id}]`.
+  Worker `run_import_job` (sans réessai, 20 min) : **mêmes services** que les routes
+  synchrones, droits revérifiés à l'exécution ; dossier archivé ou compte désactivé →
+  échec motivé ; tâche bloquée au-delà de 30 min déclarée perdue à la demande suivante ;
+  file injoignable → tâche close en échec (503).
+- Validation en masse : tout ou rien, ordre chronologique (date, référence), mêmes contrôles
+  que la validation unitaire, audit `entry.posted` par écriture + `import.posted`.
+- Les routes synchrones existantes restent inchangées (compatibilité de l'écran actuel).
+- Vérifié : ruff, mypy strict, 6 tests L2 (parcours complet, tout ou rien, tâche unique et
+  perdue, motif d'échec, droits/isolation, droits PostgreSQL), tests d'import, migrations,
+  garde-fous, worker. Contrat OpenAPI/TS régénéré (3 chemins ajoutés, aucun retiré).
+- Écran d'import standard (L2b) : dépôt puis précontrôle en tâche de fond, confirmation en
+  tâche de fond, suivi par relecture de l'état toutes les secondes (25 min au plus, message
+  « traitement en cours »), puis bouton « Valider toutes les écritures de l'import » (rôles
+  `entries:post`, confirmation explicite). Motif d'échec et exemples affichés. L'assistant de
+  correspondance garde la confirmation synchrone (inchangé).
+- Tests web : `lib/import-jobs.test.ts` (suivi, délai, erreurs, montants en chaînes) ;
+  E2E `imports.spec.ts` étendu (validation en masse).
+- Reste : recette visuelle ; mesure de durée sur un fichier réel de 100 000 lignes (hors
+  production).
+
 ## 2026-12-14 (soir) — L1a : dossier de financement partageable, API (PR Draft, fusion après le 21)
 
 - Gel produit respecté : branche `feat/l1-dossier-financement-partage`, PR **Draft**, fusion

@@ -8,16 +8,21 @@ from fastapi import APIRouter, Query, Request
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
+from kora.accounting import import_jobs
 from kora.accounting.entries import Actor
 from kora.accounting.import_cancel import cancel_staged_import
 from kora.accounting.import_confirm import confirm_staged_import
 from kora.accounting.import_service import precheck_and_persist, read_precheck_report
 from kora.accounting.import_storage import stage_import
 from kora.accounting.import_validation import ImportReport
-from kora.api.v1.common import Money
-from kora.auth.deps import Ctx
-from kora.core.errors import ErrorResponse, PayloadTooLargeError
-from kora.tenancy.deps import EntriesWrite
+from kora.api.v1.common import Limit, Money, Offset, Page
+from kora.auth.deps import Ctx, DbSession
+from kora.auth.service import RequestContext
+from kora.core.errors import ErrorResponse, PayloadTooLargeError, ServiceUnavailableError
+from kora.models.imports import ImportJob
+from kora.tenancy.deps import EntriesPost, EntriesWrite, TenantContext
+from kora.worker import tasks
+from kora.worker.enqueue import enqueue
 
 router = APIRouter(prefix="/companies/{company_id}/accounting-imports", tags=["imports"])
 
@@ -93,6 +98,59 @@ class ImportCancellationOut(BaseModel):
     cancelled_at: datetime
     entries_removed: int
     lines_removed: int
+
+
+class ImportJobRequest(BaseModel):
+    kind: Literal["precheck", "confirm"]
+
+
+class ImportJobOut(BaseModel):
+    """État d'une tâche de fond : des comptes ou un motif, jamais le contenu du fichier."""
+
+    id: uuid.UUID
+    batch_id: uuid.UUID
+    kind: Literal["precheck", "confirm", "post"]
+    status: Literal["queued", "running", "succeeded", "failed"]
+    created_at: datetime
+    started_at: datetime | None
+    finished_at: datetime | None
+    # Comptes du résultat ; montants en chaînes de chiffres (type Money).
+    result: dict[str, int | bool | str] | None
+    error_detail: str | None
+    error_samples: list[str]
+
+    @classmethod
+    def of(cls, job: ImportJob) -> "ImportJobOut":
+        result: dict[str, int | bool | str] | None = None
+        if job.result is not None:
+            result = {
+                key: (str(value) if key in ("debit", "credit") else value)
+                for key, value in job.result.items()
+            }
+        return cls(
+            id=job.id,
+            batch_id=job.batch_id,
+            kind=job.kind,
+            status=job.status,
+            created_at=job.created_at,
+            started_at=job.started_at,
+            finished_at=job.finished_at,
+            result=result,
+            error_detail=job.error_detail,
+            error_samples=job.error_samples or [],
+        )
+
+
+def _start_job(
+    tenant: TenantContext, batch_id: uuid.UUID, kind: import_jobs.JobKind, ctx: RequestContext
+) -> ImportJobOut:
+    job = import_jobs.request_job(tenant.user, tenant.company_id, batch_id, kind, ctx)
+    try:
+        enqueue(tasks.run_import_job, str(tenant.company_id), str(job.id))
+    except ServiceUnavailableError:
+        import_jobs.abandon_job(tenant.company_id, job.id)
+        raise
+    return ImportJobOut.of(job)
 
 
 async def _read_body(request: Request) -> bytes:
@@ -219,3 +277,44 @@ def cancel_accounting_import(
         entries_removed=cancellation.entries_removed,
         lines_removed=cancellation.lines_removed,
     )
+
+
+@router.post("/{batch_id}/jobs", status_code=202, responses=_ERRORS)
+def start_accounting_import_job(
+    tenant: EntriesWrite, batch_id: uuid.UUID, body: ImportJobRequest, ctx: Ctx
+) -> ImportJobOut:
+    """Lance le précontrôle ou la confirmation en tâche de fond (gros fichiers) : mêmes
+    contrôles que les routes synchrones, une seule tâche active par import (409)."""
+    return _start_job(tenant, batch_id, import_jobs.JobKind(body.kind), ctx)
+
+
+@router.post("/{batch_id}/post-job", status_code=202, responses=_ERRORS)
+def start_accounting_import_post_job(
+    tenant: EntriesPost, batch_id: uuid.UUID, ctx: Ctx
+) -> ImportJobOut:
+    """Validation en masse des brouillons d'un import confirmé, en tâche de fond : tout
+    ou rien, ordre chronologique, réservée aux rôles autorisés à valider."""
+    return _start_job(tenant, batch_id, import_jobs.JobKind.POST, ctx)
+
+
+@router.get("/{batch_id}/jobs", responses=_ERRORS)
+def list_accounting_import_jobs(
+    tenant: EntriesWrite,
+    batch_id: uuid.UUID,
+    db: DbSession,
+    limit: Limit = 20,
+    offset: Offset = 0,
+) -> Page[ImportJobOut]:
+    items, total = import_jobs.list_jobs(
+        db, tenant.company_id, batch_id, limit=limit, offset=offset
+    )
+    return Page[ImportJobOut](
+        items=[ImportJobOut.of(job) for job in items], total=total, limit=limit, offset=offset
+    )
+
+
+@router.get("/{batch_id}/jobs/{job_id}", responses=_ERRORS)
+def read_accounting_import_job(
+    tenant: EntriesWrite, batch_id: uuid.UUID, job_id: uuid.UUID, db: DbSession
+) -> ImportJobOut:
+    return ImportJobOut.of(import_jobs.get_job(db, tenant.company_id, batch_id, job_id))

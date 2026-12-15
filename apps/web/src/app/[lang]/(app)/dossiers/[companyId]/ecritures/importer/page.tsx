@@ -13,7 +13,15 @@ import {
   simulateSourceAction,
   stageMappingAction,
 } from "@/lib/actions/import-assistant";
-import { cancelImportAction, confirmImportAction, loadMoreIssuesAction, precheckImportAction } from "@/lib/actions/imports";
+import {
+  cancelImportAction,
+  confirmImportAction,
+  loadMoreIssuesAction,
+  precheckImportAction,
+  readImportJobAction,
+  readImportReportAction,
+  startImportJobAction,
+} from "@/lib/actions/imports";
 import { can, getActiveAccounts, getCompany, getFiscalYears, getImportMappingRuns, getImportProfiles, getJournals } from "@/lib/dal";
 import { formatDate } from "@/lib/format";
 import { getDictionary } from "@/lib/i18n/server";
@@ -46,10 +54,13 @@ export default async function ImportPage({ params, searchParams }: PageProps<"/[
     </nav>
     {assistant ? <Assistant companyId={companyId} /> : <ImportPrecheck
       action={precheckImportAction.bind(null, companyId)}
+      readJob={readImportJobAction.bind(null, companyId)}
+      readReport={readImportReportAction.bind(null, companyId)}
+      startJob={startImportJobAction.bind(null, companyId)}
       loadMore={loadMoreIssuesAction.bind(null, companyId)}
-      confirm={confirmImportAction.bind(null, companyId)}
       cancel={cancelImportAction.bind(null, companyId)}
       companyId={companyId}
+      canPost={can(company, "entries:post")}
       labels={t.imports}
       locale={locale}
     />}

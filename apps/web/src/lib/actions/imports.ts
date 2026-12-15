@@ -2,11 +2,14 @@
 
 import { api, toApiError } from "@/lib/api/server";
 import type { components } from "@/lib/api/schema";
+import type { ImportJob, JobRead } from "@/lib/import-jobs";
 import { actionDictionary, field } from "./support";
 
 export type ImportState =
   | { status: "idle" }
   | { status: "error"; message: string }
+  // Fichier déposé, précontrôle confié au worker (lot L2) : suivi par le navigateur.
+  | { status: "started"; batchId: string; jobId: string; expiresAt: string }
   | {
       status: "success";
       report: components["schemas"]["ImportReportOut"];
@@ -96,11 +99,61 @@ export async function precheckImportAction(
     headers: { "Content-Type": "application/octet-stream" },
   });
   if (!upload.response.ok || !upload.data) return fail(toApiError(upload.error, t.common.unexpectedError).detail);
-  const check = await client.POST("/api/v1/companies/{company_id}/accounting-imports/{batch_id}/precheck", {
+  // Précontrôle en tâche de fond : un fichier de 100 000 lignes dépasse le délai d'une requête.
+  const job = await client.POST("/api/v1/companies/{company_id}/accounting-imports/{batch_id}/jobs", {
     params: { path: { company_id: companyId, batch_id: upload.data.id } },
+    body: { kind: "precheck" },
   });
-  if (!check.response.ok || !check.data) return fail(toApiError(check.error, t.common.unexpectedError).detail);
-  return { status: "success", report: check.data, expiresAt: upload.data.expires_at, batchId: upload.data.id };
+  if (!job.response.ok || !job.data) return fail(toApiError(job.error, t.common.unexpectedError).detail);
+  return { status: "started", batchId: upload.data.id, jobId: job.data.id, expiresAt: upload.data.expires_at };
+}
+
+export type ImportJobStart = { status: "success"; job: ImportJob } | { status: "error"; message: string };
+
+/** Lance la confirmation (brouillons) ou la validation en masse en tâche de fond. */
+export async function startImportJobAction(
+  companyId: string,
+  batchId: string,
+  kind: "confirm" | "post",
+): Promise<ImportJobStart> {
+  const t = await actionDictionary();
+  const client = await api();
+  const path = { company_id: companyId, batch_id: batchId };
+  const started = kind === "post"
+    ? await client.POST("/api/v1/companies/{company_id}/accounting-imports/{batch_id}/post-job", { params: { path } })
+    : await client.POST("/api/v1/companies/{company_id}/accounting-imports/{batch_id}/jobs", { params: { path }, body: { kind } });
+  if (!started.response.ok || !started.data) {
+    return { status: "error", message: toApiError(started.error, t.common.unexpectedError).detail };
+  }
+  return { status: "success", job: started.data };
+}
+
+export async function readImportJobAction(companyId: string, batchId: string, jobId: string): Promise<JobRead> {
+  const t = await actionDictionary();
+  const read = await (await api()).GET("/api/v1/companies/{company_id}/accounting-imports/{batch_id}/jobs/{job_id}", {
+    params: { path: { company_id: companyId, batch_id: batchId, job_id: jobId } },
+  });
+  if (!read.response.ok || !read.data) {
+    return { status: "error", message: toApiError(read.error, t.common.unexpectedError).detail };
+  }
+  return { status: "success", job: read.data };
+}
+
+export type ImportReportRead =
+  | { status: "success"; report: components["schemas"]["ImportReportOut"] }
+  | { status: "error"; message: string };
+
+/** Rapport persisté par le précontrôle, relu sans recharger le fichier. */
+export async function readImportReportAction(companyId: string, batchId: string): Promise<ImportReportRead> {
+  const t = await actionDictionary();
+  const page = await (await api()).GET("/api/v1/companies/{company_id}/accounting-imports/{batch_id}/precheck", {
+    params: { path: { company_id: companyId, batch_id: batchId }, query: { limit: 200, offset: 0 } },
+  });
+  if (!page.response.ok || !page.data) {
+    return { status: "error", message: toApiError(page.error, t.common.unexpectedError).detail };
+  }
+  const { rows, entries, debit, credit, valid, issue_count, issues } = page.data;
+  return { status: "success", report: { rows, entries, debit, credit, valid, issue_count, issues } };
 }
 
 export async function loadMoreIssuesAction(
