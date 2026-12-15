@@ -81,6 +81,7 @@ export const fr = {
     fixedAssets: "Immobilisations",
     analytics: "Analytique",
     payroll: "Paie (simulation)",
+    funding: "Dossier de financement",
     management: "Gestion financière",
     searchModules: "Rechercher un module",
     noModules: "Aucun module trouvé",

@@ -83,6 +83,7 @@ export const en: typeof fr = {
     fixedAssets: "Fixed assets",
     analytics: "Cost centres",
     payroll: "Payroll (simulation)",
+    funding: "Funding pack",
     management: "Financial management",
     searchModules: "Search modules",
     noModules: "No modules found",

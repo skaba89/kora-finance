@@ -89,3 +89,14 @@ describe("paie en simulation (P17)", () => {
     expect(links(p => p !== "payroll:read", "enabled")).not.toContain(`${base}/paie`);
   });
 });
+
+describe("dossier de financement (L1)", () => {
+  const links = (allowed: (p: string) => boolean, status?: "enabled" | "disabled") =>
+    companyNavigation(base, fr.nav, allowed, status && [{ module: "funding", configured_status: status }]).flatMap(g => g.items).map(i => i.href);
+  it("exige le module actif et la permission de partage", () => {
+    expect(links(() => true, "enabled")).toContain(`${base}/financement`);
+    expect(links(() => true, "disabled")).not.toContain(`${base}/financement`);
+    expect(links(() => true)).not.toContain(`${base}/financement`);
+    expect(links(p => p !== "funding:share", "enabled")).not.toContain(`${base}/financement`);
+  });
+});
