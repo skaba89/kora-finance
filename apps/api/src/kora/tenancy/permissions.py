@@ -43,6 +43,7 @@ class Permission(StrEnum):
     PURCHASES_MANAGE = "purchases:manage"
     PAYROLL_READ = "payroll:read"
     PAYROLL_MANAGE = "payroll:manage"
+    FUNDING_SHARE = "funding:share"
 
 
 DESCRIPTIONS: dict[Permission, str] = {
@@ -85,6 +86,10 @@ DESCRIPTIONS: dict[Permission, str] = {
     ),
     Permission.PAYROLL_MANAGE: (
         "Gérer salariés et contrats, préparer, arrêter et annuler les lots de paie simulés"
+    ),
+    Permission.FUNDING_SHARE: (
+        "Générer un dossier de financement et partager, avec un tiers, des liens de "
+        "consultation expirables et révocables"
     ),
 }
 

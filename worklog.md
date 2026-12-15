@@ -3,6 +3,29 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-14 (soir) — L1a : dossier de financement partageable, API (PR Draft, fusion après le 21)
+
+- Gel produit respecté : branche `feat/l1-dossier-financement-partage`, PR **Draft**, fusion
+  seulement après la démonstration du 21 décembre ; la démo et le GO restent sur `7667d75`.
+- Migration **0058** : `funding_packs`, `funding_pack_documents`, `funding_share_accesses`
+  (tenant, RLS forcée, lecture/insertion seules) et `funding_share_links` (plateforme, empreinte
+  du jeton seule, révocation par UPDATE des deux colonnes de révocation, aucune suppression).
+  Clés étrangères composites `(tenant_id, …)` : aucun objet ne peut pointer vers un autre dossier.
+- Module `funding` livré mais **désactivé par défaut** ; permission `funding:share` réservée au
+  dirigeant et à l'administrateur de cabinet.
+- Un paquet fige 4 documents lus sous un même instantané (synthèse PDF, états financiers PDF,
+  TFT PDF, balance Excel), chiffrés dans le stockage, empreinte vérifiée à chaque lecture ;
+  quota d'exports KF-13 ; audit `funding.pack_created/link_created/link_revoked`.
+- Liens : 1 à 90 jours (30 par défaut), 50 actifs au plus par dossier, jeton affiché une fois.
+  Consultation publique `POST /funding-shares/consult|download` (jeton dans le corps, débit
+  limité) ; lien inconnu, expiré, révoqué ou module coupé → même réponse 400 ; chaque accès
+  journalisé (IP, navigateur) et visible du dirigeant.
+- Vérifié : ruff, mypy strict, 705 tests (migrations aller-retour, isolation tenants,
+  garde-fous) + matrice des permissions et 7 tests L1. Contrat OpenAPI/TS et `PERMISSIONS.md`
+  régénérés.
+- Reste : L1b écrans (dossier + page publique `/partage`), L1c E2E. Le contenu de la synthèse
+  reste à valider par un expert-comptable guinéen.
+
 ## 2026-12-14 (fin d'après-midi) — Audit de maturité, démo sur `7667d75`, second incident VPS
 
 - Audit consolidé : `docs/AUDIT_MATURITE_20261214.md`. Score recalculé sous preuves **88** (87,7 ;

@@ -195,19 +195,23 @@ def _probe(permission: Permission, client: TestClient, s: Scenario, make_user: M
                 },
             ).status_code
         ),
+        Permission.FUNDING_SHARE: lambda: (
+            client.get(f"{base}/funding/links", headers=s.headers).status_code
+        ),
     }
     return calls[permission]()
 
 
 def _enable_payroll(db: Session, admin: UserFixture, company_id: uuid.UUID) -> None:
-    """P17 : module désactivé par défaut. Actif ici pour que la sonde mesure la seule
-    permission (un module inactif répond aussi 403)."""
+    """P17 et L1 : modules désactivés par défaut. Actifs ici pour que la sonde mesure la
+    seule permission (un module inactif répond aussi 403)."""
     db.get_one(User, admin.id).is_platform_admin = True
     db.commit()
     bind_module_client(db, admin.id, company_id)
-    set_module_override(
-        db, company_id, actor_id=admin.id, module=Module.PAYROLL, enabled=True, expected_revision=0
-    )
+    for module in (Module.PAYROLL, Module.FUNDING):
+        set_module_override(
+            db, company_id, actor_id=admin.id, module=module, enabled=True, expected_revision=0
+        )
     db.commit()
 
 
