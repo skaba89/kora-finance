@@ -3797,6 +3797,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/treasury/counterpart-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Counterpart Suggestions
+         * @description Comptes de contrepartie utilisés par les mouvements passés au libellé proche (L5b).
+         *
+         *     Proposition déterministe et expliquée, jamais appliquée : la saisie reste un choix
+         *     explicite de la personne. Lecture seule.
+         */
+        get: operations["counterpart_suggestions_api_v1_companies__company_id__treasury_counterpart_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/treasury/statements/{statement_id}": {
         parameters: {
             query?: never;
@@ -6264,6 +6287,44 @@ export interface components {
              */
             mode: "off" | "observe" | "enforce";
             scope: components["schemas"]["ScopeConsumptionOut"] | null;
+        };
+        /** CounterpartSuggestionOut */
+        CounterpartSuggestionOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Label */
+            account_label: string;
+            /** Account Number */
+            account_number: string;
+            /**
+             * Example Date
+             * Format: date
+             */
+            example_date: string;
+            /** Example Label */
+            example_label: string;
+            /**
+             * Similarity
+             * @description Meilleure ressemblance, en pourcentage.
+             */
+            similarity: number;
+            /**
+             * Uses
+             * @description Mouvements passés semblables qui ont utilisé ce compte.
+             */
+            uses: number;
+        };
+        /** CounterpartSuggestionsOut */
+        CounterpartSuggestionsOut: {
+            /** History Limit */
+            history_limit: number;
+            /** Items */
+            items: components["schemas"]["CounterpartSuggestionOut"][];
+            /** Min Similarity */
+            min_similarity: number;
         };
         /** DailyProjectionOut */
         DailyProjectionOut: {
@@ -28426,6 +28487,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    counterpart_suggestions_api_v1_companies__company_id__treasury_counterpart_suggestions_get: {
+        parameters: {
+            query: {
+                label: string;
+                kind: "DEPOT" | "RETRAIT" | "FRAIS";
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartSuggestionsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
