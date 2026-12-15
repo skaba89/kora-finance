@@ -15593,6 +15593,220 @@
         "title": "ReversalIn",
         "type": "object"
       },
+      "ReviewAccountOut": {
+        "properties": {
+          "balance": {
+            "title": "Balance",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "label",
+          "balance"
+        ],
+        "title": "ReviewAccountOut",
+        "type": "object"
+      },
+      "ReviewEntryOut": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "entry_date": {
+            "format": "date",
+            "title": "Entry Date",
+            "type": "string"
+          },
+          "group": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "journal_code": {
+            "title": "Journal Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "entry_date",
+          "journal_code",
+          "number",
+          "reference",
+          "label",
+          "amount",
+          "status",
+          "group"
+        ],
+        "title": "ReviewEntryOut",
+        "type": "object"
+      },
+      "ReviewFindingOut": {
+        "properties": {
+          "accounts": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewAccountOut"
+            },
+            "title": "Accounts",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewEntryOut"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/Rule"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          }
+        },
+        "required": [
+          "rule",
+          "severity",
+          "count",
+          "limit",
+          "entries",
+          "accounts"
+        ],
+        "title": "ReviewFindingOut",
+        "type": "object"
+      },
+      "ReviewOut": {
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "title": "Date From",
+            "type": "string"
+          },
+          "date_to": {
+            "format": "date",
+            "title": "Date To",
+            "type": "string"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/ReviewFindingOut"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "fiscal_year_id": {
+            "format": "uuid",
+            "title": "Fiscal Year Id",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "settings": {
+            "$ref": "#/components/schemas/ReviewSettingsOut"
+          }
+        },
+        "required": [
+          "fiscal_year_id",
+          "date_from",
+          "date_to",
+          "generated_at",
+          "settings",
+          "findings"
+        ],
+        "title": "ReviewOut",
+        "type": "object"
+      },
+      "ReviewSettingsOut": {
+        "properties": {
+          "draft_age_days": {
+            "title": "Draft Age Days",
+            "type": "integer"
+          },
+          "outlier_factor": {
+            "title": "Outlier Factor",
+            "type": "integer"
+          },
+          "outlier_min_entries": {
+            "title": "Outlier Min Entries",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "draft_age_days",
+          "outlier_factor",
+          "outlier_min_entries"
+        ],
+        "title": "ReviewSettingsOut",
+        "type": "object"
+      },
       "Role": {
         "enum": [
           "SUPER_ADMIN",
@@ -15604,6 +15818,19 @@
           "PARTENAIRE_FINANCIER"
         ],
         "title": "Role",
+        "type": "string"
+      },
+      "Rule": {
+        "enum": [
+          "duplicate_entries",
+          "cash_credit_balance",
+          "supplier_debit_balance",
+          "customer_credit_balance",
+          "old_drafts",
+          "missing_attachment",
+          "unusual_amount"
+        ],
+        "title": "Rule",
         "type": "string"
       },
       "RuleRefOut": {
@@ -16417,6 +16644,15 @@
         ],
         "title": "SettingsOut",
         "type": "object"
+      },
+      "Severity": {
+        "enum": [
+          "important",
+          "attention",
+          "info"
+        ],
+        "title": "Severity",
+        "type": "string"
       },
       "SharedFundingPackOut": {
         "properties": {
@@ -40814,6 +41050,131 @@
         "summary": "Resend Reminder",
         "tags": [
           "ventes"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/review": {
+      "get": {
+        "description": "Contrôles déterministes sur la période (exercice entier par défaut) : doublons\nprobables, soldes anormaux, brouillons anciens, pièces manquantes, montants atypiques.\nRien n'est modifié ; chaque constat est un point à vérifier par une personne.",
+        "operationId": "company_review_api_v1_companies__company_id__review_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fiscal_year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fiscal Year Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Company Review",
+        "tags": [
+          "revue automatique"
         ]
       }
     },

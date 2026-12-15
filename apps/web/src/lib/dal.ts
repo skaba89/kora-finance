@@ -296,6 +296,15 @@ export async function getTrialBalance(
   );
 }
 
+/** Revue automatique du dossier (L5a) : constats déterministes, en lecture seule. */
+export async function getCompanyReview(companyId: string, query: PeriodQuery) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/review", {
+      params: { path: { company_id: companyId }, query },
+    }),
+  );
+}
+
 export async function getLedger(
   companyId: string,
   query: PeriodQuery & { account_id: string; limit: number; offset: number },
