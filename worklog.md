@@ -3,7 +3,24 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
-## 2026-12-15 — L2 : imports en tâche de fond et validation en masse (API + écran, PR Draft)
+## 2026-12-15 — L1b/L1c : écrans du dossier de financement et page publique `/partage` (PR #492)
+
+- Écran `/dossiers/{id}/financement` (FR/EN) : visible seulement si le module `funding` est actif
+  **et** la permission `funding:share` accordée (menu « États financiers », sinon 404). Génération
+  (exercice, arrêté facultatif), documents relayés en flux par une route BFF (`no-store`),
+  création de lien (destinataire, 1 à 90 jours) avec adresse affichée **une seule fois** et
+  bouton de copie, tableau des liens (état, expiration, nombre et date des consultations),
+  révocation confirmée, détail des consultations (`?lien=`).
+- Page publique `/partage` : le jeton est dans le **fragment** (`/partage#jeton=…`), jamais envoyé
+  au serveur dans l'URL ; lu par le navigateur puis transmis dans le corps d'une Server Action ;
+  téléchargements par formulaire POST (`/partage/telecharger`). Ajoutée aux pages à jeton du proxy
+  (`Referrer-Policy: no-referrer`), `noindex`. Lien incomplet → message explicite.
+- Tests : `lib/funding.test.ts` (fragment, bornes, états), navigation (module + permission),
+  E2E `financement.spec.ts` (désactivé par défaut → activation plateforme → génération →
+  partage → consultation sans compte → compteur et détail → révocation → lien refusé).
+- Reste : recette visuelle ; revue du contenu de la synthèse par un expert-comptable guinéen.
+
+## 2026-12-15 — L2 : imports en tâche de fond et validation en masse (API + écran, PR #493 fusionnée)
 
 - Constat : l'import acceptait déjà 100 000 lignes, mais précontrôle et confirmation
   tournaient dans la requête HTTP (délai dépassé sur un gros fichier) ; aucune validation
