@@ -3,6 +3,32 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-16 — 7C : catégorisation en lot des relevés par l'IA générative (Claude)
+
+- Suite de 7B (même moteur, mêmes garde-fous) : « relevés catégorisés en lot ».
+- API : `kora/ai/categorizing.py` (pur : schéma, consignes, contrôles — compte hors
+  liste fermée, charge pour une entrée / produit pour une sortie, écart avec
+  l'historique L5b, confiance faible ; une réponse pour une ligne inconnue ou en
+  double est ignorée) ; `kora/ai/statement_categories.py` (demande auditée, au plus
+  150 lignes **en attente** par appel, liste fermée = comptes d'imputation actifs des
+  classes 1, 4, 6, 7, indice L5b par ligne, délai 300 s, aucune transaction ouverte
+  pendant l'appel) ; table `ai_statement_categorizations` (migration 0063, RLS forcée,
+  cascade avec le relevé, sans DELETE pour `kora_app`) ; plafonds communs avec 7B.
+- Application **ligne par ligne** (`kora/treasury/ai_apply.py`, hors `kora.ai`) : la
+  personne confirme la contrepartie ; Kora enregistre le mouvement (écriture validée,
+  contrôles existants) puis rapproche la ligne. Marque `applied_movement_id` posée
+  sous verrou dans la transaction du mouvement : une ligne n'est jamais appliquée deux
+  fois. Type déduit : entrée → dépôt, sortie vers 631 → frais, autre sortie → retrait
+  (à valider par un expert-comptable guinéen). `record_movement` accepte un
+  identifiant de mouvement choisi par l'appelant (paramètre optionnel).
+- Web : bloc « Catégorisation par l'assistant IA » dans le relevé (module actif),
+  proposition et points à vérifier sous chaque ligne en attente, bouton
+  « Enregistrer et rapprocher » avec confirmation ; autre compte = formulaire existant.
+- Vérifié : migration 0063 montée/descendue/remontée, `alembic check`, ruff, mypy,
+  13 tests 7C, suites IA, trésorerie, isolation, permissions, garde-fous ; typecheck
+  et eslint web.
+- Reste : 7D (questions sur métriques paramétrées), 7E (revue commentée).
+
 ## 2026-12-16 — 7B : proposition d'écriture par l'IA générative à partir d'une pièce (DSIG + Claude)
 
 - Demande : « que l'IA fonctionne pour automatiser certaines tâches ». Arbitrage

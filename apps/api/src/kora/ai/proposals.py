@@ -86,7 +86,7 @@ def get(session: Session, company_id: uuid.UUID, attachment_id: uuid.UUID) -> Ai
     return proposal
 
 
-def _reserve(company_id: uuid.UUID, user_id: uuid.UUID) -> None:
+def reserve(company_id: uuid.UUID, user_id: uuid.UUID) -> None:
     settings = get_settings()
     per_company = settings.ai_claude_requests_per_company_day
     per_user = settings.ai_claude_requests_per_user_hour
@@ -138,7 +138,7 @@ def request(
             proposal.updated_at = utcnow()
         session.commit()
         return Requested(proposal, enqueue=blocked)
-    _reserve(company_id, user_id)
+    reserve(company_id, user_id)
     if proposal is None:
         proposal = AiProposal(
             tenant_id=company_id,

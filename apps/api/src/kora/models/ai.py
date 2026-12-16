@@ -125,3 +125,45 @@ class AiProposal(Base):
         ),
         CheckConstraint("applied_at IS NULL OR status = 'succeeded'", name="applied_if_succeeded"),
     )
+
+
+class AiStatementCategorization(Base):
+    """Lot 7C : contreparties proposées par l'IA pour les lignes en attente d'un relevé.
+    Jamais appliquées seules : chaque ligne attend le clic d'une personne, qui crée
+    alors le mouvement (écriture validée) et le rapproche ; `proposals[ligne]
+    ["applied_movement_id"]` le trace et empêche une seconde application."""
+
+    __tablename__ = "ai_statement_categorizations"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))
+    statement_id: Mapped[uuid.UUID]
+    status: Mapped[str] = mapped_column(String(16))
+    # {identifiant de ligne: {compte proposé, confiance, motif, contrôles, …}}.
+    proposals: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    lines_sent: Mapped[int | None] = mapped_column(Integer)
+    error_code: Mapped[str | None] = mapped_column(String(40))
+    model: Mapped[str | None] = mapped_column(String(64))
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    requested_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = created_at_column()
+    updated_at: Mapped[datetime] = updated_at_column()
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "statement_id"),
+        ForeignKeyConstraint(
+            ["tenant_id", "statement_id"],
+            ["bank_statements.tenant_id", "bank_statements.id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint("status IN ('pending', 'succeeded', 'failed')", name="status_valid"),
+        CheckConstraint("(status = 'failed') = (error_code IS NOT NULL)", name="error_iff_failed"),
+        CheckConstraint(
+            "(input_tokens IS NULL OR input_tokens >= 0) "
+            "AND (output_tokens IS NULL OR output_tokens >= 0) "
+            "AND (lines_sent IS NULL OR lines_sent >= 0)",
+            name="counts_positive",
+        ),
+    )

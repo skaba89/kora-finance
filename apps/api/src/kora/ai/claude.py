@@ -48,14 +48,21 @@ def _client(key: str, timeout: int) -> anthropic.Anthropic:
 
 
 def structured[T: BaseModel](
-    *, system: str, user: str, schema: type[T], max_tokens: int = 4096
+    *,
+    system: str,
+    user: str,
+    schema: type[T],
+    max_tokens: int = 4096,
+    timeout_seconds: int | None = None,
 ) -> Structured[T]:
-    """Un appel, une réponse conforme à `schema`, ou `ClaudeError`."""
+    """Un appel, une réponse conforme à `schema`, ou `ClaudeError`. `timeout_seconds`
+    remplace le délai configuré pour une réponse longue (traitement en lot)."""
     settings = get_settings()
     if not settings.ai_claude_enabled or settings.anthropic_api_key is None:
         raise ClaudeError("disabled")
     client = _client(
-        settings.anthropic_api_key.get_secret_value(), settings.ai_claude_timeout_seconds
+        settings.anthropic_api_key.get_secret_value(),
+        timeout_seconds or settings.ai_claude_timeout_seconds,
     )
     try:
         response = client.beta.messages.parse(
