@@ -756,6 +756,8 @@ export const fr = {
     noAccount: "Aucun compte utilisable pour « {what} » dans le plan comptable du dossier.",
   },
   attachments: {
+    proposalApplied: "Brouillon mis à jour avec la proposition relue.",
+    proposalOperationRequired: "Choisissez une facture fournisseur ou une dépense payée.",
     title: "Pièces justificatives",
     empty: "Aucune pièce jointe. Ajoutez la facture, le reçu ou le relevé qui justifie cette écriture.",
     open: "Ouvrir",

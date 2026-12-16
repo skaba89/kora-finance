@@ -3,6 +3,47 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-16 — 7B : proposition d'écriture par l'IA générative à partir d'une pièce (DSIG + Claude)
+
+- Demande : « que l'IA fonctionne pour automatiser certaines tâches ». Arbitrage
+  utilisateur : moteur « passerelle DSIG (OCR local) + API Claude », quatre tâches
+  (pièce → brouillon, relevés catégorisés en lot, questions en langage naturel, revue
+  commentée) livrées en lots ; **7B = pièce → brouillon**. Principe : l'IA prépare,
+  une personne valide ; aucune écriture sans un clic humain.
+- API : `kora/ai/claude.py` (SDK officiel `anthropic==2.16.0`, sortie structurée
+  Pydantic, repli serveur en cas de refus `fallbacks: "default"`, erreurs → codes
+  stables, ni clé ni contenu journalisés) ; `kora/ai/drafting.py` (schéma, consignes,
+  **contrôles déterministes** : total absent du texte reconnu, HT + TVA ≠ TTC, nature
+  hors liste fermée, TVA sur une nature sans TVA, date impossible, confiance faible) ;
+  `kora/ai/proposals.py` (demande auditée sans contenu, worker sans transaction
+  ouverte pendant l'appel, jetons consommés enregistrés) ; table `ai_proposals`
+  (migration 0062, RLS forcée, sans DELETE pour `kora_app`).
+- Application : `kora/accounting/ai_apply.py`, **hors** du paquet `kora.ai` (garde-fou
+  AST inchangé) : part des champs **soumis par la personne**, reconstruit l'écriture
+  par la saisie guidée (TVA du dossier), remplace le **brouillon** de l'écriture de
+  la pièce (écriture validée refusée), une seule fois ; l'audit `ai_proposal.applied`
+  liste les champs corrigés par rapport à la proposition.
+- Garde-fous : `KORA_AI_CLAUDE_ENABLED=false` par défaut (503 sans appel), module
+  « Assistant IA » **livré mais désactivé** par dossier (403), lecture 7A préalable
+  (409), plafonds Redis fail-closed par dossier/jour (100) et utilisateur/heure (30)
+  → 429 ; seul le texte reconnu part chez Anthropic, jamais l'image.
+- Web : panneau « Proposition d'écriture (assistant IA) » sous une lecture réussie
+  (si le module est actif) : points à vérifier, formulaire pré-rempli et modifiable,
+  confirmation avant remplacement du brouillon. FR/EN.
+- Compose : passage explicite des réglages `KORA_AI_CLAUDE_*` / `KORA_ANTHROPIC_API_KEY`
+  (défaut désactivé), documentés commentés dans `deploy/vps/env.example`.
+- Dépendances : `uv.lock` régénéré ; il était en retard sur ses propres épingles
+  (boto3 1.43.126 au lieu de 1.44.23, stubs) car des PR Dependabot ont changé
+  `pyproject.toml` sans le verrou — l'image (`uv sync --frozen`) embarquait donc
+  l'ancienne version. Corrigé ici.
+- Vérifié : migration 0062 montée/descendue/remontée, `alembic check` propre, ruff,
+  mypy, 43 tests 7B (parcours complet, plafonds, contrôles, application, client
+  Claude), suites IA existantes, typecheck et eslint web.
+- Reste : aucune clé configurée (à fournir hors conversation) ; activation en
+  production = décision explicite ; correspondances à valider par un expert-comptable
+  guinéen ; lots 7C (relevés en lot), 7D (questions sur métriques paramétrées), 7E
+  (revue commentée de L5a).
+
 ## 2026-12-16 — L04 : engagements des bons sur les budgets de charges (V07) et règles d'approbation datées (PR #499)
 
 - Constat (audit FINAL99, suite de F-05) : les bons de commande (L03) étaient approuvés

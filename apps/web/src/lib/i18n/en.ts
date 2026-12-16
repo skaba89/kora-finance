@@ -757,6 +757,8 @@ export const en: typeof fr = {
     noAccount: "No usable account for “{what}” in the company's chart of accounts.",
   },
   attachments: {
+    proposalApplied: "Draft updated with the reviewed proposal.",
+    proposalOperationRequired: "Choose a supplier invoice or a paid expense.",
     title: "Supporting documents",
     empty: "No document attached. Add the invoice, receipt or statement supporting this entry.",
     open: "Open",

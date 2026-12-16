@@ -5,7 +5,7 @@ est lu par morceaux et refusé dès qu'il dépasse la taille maximale.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from urllib.parse import quote
 
@@ -13,14 +13,17 @@ from fastapi import APIRouter, Query, Request, Response, status
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel
 
+from kora.accounting import ai_apply
 from kora.accounting.entries import Actor
+from kora.ai import proposals as proposals_service
 from kora.ai import reading as reading_service
-from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS
+from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Money
+from kora.api.v1.guided import GuidedIn
 from kora.attachments import service
 from kora.auth.deps import Ctx, DbSession
 from kora.core.config import get_settings
 from kora.core.errors import ErrorResponse
-from kora.models.ai import AttachmentReading
+from kora.models.ai import AiProposal, AttachmentReading
 from kora.models.attachments import Attachment, AttachmentType
 from kora.tenancy.deps import EntriesRead, EntriesWrite, TenantContext
 from kora.worker import tasks
@@ -207,6 +210,95 @@ def request_reading(
 @router.get("/attachments/{attachment_id}/reading", responses=TENANT_ERRORS)
 def get_reading(tenant: EntriesRead, db: DbSession, attachment_id: uuid.UUID) -> ReadingOut:
     return ReadingOut.of(reading_service.get(db, tenant.company_id, attachment_id))
+
+
+class ProposalCheck(BaseModel):
+    code: str
+    message: str
+
+
+class ProposalFields(BaseModel):
+    """Champs proposés (lot 7B) : à vérifier, jamais appliqués sans confirmation."""
+
+    operation: Literal["FACTURE_FOURNISSEUR", "ACHAT_COMPTANT"] | None
+    entry_date: date | None
+    amount: Money | None
+    amount_ht: Money | None
+    amount_vat: Money | None
+    vat_included: bool
+    nature_code: str | None
+    supplier_name: str | None
+    reference: str | None
+    label: str | None
+    confidence: Literal["high", "medium", "low"]
+    explanation: str
+    checks: list[ProposalCheck]
+
+
+class ProposalOut(BaseModel):
+    attachment_id: uuid.UUID
+    status: Literal["pending", "succeeded", "failed"]
+    proposal: ProposalFields | None
+    error_code: str | None
+    model: str | None
+    applied_at: datetime | None
+    created_at: datetime
+    completed_at: datetime | None
+
+    @classmethod
+    def of(cls, row: AiProposal) -> "ProposalOut":
+        return cls.model_validate(row, from_attributes=True)
+
+
+_PROPOSAL_ERRORS: dict[int | str, dict[str, Any]] = {
+    **WRITE_ERRORS,
+    200: {"model": ProposalOut, "description": "Proposition déjà faite ou en cours"},
+    429: {"model": ErrorResponse},
+    503: {"model": ErrorResponse},
+}
+
+
+@router.post(
+    "/attachments/{attachment_id}/ai-proposal",
+    status_code=status.HTTP_202_ACCEPTED,
+    responses=_PROPOSAL_ERRORS,
+)
+def request_proposal(
+    tenant: EntriesWrite, db: DbSession, ctx: Ctx, attachment_id: uuid.UUID, response: Response
+) -> ProposalOut:
+    """Demande à l'assistant IA une proposition d'écriture à partir du texte reconnu de
+    la pièce (tâche de fond). Rien n'est enregistré en comptabilité."""
+    requested = proposals_service.request(
+        db,
+        company_id=tenant.company_id,
+        user_id=tenant.user.id,
+        ip_address=ctx.ip_address,
+        attachment_id=attachment_id,
+    )
+    if requested.enqueue:
+        enqueue(tasks.propose_from_attachment, str(tenant.company_id), str(requested.proposal.id))
+    else:
+        response.status_code = status.HTTP_200_OK
+    return ProposalOut.of(requested.proposal)
+
+
+@router.get("/attachments/{attachment_id}/ai-proposal", responses=TENANT_ERRORS)
+def get_proposal(tenant: EntriesRead, db: DbSession, attachment_id: uuid.UUID) -> ProposalOut:
+    return ProposalOut.of(proposals_service.get(db, tenant.company_id, attachment_id))
+
+
+class ProposalApplied(BaseModel):
+    entry_id: uuid.UUID
+
+
+@router.post("/attachments/{attachment_id}/ai-proposal/apply", responses=WRITE_ERRORS)
+def apply_proposal(
+    tenant: EntriesWrite, db: DbSession, ctx: Ctx, attachment_id: uuid.UUID, body: GuidedIn
+) -> ProposalApplied:
+    """Remplace le brouillon de l'écriture de la pièce par les champs **confirmés par
+    l'utilisateur** (pré-remplis par la proposition). Écriture validée : refusée."""
+    entry = ai_apply.apply(db, _actor(tenant, ctx), attachment_id, body.data())
+    return ProposalApplied(entry_id=entry.id)
 
 
 @router.delete(

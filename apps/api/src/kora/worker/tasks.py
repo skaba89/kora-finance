@@ -344,6 +344,27 @@ def read_attachment(tenant_id: str, reading_id: str) -> None:
         reading.perform(session, uuid.UUID(reading_id))
 
 
+@dramatiq.actor(max_retries=0, time_limit=15 * 60_000)
+def propose_from_attachment(tenant_id: str, proposal_id: str) -> None:
+    """Proposition d'écriture par l'IA (7B) à partir du texte reconnu d'une pièce.
+    Aucun réessai automatique (coût) : un échec est enregistré avec son code. Les
+    natures de dépense de la saisie guidée sont fournies ici, le paquet `kora.ai`
+    n'important rien de la comptabilité."""
+    from kora.accounting import guided  # noqa: PLC0415  (même cycle d'import que les ventes)
+    from kora.ai import drafting, proposals  # noqa: PLC0415
+
+    natures = [
+        drafting.NatureOption(n.code, n.label, n.vat_possible)
+        for n in guided.natures()
+        if n.sense == guided.Sense.CHARGE
+    ]
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("propose_from_attachment", tenant_id)
+            return
+        proposals.perform(session, uuid.UUID(proposal_id), natures)
+
+
 @dramatiq.actor(max_retries=0, time_limit=20 * 60_000)
 def run_import_job(tenant_id: str, job_id: str) -> None:
     """Précontrôle, confirmation ou validation en masse d'un import (lot L2).

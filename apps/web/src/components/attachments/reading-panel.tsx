@@ -3,6 +3,7 @@ import { requestAttachmentReadingAction } from "@/lib/actions/attachments";
 import { api } from "@/lib/api/server";
 import { formatConfidence, readingSuggestionsView } from "@/lib/reading-display";
 
+import { ProposalPanel } from "./proposal-panel";
 import { ReadingAutoRefresh } from "./reading-auto-refresh";
 
 function Chips({ values, empty }: { values: string[]; empty: string }) {
@@ -18,10 +19,11 @@ function Chips({ values, empty }: { values: string[]; empty: string }) {
   );
 }
 
-export async function ReadingPanel({ companyId, attachmentId, canWrite, english }: {
+export async function ReadingPanel({ companyId, attachmentId, canWrite, posted = false, english }: {
   companyId: string;
   attachmentId: string;
   canWrite: boolean;
+  posted?: boolean;
   english: boolean;
 }) {
   const tr = (fr: string, en: string) => english ? en : fr;
@@ -71,6 +73,7 @@ export async function ReadingPanel({ companyId, attachmentId, canWrite, english 
           </p>
           {data.text_truncated && <p>{tr("Texte tronqué.", "Text truncated.")}</p>}
           {data.text && <details><summary>{tr("Texte reconnu", "Recognized text")}</summary><pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap wrap-anywhere text-xs">{data.text}</pre></details>}
+          <ProposalPanel companyId={companyId} attachmentId={attachmentId} canWrite={canWrite} posted={posted} english={english} />
         </div>
       )}
       {canWrite && (!data || data.status === "failed") && (

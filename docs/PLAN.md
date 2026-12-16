@@ -433,6 +433,12 @@ panneau UI sur les pièces (`reading-panel`). Désactivée par défaut
 (`KORA_AI_READING_ENABLED`) ; suggestions (dates, montants) jamais appliquées
 à la comptabilité. **Reste** : catégorisation, agent d'audit, Q&A métriques.
 
+**État (2026-12-16).** ✅ **7B** proposition d'écriture par l'IA générative (Claude,
+texte reconnu seulement) : contrôles déterministes, application par une personne
+au seul brouillon de la pièce, désactivée par défaut (`KORA_AI_CLAUDE_ENABLED` +
+module « Assistant IA »), plafonds de coût. **Reste** : 7C relevés catégorisés en
+lot, 7D questions sur métriques paramétrées, 7E revue commentée.
+
 ## Phase 8 — Espace cabinet et abonnements
 Tableau de bord de portefeuille, affectation des collaborateurs, plans et limites,
 période d'essai, paiement Mobile Money et carte, webhooks idempotents.
