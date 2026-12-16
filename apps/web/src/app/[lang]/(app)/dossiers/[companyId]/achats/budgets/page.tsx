@@ -11,7 +11,7 @@ import {
   getCompany,
   getFiscalYears,
   getPurchaseApprovalRules,
-  getPurchaseBudgets,
+  getPurchaseBudgetCommitments,
 } from "@/lib/dal";
 import { formatDate } from "@/lib/format";
 import { getDictionary } from "@/lib/i18n/server";
@@ -21,9 +21,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.purchaseBudgets.title };
 }
 
-/** Budgets d'achat et règles d'approbation datées (L04). Lecture pour les
- * personnes qui voient les achats ; gestion réservée aux approbateurs
- * (`purchases:approve`). Aucune écriture comptable. */
+/** Engagements des bons de commande sur les budgets de charges (V07) et règles
+ * d'approbation datées (L04). Lecture pour les personnes qui voient les achats ;
+ * nouvelle version des règles réservée aux approbateurs (`purchases:approve`).
+ * Aucune écriture comptable. */
 export default async function PurchaseBudgetsPage({
   params,
 }: {
@@ -33,19 +34,13 @@ export default async function PurchaseBudgetsPage({
   const [{ t }, company, budgets, rules, fiscalYears] = await Promise.all([
     getDictionary(),
     getCompany(companyId),
-    getPurchaseBudgets(companyId),
+    getPurchaseBudgetCommitments(companyId),
     getPurchaseApprovalRules(companyId),
     getFiscalYears(companyId),
   ]);
   const pb = t.purchaseBudgets;
   const manage = can(company, "purchases:approve");
   const currency = company.company.currency;
-  const openYears = fiscalYears
-    .filter((year) => year.status === "OPEN")
-    .map((year) => ({
-      value: year.id,
-      label: `${formatDate(year.start_date)} – ${formatDate(year.end_date)}`,
-    }));
   const allYears = fiscalYears.map((year) => ({
     value: year.id,
     label: `${formatDate(year.start_date)} – ${formatDate(year.end_date)}`,
@@ -70,9 +65,7 @@ export default async function PurchaseBudgetsPage({
         companyId={companyId}
         budgets={budgets}
         years={allYears}
-        openYears={openYears}
         currency={currency}
-        manage={manage}
         t={t}
       />
       <PurchaseApprovalRulesCard

@@ -2936,7 +2936,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/companies/{company_id}/purchase-budgets": {
+    "/api/v1/companies/{company_id}/purchase-budget-commitments": {
         parameters: {
             query?: never;
             header?: never;
@@ -2944,35 +2944,16 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List Budgets
-         * @description Budgets d'achat du dossier avec leur consommation (engagé, en attente).
+         * List Commitments
+         * @description Budgets de charges avec réalisé, engagé et en attente des bons de commande.
          */
-        get: operations["list_budgets_api_v1_companies__company_id__purchase_budgets_get"];
+        get: operations["list_commitments_api_v1_companies__company_id__purchase_budget_commitments_get"];
         put?: never;
-        /** Create Budget */
-        post: operations["create_budget_api_v1_companies__company_id__purchase_budgets_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
-        trace?: never;
-    };
-    "/api/v1/companies/{company_id}/purchase-budgets/{budget_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete Budget */
-        delete: operations["delete_budget_api_v1_companies__company_id__purchase_budgets__budget_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Budget */
-        patch: operations["update_budget_api_v1_companies__company_id__purchase_budgets__budget_id__patch"];
         trace?: never;
     };
     "/api/v1/companies/{company_id}/purchase-orders": {
@@ -6030,6 +6011,11 @@ export interface components {
              */
             actual: string;
             /**
+             * Available
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            available: string;
+            /**
              * Budget
              * @description Montant entier en unités mineures, sous forme de chaîne
              */
@@ -6039,6 +6025,11 @@ export interface components {
              * Format: uuid
              */
             budget_id: string;
+            /**
+             * Committed
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            committed: string;
             /** Exceeded */
             exceeded: boolean;
             /** Number */
@@ -6062,6 +6053,67 @@ export interface components {
             remaining: string;
             /** Revision */
             revision: number;
+        };
+        /** BudgetCommitmentOut */
+        BudgetCommitmentOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Label */
+            account_label: string;
+            /** Account Number */
+            account_number: string;
+            /**
+             * Actual
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            actual: string;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
+            /**
+             * Available
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            available: string;
+            /**
+             * Budget Id
+             * Format: uuid
+             */
+            budget_id: string;
+            /**
+             * Committed
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            committed: string;
+            /** Consumption Bp */
+            consumption_bp: number | null;
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "ok" | "alert" | "exceeded";
+            /**
+             * Pending
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            pending: string;
+        };
+        /** BudgetCommitmentsOut */
+        BudgetCommitmentsOut: {
+            /** Budget Alert Bp */
+            budget_alert_bp: number;
+            /** Items */
+            items: components["schemas"]["BudgetCommitmentOut"][];
         };
         /** BudgetCreate */
         BudgetCreate: {
@@ -10835,79 +10887,6 @@ export interface components {
             default_budget_alert_bp: number;
             /** Items */
             items: components["schemas"]["PurchaseApprovalRuleOut"][];
-        };
-        /** PurchaseBudgetCreate */
-        PurchaseBudgetCreate: {
-            /**
-             * Amount Ht
-             * @description Montant entier en unités mineures, sous forme de chaîne
-             */
-            amount_ht: string;
-            /**
-             * Fiscal Year Id
-             * Format: uuid
-             */
-            fiscal_year_id: string;
-            /** Label */
-            label: string;
-        };
-        /** PurchaseBudgetOut */
-        PurchaseBudgetOut: {
-            /**
-             * Amount Ht
-             * @description Montant entier en unités mineures, sous forme de chaîne
-             */
-            amount_ht: string;
-            /**
-             * Available Ht
-             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
-             */
-            available_ht: string;
-            /**
-             * Committed Ht
-             * @description Montant entier en unités mineures, sous forme de chaîne
-             */
-            committed_ht: string;
-            /** Consumption Bp */
-            consumption_bp: number | null;
-            /** Currency */
-            currency: string;
-            /**
-             * Fiscal Year Id
-             * Format: uuid
-             */
-            fiscal_year_id: string;
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Label */
-            label: string;
-            /**
-             * Level
-             * @enum {string}
-             */
-            level: "ok" | "alert" | "exceeded";
-            /**
-             * Pending Ht
-             * @description Montant entier en unités mineures, sous forme de chaîne
-             */
-            pending_ht: string;
-        };
-        /** PurchaseBudgetUpdate */
-        PurchaseBudgetUpdate: {
-            /** Amount Ht */
-            amount_ht?: string | null;
-            /** Label */
-            label?: string | null;
-        };
-        /** PurchaseBudgetsOut */
-        PurchaseBudgetsOut: {
-            /** Budget Alert Bp */
-            budget_alert_bp: number;
-            /** Items */
-            items: components["schemas"]["PurchaseBudgetOut"][];
         };
         /** PurchaseDocumentCreate */
         PurchaseDocumentCreate: {
@@ -25846,7 +25825,7 @@ export interface operations {
             };
         };
     };
-    list_budgets_api_v1_companies__company_id__purchase_budgets_get: {
+    list_commitments_api_v1_companies__company_id__purchase_budget_commitments_get: {
         parameters: {
             query?: {
                 fiscal_year_id?: string | null;
@@ -25866,7 +25845,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PurchaseBudgetsOut"];
+                    "application/json": components["schemas"]["BudgetCommitmentsOut"];
                 };
             };
             /** @description Not Found */
@@ -25885,218 +25864,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_budget_api_v1_companies__company_id__purchase_budgets_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                /** @description Identifiant du dossier d'entreprise */
-                company_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PurchaseBudgetCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PurchaseBudgetOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    delete_budget_api_v1_companies__company_id__purchase_budgets__budget_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                budget_id: string;
-                /** @description Identifiant du dossier d'entreprise */
-                company_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-        };
-    };
-    update_budget_api_v1_companies__company_id__purchase_budgets__budget_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                budget_id: string;
-                /** @description Identifiant du dossier d'entreprise */
-                company_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PurchaseBudgetUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PurchaseBudgetOut"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Unprocessable Content */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

@@ -1,22 +1,18 @@
+import Link from "next/link";
+
 import { DataTable } from "@/components/data-table";
 import { ActionForm } from "@/components/forms/action-form";
-import { Field, SelectField } from "@/components/forms/field";
-import { InlineAction } from "@/components/forms/inline-action";
+import { Field } from "@/components/forms/field";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import {
-  addPurchaseApprovalRuleAction,
-  createPurchaseBudgetAction,
-  deletePurchaseBudgetAction,
-  updatePurchaseBudgetAction,
-} from "@/lib/actions/purchase-budgets";
+import { addPurchaseApprovalRuleAction } from "@/lib/actions/purchase-budgets";
 import { formatDate, formatMoney, formatRate } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
-import type { getPurchaseApprovalRules, getPurchaseBudgets } from "@/lib/dal";
+import type { getPurchaseApprovalRules, getPurchaseBudgetCommitments } from "@/lib/dal";
 import type { Dictionary } from "./labels";
 
-export type PurchaseBudgetsPage = Awaited<ReturnType<typeof getPurchaseBudgets>>;
+export type PurchaseBudgetCommitments = Awaited<ReturnType<typeof getPurchaseBudgetCommitments>>;
 export type PurchaseApprovalRules = Awaited<ReturnType<typeof getPurchaseApprovalRules>>;
 type YearOption = { value: string; label: string };
 
@@ -26,24 +22,26 @@ function levelTone(level: string): "default" | "destructive" | "secondary" | "ou
   return "secondary";
 }
 
-/** Budgets et consommation : montants en chaînes de chiffres, formatés en BigInt. */
+/** Libellé d'un budget de charges dans les listes des achats : « compte – libellé ». */
+export function budgetLabel(item: { account_number: string; account_label: string }): string {
+  return `${item.account_number} – ${item.account_label}`;
+}
+
+/** Engagements des bons sur les budgets de charges (V07), en lecture : montants en
+ * chaînes de chiffres, formatés en BigInt. Les budgets se créent et se révisent dans
+ * l'écran Budgets (saisie comptable). */
 export function PurchaseBudgetsCard({
   companyId,
   budgets,
   years,
-  openYears,
   currency,
-  manage,
   t,
 }: {
   companyId: string;
-  budgets: PurchaseBudgetsPage;
+  budgets: PurchaseBudgetCommitments;
   /** Tous les exercices (libellés du tableau). */
   years: YearOption[];
-  /** Exercices ouverts : seuls à recevoir un nouveau budget. */
-  openYears: YearOption[];
   currency: string;
-  manage: boolean;
   t: Dictionary;
 }) {
   const pb = t.purchaseBudgets;
@@ -56,8 +54,16 @@ export function PurchaseBudgetsCard({
         <p className="text-muted-foreground text-sm">
           {interpolate(pb.alertThreshold, { rate: formatRate(budgets.budget_alert_bp) })}
         </p>
+        <p className="text-sm">
+          <Link
+            href={`/dossiers/${companyId}/budgets`}
+            className="text-primary underline-offset-4 hover:underline"
+          >
+            {pb.manageInBudgets}
+          </Link>
+        </p>
       </CardHeader>
-      <CardContent className="space-y-6">
+      <CardContent>
         {budgets.items.length === 0 ? (
           <p className="text-muted-foreground text-sm">{pb.empty}</p>
         ) : (
@@ -67,6 +73,7 @@ export function PurchaseBudgetsCard({
                 <TableHead>{pb.columns.label}</TableHead>
                 <TableHead className="hidden sm:table-cell">{pb.columns.year}</TableHead>
                 <TableHead className="text-right">{pb.columns.amount}</TableHead>
+                <TableHead className="hidden text-right sm:table-cell">{pb.columns.actual}</TableHead>
                 <TableHead className="hidden text-right sm:table-cell">{pb.columns.committed}</TableHead>
                 <TableHead className="hidden text-right sm:table-cell">{pb.columns.pending}</TableHead>
                 <TableHead className="text-right">{pb.columns.available}</TableHead>
@@ -75,43 +82,14 @@ export function PurchaseBudgetsCard({
             </TableHeader>
             <TableBody>
               {budgets.items.map((budget) => (
-                <TableRow key={budget.id}>
-                  <TableCell>
-                    <div className="font-medium">{budget.label}</div>
-                    {manage ? (
-                      <div className="mt-2 flex flex-wrap items-end gap-2">
-                        <ActionForm
-                          action={updatePurchaseBudgetAction.bind(null, companyId, budget.id)}
-                          className="flex flex-wrap items-end gap-2"
-                          submitLabel={pb.save}
-                          pendingLabel={t.common.pending}
-                          variant="outline"
-                        >
-                          <Field
-                            label={pb.newAmount}
-                            name="amount_ht"
-                            id={`budget-montant-${budget.id}`}
-                            type="number"
-                            min="0"
-                            defaultValue={budget.amount_ht}
-                            className="min-h-11 w-36"
-                          />
-                        </ActionForm>
-                        <InlineAction
-                          action={deletePurchaseBudgetAction.bind(null, companyId, budget.id)}
-                          confirm={pb.confirmRemove}
-                          label={pb.remove}
-                          pendingLabel={t.common.pending}
-                          variant="ghost"
-                        />
-                      </div>
-                    ) : null}
-                  </TableCell>
+                <TableRow key={budget.budget_id}>
+                  <TableCell className="font-medium">{budgetLabel(budget)}</TableCell>
                   <TableCell className="hidden sm:table-cell">{yearLabel.get(budget.fiscal_year_id) ?? "—"}</TableCell>
-                  <TableCell className="text-right tabular-nums">{money(budget.amount_ht)}</TableCell>
-                  <TableCell className="hidden text-right tabular-nums sm:table-cell">{money(budget.committed_ht)}</TableCell>
-                  <TableCell className="hidden text-right tabular-nums sm:table-cell">{money(budget.pending_ht)}</TableCell>
-                  <TableCell className="text-right tabular-nums">{money(budget.available_ht)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{money(budget.amount)}</TableCell>
+                  <TableCell className="hidden text-right tabular-nums sm:table-cell">{money(budget.actual)}</TableCell>
+                  <TableCell className="hidden text-right tabular-nums sm:table-cell">{money(budget.committed)}</TableCell>
+                  <TableCell className="hidden text-right tabular-nums sm:table-cell">{money(budget.pending)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{money(budget.available)}</TableCell>
                   <TableCell>
                     <Badge variant={levelTone(budget.level)}>
                       {pb.levels[budget.level]}
@@ -123,22 +101,6 @@ export function PurchaseBudgetsCard({
             </TableBody>
           </DataTable>
         )}
-        {manage && openYears.length > 0 ? (
-          <div className="rounded-md border p-4">
-            <h3 className="mb-3 text-sm font-semibold">{pb.createTitle}</h3>
-            <ActionForm
-              action={createPurchaseBudgetAction.bind(null, companyId)}
-              className="grid gap-4 sm:grid-cols-3"
-              submitLabel={pb.create}
-              pendingLabel={t.common.pending}
-              resetOnSuccess
-            >
-              <SelectField label={pb.fiscalYear} name="fiscal_year_id" id="budget-exercice" required options={openYears} />
-              <Field label={pb.label} name="label" id="budget-libelle" required maxLength={100} />
-              <Field label={pb.amount} name="amount_ht" id="budget-montant" type="number" min="0" required />
-            </ActionForm>
-          </div>
-        ) : null}
       </CardContent>
     </Card>
   );

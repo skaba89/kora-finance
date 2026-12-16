@@ -2133,6 +2133,12 @@
             "title": "Actual",
             "type": "string"
           },
+          "available": {
+            "description": "Solde signé en unités mineures (positif = débiteur), en chaîne",
+            "pattern": "^-?(0|[1-9][0-9]*)$",
+            "title": "Available",
+            "type": "string"
+          },
           "budget": {
             "description": "Montant entier en unités mineures, sous forme de chaîne",
             "pattern": "^(0|[1-9][0-9]*)$",
@@ -2142,6 +2148,12 @@
           "budget_id": {
             "format": "uuid",
             "title": "Budget Id",
+            "type": "string"
+          },
+          "committed": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Committed",
             "type": "string"
           },
           "exceeded": {
@@ -2193,9 +2205,125 @@
           "revision",
           "prorata_budget",
           "pace",
-          "phasing_version"
+          "phasing_version",
+          "committed",
+          "available"
         ],
         "title": "BudgetActualOut",
+        "type": "object"
+      },
+      "BudgetCommitmentOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "account_label": {
+            "title": "Account Label",
+            "type": "string"
+          },
+          "account_number": {
+            "title": "Account Number",
+            "type": "string"
+          },
+          "actual": {
+            "description": "Solde signé en unités mineures (positif = débiteur), en chaîne",
+            "pattern": "^-?(0|[1-9][0-9]*)$",
+            "title": "Actual",
+            "type": "string"
+          },
+          "amount": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "available": {
+            "description": "Solde signé en unités mineures (positif = débiteur), en chaîne",
+            "pattern": "^-?(0|[1-9][0-9]*)$",
+            "title": "Available",
+            "type": "string"
+          },
+          "budget_id": {
+            "format": "uuid",
+            "title": "Budget Id",
+            "type": "string"
+          },
+          "committed": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Committed",
+            "type": "string"
+          },
+          "consumption_bp": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consumption Bp"
+          },
+          "fiscal_year_id": {
+            "format": "uuid",
+            "title": "Fiscal Year Id",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "ok",
+              "alert",
+              "exceeded"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "pending": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Pending",
+            "type": "string"
+          }
+        },
+        "required": [
+          "budget_id",
+          "fiscal_year_id",
+          "account_id",
+          "account_number",
+          "account_label",
+          "amount",
+          "actual",
+          "committed",
+          "pending",
+          "available",
+          "consumption_bp",
+          "level"
+        ],
+        "title": "BudgetCommitmentOut",
+        "type": "object"
+      },
+      "BudgetCommitmentsOut": {
+        "properties": {
+          "budget_alert_bp": {
+            "title": "Budget Alert Bp",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetCommitmentOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "budget_alert_bp"
+        ],
+        "title": "BudgetCommitmentsOut",
         "type": "object"
       },
       "BudgetCreate": {
@@ -13800,169 +13928,6 @@
           "items"
         ],
         "title": "PurchaseApprovalRulesOut",
-        "type": "object"
-      },
-      "PurchaseBudgetCreate": {
-        "additionalProperties": false,
-        "properties": {
-          "amount_ht": {
-            "description": "Montant entier en unités mineures, sous forme de chaîne",
-            "pattern": "^(0|[1-9][0-9]*)$",
-            "title": "Amount Ht",
-            "type": "string"
-          },
-          "fiscal_year_id": {
-            "format": "uuid",
-            "title": "Fiscal Year Id",
-            "type": "string"
-          },
-          "label": {
-            "maxLength": 100,
-            "minLength": 1,
-            "title": "Label",
-            "type": "string"
-          }
-        },
-        "required": [
-          "fiscal_year_id",
-          "label",
-          "amount_ht"
-        ],
-        "title": "PurchaseBudgetCreate",
-        "type": "object"
-      },
-      "PurchaseBudgetOut": {
-        "properties": {
-          "amount_ht": {
-            "description": "Montant entier en unités mineures, sous forme de chaîne",
-            "pattern": "^(0|[1-9][0-9]*)$",
-            "title": "Amount Ht",
-            "type": "string"
-          },
-          "available_ht": {
-            "description": "Solde signé en unités mineures (positif = débiteur), en chaîne",
-            "pattern": "^-?(0|[1-9][0-9]*)$",
-            "title": "Available Ht",
-            "type": "string"
-          },
-          "committed_ht": {
-            "description": "Montant entier en unités mineures, sous forme de chaîne",
-            "pattern": "^(0|[1-9][0-9]*)$",
-            "title": "Committed Ht",
-            "type": "string"
-          },
-          "consumption_bp": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Consumption Bp"
-          },
-          "currency": {
-            "title": "Currency",
-            "type": "string"
-          },
-          "fiscal_year_id": {
-            "format": "uuid",
-            "title": "Fiscal Year Id",
-            "type": "string"
-          },
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          },
-          "level": {
-            "enum": [
-              "ok",
-              "alert",
-              "exceeded"
-            ],
-            "title": "Level",
-            "type": "string"
-          },
-          "pending_ht": {
-            "description": "Montant entier en unités mineures, sous forme de chaîne",
-            "pattern": "^(0|[1-9][0-9]*)$",
-            "title": "Pending Ht",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "fiscal_year_id",
-          "label",
-          "amount_ht",
-          "currency",
-          "committed_ht",
-          "pending_ht",
-          "available_ht",
-          "consumption_bp",
-          "level"
-        ],
-        "title": "PurchaseBudgetOut",
-        "type": "object"
-      },
-      "PurchaseBudgetUpdate": {
-        "additionalProperties": false,
-        "properties": {
-          "amount_ht": {
-            "anyOf": [
-              {
-                "description": "Montant entier en unités mineures, sous forme de chaîne",
-                "pattern": "^(0|[1-9][0-9]*)$",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Amount Ht"
-          },
-          "label": {
-            "anyOf": [
-              {
-                "maxLength": 100,
-                "minLength": 1,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Label"
-          }
-        },
-        "title": "PurchaseBudgetUpdate",
-        "type": "object"
-      },
-      "PurchaseBudgetsOut": {
-        "properties": {
-          "budget_alert_bp": {
-            "title": "Budget Alert Bp",
-            "type": "integer"
-          },
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/PurchaseBudgetOut"
-            },
-            "title": "Items",
-            "type": "array"
-          }
-        },
-        "required": [
-          "items",
-          "budget_alert_bp"
-        ],
-        "title": "PurchaseBudgetsOut",
         "type": "object"
       },
       "PurchaseDocumentCreate": {
@@ -39572,10 +39537,10 @@
         ]
       }
     },
-    "/api/v1/companies/{company_id}/purchase-budgets": {
+    "/api/v1/companies/{company_id}/purchase-budget-commitments": {
       "get": {
-        "description": "Budgets d'achat du dossier avec leur consommation (engagé, en attente).",
-        "operationId": "list_budgets_api_v1_companies__company_id__purchase_budgets_get",
+        "description": "Budgets de charges avec réalisé, engagé et en attente des bons de commande.",
+        "operationId": "list_commitments_api_v1_companies__company_id__purchase_budget_commitments_get",
         "parameters": [
           {
             "description": "Identifiant du dossier d'entreprise",
@@ -39612,7 +39577,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PurchaseBudgetsOut"
+                  "$ref": "#/components/schemas/BudgetCommitmentsOut"
                 }
               }
             },
@@ -39644,306 +39609,7 @@
             "HTTPBearer": []
           }
         ],
-        "summary": "List Budgets",
-        "tags": [
-          "achats"
-        ]
-      },
-      "post": {
-        "operationId": "create_budget_api_v1_companies__company_id__purchase_budgets_post",
-        "parameters": [
-          {
-            "description": "Identifiant du dossier d'entreprise",
-            "in": "path",
-            "name": "company_id",
-            "required": true,
-            "schema": {
-              "description": "Identifiant du dossier d'entreprise",
-              "format": "uuid",
-              "title": "Company Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PurchaseBudgetCreate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "201": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PurchaseBudgetOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Create Budget",
-        "tags": [
-          "achats"
-        ]
-      }
-    },
-    "/api/v1/companies/{company_id}/purchase-budgets/{budget_id}": {
-      "delete": {
-        "operationId": "delete_budget_api_v1_companies__company_id__purchase_budgets__budget_id__delete",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "budget_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Budget Id",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Identifiant du dossier d'entreprise",
-            "in": "path",
-            "name": "company_id",
-            "required": true,
-            "schema": {
-              "description": "Identifiant du dossier d'entreprise",
-              "format": "uuid",
-              "title": "Company Id",
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Delete Budget",
-        "tags": [
-          "achats"
-        ]
-      },
-      "patch": {
-        "operationId": "update_budget_api_v1_companies__company_id__purchase_budgets__budget_id__patch",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "budget_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Budget Id",
-              "type": "string"
-            }
-          },
-          {
-            "description": "Identifiant du dossier d'entreprise",
-            "in": "path",
-            "name": "company_id",
-            "required": true,
-            "schema": {
-              "description": "Identifiant du dossier d'entreprise",
-              "format": "uuid",
-              "title": "Company Id",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PurchaseBudgetUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PurchaseBudgetOut"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unauthorized"
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Not Found"
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Conflict"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
-                }
-              }
-            },
-            "description": "Unprocessable Content"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Update Budget",
+        "summary": "List Commitments",
         "tags": [
           "achats"
         ]

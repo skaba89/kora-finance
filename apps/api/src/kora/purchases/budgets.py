@@ -1,12 +1,16 @@
-"""Budgets d'achat, engagements et règles d'approbation datées (L04).
+"""Engagements des bons de commande sur les budgets de charges et règles
+d'approbation datées (L04).
 
-- Un **budget** est une enveloppe HT d'un exercice. Un bon de commande peut s'y
-  rattacher (même exercice, imposé par la base) ; un bon **approuvé** l'engage, un bon
-  soumis est « en attente », un bon refusé ou annulé ne compte plus. Le budget n'écrit
-  rien en comptabilité.
-- Approuver un bon qui porte l'engagement au-delà du budget exige une justification
-  (commentaire de décision) ; le bon est alors marqué `over_budget` et l'audit le trace.
-  Le dépassement n'est pas bloquant : c'est une décision de gestion assumée.
+- Les budgets sont ceux de V07 (`expense_budgets` : un compte de charges par exercice,
+  montant courant = dernière révision). Un bon de commande peut s'y rattacher (même
+  exercice, imposé par la base).
+- **Engagé** : bons approuvés, pour leur montant HT diminué du HT de leurs factures
+  fournisseurs émises et déjà comptabilisées — celles-ci figurent dans le **réalisé**
+  (grand livre) et ne sont donc pas comptées deux fois. **En attente** : bons soumis.
+  **Disponible** = budget - réalisé - engagé (négatif en cas de dépassement).
+- Approuver un bon qui porte réalisé + engagé au-delà du budget exige une justification
+  (commentaire de décision) ; le bon est marqué `over_budget` et l'audit le trace. Le
+  dépassement n'est pas bloquant : c'est une décision de gestion assumée.
 - Les **règles d'approbation** sont des versions datées, jamais modifiées : celle qui
   fait foi pour un bon est la plus récente dont la date d'effet précède ou égale la
   date du bon. Une nouvelle version ne peut pas prendre effet dans le passé, pour ne
@@ -14,8 +18,10 @@
 - Sans version enregistrée : aucun seuil de double validation, alerte budgétaire à
   `DEFAULT_BUDGET_ALERT_BP` (80 %), valeur affichée comme paramétrable.
 
-À valider par un expert-comptable guinéen : budgets exprimés HT, seuil de double
-validation exprimé TTC, seuil d'alerte par défaut.
+À valider par un expert-comptable guinéen : engagement exprimé HT, extinction de
+l'engagement à la comptabilisation de la facture (y compris quand la facture est
+imputée sur un autre compte que celui du budget), seuil de double validation TTC,
+seuil d'alerte par défaut.
 """
 
 from __future__ import annotations
@@ -25,19 +31,23 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Literal
 
-from sqlalchemy import func, select
+from sqlalchemy import case, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from kora.accounting.budget_revision import current_amounts
 from kora.accounting.entries import Actor
 from kora.audit.service import record_event
 from kora.core.errors import BusinessRuleError, ConflictError, NotFoundError
+from kora.models.accounting import Account
+from kora.models.budgets import ExpenseBudget
 from kora.models.common import utcnow
 from kora.models.identity import Company
-from kora.models.organization import FiscalYear, FiscalYearStatus
+from kora.models.ledger import EntryStatus, JournalEntry, JournalLine
 from kora.models.purchases import (
     PurchaseApprovalRule,
-    PurchaseBudget,
+    PurchaseDocStatus,
+    PurchaseDocument,
     PurchaseOrder,
     PurchaseOrderStatus,
 )
@@ -61,39 +71,45 @@ class EffectiveRules:
 
 
 @dataclass(frozen=True)
-class BudgetUsage:
-    """Consommation d'un budget : engagé (bons approuvés), en attente (bons
+class BudgetCommitment:
+    """Un budget de charges vu par les achats : montant courant, réalisé (grand
+    livre), engagé (bons approuvés non encore comptabilisés), en attente (bons
     soumis), disponible et niveau d'alerte."""
 
-    committed_ht: int
-    pending_ht: int
-    available_ht: int
-    consumption_bp: int | None
-    level: BudgetLevel
+    budget_id: uuid.UUID
+    fiscal_year_id: uuid.UUID
+    account_id: uuid.UUID
+    account_number: str
+    account_label: str
+    amount: int
+    actual: int
+    committed: int
+    pending: int
+
+    @property
+    def available(self) -> int:
+        return self.amount - self.actual - self.committed
+
+    @property
+    def consumption_bp(self) -> int | None:
+        used = self.actual + self.committed
+        return used * 10_000 // self.amount if self.amount > 0 else None
+
+    def level(self, alert_bp: int) -> BudgetLevel:
+        return budget_level(self.amount, self.actual + self.committed, alert_bp)
 
 
 def _clean(value: str | None) -> str | None:
     return value.strip() if value and value.strip() else None
 
 
-def _audit(
-    session: Session,
-    actor: Actor,
-    action: str,
-    entity_id: uuid.UUID,
-    payload: dict[str, object],
-) -> None:
-    """Événement d'audit ; le type d'entité est le préfixe de l'action
-    (« purchase_budget.created » → « purchase_budget »)."""
-    record_event(
-        session,
-        action=action,
-        entity_type=action.split(".", 1)[0],
-        entity_id=entity_id,
-        payload=payload,
-        actor_user_id=actor.user_id,
-        ip_address=actor.ctx.ip_address,
-    )
+def budget_level(amount: int, used: int, alert_bp: int) -> BudgetLevel:
+    if used > amount:
+        return "exceeded"
+    # Comparaison entière : consommé / montant >= seuil, sans division.
+    if used > 0 and used * 10_000 >= alert_bp * amount:
+        return "alert"
+    return "ok"
 
 
 # --- Règles d'approbation
@@ -164,216 +180,127 @@ def add_rule(
         raise ConflictError(
             "Une règle prend déjà effet à cette date : choisissez une autre date d'effet."
         ) from exc
-    _audit(
+    record_event(
         session,
-        actor,
-        "purchase_approval_rule.added",
-        rule.id,
-        {
+        action="purchase_approval_rule.added",
+        entity_type="purchase_approval_rule",
+        entity_id=rule.id,
+        payload={
             "date_effet": effective_from.isoformat(),
             "seuil_double_validation_ttc": dual_approval_threshold_ttc,
             "alerte_budget_bp": budget_alert_bp,
         },
+        actor_user_id=actor.user_id,
+        ip_address=actor.ctx.ip_address,
     )
     session.commit()
     return rule
 
 
-# --- Consommation des budgets
+# --- Engagements sur les budgets de charges
 
 
-def usage_by_budget(
+def commitments_by_budget(
     session: Session, company_id: uuid.UUID, budget_ids: list[uuid.UUID]
 ) -> dict[uuid.UUID, tuple[int, int]]:
-    """(engagé, en attente) HT par budget, en une requête."""
+    """(engagé, en attente) HT par budget, en une requête. Engagé d'un bon approuvé =
+    max(0, HT du bon - HT de ses factures émises et comptabilisées)."""
     if not budget_ids:
         return {}
-    approved = PurchaseOrderStatus.APPROVED.value
-    submitted = PurchaseOrderStatus.SUBMITTED.value
+    posted = (
+        select(
+            PurchaseDocument.purchase_order_id.label("order_id"),
+            func.sum(PurchaseDocument.total_ht).label("posted_ht"),
+        )
+        .where(
+            PurchaseDocument.tenant_id == company_id,
+            PurchaseDocument.purchase_order_id.is_not(None),
+            PurchaseDocument.status == PurchaseDocStatus.ISSUED.value,
+            PurchaseDocument.entry_id.is_not(None),
+        )
+        .group_by(PurchaseDocument.purchase_order_id)
+        .subquery()
+    )
+    open_ht = func.greatest(PurchaseOrder.total_ht - func.coalesce(posted.c.posted_ht, 0), 0)
+    approved = PurchaseOrder.status == PurchaseOrderStatus.APPROVED.value
+    submitted = PurchaseOrder.status == PurchaseOrderStatus.SUBMITTED.value
     rows = session.execute(
         select(
             PurchaseOrder.budget_id,
-            func.coalesce(
-                func.sum(PurchaseOrder.total_ht).filter(PurchaseOrder.status == approved), 0
-            ),
-            func.coalesce(
-                func.sum(PurchaseOrder.total_ht).filter(PurchaseOrder.status == submitted), 0
-            ),
+            func.coalesce(func.sum(case((approved, open_ht), else_=0)), 0),
+            func.coalesce(func.sum(case((submitted, PurchaseOrder.total_ht), else_=0)), 0),
         )
-        .where(
-            PurchaseOrder.tenant_id == company_id,
-            PurchaseOrder.budget_id.in_(budget_ids),
-        )
+        .outerjoin(posted, posted.c.order_id == PurchaseOrder.id)
+        .where(PurchaseOrder.tenant_id == company_id, PurchaseOrder.budget_id.in_(budget_ids))
         .group_by(PurchaseOrder.budget_id)
     ).all()
     return {row[0]: (int(row[1]), int(row[2])) for row in rows if row[0] is not None}
 
 
-def budget_level(amount_ht: int, committed_ht: int, alert_bp: int) -> BudgetLevel:
-    if committed_ht > amount_ht:
-        return "exceeded"
-    # Comparaison entière : engagé / montant >= seuil, sans division.
-    if committed_ht > 0 and committed_ht * 10_000 >= alert_bp * amount_ht:
-        return "alert"
-    return "ok"
-
-
-def usage(budget: PurchaseBudget, committed_ht: int, pending_ht: int, alert_bp: int) -> BudgetUsage:
-    return BudgetUsage(
-        committed_ht=committed_ht,
-        pending_ht=pending_ht,
-        available_ht=budget.amount_ht - committed_ht,
-        consumption_bp=(committed_ht * 10_000 // budget.amount_ht) if budget.amount_ht else None,
-        level=budget_level(budget.amount_ht, committed_ht, alert_bp),
-    )
-
-
-# --- Budgets
-
-
-def get_budget(session: Session, company_id: uuid.UUID, budget_id: uuid.UUID) -> PurchaseBudget:
-    budget = session.execute(
-        select(PurchaseBudget).where(
-            PurchaseBudget.id == budget_id, PurchaseBudget.tenant_id == company_id
-        )
-    ).scalar_one_or_none()
-    if budget is None:
-        raise NotFoundError("Budget d'achat introuvable dans ce dossier.")
-    return budget
-
-
-def list_budgets(
-    session: Session, company_id: uuid.UUID, fiscal_year_id: uuid.UUID | None = None
-) -> list[PurchaseBudget]:
-    query = select(PurchaseBudget).where(PurchaseBudget.tenant_id == company_id)
-    if fiscal_year_id is not None:
-        query = query.where(PurchaseBudget.fiscal_year_id == fiscal_year_id)
-    return list(session.execute(query.order_by(PurchaseBudget.label)).scalars())
-
-
-def _open_year(session: Session, company_id: uuid.UUID, fiscal_year_id: uuid.UUID) -> FiscalYear:
-    fiscal_year = session.execute(
-        select(FiscalYear).where(
-            FiscalYear.id == fiscal_year_id, FiscalYear.tenant_id == company_id
-        )
-    ).scalar_one_or_none()
-    if fiscal_year is None:
-        raise NotFoundError("Exercice introuvable dans ce dossier.")
-    if fiscal_year.status != FiscalYearStatus.OPEN:
-        raise BusinessRuleError("L'exercice est clôturé : ses budgets ne se modifient plus.")
-    return fiscal_year
-
-
-def _label(label: str) -> str:
-    cleaned = _clean(label)
-    if cleaned is None:
-        raise BusinessRuleError("Le libellé du budget est obligatoire.")
-    return cleaned
-
-
-def _flush_unique(session: Session) -> None:
-    try:
-        with session.begin_nested():
-            session.flush()
-    except IntegrityError as exc:
-        raise ConflictError("Un budget porte déjà ce libellé sur cet exercice.") from exc
-
-
-def create_budget(
-    session: Session, actor: Actor, *, fiscal_year_id: uuid.UUID, label: str, amount_ht: int
-) -> PurchaseBudget:
-    require_enabled_module(session, actor.company_id, Module.PURCHASES)
-    _open_year(session, actor.company_id, fiscal_year_id)
-    if amount_ht < 0:
-        raise BusinessRuleError("Le montant d'un budget ne peut pas être négatif.")
-    company = session.get_one(Company, actor.company_id)
-    budget = PurchaseBudget(
-        id=uuid.uuid4(),
-        tenant_id=actor.company_id,
-        fiscal_year_id=fiscal_year_id,
-        label=_label(label),
-        amount_ht=amount_ht,
-        currency=company.currency,
-        created_by_user_id=actor.user_id,
-    )
-    session.add(budget)
-    _flush_unique(session)
-    _audit(
-        session,
-        actor,
-        "purchase_budget.created",
-        budget.id,
-        {"libelle": budget.label, "montant_ht": amount_ht},
-    )
-    session.commit()
-    return budget
-
-
-def update_budget(
+def budget_commitments(
     session: Session,
-    actor: Actor,
-    budget_id: uuid.UUID,
+    company_id: uuid.UUID,
     *,
-    label: str | None = None,
-    amount_ht: int | None = None,
-) -> PurchaseBudget:
-    require_enabled_module(session, actor.company_id, Module.PURCHASES)
-    if label is None and amount_ht is None:
-        raise BusinessRuleError("Aucune modification fournie.")
-    budget = session.execute(
-        select(PurchaseBudget)
-        .where(PurchaseBudget.id == budget_id, PurchaseBudget.tenant_id == actor.company_id)
-        .with_for_update()
-    ).scalar_one_or_none()
-    if budget is None:
-        raise NotFoundError("Budget d'achat introuvable dans ce dossier.")
-    _open_year(session, actor.company_id, budget.fiscal_year_id)
-    payload: dict[str, object] = {}
-    if label is not None:
-        new_label = _label(label)
-        if new_label != budget.label:
-            payload["libelle"] = {"avant": budget.label, "apres": new_label}
-            budget.label = new_label
-    if amount_ht is not None:
-        if amount_ht < 0:
-            raise BusinessRuleError("Le montant d'un budget ne peut pas être négatif.")
-        if amount_ht != budget.amount_ht:
-            payload["montant_ht"] = {"avant": budget.amount_ht, "apres": amount_ht}
-            budget.amount_ht = amount_ht
-    _flush_unique(session)
-    _audit(
-        session,
-        actor,
-        "purchase_budget.updated",
-        budget.id,
-        payload or {"changement": "aucun"},
-    )
-    session.commit()
-    return budget
-
-
-def delete_budget(session: Session, actor: Actor, budget_id: uuid.UUID) -> None:
-    require_enabled_module(session, actor.company_id, Module.PURCHASES)
-    budget = session.execute(
-        select(PurchaseBudget)
-        .where(PurchaseBudget.id == budget_id, PurchaseBudget.tenant_id == actor.company_id)
-        .with_for_update()
-    ).scalar_one_or_none()
-    if budget is None:
-        raise NotFoundError("Budget d'achat introuvable dans ce dossier.")
-    linked = session.execute(
-        select(func.count())
-        .select_from(PurchaseOrder)
-        .where(PurchaseOrder.tenant_id == actor.company_id, PurchaseOrder.budget_id == budget.id)
-    ).scalar_one()
-    if linked:
-        raise ConflictError(
-            "Des bons de commande sont rattachés à ce budget : il ne peut pas être supprimé."
+    fiscal_year_id: uuid.UUID | None = None,
+    budget_id: uuid.UUID | None = None,
+) -> list[BudgetCommitment]:
+    """Budgets de charges du dossier avec réalisé (écritures validées de l'exercice
+    sur le compte du budget, comme V07) et engagements des bons de commande."""
+    actuals = (
+        select(
+            JournalEntry.fiscal_year_id.label("fiscal_year_id"),
+            JournalLine.account_id.label("account_id"),
+            (func.sum(JournalLine.debit) - func.sum(JournalLine.credit)).label("actual"),
         )
-    label = budget.label
-    session.delete(budget)
-    _audit(session, actor, "purchase_budget.deleted", budget_id, {"libelle": label})
-    session.commit()
+        .join(JournalEntry, JournalEntry.id == JournalLine.entry_id)
+        .where(
+            JournalLine.tenant_id == company_id,
+            JournalEntry.tenant_id == company_id,
+            JournalEntry.status == EntryStatus.POSTED,
+        )
+        .group_by(JournalEntry.fiscal_year_id, JournalLine.account_id)
+        .subquery()
+    )
+    revised = current_amounts(company_id)
+    query = (
+        select(
+            ExpenseBudget.id,
+            ExpenseBudget.fiscal_year_id,
+            ExpenseBudget.account_id,
+            Account.number,
+            Account.label,
+            func.coalesce(revised.c.amount, ExpenseBudget.amount),
+            func.coalesce(actuals.c.actual, 0),
+        )
+        .join(Account, Account.id == ExpenseBudget.account_id)
+        .outerjoin(
+            actuals,
+            (actuals.c.account_id == ExpenseBudget.account_id)
+            & (actuals.c.fiscal_year_id == ExpenseBudget.fiscal_year_id),
+        )
+        .outerjoin(revised, revised.c.budget_id == ExpenseBudget.id)
+        .where(ExpenseBudget.tenant_id == company_id, Account.tenant_id == company_id)
+    )
+    if fiscal_year_id is not None:
+        query = query.where(ExpenseBudget.fiscal_year_id == fiscal_year_id)
+    if budget_id is not None:
+        query = query.where(ExpenseBudget.id == budget_id)
+    rows = session.execute(query.order_by(Account.number, ExpenseBudget.id)).all()
+    commitments = commitments_by_budget(session, company_id, [row[0] for row in rows])
+    return [
+        BudgetCommitment(
+            budget_id=row[0],
+            fiscal_year_id=row[1],
+            account_id=row[2],
+            account_number=row[3],
+            account_label=row[4],
+            amount=int(row[5]),
+            actual=int(row[6]),
+            committed=commitments.get(row[0], (0, 0))[0],
+            pending=commitments.get(row[0], (0, 0))[1],
+        )
+        for row in rows
+    ]
 
 
 # --- Contrôles utilisés par les bons de commande
@@ -381,25 +308,39 @@ def delete_budget(session: Session, actor: Actor, budget_id: uuid.UUID) -> None:
 
 def check_order_budget(
     session: Session, company_id: uuid.UUID, budget_id: uuid.UUID, fiscal_year_id: uuid.UUID
-) -> PurchaseBudget:
-    """Le budget existe dans le dossier et appartient à l'exercice du bon."""
-    budget = get_budget(session, company_id, budget_id)
+) -> ExpenseBudget:
+    """Le budget de charges existe dans le dossier et appartient à l'exercice du bon."""
+    budget = session.execute(
+        select(ExpenseBudget).where(
+            ExpenseBudget.id == budget_id, ExpenseBudget.tenant_id == company_id
+        )
+    ).scalar_one_or_none()
+    if budget is None:
+        raise NotFoundError("Budget de charges introuvable dans ce dossier.")
     if budget.fiscal_year_id != fiscal_year_id:
         raise BusinessRuleError(
-            f"Le budget « {budget.label} » appartient à un autre exercice que la date du bon."
+            "Ce budget de charges appartient à un autre exercice que la date du bon."
         )
     return budget
 
 
-def lock_budget_committed(
+def _lock_key(budget_id: uuid.UUID) -> str:
+    return f"kora:purchase-budget-commitment:{budget_id}"
+
+
+def lock_budget_commitment(
     session: Session, company_id: uuid.UUID, budget_id: uuid.UUID
-) -> tuple[PurchaseBudget, int]:
-    """Budget verrouillé et montant engagé (bons approuvés). Le verrou sérialise deux
-    approbations simultanées sur le même budget : la seconde voit la première."""
-    budget = session.execute(
-        select(PurchaseBudget)
-        .where(PurchaseBudget.id == budget_id, PurchaseBudget.tenant_id == company_id)
-        .with_for_update()
-    ).scalar_one()
-    committed, _ = usage_by_budget(session, company_id, [budget_id]).get(budget_id, (0, 0))
-    return budget, committed
+) -> BudgetCommitment:
+    """Budget verrouillé puis relu (réalisé et engagé). Le verrou sérialise deux
+    approbations simultanées sur le même budget : la seconde attend le commit de la
+    première puis relit un engagé frais (READ COMMITTED, nouvelle requête).
+
+    Verrou consultatif de transaction et non `FOR UPDATE` : `kora_app` n'a pas le droit
+    UPDATE sur `expense_budgets` (budgets V07 en ajout seul, révisions additives), et
+    ce droit n'est pas élargi pour les achats. Le verrou tombe au commit ou au rollback ;
+    une collision de hachage ne ferait que sérialiser deux budgets sans rapport."""
+    session.execute(
+        select(func.pg_advisory_xact_lock(func.hashtextextended(_lock_key(budget_id), 0)))
+    )
+    [commitment] = budget_commitments(session, company_id, budget_id=budget_id)
+    return commitment

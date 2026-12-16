@@ -474,10 +474,11 @@ export async function getPurchaseOrders(
     }),
   );
 }
-/** Budgets d'achat (L04) avec leur consommation : engagé, en attente, disponible. */
-export async function getPurchaseBudgets(companyId: string, fiscalYearId?: string) {
+/** Budgets de charges (V07) vus par les achats (L04) : réalisé, engagé des bons
+ * approuvés, en attente des bons soumis, disponible. */
+export async function getPurchaseBudgetCommitments(companyId: string, fiscalYearId?: string) {
   return read(
-    (await api()).GET("/api/v1/companies/{company_id}/purchase-budgets", {
+    (await api()).GET("/api/v1/companies/{company_id}/purchase-budget-commitments", {
       params: {
         path: { company_id: companyId },
         query: fiscalYearId ? { fiscal_year_id: fiscalYearId } : {},

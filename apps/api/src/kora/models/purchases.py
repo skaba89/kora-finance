@@ -460,43 +460,6 @@ class PurchaseOrderStatus(StrEnum):
 PURCHASE_ORDER_SEQUENCE_KIND = "purchase_order"
 
 
-class PurchaseBudget(Base):
-    """Budget d'achat d'un exercice (L04) : enveloppe HT à laquelle se rattachent
-    les bons de commande. Un bon approuvé l'engage ; le budget ne produit aucune
-    écriture comptable. Montant modifiable (audité) ; suppression refusée par la
-    base tant qu'un bon s'y rattache. Montants HT : à valider par un
-    expert-comptable guinéen (TVA récupérable ou non selon le dossier)."""
-
-    __tablename__ = "purchase_budgets"
-
-    id: Mapped[uuid.UUID] = uuid_pk()
-    tenant_id: Mapped[uuid.UUID] = mapped_column(
-        ForeignKey("companies.id", ondelete="CASCADE"), index=True
-    )
-    fiscal_year_id: Mapped[uuid.UUID]
-    label: Mapped[str] = mapped_column(String(100))
-    amount_ht: Mapped[int] = mapped_column(BigInteger)
-    currency: Mapped[str] = mapped_column(String(3), server_default="GNF")
-    created_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
-    created_at: Mapped[datetime] = created_at_column()
-    updated_at: Mapped[datetime] = updated_at_column()
-
-    __table_args__ = (
-        UniqueConstraint("tenant_id", "id"),
-        # Cible de la clé étrangère des bons : budget et bon du même exercice.
-        UniqueConstraint("tenant_id", "fiscal_year_id", "id"),
-        UniqueConstraint("tenant_id", "fiscal_year_id", "label"),
-        CheckConstraint("amount_ht >= 0", name="amount_non_negative"),
-        CheckConstraint("length(trim(label)) > 0", name="label_not_blank"),
-        CheckConstraint("length(trim(currency)) = 3", name="currency_iso4217"),
-        ForeignKeyConstraint(
-            ["tenant_id", "fiscal_year_id"],
-            ["fiscal_years.tenant_id", "fiscal_years.id"],
-            ondelete="CASCADE",
-        ),
-    )
-
-
 class PurchaseApprovalRule(Base):
     """Règles d'approbation des bons de commande (L04), datées et versionnées :
     une nouvelle version s'ajoute, aucune n'est modifiée ni supprimée (déclencheur,
@@ -574,7 +537,8 @@ class PurchaseOrder(Base):
     cancelled_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancel_reason: Mapped[str | None] = mapped_column(Text)
-    # Budget d'achat engagé par le bon (L04), du même exercice (clé étrangère).
+    # Budget de charges (V07, `expense_budgets`) engagé par le bon (L04), du même
+    # exercice (clé étrangère composite).
     budget_id: Mapped[uuid.UUID | None]
     # Approuvé au-delà du budget disponible : justification obligatoire.
     over_budget: Mapped[bool] = mapped_column(server_default=text("false"))
@@ -592,9 +556,9 @@ class PurchaseOrder(Base):
         ForeignKeyConstraint(
             ["tenant_id", "fiscal_year_id", "budget_id"],
             [
-                "purchase_budgets.tenant_id",
-                "purchase_budgets.fiscal_year_id",
-                "purchase_budgets.id",
+                "expense_budgets.tenant_id",
+                "expense_budgets.fiscal_year_id",
+                "expense_budgets.id",
             ],
             ondelete="RESTRICT",
         ),

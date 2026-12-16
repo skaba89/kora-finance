@@ -8,6 +8,7 @@ import {
   PurchaseOrdersTable,
 } from "@/components/purchase-orders/purchase-orders-list";
 import { PURCHASE_ORDER_STATUSES } from "@/components/purchase-orders/labels";
+import { budgetLabel } from "@/components/purchase-orders/purchase-budgets";
 import { activeRateOptions } from "@/components/purchases/labels";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,7 +18,7 @@ import {
   getModuleCapabilities,
   getPartners,
   getFiscalYears,
-  getPurchaseBudgets,
+  getPurchaseBudgetCommitments,
   getPurchaseOrders,
   getTaxRates,
 } from "@/lib/dal";
@@ -53,11 +54,11 @@ export default async function PurchaseOrdersPage({
       getPartners(companyId, { limit: 200, offset: 0 }),
       getTaxRates(companyId),
       getModuleCapabilities(companyId),
-      getPurchaseBudgets(companyId),
+      getPurchaseBudgetCommitments(companyId),
       getFiscalYears(companyId),
     ]);
   const po = t.purchaseOrders;
-  // Budgets des exercices ouverts, libellés avec leur exercice.
+  // Budgets de charges (V07) des exercices ouverts, libellés avec leur exercice.
   const openYears = new Map(
     fiscalYears
       .filter((year) => year.status === "OPEN")
@@ -66,8 +67,8 @@ export default async function PurchaseOrdersPage({
   const budgetOptions = budgets.items
     .filter((budget) => openYears.has(budget.fiscal_year_id))
     .map((budget) => ({
-      value: budget.id,
-      label: `${budget.label} (${openYears.get(budget.fiscal_year_id)})`,
+      value: budget.budget_id,
+      label: `${budgetLabel(budget)} (${openYears.get(budget.fiscal_year_id)})`,
     }));
   const manage = can(company, "purchases:manage");
   const canCreate =

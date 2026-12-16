@@ -9,7 +9,8 @@ async function clickAndAccept(page: Page, name: string) {
   await dialog;
 }
 
-test("budgets d'achat : engagement par un bon approuvé et dépassement justifié", async ({ page }, testInfo) => {
+test("engagements : un bon approuvé engage le budget de charges V07, dépassement justifié", async ({ page }, testInfo) => {
+  test.slow();
   await registerAndLogin(page);
   const id = await createCompany(page, "Commerce des budgets");
   await page.goto(`/dossiers/${id}/tiers`);
@@ -18,20 +19,26 @@ test("budgets d'achat : engagement par un bon approuvé et dépassement justifi�
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByRole("row").filter({ hasText: "Quincaillerie de Matoto" })).toBeVisible();
 
-  // Budget de 500 000 HT sur l'exercice ouvert.
+  // Budget de charges de 500 000 sur le compte 601, créé dans l'écran Budgets (V07).
+  await page.goto(`/dossiers/${id}/budgets`);
+  const accounts = page.getByRole("combobox", { name: "Compte de charges" });
+  const value = await accounts.locator("option", { hasText: /^601 / }).first().getAttribute("value");
+  await accounts.selectOption(value ?? "");
+  await page.getByRole("textbox", { name: /Montant annuel/ }).fill("500 000");
+  await page.getByRole("button", { name: "Enregistrer le budget" }).click();
+  await expect(page.locator("[data-budget='601']")).toBeVisible();
+
+  // Le même budget apparaît côté achats, sans engagement.
   await page.goto(`/dossiers/${id}/achats/budgets`);
-  await expect(page.getByRole("heading", { name: "Budgets d'achat", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Engagements budgétaires", exact: true })).toBeVisible();
   await expect(page.getByText(/Aucune règle enregistrée/)).toBeVisible();
-  await page.getByRole("textbox", { name: "Libellé", exact: true }).fill("Chantier Kindia");
-  await page.getByRole("spinbutton", { name: "Montant HT (unités)" }).fill("500000");
-  await page.getByRole("button", { name: "Créer le budget" }).click();
-  await expect(page.getByRole("cell", { name: /Chantier Kindia/ }).first()).toBeVisible();
+  await expect(page.getByRole("cell", { name: /^601 – / }).first()).toBeVisible();
 
   // Bon de 850 000 HT rattaché au budget.
   await page.getByRole("link", { name: "Retour aux bons de commande" }).click();
   const create = page.locator("#nouveau-bon");
   await create.getByRole("combobox", { name: "Fournisseur", exact: true }).selectOption({ label: "Quincaillerie de Matoto" });
-  await create.getByRole("combobox", { name: "Budget d'achat" }).selectOption({ index: 1 });
+  await create.getByRole("combobox", { name: "Budget de charges" }).selectOption({ index: 1 });
   const line = create.getByRole("group", { name: "Ligne 1", exact: true });
   await line.getByLabel("Désignation").fill("Tôles ondulées");
   await line.getByLabel("Quantité").fill("10");
@@ -39,7 +46,7 @@ test("budgets d'achat : engagement par un bon approuvé et dépassement justifi�
   await page.getByRole("button", { name: "Créer le brouillon" }).click();
   await expect(page).toHaveURL(/\/achats\/commandes\/[0-9a-f-]{36}$/);
   // Next garde la page précédente (masquée) dans le DOM : viser le champ de la fiche.
-  await expect(page.locator("dd").filter({ hasText: "Chantier Kindia" })).toBeVisible();
+  await expect(page.locator("dd").filter({ hasText: /^601 – / })).toBeVisible();
 
   await clickAndAccept(page, "Soumettre pour approbation");
   await expect(page.getByRole("heading", { name: /BC-\d{4}-00001/ })).toBeVisible();
@@ -52,7 +59,12 @@ test("budgets d'achat : engagement par un bon approuvé et dépassement justifi�
   await expect(page.getByText(/Approuvé au-delà du budget disponible/)).toBeVisible();
   await testInfo.attach("bon-hors-budget", { body: await page.screenshot(), contentType: "image/png" });
 
-  // Le budget apparaît dépassé.
+  // Le budget apparaît dépassé côté achats, et l'écran Budgets montre l'engagé.
   await page.goto(`/dossiers/${id}/achats/budgets`);
   await expect(page.getByText(/Dépassé/).first()).toBeVisible();
+  await page.goto(`/dossiers/${id}/budgets`);
+  const card = page.locator("[data-budget='601']");
+  await expect(card).toContainText("Engagé (bons de commande)");
+  await expect(card).toContainText(/850\s000/);
+  await expect(card).toContainText(/-350\s000|−350\s000/);
 });

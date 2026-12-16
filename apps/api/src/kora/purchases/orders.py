@@ -21,8 +21,9 @@ Règles :
 - montants recalculés depuis les lignes, taux datés re-résolus à chaque mutation ;
 - la base double ces règles (contraintes et déclencheurs, migration 0060).
 
-L04 (``purchases/budgets.py``) : un bon peut se rattacher à un budget d'achat du même
-exercice ; l'approbation au-delà du disponible exige une justification
+L04 (``purchases/budgets.py``) : un bon peut se rattacher à un budget de charges (V07)
+du même exercice ; l'approbation au-delà du disponible (budget - réalisé - engagé)
+exige une justification
 (`over_budget`) ; au-delà du seuil de double validation de la règle datée en vigueur
 à la date du bon, l'auto-validation est refusée même sans autre approbateur.
 
@@ -593,21 +594,20 @@ def approve_order(
     over_budget = False
     budget_payload: dict[str, object] = {}
     if order.budget_id is not None:
-        budget, committed = budgets.lock_budget_committed(
-            session, actor.company_id, order.budget_id
-        )
-        projected = committed + order.total_ht
-        over_budget = projected > budget.amount_ht
+        budget = budgets.lock_budget_commitment(session, actor.company_id, order.budget_id)
+        # Réalisé (grand livre) + engagé des autres bons approuvés + ce bon.
+        projected = budget.actual + budget.committed + order.total_ht
+        over_budget = projected > budget.amount
         budget_payload = {
-            "budget": budget.label,
-            "engage_apres_ht": projected,
-            "budget_ht": budget.amount_ht,
+            "budget_compte": budget.account_number,
+            "consomme_apres_ht": projected,
+            "budget_ht": budget.amount,
         }
         if over_budget and cleaned_comment is None:
             raise BusinessRuleError(
-                f"Ce bon porte l'engagement du budget « {budget.label} » à {projected} "
-                f"{order.currency} HT pour {budget.amount_ht} prévus : justifiez "
-                "l'approbation par un commentaire."
+                f"Ce bon porte le budget du compte {budget.account_number} à {projected} "
+                f"{order.currency} HT (réalisé et engagé) pour {budget.amount} prévus : "
+                "justifiez l'approbation par un commentaire."
             )
     order.status = PurchaseOrderStatus.APPROVED.value
     order.decided_by_user_id = actor.user_id

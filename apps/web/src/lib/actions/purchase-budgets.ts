@@ -8,69 +8,9 @@ import type { ActionState } from "./state";
 import { parseAmount } from "@/lib/amounts";
 import { percentToBasisPoints } from "@/lib/rates";
 
-/** Budgets d'achat et règles d'approbation datées (L04). Montants saisis en unités
+/** Règles d'approbation datées des achats (L04). Montants saisis en unités
  * entières, transmis en chaînes de chiffres ; pourcentages convertis en points de
  * base sans flottant. Aucune écriture comptable. */
-
-export async function createPurchaseBudgetAction(
-  companyId: string,
-  _: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const t = await actionDictionary();
-  const amount = parseAmount(field(formData, "amount_ht"), 0);
-  if (amount === null) return { status: "error", message: t.purchaseBudgets.amountInvalid };
-  const { error, response } = await (await api()).POST(
-    "/api/v1/companies/{company_id}/purchase-budgets",
-    {
-      params: { path: { company_id: companyId } },
-      body: {
-        fiscal_year_id: field(formData, "fiscal_year_id"),
-        label: field(formData, "label"),
-        amount_ht: amount,
-      },
-    },
-  );
-  if (!response.ok) return failure(error);
-  refresh();
-  return { status: "success", message: t.purchaseBudgets.created };
-}
-
-export async function updatePurchaseBudgetAction(
-  companyId: string,
-  budgetId: string,
-  _: ActionState,
-  formData: FormData,
-): Promise<ActionState> {
-  const t = await actionDictionary();
-  const amount = parseAmount(field(formData, "amount_ht"), 0);
-  if (amount === null) return { status: "error", message: t.purchaseBudgets.amountInvalid };
-  const { error, response } = await (await api()).PATCH(
-    "/api/v1/companies/{company_id}/purchase-budgets/{budget_id}",
-    {
-      params: { path: { company_id: companyId, budget_id: budgetId } },
-      body: { amount_ht: amount },
-    },
-  );
-  if (!response.ok) return failure(error);
-  refresh();
-  return { status: "success", message: t.purchaseBudgets.updated };
-}
-
-export async function deletePurchaseBudgetAction(
-  companyId: string,
-  budgetId: string,
-  _: ActionState,
-): Promise<ActionState> {
-  const { error, response } = await (await api()).DELETE(
-    "/api/v1/companies/{company_id}/purchase-budgets/{budget_id}",
-    { params: { path: { company_id: companyId, budget_id: budgetId } } },
-  );
-  if (!response.ok) return failure(error);
-  const t = await actionDictionary();
-  refresh();
-  return { status: "success", message: t.purchaseBudgets.deleted };
-}
 
 /** Nouvelle version datée des règles (jamais de modification d'une version). */
 export async function addPurchaseApprovalRuleAction(

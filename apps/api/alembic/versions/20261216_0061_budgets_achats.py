@@ -1,7 +1,8 @@
-"""Budgets d'achat, engagements et règles d'approbation datées (L04).
+"""Engagements des bons de commande sur les budgets de charges et règles
+d'approbation datées (L04).
 
-- ``purchase_budgets`` : enveloppe HT par exercice, à laquelle se rattachent les bons
-  de commande (clé étrangère composite : budget et bon du même exercice) ;
+- les bons de commande se rattachent aux budgets de charges existants (V07,
+  ``expense_budgets``) : clé étrangère composite, budget et bon du même exercice ;
 - ``purchase_approval_rules`` : seuil de double validation et seuil d'alerte
   budgétaire, en versions datées **jamais modifiées** (déclencheur) ;
 - ``purchase_orders.budget_id`` et ``over_budget`` : budget engagé et approbation
@@ -162,68 +163,11 @@ def upgrade() -> None:
         ["tenant_id"],
         unique=False,
     )
-    op.create_table(
-        "purchase_budgets",
-        sa.Column("id", sa.Uuid(), nullable=False),
-        sa.Column("tenant_id", sa.Uuid(), nullable=False),
-        sa.Column("fiscal_year_id", sa.Uuid(), nullable=False),
-        sa.Column("label", sa.String(length=100), nullable=False),
-        sa.Column("amount_ht", sa.BigInteger(), nullable=False),
-        sa.Column("currency", sa.String(length=3), server_default="GNF", nullable=False),
-        sa.Column("created_by_user_id", sa.Uuid(), nullable=False),
-        sa.Column(
-            "created_at",
-            sa.DateTime(timezone=True),
-            server_default=sa.text("now()"),
-            nullable=False,
-        ),
-        sa.Column(
-            "updated_at",
-            sa.DateTime(timezone=True),
-            server_default=sa.text("now()"),
-            nullable=False,
-        ),
-        sa.CheckConstraint("amount_ht >= 0", name=op.f("ck_purchase_budgets_amount_non_negative")),
-        sa.CheckConstraint(
-            "length(trim(currency)) = 3", name=op.f("ck_purchase_budgets_currency_iso4217")
-        ),
-        sa.CheckConstraint(
-            "length(trim(label)) > 0", name=op.f("ck_purchase_budgets_label_not_blank")
-        ),
-        sa.ForeignKeyConstraint(
-            ["created_by_user_id"],
-            ["users.id"],
-            name=op.f("fk_purchase_budgets_created_by_user_id_users"),
-        ),
-        sa.ForeignKeyConstraint(
-            ["tenant_id", "fiscal_year_id"],
-            ["fiscal_years.tenant_id", "fiscal_years.id"],
-            name=op.f("fk_purchase_budgets_tenant_id_fiscal_years"),
-            ondelete="CASCADE",
-        ),
-        sa.ForeignKeyConstraint(
-            ["tenant_id"],
-            ["companies.id"],
-            name=op.f("fk_purchase_budgets_tenant_id_companies"),
-            ondelete="CASCADE",
-        ),
-        sa.PrimaryKeyConstraint("id", name=op.f("pk_purchase_budgets")),
-        sa.UniqueConstraint(
-            "tenant_id",
-            "fiscal_year_id",
-            "id",
-            name=op.f("uq_purchase_budgets_tenant_id_fiscal_year_id_id"),
-        ),
-        sa.UniqueConstraint(
-            "tenant_id",
-            "fiscal_year_id",
-            "label",
-            name=op.f("uq_purchase_budgets_tenant_id_fiscal_year_id_label"),
-        ),
-        sa.UniqueConstraint("tenant_id", "id", name=op.f("uq_purchase_budgets_tenant_id_id")),
-    )
-    op.create_index(
-        op.f("ix_purchase_budgets_tenant_id"), "purchase_budgets", ["tenant_id"], unique=False
+    # Cible de la clé étrangère des bons : budget de charges et bon du même exercice.
+    op.create_unique_constraint(
+        op.f("uq_expense_budgets_tenant_id_fiscal_year_id_id"),
+        "expense_budgets",
+        ["tenant_id", "fiscal_year_id", "id"],
     )
     op.add_column("purchase_orders", sa.Column("budget_id", sa.Uuid(), nullable=True))
     op.add_column(
@@ -237,9 +181,9 @@ def upgrade() -> None:
         unique=False,
     )
     op.create_foreign_key(
-        op.f("fk_purchase_orders_tenant_id_purchase_budgets"),
+        op.f("fk_purchase_orders_tenant_id_expense_budgets"),
         "purchase_orders",
-        "purchase_budgets",
+        "expense_budgets",
         ["tenant_id", "fiscal_year_id", "budget_id"],
         ["tenant_id", "fiscal_year_id", "id"],
         ondelete="RESTRICT",
@@ -252,14 +196,13 @@ def upgrade() -> None:
         " AND length(trim(coalesce(decision_comment, ''))) > 0)",
     )
 
-    for table in ("purchase_budgets", "purchase_approval_rules"):
-        op.execute(f"ALTER TABLE {table} ENABLE ROW LEVEL SECURITY")
-        op.execute(f"ALTER TABLE {table} FORCE ROW LEVEL SECURITY")
-        op.execute(
-            f"CREATE POLICY tenant_isolation ON {table} "
-            "USING (tenant_id = kora_current_tenant()) "
-            "WITH CHECK (tenant_id = kora_current_tenant())"
-        )
+    op.execute("ALTER TABLE purchase_approval_rules ENABLE ROW LEVEL SECURITY")
+    op.execute("ALTER TABLE purchase_approval_rules FORCE ROW LEVEL SECURITY")
+    op.execute(
+        "CREATE POLICY tenant_isolation ON purchase_approval_rules "
+        "USING (tenant_id = kora_current_tenant()) "
+        "WITH CHECK (tenant_id = kora_current_tenant())"
+    )
 
     op.execute(_RULES_APPEND_ONLY)
     op.execute(
@@ -280,15 +223,16 @@ def downgrade() -> None:
         op.f("ck_purchase_orders_over_budget_justified"), "purchase_orders", type_="check"
     )
     op.drop_constraint(
-        op.f("fk_purchase_orders_tenant_id_purchase_budgets"),
+        op.f("fk_purchase_orders_tenant_id_expense_budgets"),
         "purchase_orders",
         type_="foreignkey",
     )
     op.drop_index("ix_purchase_orders_tenant_budget", table_name="purchase_orders")
     op.drop_column("purchase_orders", "over_budget")
     op.drop_column("purchase_orders", "budget_id")
-    op.drop_index(op.f("ix_purchase_budgets_tenant_id"), table_name="purchase_budgets")
-    op.drop_table("purchase_budgets")
+    op.drop_constraint(
+        op.f("uq_expense_budgets_tenant_id_fiscal_year_id_id"), "expense_budgets", type_="unique"
+    )
     op.drop_index(
         op.f("ix_purchase_approval_rules_tenant_id"), table_name="purchase_approval_rules"
     )

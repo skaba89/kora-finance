@@ -10,7 +10,14 @@ import {
 } from "@/components/purchase-orders/purchase-order-detail";
 import { orderStatusLabel, orderStatusTone } from "@/components/purchase-orders/labels";
 import { Badge } from "@/components/ui/badge";
-import { can, getCompany, getPartners, getPurchaseBudgets, getPurchaseOrder } from "@/lib/dal";
+import { budgetLabel as formatBudgetLabel } from "@/components/purchase-orders/purchase-budgets";
+import {
+  can,
+  getCompany,
+  getPartners,
+  getPurchaseBudgetCommitments,
+  getPurchaseOrder,
+} from "@/lib/dal";
 import { getDictionary } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -31,10 +38,11 @@ export default async function PurchaseOrderPage({
     getCompany(companyId),
     getPurchaseOrder(companyId, orderId),
     getPartners(companyId, { limit: 200, offset: 0 }),
-    getPurchaseBudgets(companyId),
+    getPurchaseBudgetCommitments(companyId),
   ]);
   const po = t.purchaseOrders;
-  const budgetLabel = budgets.items.find((budget) => budget.id === order.budget_id)?.label;
+  const budget = budgets.items.find((item) => item.budget_id === order.budget_id);
+  const budgetLabel = budget ? formatBudgetLabel(budget) : undefined;
   const supplier = partners.items.find((partner) => partner.id === order.partner_id)?.name ?? "—";
   const title = order.display_number ?? po.draftNumber;
 

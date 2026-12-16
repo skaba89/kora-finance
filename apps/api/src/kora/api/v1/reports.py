@@ -42,6 +42,7 @@ from kora.auth.deps import DbSession
 from kora.db.snapshot import lecture_instantanee
 from kora.models.common import utcnow
 from kora.models.organization import FiscalYear
+from kora.purchases.budgets import commitments_by_budget
 from kora.tenancy.deps import EntriesRead, EntriesWrite
 from kora.tenancy.module_config import require_enabled_module
 from kora.tenancy.modules import Module
@@ -241,6 +242,10 @@ class BudgetActualOut(BaseModel):
     pace: Literal["exceeded", "ahead", "on_track"]
     # V07e : version du profil saisonnier (0 = répartition linéaire en jours).
     phasing_version: int
+    # L04 : bons de commande approuvés non encore comptabilisés (HT) et disponible
+    # = budget - réalisé - engagé (négatif en cas de dépassement).
+    committed: Money
+    available: SignedMoney
 
 
 @router.get("/budget-actuals", responses=_ERRORS)
@@ -261,14 +266,15 @@ def budget_actuals(
         )
     ).one()
     reference = as_of or utcnow().date()  # Guinée : UTC+0
-    phasings = current_phasings(
-        db, tenant.company_id, [row.budget_id for row in rows if row.budget_id is not None]
-    )
+    budget_ids = [row.budget_id for row in rows if row.budget_id is not None]
+    phasings = current_phasings(db, tenant.company_id, budget_ids)
+    commitments = commitments_by_budget(db, tenant.company_id, budget_ids)
     result = []
     for row in rows:
         if row.budget_id is None:
             raise RuntimeError("Budget sans identifiant.")
         version, weights = phasings.get(row.budget_id, (0, None))
+        committed = commitments.get(row.budget_id, (0, 0))[0]
         prorata = phased_prorata(
             row.budget, weights, start=year.start_date, end=year.end_date, as_of=reference
         )
@@ -285,6 +291,8 @@ def budget_actuals(
                 prorata_budget=prorata,
                 pace=pace(budget=row.budget, actual=row.actual, prorata=prorata).value,
                 phasing_version=version,
+                committed=committed,
+                available=row.budget - row.actual - committed,
             )
         )
     return result
