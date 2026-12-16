@@ -3,6 +3,28 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-16 — L5b : catégorisation des mouvements de trésorerie, sans modèle de langage
+
+- Constat : à chaque mouvement de trésorerie, la personne choisit le compte de contrepartie
+  à la main, même pour une opération qu'elle a déjà saisie dix fois (loyer, frais bancaires…).
+- Service `treasury/suggestions.py` : libellés pliés (minuscules, sans accents, mots d'au
+  moins trois lettres, nombres et mots outils écartés), ressemblance de Jaccard en
+  pourcentage entier (seuil 50), sur les 1 000 derniers mouvements du dossier **dans le même
+  sens** (entrée pour un dépôt, sortie pour un retrait ou des frais), virements exclus ;
+  comptes désactivés ou devenus regroupements écartés ; classement déterministe (usages,
+  ressemblance, récence, numéro) ; trois propositions au plus, chacune expliquée (nombre de
+  mouvements semblables, exemple et date).
+- Route `GET /companies/{id}/treasury/counterpart-suggestions?label=&kind=` (lecture
+  trésorerie, aucune écriture) ; contrat régénéré.
+- Écran trésorerie : composant client `CounterpartField` (libellé + contrepartie) ; après
+  400 ms sans frappe, une Server Action demande les propositions ; « Utiliser » sélectionne
+  le compte dans la liste, que la personne peut encore changer. Rien n'est appliqué sans clic ;
+  erreur réseau affichée, saisie manuelle toujours possible.
+- Tests : `test_l5b_categorisation.py` (pliage, classement et exemple, sens, seuil,
+  compte désactivé, isolation, lecteur autorisé, paramètres), E2E `categorisation.spec.ts`.
+- À valider par un expert-comptable guinéen : un même libellé peut appeler des contreparties
+  différentes ; la proposition reste un rappel de l'historique, pas une règle comptable.
+
 ## 2026-12-15 — L3 : photos de pièces prises hors connexion (2g3b, PR Draft)
 
 - Saisie hors connexion : bloc « Photos de la pièce (facultatif) » ; jusqu'à 5 photos ou PDF
