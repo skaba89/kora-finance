@@ -29,6 +29,7 @@
 | `sales:manage` | Créer, émettre (numérotation définitive), convertir et annuler devis, factures et avoirs | — | ✅ | ✅ | ✅ | ✅ | — | — |
 | `purchases:read` | Consulter les factures et avoirs fournisseurs | — | ✅ | ✅ | ✅ | ✅ | ✅ | — |
 | `purchases:manage` | Créer, émettre (numérotation définitive), annuler et payer factures et avoirs fournisseurs | — | ✅ | ✅ | ✅ | ✅ | — | — |
+| `purchases:approve` | Approuver ou refuser les bons de commande fournisseurs soumis (circuit de validation) | — | ✅ | — | ✅ | — | — | — |
 | `payroll:read` | Consulter le registre des salariés et la paie en simulation (données sensibles) | — | ✅ | ✅ | ✅ | ✅ | — | — |
 | `payroll:manage` | Gérer salariés et contrats, préparer, arrêter et annuler les lots de paie simulés | — | ✅ | ✅ | ✅ | ✅ | — | — |
 | `funding:share` | Générer un dossier de financement et partager, avec un tiers, des liens de consultation expirables et révocables | — | ✅ | — | ✅ | — | — | — |

@@ -3,6 +3,29 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-16 — L03a : bons de commande fournisseurs et circuit d'approbation (API)
+
+- Constat (audit FINAL99, F-05) : les achats commençaient à la facture ; aucun bon de
+  commande ni validation préalable.
+- Migration **0060** : `purchase_orders` + `purchase_order_lines` (tenant, RLS forcée),
+  `purchase_documents.purchase_order_id` (facture seulement), compteur BC dans
+  `document_sequences`. Déclencheurs : bon soumis figé (contenu, numéro, auteur), transitions
+  admises seulement (soumis → approuvé/refusé/annulé, approuvé → annulé), décision figée,
+  suppression réservée aux brouillons, lignes figées hors brouillon.
+- Service `purchases/orders.py` et routes `/purchase-orders` : brouillon modifiable →
+  soumission (numéro BC-année-00001) → approbation (`purchases:approve`, dirigeant et
+  administrateur de cabinet) ou refus motivé (définitif) → annulation motivée. Séparation
+  des tâches : l'auteur de la soumission n'approuve pas tant qu'une autre personne
+  habilitée existe ; seul approbateur, il peut le faire (`self_approved`, audit
+  `auto_validation`). Un bon approuvé devient une facture fournisseur en brouillon
+  rattachée ; un bon entièrement facturé n'en produit plus ; annulation refusée tant
+  qu'une facture issue du bon vit. Aucune écriture comptable.
+- Tests : `test_l03_bons_de_commande.py` (cycle et séparation des tâches, auto-validation,
+  refus, brouillon puis contenu figé, refus de la base, permissions et isolation,
+  fournisseur et dates) ; matrice des permissions et contrat régénérés.
+- Reste : écrans (L03b) ; seuils d'approbation par montant et engagements budgétaires (L04),
+  à valider par un expert-comptable guinéen.
+
 ## 2026-12-16 — L5b : catégorisation des mouvements de trésorerie, sans modèle de langage
 
 - Constat : à chaque mouvement de trésorerie, la personne choisit le compte de contrepartie

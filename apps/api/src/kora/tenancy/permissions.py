@@ -41,6 +41,7 @@ class Permission(StrEnum):
     SALES_MANAGE = "sales:manage"
     PURCHASES_READ = "purchases:read"
     PURCHASES_MANAGE = "purchases:manage"
+    PURCHASES_APPROVE = "purchases:approve"
     PAYROLL_READ = "payroll:read"
     PAYROLL_MANAGE = "payroll:manage"
     FUNDING_SHARE = "funding:share"
@@ -80,6 +81,9 @@ DESCRIPTIONS: dict[Permission, str] = {
     Permission.PURCHASES_READ: "Consulter les factures et avoirs fournisseurs",
     Permission.PURCHASES_MANAGE: (
         "Créer, émettre (numérotation définitive), annuler et payer factures et avoirs fournisseurs"
+    ),
+    Permission.PURCHASES_APPROVE: (
+        "Approuver ou refuser les bons de commande fournisseurs soumis (circuit de validation)"
     ),
     Permission.PAYROLL_READ: (
         "Consulter le registre des salariés et la paie en simulation (données sensibles)"
