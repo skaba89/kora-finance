@@ -23,7 +23,7 @@ from kora.core.config import get_settings
 from kora.core.errors import ErrorResponse
 from kora.models.treasury import BankStatement, StatementLineStatus
 from kora.tenancy.deps import TenantContext, TreasuryManage, TreasuryRead
-from kora.treasury import reconciliation, service, statements
+from kora.treasury import reconciliation, service, statements, suggestions
 from kora.treasury.service import AccountData, MovementData, TransferData
 
 router = APIRouter(prefix="/companies/{company_id}", tags=["trésorerie"])
@@ -294,6 +294,52 @@ def list_movements(
         total=page.total,
         limit=limit,
         offset=offset,
+    )
+
+
+class CounterpartSuggestionOut(BaseModel):
+    account_id: uuid.UUID
+    account_number: str
+    account_label: str
+    uses: int = Field(description="Mouvements passés semblables qui ont utilisé ce compte.")
+    similarity: int = Field(ge=0, le=100, description="Meilleure ressemblance, en pourcentage.")
+    example_label: str
+    example_date: date
+
+
+class CounterpartSuggestionsOut(BaseModel):
+    items: list[CounterpartSuggestionOut]
+    min_similarity: int
+    history_limit: int
+
+
+@router.get("/treasury/counterpart-suggestions", responses=TENANT_ERRORS)
+def counterpart_suggestions(
+    tenant: TreasuryRead,
+    db: DbSession,
+    label: Annotated[str, Query(min_length=1, max_length=200)],
+    kind: Annotated[MOVEMENT_KINDS, Query()],
+) -> CounterpartSuggestionsOut:
+    """Comptes de contrepartie utilisés par les mouvements passés au libellé proche (L5b).
+
+    Proposition déterministe et expliquée, jamais appliquée : la saisie reste un choix
+    explicite de la personne. Lecture seule."""
+    found = suggestions.suggest_counterparts(db, tenant.company_id, label, kind)
+    return CounterpartSuggestionsOut(
+        items=[
+            CounterpartSuggestionOut(
+                account_id=s.account_id,
+                account_number=s.account_number,
+                account_label=s.account_label,
+                uses=s.uses,
+                similarity=s.similarity,
+                example_label=s.example_label,
+                example_date=s.example_date,
+            )
+            for s in found
+        ],
+        min_similarity=suggestions.MIN_SIMILARITY,
+        history_limit=suggestions.HISTORY_LIMIT,
     )
 
 
