@@ -87,6 +87,7 @@ export default async function PurchasesPage({
       <p className="text-muted-foreground -mt-4 mb-4 text-xs">{t.purchases.noPostingNotice}</p>
       <nav aria-label={t.purchases.title} className="mb-5 flex flex-wrap gap-2 rounded-xl border bg-card p-2">
         {[{ id: "documents-achats", label: t.purchases.listTitle }, { id: "decaissements", label: t.purchases.paymentsTitle }, { id: "echeancier", label: t.purchases.agingTitle }].map(({ id, label }) => <a key={id} href={`#${id}`} className="hover:bg-accent text-primary inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium">{label}</a>)}
+        <Link href={`${base}/commandes`} className="hover:bg-accent text-primary inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium">{t.purchaseOrders.navLink}</Link>
       </nav>
 
       <PurchasesFilters t={t} kindParam={kindParam} statusParam={statusParam} size={size} density={density} resetHref={base} />

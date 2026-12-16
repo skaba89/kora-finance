@@ -3,7 +3,7 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
-## 2026-12-16 — L03a : bons de commande fournisseurs et circuit d'approbation (API)
+## 2026-12-16 — L03 : bons de commande fournisseurs et circuit d'approbation (API + écrans, PR #498)
 
 - Constat (audit FINAL99, F-05) : les achats commençaient à la facture ; aucun bon de
   commande ni validation préalable.
@@ -23,7 +23,14 @@ vérifié, et ce qui reste.
 - Tests : `test_l03_bons_de_commande.py` (cycle et séparation des tâches, auto-validation,
   refus, brouillon puis contenu figé, refus de la base, permissions et isolation,
   fournisseur et dates) ; matrice des permissions et contrat régénérés.
-- Reste : écrans (L03b) ; seuils d'approbation par montant et engagements budgétaires (L04),
+- Écrans (L03b) : `/achats/commandes` (liste filtrable par statut et recherche, paginée côté
+  serveur, création d'un brouillon sur le modèle des lignes d'achat) et
+  `/achats/commandes/{id}` (lignes et totaux formatés en BigInt, circuit de validation avec
+  avertissement d'auto-validation, factures issues, actions selon statut et droits :
+  soumettre, supprimer, approuver avec commentaire, refuser ou annuler avec motif, créer la
+  facture). Lien depuis la navigation interne des achats ; FR/EN ; E2E
+  `bons-de-commande.spec.ts` (non exécuté localement faute de mémoire : vérifié par la CI).
+- Reste : seuils d'approbation par montant et engagements budgétaires (L04),
   à valider par un expert-comptable guinéen.
 
 ## 2026-12-16 — L5b : catégorisation des mouvements de trésorerie, sans modèle de langage
