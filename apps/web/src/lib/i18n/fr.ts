@@ -72,6 +72,7 @@ export const fr = {
     sales: "Ventes",
     purchases: "Achats",
     statements: "États financiers",
+    review: "Revue automatique",
     journals: "Journaux",
     accounting: "Comptabilité",
     steering: "Pilotage",
@@ -1682,6 +1683,78 @@ export const fr = {
     online: "La connexion est revenue.",
     goSync: "Ouvrir Kora pour synchroniser",
     loading: "Chargement…",
+    photosTitle: "Photos de la pièce (facultatif)",
+    photosHint:
+      "Jusqu'à {max} photos ou PDF par saisie (facture, reçu). Conservés chiffrés sur l'appareil, ils seront joints au brouillon comme pièces justificatives à la synchronisation.",
+    photosAdd: "Prendre ou choisir une photo",
+    photosPreparing: "Préparation des photos…",
+    photosSelected: "Photos jointes à cette saisie",
+    photoRemove: "Retirer",
+    photoProblems: {
+      type: "« {name} » : format non accepté (JPEG, PNG, WebP ou PDF).",
+      size: "« {name} » : fichier vide ou trop lourd (10 Mo au plus).",
+      count: "« {name} » : {max} photos au plus par saisie.",
+    },
+    photosSaved: "{n} photo(s) enregistrée(s) avec la saisie : elles seront envoyées après la création du brouillon.",
+    photoPending: "photo en attente d'envoi",
+    photoRejected: "photo refusée",
+    photoRejectedReason: "Motif : {message}",
+    photoDeleteConfirm: "Retirer définitivement cette photo de l'appareil ?",
+    photoBadType: "Format de photo non accepté (JPEG, PNG, WebP ou PDF).",
+    photoTooBig: "Photo vide ou trop lourde (10 Mo au plus).",
+    photosSent: "{n} photo(s) jointe(s) aux brouillons.",
+    photosRejected: "{n} photo(s) refusée(s) par le serveur.",
+    bannerPhotos: "{n} photo(s) de pièces prises hors connexion pas encore envoyée(s).",
+    logoutPhotos:
+      "{n} photo(s) de pièces prises hors connexion n'ont pas encore été envoyées. Se déconnecter les effacera de cet appareil. Se déconnecter quand même ?",
+  },
+
+  review: {
+    title: "Revue automatique",
+    subtitle: "Points à vérifier détectés par des règles fixes sur les écritures de la période. Rien n'est modifié.",
+    disclaimer:
+      "Contrôles par règles écrites, sans intelligence artificielle générative : chaque constat est une piste à vérifier, pas une erreur avérée. Règles et seuils à valider par un expert-comptable guinéen.",
+    none: "Aucun point à vérifier sur cette période.",
+    summaryLabel: "Résumé de la revue",
+    severity: { important: "Important", attention: "À examiner", info: "Pour information" },
+    rules: {
+      duplicate_entries: {
+        title: "Écritures en double probables",
+        body: "Écritures validées du même journal et du même montant, à la même date avec le même libellé, ou portant la même référence. Les écritures contre-passées sont écartées.",
+      },
+      cash_credit_balance: {
+        title: "Caisse au solde créditeur",
+        body: "Une caisse ne peut pas contenir moins que rien : une sortie a sans doute été enregistrée sans l'entrée correspondante, ou sur le mauvais compte.",
+      },
+      supplier_debit_balance: {
+        title: "Fournisseurs débiteurs",
+        body: "Le fournisseur doit de l'argent à l'entreprise : règlement en double ou mal imputé, ou avance à reclasser en 409.",
+      },
+      customer_credit_balance: {
+        title: "Clients créditeurs",
+        body: "L'entreprise doit de l'argent au client : encaissement en double ou mal imputé, ou avance reçue à reclasser en 419.",
+      },
+      old_drafts: {
+        title: "Brouillons anciens",
+        body: "Brouillons datés de plus de {days} jours avant la fin de la période et jamais validés : à valider ou à supprimer.",
+      },
+      missing_attachment: {
+        title: "Écritures validées sans pièce justificative",
+        body: "Écritures validées (hors à-nouveaux et clôture) sans aucune pièce jointe, les plus gros montants en premier.",
+      },
+      unusual_amount: {
+        title: "Montants inhabituels",
+        body: "Écritures dont le montant dépasse {factor} fois le montant médian de leur journal sur la période (journaux d'au moins {min} écritures).",
+      },
+    },
+    count: "{n} constat(s)",
+    groups: "{n} groupe(s) d'écritures",
+    shown: "Les {shown} premiers sont affichés.",
+    group: "Groupe {n}",
+    draft: "Brouillon",
+    number: "n° {n}",
+    balanceAt: "Solde au {date}",
+    generatedAt: "Revue calculée le {date}, en lecture seule.",
   },
 
   cashflow: {

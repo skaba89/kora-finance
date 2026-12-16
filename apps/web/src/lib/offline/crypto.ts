@@ -28,10 +28,16 @@ export async function seal(key: CryptoKey, aad: string, value: unknown): Promise
 }
 
 export async function unseal<T>(key: CryptoKey, aad: string, sealed: Sealed): Promise<T> {
-  const plain = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: sealed.iv, additionalData: encoder.encode(aad) },
-    key,
-    sealed.data,
-  );
-  return JSON.parse(decoder.decode(plain)) as T;
+  return JSON.parse(decoder.decode(await unsealBytes(key, aad, sealed))) as T;
+}
+
+/** Contenu binaire (photo d'une pièce) : chiffré tel quel, sans passage par JSON. */
+export async function sealBytes(key: CryptoKey, aad: string, bytes: ArrayBuffer): Promise<Sealed> {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: encoder.encode(aad) }, key, bytes);
+  return { iv, data };
+}
+
+export function unsealBytes(key: CryptoKey, aad: string, sealed: Sealed): Promise<ArrayBuffer> {
+  return crypto.subtle.decrypt({ name: "AES-GCM", iv: sealed.iv, additionalData: encoder.encode(aad) }, key, sealed.data);
 }

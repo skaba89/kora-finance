@@ -55,6 +55,54 @@ vérifié, et ce qui reste.
 - À valider par un expert-comptable guinéen : un même libellé peut appeler des contreparties
   différentes ; la proposition reste un rappel de l'historique, pas une règle comptable.
 
+## 2026-12-15 — L5a : revue automatique du dossier, sans modèle de langage (PR #496)
+
+- `accounting/review.py` + `GET /companies/{id}/review` (`entries:read`, période d'un
+  exercice, instantané REPEATABLE READ). Le service est en lecture seule : aucune écriture,
+  aucun audit, rien n'est modifié.
+- 7 règles déterministes, toutes « à valider par un expert-comptable guinéen » :
+  - doublons probables (même journal et même montant, avec même date et même libellé, ou
+    même référence ; écritures contre-passées écartées) ;
+  - caisse (57) créditrice ;
+  - fournisseurs (40 hors 409) débiteurs ;
+  - clients (41 hors 419) créditeurs ;
+  - brouillons de plus de 30 jours ;
+  - écritures validées sans pièce (hors à-nouveaux et clôture) ;
+  - montants supérieurs à 10 fois la médiane du journal (journaux d'au moins 20 écritures).
+
+  Les réglages sont renvoyés à l'écran. Au plus 20 éléments sont cités par constat ; le
+  compte est exact.
+- Règle « compte d'attente » écartée : le plan SYSCOHADA chargé n'en désigne aucun (471 =
+  débiteurs et créditeurs divers). Ce point est à définir avec l'expert.
+- Écran `/dossiers/{id}/revue` (FR/EN), menu « États financiers » : résumé par gravité,
+  explication de chaque règle, liens vers l'écriture ou le grand livre du compte. Il porte
+  la mention « sans intelligence artificielle générative ».
+- Tests : `test_l5_revue.py` (5 tests : dossier vide, doublons et contre-passation, soldes
+  anormaux et date de fin, brouillons, pièces et montants atypiques, lecture seule, droits
+  et isolation), isolation inter-tenant automatique de la nouvelle route ; E2E `revue.spec.ts`.
+
+## 2026-12-15 — L3 : photos de pièces prises hors connexion (2g3b, PR #495 fusionnée)
+
+- Saisie hors connexion : bloc « Photos de la pièce (facultatif) » ; jusqu'à 5 photos ou PDF
+  par saisie, photos réduites dans le navigateur (2000 px, JPEG) avant d'être rangées.
+- IndexedDB passe en version 2 : magasin `photos` (description et contenu chiffrés à part en
+  AES-GCM, clé non exportable de l'utilisateur, identifiants liés au chiffré). La mise à niveau
+  conserve les données de la version 1.
+- Synchronisation : saisies d'abord (brouillons), puis photos des saisies devenues brouillons,
+  envoyées par la Server Action `syncOfflinePhotoAction` sur la route des pièces existante.
+  Aucun changement d'API. Le serveur relit le type réel et ignore un second envoi du même
+  fichier, donc un renvoi après une coupure ne crée pas de doublon. Photo envoyée : effacée de
+  l'appareil. Photo refusée : gardée avec le motif jusqu'à ce que la personne la retire. Rien
+  n'est validé hors connexion.
+- Bandeau et déconnexion : les photos non envoyées sont signalées ; la suppression d'une
+  saisie, la purge à la déconnexion et la rétention de 7 jours tiennent compte des photos.
+- Vérifié : tsc, eslint, 295 tests vitest (règles des photos, chiffrement binaire) ; E2E
+  `hors-connexion.spec.ts` (3 tests, dont le nouveau) et `pieces.spec.ts`, 4/4 sur ordinateur
+  et mobile en exécution séquentielle. En parallèle, sur un poste chargé, l'inscription a
+  dépassé son délai de 5 s : contention locale, sans lien avec ce lot ; la CI fait foi.
+- Reste : recette visuelle sur un vrai téléphone (appareil photo) ; mise à niveau v1 → v2
+  vérifiée par relecture du code seulement.
+
 ## 2026-12-15 — L1b/L1c : écrans du dossier de financement et page publique `/partage` (PR #492)
 
 - Écran `/dossiers/{id}/financement` (FR/EN) : visible seulement si le module `funding` est actif

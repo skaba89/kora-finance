@@ -57,6 +57,7 @@ export function companyNavigation(base: string, t: Labels, allowed: (permission:
     { label: t.statements, items: [
       item("etats-financiers", t.statements, "statements", "entries:read"),
       item("financement", t.funding, "funding", "funding:share"),
+      item("revue", t.review, "review", "entries:read"),
     ] },
     { label: t.settings, items: [
       item("parametres/entreprise", t.company, "company", "company:read"),

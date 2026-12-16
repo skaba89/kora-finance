@@ -7,10 +7,10 @@ import { en } from "./i18n/en";
 const base = "/dossiers/test";
 
 describe("navigation des dossiers", () => {
-  it("conserve tous les 25 liens distincts pour un rôle autorisé (simulation + calendrier + abonnement)", () => {
+  it("conserve tous les 26 liens distincts pour un rôle autorisé (simulation + calendrier + abonnement + revue)", () => {
     const links = companyNavigation(base, fr.nav, () => true).flatMap(g => g.items);
-    expect(links).toHaveLength(25);
-    expect(new Set(links.map(i => i.href)).size).toBe(25);
+    expect(links).toHaveLength(26);
+    expect(new Set(links.map(i => i.href)).size).toBe(26);
     expect(links.map(i => i.href)).toContain(`${base}/budgets`);
     expect(links.map(i => i.href)).toContain(`${base}/simulation-fiscale`);
     expect(links.map(i => i.href)).toContain(`${base}/calendrier-fiscal`);
@@ -48,13 +48,18 @@ describe("capacités configurées du dossier", () => {
   });
 });
 
+it("réserve la revue automatique à la lecture des écritures (L5a)", () => {
+  const hrefs = companyNavigation(base, fr.nav, permission => permission !== "entries:read").flatMap(g => g.items).map(i => i.href);
+  expect(hrefs).not.toContain(`${base}/revue`);
+});
+
 it("sépare les domaines sans dupliquer les destinations", () => {
   const groups = companyNavigation(base, fr.nav, () => true);
   expect(groups.find(g => g.label === fr.nav.treasury)?.items.map(i => i.href)).toEqual([
     `${base}/tresorerie`, `${base}/tresorerie/previsions`,
   ]);
   expect(groups.find(g => g.label === fr.nav.statements)?.items.map(i => i.href)).toEqual([
-    `${base}/etats-financiers`,
+    `${base}/etats-financiers`, `${base}/revue`,
   ]);
 });
 

@@ -6,7 +6,12 @@ import {
   expiredSynced,
   isExpired,
   itemAmount,
+  MAX_PHOTO_BYTES,
+  MAX_PHOTOS_PER_ITEM,
   outsideOpenYears,
+  type PhotoMeta,
+  photoProblem,
+  photosToSend,
   type QueueItem,
   snapshotExpiry,
   toSync,
@@ -82,5 +87,40 @@ describe("file d'attente", () => {
   it("compte les saisies par statut", () => {
     const items = [free("a", "x"), free("b", "x", "rejected"), free("c", "x", "synced"), free("d", "x")];
     expect(counts(items)).toEqual({ pending: 2, rejected: 1, synced: 1 });
+  });
+});
+
+function photo(id: string, itemId: string, createdAt: string, status: PhotoMeta["status"] = "pending"): PhotoMeta {
+  return { id, itemId, companyId: "c", name: `${id}.jpg`, type: "image/jpeg", size: 1000, createdAt, status };
+}
+
+describe("photos de pièces hors connexion (2g3b)", () => {
+  it("refuse un format, une taille ou un nombre de photos hors limites", () => {
+    expect(photoProblem({ type: "image/jpeg", size: 300_000 }, 0)).toBeNull();
+    expect(photoProblem({ type: "application/pdf", size: 1 }, MAX_PHOTOS_PER_ITEM - 1)).toBeNull();
+    expect(photoProblem({ type: "image/heic", size: 300_000 }, 0)).toBe("type");
+    expect(photoProblem({ type: "image/png", size: 0 }, 0)).toBe("size");
+    expect(photoProblem({ type: "image/png", size: MAX_PHOTO_BYTES + 1 }, 0)).toBe("size");
+    expect(photoProblem({ type: "image/png", size: 10 }, MAX_PHOTOS_PER_ITEM)).toBe("count");
+  });
+
+  it("n'envoie que les photos en attente des saisies devenues brouillons, dans l'ordre de prise", () => {
+    const synced = { ...free("a", "2026-06-09T08:00:00Z", "synced"), entryId: "e-a" };
+    const pending = free("b", "2026-06-09T09:00:00Z");
+    const photos = [
+      photo("p2", "a", "2026-06-09T08:02:00Z"),
+      photo("p1", "a", "2026-06-09T08:01:00Z"),
+      photo("p3", "a", "2026-06-09T08:03:00Z", "rejected"),
+      photo("p4", "b", "2026-06-09T09:01:00Z"),
+    ];
+    const plan = photosToSend([synced, pending], photos);
+    expect(plan.map(({ photo: p }) => p.id)).toEqual(["p1", "p2"]);
+    expect(plan.every(({ item }) => item.entryId === "e-a")).toBe(true);
+  });
+
+  it("garde une saisie synchronisée ancienne tant qu'une de ses photos reste sur l'appareil", () => {
+    const old = { ...free("a", "2026-05-01T08:00:00Z", "synced"), entryId: "e", syncedAt: "2026-05-01T09:00:00Z" };
+    expect(expiredSynced([old], NOW)).toHaveLength(1);
+    expect(expiredSynced([old], NOW, [photo("p", "a", "2026-05-01T08:01:00Z", "rejected")])).toHaveLength(0);
   });
 });
