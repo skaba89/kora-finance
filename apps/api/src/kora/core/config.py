@@ -158,6 +158,21 @@ class Settings(BaseSettings):
     # Texte reconnu conservé au plus (caractères) : une pièce n'est pas un livre.
     ai_reading_max_chars: int = Field(default=20_000, ge=1000, le=200_000)
 
+    # --- Assistant IA, lot 7B : IA générative (API Claude d'Anthropic). Désactivée par
+    # défaut : aucun appel tant que KORA_AI_CLAUDE_ENABLED n'est pas vrai ET que le
+    # module « ai » n'est pas activé pour le dossier. Seul le texte déjà reconnu d'une
+    # pièce est envoyé (jamais l'image) ; Anthropic agit en sous-traitant. Le résultat
+    # n'est qu'une PROPOSITION : aucune écriture n'est créée ni modifiée sans clic humain.
+    ai_claude_enabled: bool = False
+    anthropic_api_key: SecretStr | None = None
+    ai_claude_model: str = "claude-opus-5-5"
+    ai_claude_effort: Literal["low", "medium", "high"] = "medium"
+    ai_claude_timeout_seconds: int = Field(default=120, ge=10, le=600)
+    # Plafonds de coût (compteurs Redis, refus 429 au-delà ; panne Redis = refus) :
+    # appels par dossier et par jour, par utilisateur et par heure.
+    ai_claude_requests_per_company_day: int = Field(default=100, ge=1, le=10_000)
+    ai_claude_requests_per_user_hour: int = Field(default=30, ge=1, le=1_000)
+
     @model_validator(mode="after")
     def _check_settings(self) -> Self:
         self.web_public_url = self.web_public_url.rstrip("/")
@@ -176,6 +191,12 @@ class Settings(BaseSettings):
                 )
             if self.is_production and not self.ai_gateway_url.startswith("https://"):
                 raise ValueError("KORA_AI_GATEWAY_URL doit être en https:// en production.")
+        if self.ai_claude_enabled:
+            key = self.anthropic_api_key.get_secret_value() if self.anthropic_api_key else ""
+            if len(key) < 20:
+                raise ValueError("KORA_AI_CLAUDE_ENABLED exige KORA_ANTHROPIC_API_KEY.")
+            if not self.ai_claude_model.strip():
+                raise ValueError("KORA_AI_CLAUDE_MODEL ne peut pas être vide.")
         if self.is_production:
             if self.email_backend == "smtp" and self.smtp_security == "none":
                 raise ValueError("KORA_SMTP_SECURITY=none est interdit en production.")

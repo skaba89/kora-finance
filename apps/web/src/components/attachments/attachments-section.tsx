@@ -87,7 +87,7 @@ export async function AttachmentsSection({
                       />
                     ) : null}
                   </div>
-                  <ReadingPanel companyId={companyId} attachmentId={attachment.id} canWrite={canWrite} english={locale === "en"} />
+                  <ReadingPanel companyId={companyId} attachmentId={attachment.id} canWrite={canWrite} posted={posted} english={locale === "en"} />
                 </li>
               );
             })}

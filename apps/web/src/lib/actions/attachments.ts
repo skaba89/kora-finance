@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 
 import { api } from "@/lib/api/server";
+import { guidedBody } from "@/lib/payloads";
 
 import type { ActionState } from "./state";
 import { actionDictionary, failure } from "./support";
@@ -66,4 +67,57 @@ export async function requestAttachmentReadingAction(
   if (!response.ok) return failure(error);
   refresh();
   return { status: "success", message: english ? "Reading requested." : "Lecture demandée." };
+}
+
+/** Proposition d'écriture par l'assistant IA (7B) : le serveur décide si elle est permise. */
+export async function requestAiProposalAction(
+  companyId: string,
+  attachmentId: string,
+  english: boolean,
+  _: ActionState,
+): Promise<ActionState> {
+  const { error, response } = await (await api()).POST(
+    "/api/v1/companies/{company_id}/attachments/{attachment_id}/ai-proposal",
+    { params: { path: { company_id: companyId, attachment_id: attachmentId } } },
+  );
+  if (response.status === 503) {
+    return { status: "error", message: english ? "The AI assistant is unavailable." : "L'assistant IA est indisponible." };
+  }
+  if (!response.ok) return failure(error);
+  refresh();
+  return { status: "success", message: english ? "Proposal requested." : "Proposition demandée." };
+}
+
+const PROPOSAL_OPERATIONS = ["FACTURE_FOURNISSEUR", "ACHAT_COMPTANT"] as const;
+
+/**
+ * Application d'une proposition : seuls les champs du formulaire, relus et corrigés
+ * par la personne, sont envoyés. L'API reconstruit l'écriture (saisie guidée) et
+ * remplace le brouillon ; une écriture validée est refusée.
+ */
+export async function applyAiProposalAction(
+  companyId: string,
+  attachmentId: string,
+  decimals: number,
+  _: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const t = await actionDictionary();
+  const operation = PROPOSAL_OPERATIONS.find((op) => op === formData.get("operation"));
+  if (!operation) return { status: "error", message: t.attachments.proposalOperationRequired };
+  const parsed = guidedBody(formData, operation, decimals);
+  if ("error" in parsed) {
+    return { status: "error", message: parsed.error === "amount" ? t.guided.invalidAmount : t.guided.invalidDate };
+  }
+  // Seul le compte utile à l'opération choisie est transmis.
+  const body = operation === "ACHAT_COMPTANT"
+    ? { ...parsed.body, party_account_id: null }
+    : { ...parsed.body, treasury_account_id: null };
+  const { error, response } = await (await api()).POST(
+    "/api/v1/companies/{company_id}/attachments/{attachment_id}/ai-proposal/apply",
+    { params: { path: { company_id: companyId, attachment_id: attachmentId } }, body },
+  );
+  if (!response.ok) return failure(error);
+  refresh();
+  return { status: "success", message: t.attachments.proposalApplied };
 }

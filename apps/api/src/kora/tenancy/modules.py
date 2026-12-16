@@ -67,7 +67,9 @@ CATALOG: Mapping[Module, ModuleDefinition] = MappingProxyType(
         # Phase 6 : paquet figé et liens de consultation signés, révocables et
         # expirables ; livré, désactivé par défaut (données transmises à un tiers).
         Module.FUNDING: ModuleDefinition(True, frozenset({Module.ACCOUNTING})),
-        Module.AI: ModuleDefinition(False),
+        # Lot 7B : propositions d'écriture par l'IA générative (Claude) ; livré,
+        # désactivé par défaut (texte des pièces transmis à un sous-traitant).
+        Module.AI: ModuleDefinition(True, frozenset({Module.ACCOUNTING})),
         Module.MAKITIPLUS: ModuleDefinition(False, frozenset({Module.SALES})),
         Module.PAYMENTS: ModuleDefinition(False, frozenset({Module.TREASURY})),
         # P17 : registre et paie en SIMULATION uniquement ; désactivé par défaut.

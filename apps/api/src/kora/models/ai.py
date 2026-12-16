@@ -74,3 +74,54 @@ class AttachmentReading(Base):
         CheckConstraint("pages IS NULL OR pages >= 0", name="pages_positive"),
         CheckConstraint("(status = 'failed') = (error_code IS NOT NULL)", name="error_iff_failed"),
     )
+
+
+class ProposalStatus(StrEnum):
+    PENDING = "pending"
+    SUCCEEDED = "succeeded"
+    FAILED = "failed"
+
+
+class AiProposal(Base):
+    """Lot 7B : proposition d'écriture rédigée par l'IA à partir de la lecture d'une
+    pièce. Jamais appliquée seule : la personne la corrige puis la confirme, ce qui
+    remplace le brouillon de l'écriture de la pièce (`applied_at`)."""
+
+    __tablename__ = "ai_proposals"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))
+    attachment_id: Mapped[uuid.UUID]
+    status: Mapped[str] = mapped_column(String(16))
+    # Champs contrôlés (montants en chaînes de chiffres) et liste des contrôles.
+    proposal: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    error_code: Mapped[str | None] = mapped_column(String(40))
+    model: Mapped[str | None] = mapped_column(String(64))
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    requested_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    applied_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    applied_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = created_at_column()
+    updated_at: Mapped[datetime] = updated_at_column()
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "attachment_id"),
+        ForeignKeyConstraint(
+            ["tenant_id", "attachment_id"],
+            ["attachments.tenant_id", "attachments.id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint("status IN ('pending', 'succeeded', 'failed')", name="status_valid"),
+        CheckConstraint("(status = 'failed') = (error_code IS NOT NULL)", name="error_iff_failed"),
+        CheckConstraint(
+            "(input_tokens IS NULL OR input_tokens >= 0) "
+            "AND (output_tokens IS NULL OR output_tokens >= 0)",
+            name="tokens_positive",
+        ),
+        CheckConstraint(
+            "(applied_at IS NULL) = (applied_by_user_id IS NULL)", name="applied_consistent"
+        ),
+        CheckConstraint("applied_at IS NULL OR status = 'succeeded'", name="applied_if_succeeded"),
+    )
