@@ -3,6 +3,32 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-16 — 7D : questions en langage naturel sur les chiffres du dossier
+
+- Principe : **l'IA ne calcule rien et ne voit aucun montant**. Claude reçoit la
+  question, la date du jour, les exercices et le plan de comptes (numéros, libellés) ;
+  il renvoie un **plan** : un indicateur d'un catalogue fermé (trésorerie, chiffre
+  d'affaires, produits, charges, résultat provisoire, créances clients, dettes
+  fournisseurs, solde ou mouvements d'un compte/groupe), deux dates et, au besoin, un
+  préfixe de compte. Aucune requête SQL n'est construite à partir de la réponse.
+- API : `kora/ai/questions.py` (pur : catalogue, consignes, contrôle du plan —
+  hors catalogue, date illisible, période inversée, préfixe absent/non numérique ou
+  inconnu du plan) ; `kora/accounting/ai_questions.py` (hors `kora.ai`) : demande
+  auditée (l'audit ne garde que la longueur de la question), plafonds communs 7B/7C,
+  calcul par `reports.trial_balance` sur les écritures validées, mêmes regroupements
+  que le tableau de bord ; période ramenée à l'exercice et « avant inventaire »
+  signalés ; réponse enregistrée avec la date de calcul. Table `ai_questions`
+  (migration 0064, RLS forcée, sans DELETE pour `kora_app`). Routes
+  `POST/GET /ai/questions`, `GET /ai/questions/{id}` (`entries:read`) ; historique
+  propre à chaque personne ; question sans réponse après 10 min présentée « perdue ».
+- Web : page « Questions IA » (navigation visible seulement si le module IA est actif),
+  formulaire, historique, chiffres et principaux comptes, points d'attention.
+- Vérifié : migration 0064 montée/descendue/remontée, `alembic check`, ruff, mypy,
+  28 tests 7D (valeurs identiques au test du tableau de bord, aucun montant dans le
+  prompt, plans refusés sans calcul, isolation, historique, plafond) ; typecheck,
+  eslint, vitest web.
+- Reste : 7E (revue commentée).
+
 ## 2026-12-16 — 7C : catégorisation en lot des relevés par l'IA générative (Claude)
 
 - Suite de 7B (même moteur, mêmes garde-fous) : « relevés catégorisés en lot ».
@@ -27,7 +53,7 @@ vérifié, et ce qui reste.
 - Vérifié : migration 0063 montée/descendue/remontée, `alembic check`, ruff, mypy,
   13 tests 7C, suites IA, trésorerie, isolation, permissions, garde-fous ; typecheck
   et eslint web.
-- Reste : 7D (questions sur métriques paramétrées), 7E (revue commentée).
+- Reste : 7D (livré ensuite), 7E (revue commentée).
 
 ## 2026-12-16 — 7B : proposition d'écriture par l'IA générative à partir d'une pièce (DSIG + Claude)
 

@@ -641,6 +641,48 @@ export interface paths {
         patch: operations["update_account_api_v1_companies__company_id__accounts__account_id__patch"];
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/ai/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Questions
+         * @description Vingt dernières questions de la personne connectée dans ce dossier.
+         */
+        get: operations["list_questions_api_v1_companies__company_id__ai_questions_get"];
+        put?: never;
+        /**
+         * Ask Question
+         * @description Pose une question sur les chiffres du dossier (tâche de fond). L'IA choisit un
+         *     indicateur ; Kora calcule la réponse sur les écritures validées.
+         */
+        post: operations["ask_question_api_v1_companies__company_id__ai_questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/ai/questions/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Question */
+        get: operations["get_question_api_v1_companies__company_id__ai_questions__question_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/analytics/axes": {
         parameters: {
             query?: never;
@@ -5465,6 +5507,57 @@ export interface components {
             /** Offset */
             offset: number;
         };
+        /** AnswerDetail */
+        AnswerDetail: {
+            /**
+             * Amount
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            amount: string;
+            /** Label */
+            label: string;
+            /** Number */
+            number: string;
+        };
+        /** AnswerOut */
+        AnswerOut: {
+            /** Account Prefix */
+            account_prefix: string | null;
+            /** Accounts Count */
+            accounts_count: number;
+            /** Checks */
+            checks: string[];
+            /** Credit */
+            credit: string | null;
+            /** Currency */
+            currency: string;
+            /**
+             * Date From
+             * @description Début de période ; null pour un solde à une date
+             */
+            date_from: string | null;
+            /** Date To */
+            date_to: string;
+            /** Debit */
+            debit: string | null;
+            /**
+             * Details
+             * @description Principaux comptes (10 au plus)
+             */
+            details: components["schemas"]["AnswerDetail"][];
+            /** Fiscal Year End */
+            fiscal_year_end: string;
+            /** Fiscal Year Start */
+            fiscal_year_start: string;
+            metric: components["schemas"]["Metric"];
+            /** Understood As */
+            understood_as: string;
+            /**
+             * Value
+             * @description Valeur calculée par Kora, unités mineures
+             */
+            value: string;
+        };
         /** ArchiveStateOut */
         ArchiveStateOut: {
             /** Archive Reason */
@@ -9548,6 +9641,11 @@ export interface components {
         MemberUpdate: {
             role: components["schemas"]["Role"];
         };
+        /**
+         * Metric
+         * @enum {string}
+         */
+        Metric: "TRESORERIE" | "CHIFFRE_AFFAIRES" | "PRODUITS" | "CHARGES" | "RESULTAT" | "CREANCES_CLIENTS" | "DETTES_FOURNISSEURS" | "SOLDE_COMPTE" | "MOUVEMENTS_COMPTE";
         /** MfaRequiredResponse */
         MfaRequiredResponse: {
             /** Expires In */
@@ -11827,6 +11925,40 @@ export interface components {
             reference: string | null;
             /** Refunded On */
             refunded_on: string;
+        };
+        /** QuestionIn */
+        QuestionIn: {
+            /** Question */
+            question: string;
+        };
+        /** QuestionOut */
+        QuestionOut: {
+            answer: components["schemas"]["AnswerOut"] | null;
+            /** Completed At */
+            completed_at: string | null;
+            /** Created At */
+            created_at: string;
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Model */
+            model: string | null;
+            /** Question */
+            question: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "succeeded" | "failed" | "expired";
+            /**
+             * Understood As
+             * @description Ce que l'IA a compris (plan), le cas échéant
+             */
+            understood_as: string | null;
         };
         /** QuotaDimensionOut */
         QuotaDimensionOut: {
@@ -16403,6 +16535,215 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_questions_api_v1_companies__company_id__ai_questions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_question_api_v1_companies__company_id__ai_questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_question_api_v1_companies__company_id__ai_questions__question_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

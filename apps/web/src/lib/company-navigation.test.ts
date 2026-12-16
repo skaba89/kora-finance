@@ -100,3 +100,14 @@ describe("dossier de financement (L1)", () => {
     expect(links(p => p !== "funding:share", "enabled")).not.toContain(`${base}/financement`);
   });
 });
+
+describe("questions IA (7D)", () => {
+  const links = (allowed: (p: string) => boolean, status?: "enabled" | "disabled") =>
+    companyNavigation(base, fr.nav, allowed, status && [{ module: "ai", configured_status: status }]).flatMap(g => g.items).map(i => i.href);
+  it("exige le module IA actif et la lecture des écritures", () => {
+    expect(links(() => true, "enabled")).toContain(`${base}/assistant`);
+    expect(links(() => true, "disabled")).not.toContain(`${base}/assistant`);
+    expect(links(() => true)).not.toContain(`${base}/assistant`);
+    expect(links(p => p !== "entries:read", "enabled")).not.toContain(`${base}/assistant`);
+  });
+});

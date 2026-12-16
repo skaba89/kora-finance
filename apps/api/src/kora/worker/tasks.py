@@ -378,6 +378,20 @@ def categorize_statement(tenant_id: str, categorization_id: str) -> None:
         statement_categories.perform(session, uuid.UUID(categorization_id))
 
 
+@dramatiq.actor(max_retries=0, time_limit=5 * 60_000)
+def answer_question(tenant_id: str, question_id: str) -> None:
+    """Question en langage naturel (7D) : plan par l'IA, chiffres calculés par Kora.
+    Aucun réessai automatique (coût) : un échec est enregistré, la personne repose
+    la question."""
+    from kora.accounting import ai_questions  # noqa: PLC0415  (même cycle d'import)
+
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("answer_question", tenant_id)
+            return
+        ai_questions.perform(session, uuid.UUID(question_id))
+
+
 @dramatiq.actor(max_retries=0, time_limit=20 * 60_000)
 def run_import_job(tenant_id: str, job_id: str) -> None:
     """Précontrôle, confirmation ou validation en masse d'un import (lot L2).
