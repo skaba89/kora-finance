@@ -16,9 +16,12 @@ import {
   getCompany,
   getModuleCapabilities,
   getPartners,
+  getFiscalYears,
+  getPurchaseBudgets,
   getPurchaseOrders,
   getTaxRates,
 } from "@/lib/dal";
+import { formatDate } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { getDictionary } from "@/lib/i18n/server";
 import { tablePreferences, tableRange } from "@/lib/table-preferences";
@@ -42,15 +45,30 @@ export default async function PurchaseOrdersPage({
   const { size, page, offset } = tablePreferences(query);
   const status = PURCHASE_ORDER_STATUSES.find((value) => value === query.statut);
   const search = typeof query.q === "string" && query.q.trim() ? query.q.trim().slice(0, 100) : undefined;
-  const [{ t }, company, orders, partners, taxRates, capabilities] = await Promise.all([
-    getDictionary(),
-    getCompany(companyId),
-    getPurchaseOrders(companyId, { status, q: search, limit: size, offset }),
-    getPartners(companyId, { limit: 200, offset: 0 }),
-    getTaxRates(companyId),
-    getModuleCapabilities(companyId),
-  ]);
+  const [{ t }, company, orders, partners, taxRates, capabilities, budgets, fiscalYears] =
+    await Promise.all([
+      getDictionary(),
+      getCompany(companyId),
+      getPurchaseOrders(companyId, { status, q: search, limit: size, offset }),
+      getPartners(companyId, { limit: 200, offset: 0 }),
+      getTaxRates(companyId),
+      getModuleCapabilities(companyId),
+      getPurchaseBudgets(companyId),
+      getFiscalYears(companyId),
+    ]);
   const po = t.purchaseOrders;
+  // Budgets des exercices ouverts, libellés avec leur exercice.
+  const openYears = new Map(
+    fiscalYears
+      .filter((year) => year.status === "OPEN")
+      .map((year) => [year.id, `${formatDate(year.start_date)} – ${formatDate(year.end_date)}`]),
+  );
+  const budgetOptions = budgets.items
+    .filter((budget) => openYears.has(budget.fiscal_year_id))
+    .map((budget) => ({
+      value: budget.id,
+      label: `${budget.label} (${openYears.get(budget.fiscal_year_id)})`,
+    }));
   const manage = can(company, "purchases:manage");
   const canCreate =
     manage &&
@@ -79,9 +97,12 @@ export default async function PurchaseOrdersPage({
         }
       />
       <p className="text-muted-foreground -mt-4 mb-4 text-xs">{po.noPostingNotice}</p>
-      <p className="mb-4 text-sm">
+      <p className="mb-4 flex flex-wrap gap-4 text-sm">
         <Link href={`/dossiers/${companyId}/achats`} className="text-primary underline-offset-4 hover:underline">
           {po.backToPurchases}
+        </Link>
+        <Link href={`/dossiers/${companyId}/achats/budgets`} className="text-primary underline-offset-4 hover:underline">
+          {po.budgetsLink}
         </Link>
       </p>
 
@@ -129,6 +150,7 @@ export default async function PurchaseOrdersPage({
           companyId={companyId}
           partners={partners.items}
           rateOptions={activeRateOptions(taxRates)}
+          budgetOptions={budgetOptions}
           t={t}
         />
       )}

@@ -474,6 +474,25 @@ export async function getPurchaseOrders(
     }),
   );
 }
+/** Budgets d'achat (L04) avec leur consommation : engagé, en attente, disponible. */
+export async function getPurchaseBudgets(companyId: string, fiscalYearId?: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/purchase-budgets", {
+      params: {
+        path: { company_id: companyId },
+        query: fiscalYearId ? { fiscal_year_id: fiscalYearId } : {},
+      },
+    }),
+  );
+}
+/** Règles d'approbation datées des bons de commande (version en vigueur + historique). */
+export async function getPurchaseApprovalRules(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/purchase-approval-rules", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
 /** Détail d'un bon de commande : lignes, décision et factures issues. */
 export async function getPurchaseOrder(companyId: string, orderId: string) {
   return read(

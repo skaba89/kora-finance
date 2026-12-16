@@ -3,6 +3,36 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-16 — L04 : budgets d'achat, engagements et règles d'approbation datées
+
+- Constat (audit FINAL99, suite de F-05) : les bons de commande (L03) étaient approuvés
+  sans référence budgétaire ni seuil de montant ; un dirigeant seul pouvait tout valider.
+- Migration **0061** : `purchase_budgets` (enveloppe HT par exercice, libellé unique) et
+  `purchase_approval_rules` (versions datées : seuil de double validation TTC, seuil
+  d'alerte budgétaire), RLS forcée ; versions de règles **jamais modifiées** (déclencheur,
+  suppression admise seulement par la cascade du dossier) ; `purchase_orders.budget_id`
+  (clé étrangère composite : budget et bon du même exercice) et `over_budget` (contrainte :
+  approuvé, budget présent, justification écrite) ; déclencheur des bons étendu (budget
+  figé après soumission, dépassement figé avec la décision).
+- Service `purchases/budgets.py` + routes `/purchase-budgets`, `/purchase-approval-rules`
+  (lecture `purchases:read`, gestion `purchases:approve`) : engagé = bons approuvés,
+  en attente = bons soumis, disponible (négatif si dépassé), niveau ok/alerte/dépassé ;
+  approbation au-delà du disponible exigeant un commentaire (audit `depassement_budget`,
+  budget verrouillé pour sérialiser deux approbations) ; au-delà du seuil de double
+  validation, auto-validation refusée même sans autre approbateur ; une règle ne prend
+  pas effet dans le passé. Aucune écriture comptable.
+- Écrans : `/achats/budgets` (budgets et consommation, création, révision du montant,
+  suppression ; règle en vigueur, historique, nouvelle version), budget au choix sur le
+  formulaire de bon, budget et dépassement sur la fiche du bon ; FR/EN.
+- Tests : `test_l04_budgets.py` (engagement et alerte, dépassement justifié, annulation
+  qui libère, exercice du budget, libellé unique, seuil de double validation, règles
+  datées figées par la base, budget et justification imposés par la base) ; isolation
+  des routes achats (102), permissions, garde-fous, RLS et migrations verts en local ;
+  E2E `budgets-achats.spec.ts` vérifié par la CI.
+- Reste : circuit d'approbation à plusieurs niveaux, budgets par compte de charge ;
+  montants HT, seuil TTC et alerte par défaut (80 %) à valider par un expert-comptable
+  guinéen.
+
 ## 2026-12-16 — L03 : bons de commande fournisseurs et circuit d'approbation (API + écrans, PR #498)
 
 - Constat (audit FINAL99, F-05) : les achats commençaient à la facture ; aucun bon de

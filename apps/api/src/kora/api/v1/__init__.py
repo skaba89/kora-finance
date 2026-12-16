@@ -31,6 +31,7 @@ from kora.api.v1 import (
     partners,
     payroll,
     prospects,
+    purchase_budgets,
     purchase_orders,
     purchases,
     reports,
@@ -78,4 +79,5 @@ ROUTERS: tuple[APIRouter, ...] = (
     sales.router,
     purchases.router,
     purchase_orders.router,
+    purchase_budgets.router,
 )

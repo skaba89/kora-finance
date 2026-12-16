@@ -131,11 +131,14 @@ export function PurchaseOrderCreateCard({
   companyId,
   partners,
   rateOptions,
+  budgetOptions,
   t,
 }: {
   companyId: string;
   partners: { id: string; name: string }[];
   rateOptions: { value: string; label: string }[];
+  /** Budgets d'achat proposés (libellé et exercice) ; l'API vérifie l'exercice. */
+  budgetOptions: { value: string; label: string }[];
   t: Dictionary;
 }) {
   const po = t.purchaseOrders;
@@ -166,6 +169,15 @@ export function PurchaseOrderCreateCard({
             <Field label={po.reference} name="reference" id="bon-commande-reference" maxLength={100} />
             <Field label={po.orderDate} name="order_date" id="bon-commande-date" type="date" />
             <Field label={po.expectedOn} name="expected_on" id="bon-commande-livraison" type="date" />
+            {budgetOptions.length > 0 ? (
+              <SelectField
+                label={po.budget}
+                name="budget_id"
+                id="bon-commande-budget"
+                hint={po.budgetHint}
+                options={[{ value: "", label: po.budgetNone }, ...budgetOptions]}
+              />
+            ) : null}
           </div>
           {DOCUMENT_LINE_SLOTS.map((slot) => (
             <fieldset key={slot} className="grid gap-3 rounded-md border p-3 sm:grid-cols-6">

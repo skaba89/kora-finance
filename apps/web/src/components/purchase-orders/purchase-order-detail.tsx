@@ -78,7 +78,16 @@ export function PurchaseOrderLinesCard({ order, t }: { order: PurchaseOrderDetai
 }
 
 /** Traçabilité du circuit : soumission, décision, auto-validation, annulation. */
-export function PurchaseOrderWorkflowCard({ order, t }: { order: PurchaseOrderDetail; t: Dictionary }) {
+export function PurchaseOrderWorkflowCard({
+  order,
+  budgetLabel,
+  t,
+}: {
+  order: PurchaseOrderDetail;
+  /** Libellé du budget engagé, s'il y en a un (L04). */
+  budgetLabel?: string;
+  t: Dictionary;
+}) {
   const po = t.purchaseOrders;
   return (
     <Card className="mt-6">
@@ -91,6 +100,7 @@ export function PurchaseOrderWorkflowCard({ order, t }: { order: PurchaseOrderDe
           <Row label={po.orderDate} value={formatDate(order.order_date)} />
           {order.expected_on ? <Row label={po.expectedOn} value={formatDate(order.expected_on)} /> : null}
           {order.reference ? <Row label={po.reference} value={order.reference} /> : null}
+          <Row label={po.budget} value={budgetLabel ?? po.budgetNone} />
           {order.submitted_at ? <Row label={po.submittedAt} value={formatDateTime(order.submitted_at)} /> : null}
           {order.decided_at ? <Row label={po.decidedAt} value={formatDateTime(order.decided_at)} /> : null}
           {order.decision_comment ? <Row label={po.decisionComment} value={order.decision_comment} /> : null}
@@ -101,6 +111,11 @@ export function PurchaseOrderWorkflowCard({ order, t }: { order: PurchaseOrderDe
         {order.self_approved ? (
           <p role="note" className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
             {po.selfApproved}
+          </p>
+        ) : null}
+        {order.over_budget ? (
+          <p className="rounded-md border border-red-300 bg-red-50 p-3 text-sm text-red-900 dark:border-red-800 dark:bg-red-950 dark:text-red-100">
+            {po.overBudget}
           </p>
         ) : null}
         <p className="text-muted-foreground text-xs">{po.approvalNotice}</p>
@@ -222,7 +237,13 @@ export function PurchaseOrderActionsCard({
               submitLabel={po.approve}
               pendingLabel={pending}
             >
-              <Field label={po.approveComment} name="comment" id="bon-commande-commentaire" maxLength={1000} />
+              <Field
+                label={po.approveComment}
+                name="comment"
+                id="bon-commande-commentaire"
+                maxLength={1000}
+                hint={order.budget_id ? po.approveBudgetHint : undefined}
+              />
             </ActionForm>
             <ActionForm
               action={rejectPurchaseOrderAction.bind(null, companyId, id)}

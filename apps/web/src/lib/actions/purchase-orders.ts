@@ -50,6 +50,7 @@ export async function createPurchaseOrderAction(
         expected_on: field(formData, "expected_on") || undefined,
         reference: field(formData, "reference") || undefined,
         notes: field(formData, "notes") || undefined,
+        budget_id: field(formData, "budget_id") || undefined,
       },
     },
   );
