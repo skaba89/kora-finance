@@ -366,6 +366,19 @@ def propose_from_attachment(tenant_id: str, proposal_id: str) -> None:
 
 
 @dramatiq.actor(max_retries=0, time_limit=20 * 60_000)
+def categorize_statement(tenant_id: str, categorization_id: str) -> None:
+    """Catégorisation en lot d'un relevé par l'IA (7C). Aucun réessai automatique
+    (coût) : un échec est enregistré avec son code et la personne relance."""
+    from kora.ai import statement_categories  # noqa: PLC0415  (même cycle d'import)
+
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("categorize_statement", tenant_id)
+            return
+        statement_categories.perform(session, uuid.UUID(categorization_id))
+
+
+@dramatiq.actor(max_retries=0, time_limit=20 * 60_000)
 def run_import_job(tenant_id: str, job_id: str) -> None:
     """Précontrôle, confirmation ou validation en masse d'un import (lot L2).
 

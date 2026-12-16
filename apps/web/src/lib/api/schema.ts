@@ -4077,6 +4077,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/treasury/statements/{statement_id}/ai-categorization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Categorization */
+        get: operations["get_categorization_api_v1_companies__company_id__treasury_statements__statement_id__ai_categorization_get"];
+        put?: never;
+        /**
+         * Request Categorization
+         * @description Demande à l'assistant IA une contrepartie pour chaque ligne en attente du relevé
+         *     (tâche de fond). Rien n'est enregistré en comptabilité.
+         */
+        post: operations["request_categorization_api_v1_companies__company_id__treasury_statements__statement_id__ai_categorization_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/treasury/statements/{statement_id}/lines": {
         parameters: {
             query?: never;
@@ -4091,6 +4113,27 @@ export interface paths {
         get: operations["list_statement_lines_api_v1_companies__company_id__treasury_statements__statement_id__lines_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/treasury/statements/{statement_id}/lines/{line_id}/ai-apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Categorization
+         * @description Enregistre le mouvement de la ligne avec la contrepartie **confirmée** (écriture
+         *     validée) puis rapproche la ligne. Une seule application par ligne.
+         */
+        post: operations["apply_categorization_api_v1_companies__company_id__treasury_statements__statement_id__lines__line_id__ai_apply_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -6391,6 +6434,47 @@ export interface components {
              * @description Variation de trésorerie de la période
              */
             variation: string;
+        };
+        /** CategorizationOut */
+        CategorizationOut: {
+            /** Completed At */
+            completed_at: string | null;
+            /** Created At */
+            created_at: string;
+            /** Error Code */
+            error_code: string | null;
+            /** Lines */
+            lines: components["schemas"]["LineCategoryOut"][];
+            /** Lines Sent */
+            lines_sent: number | null;
+            /** Model */
+            model: string | null;
+            /**
+             * Statement Id
+             * Format: uuid
+             */
+            statement_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "succeeded" | "failed";
+        };
+        /** CategoryApply */
+        CategoryApply: {
+            /**
+             * Counterpart Account Id
+             * Format: uuid
+             * @description Compte confirmé par la personne : la proposition ou un autre.
+             */
+            counterpart_account_id: string;
+        };
+        /** CategoryCheck */
+        CategoryCheck: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
         };
         /** CenterTotalOut */
         CenterTotalOut: {
@@ -9132,6 +9216,36 @@ export interface components {
             id: string;
             /** Suspended */
             suspended: boolean;
+        };
+        /**
+         * LineCategoryOut
+         * @description Contrepartie proposée pour une ligne : à confirmer, jamais appliquée seule.
+         */
+        LineCategoryOut: {
+            /** Account Id */
+            account_id: string | null;
+            /** Account Label */
+            account_label: string | null;
+            /** Account Number */
+            account_number: string | null;
+            /** Applied Movement Id */
+            applied_movement_id: string | null;
+            /** Checks */
+            checks: components["schemas"]["CategoryCheck"][];
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Line No */
+            line_no: number;
+            /** Reason */
+            reason: string;
         };
         /** LiveResponse */
         LiveResponse: {
@@ -30577,6 +30691,162 @@ export interface operations {
             };
         };
     };
+    get_categorization_api_v1_companies__company_id__treasury_statements__statement_id__ai_categorization_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statement_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorizationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_categorization_api_v1_companies__company_id__treasury_statements__statement_id__ai_categorization_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statement_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Catégorisation déjà faite ou en cours */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorizationOut"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorizationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_statement_lines_api_v1_companies__company_id__treasury_statements__statement_id__lines_get: {
         parameters: {
             query?: {
@@ -30624,6 +30894,80 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    apply_categorization_api_v1_companies__company_id__treasury_statements__statement_id__lines__line_id__ai_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statement_id: string;
+                line_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryApply"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementLineSet"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -240,3 +240,44 @@ export async function deleteStatementAction(
   refresh();
   return { status: "success", message: (await actionDictionary()).treasury.releves.deleted };
 }
+
+/** Catégorisation du relevé par l'assistant IA (7C) : le serveur décide si elle est permise. */
+export async function requestStatementCategorizationAction(
+  companyId: string,
+  statementId: string,
+  _: ActionState,
+): Promise<ActionState> {
+  const t = await actionDictionary();
+  const { error, response } = await (await api()).POST(
+    "/api/v1/companies/{company_id}/treasury/statements/{statement_id}/ai-categorization",
+    { params: { path: { company_id: companyId, statement_id: statementId } } },
+  );
+  if (response.status === 503) return { status: "error", message: t.treasury.ai.unavailable };
+  if (!response.ok) return failure(error);
+  refresh();
+  return { status: "success", message: t.treasury.ai.requested };
+}
+
+/**
+ * Applique, pour UNE ligne, la contrepartie confirmée : l'API enregistre le mouvement
+ * (écriture validée) puis rapproche la ligne. Une seule application par ligne.
+ */
+export async function applyStatementCategoryAction(
+  companyId: string,
+  statementId: string,
+  lineId: string,
+  accountId: string,
+  _: ActionState,
+): Promise<ActionState> {
+  const t = await actionDictionary();
+  const { error, response } = await (await api()).POST(
+    "/api/v1/companies/{company_id}/treasury/statements/{statement_id}/lines/{line_id}/ai-apply",
+    {
+      params: { path: { company_id: companyId, statement_id: statementId, line_id: lineId } },
+      body: { counterpart_account_id: accountId },
+    },
+  );
+  if (!response.ok) return failure(error);
+  refresh();
+  return { status: "success", message: t.treasury.ai.applied };
+}
