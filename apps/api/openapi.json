@@ -3419,6 +3419,81 @@
         "title": "CompanyUsageOut",
         "type": "object"
       },
+      "CounterpartSuggestionOut": {
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "account_label": {
+            "title": "Account Label",
+            "type": "string"
+          },
+          "account_number": {
+            "title": "Account Number",
+            "type": "string"
+          },
+          "example_date": {
+            "format": "date",
+            "title": "Example Date",
+            "type": "string"
+          },
+          "example_label": {
+            "title": "Example Label",
+            "type": "string"
+          },
+          "similarity": {
+            "description": "Meilleure ressemblance, en pourcentage.",
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Similarity",
+            "type": "integer"
+          },
+          "uses": {
+            "description": "Mouvements passés semblables qui ont utilisé ce compte.",
+            "title": "Uses",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "account_id",
+          "account_number",
+          "account_label",
+          "uses",
+          "similarity",
+          "example_label",
+          "example_date"
+        ],
+        "title": "CounterpartSuggestionOut",
+        "type": "object"
+      },
+      "CounterpartSuggestionsOut": {
+        "properties": {
+          "history_limit": {
+            "title": "History Limit",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CounterpartSuggestionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "min_similarity": {
+            "title": "Min Similarity",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "min_similarity",
+          "history_limit"
+        ],
+        "title": "CounterpartSuggestionsOut",
+        "type": "object"
+      },
       "DailyProjectionOut": {
         "properties": {
           "balance": {
@@ -43487,6 +43562,112 @@
           }
         ],
         "summary": "Import Statement",
+        "tags": [
+          "trésorerie"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/treasury/counterpart-suggestions": {
+      "get": {
+        "description": "Comptes de contrepartie utilisés par les mouvements passés au libellé proche (L5b).\n\nProposition déterministe et expliquée, jamais appliquée : la saisie reste un choix\nexplicite de la personne. Lecture seule.",
+        "operationId": "counterpart_suggestions_api_v1_companies__company_id__treasury_counterpart_suggestions_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "label",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Label",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": true,
+            "schema": {
+              "enum": [
+                "DEPOT",
+                "RETRAIT",
+                "FRAIS"
+              ],
+              "title": "Kind",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CounterpartSuggestionsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Counterpart Suggestions",
         "tags": [
           "trésorerie"
         ]

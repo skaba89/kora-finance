@@ -17,6 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { CounterpartField } from "@/components/treasury/counterpart-field";
 import { StatementUploadForm } from "@/components/treasury/statement-upload-form";
 import {
   createTreasuryAccountAction,
@@ -571,16 +572,19 @@ export default async function TreasuryPage({
                     step="1"
                   />
                   <Field id="treasury-movement-date" label={t.treasury.movementDate} name="movement_date" type="date" required />
-                  <Field id="treasury-movement-label" label={t.treasury.label} name="label" required maxLength={200} />
-                  <SelectField
-                    label={t.treasury.counterpart}
-                    name="counterpart_account_id"
-                    required
-                    hint={t.treasury.counterpartHint}
-                    options={glAccounts.map((account) => ({
+                  <CounterpartField
+                    companyId={companyId}
+                    locale={locale}
+                    accounts={glAccounts.map((account) => ({
                       value: account.id,
                       label: `${account.number} — ${account.label}`,
                     }))}
+                    labels={{
+                      label: t.treasury.label,
+                      counterpart: t.treasury.counterpart,
+                      counterpartHint: t.treasury.counterpartHint,
+                      ...t.treasury.suggestions,
+                    }}
                   />
                   <Field id="treasury-movement-reference" label={t.treasury.reference} name="reference" maxLength={60} />
                 </ActionForm>
