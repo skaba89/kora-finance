@@ -438,8 +438,10 @@ texte reconnu seulement) : contrôles déterministes, application par une person
 au seul brouillon de la pièce, désactivée par défaut (`KORA_AI_CLAUDE_ENABLED` +
 module « Assistant IA »), plafonds de coût. ✅ **7C** catégorisation en lot des
 relevés (liste fermée de comptes, application ligne par ligne par une personne :
-mouvement validé puis rapprochement, une seule fois). **Reste** : 7D questions sur
-métriques paramétrées, 7E revue commentée.
+mouvement validé puis rapprochement, une seule fois). ✅ **7D** questions en langage
+naturel : l'IA choisit un indicateur d'un catalogue fermé sans voir aucun montant,
+Kora calcule sur les écritures validées. **Reste** :
+7E revue commentée.
 
 ## Phase 8 — Espace cabinet et abonnements
 Tableau de bord de portefeuille, affectation des collaborateurs, plans et limites,

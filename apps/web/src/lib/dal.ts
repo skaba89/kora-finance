@@ -639,3 +639,12 @@ export async function getImportMappingRuns(companyId: string) {
     }),
   );
 }
+
+/** Dernières questions IA de la personne connectée dans le dossier (7D). */
+export async function getAiQuestions(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/ai/questions", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
