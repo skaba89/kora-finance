@@ -3,6 +3,49 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-16 — L04 : engagements des bons sur les budgets de charges (V07) et règles d'approbation datées (PR #499)
+
+- Constat (audit FINAL99, suite de F-05) : les bons de commande (L03) étaient approuvés
+  sans référence budgétaire ni seuil de montant ; un dirigeant seul pouvait tout valider.
+- Décision de l'utilisateur : **une seule notion de budget**. La première version
+  (table `purchase_budgets` séparée) est abandonnée avant fusion ; les bons engagent les
+  budgets de charges existants de V07 (`expense_budgets` : un compte par exercice,
+  révisions motivées).
+- Migration **0061** : `purchase_approval_rules` (versions datées : seuil de double
+  validation TTC, seuil d'alerte budgétaire), RLS forcée, versions **jamais modifiées**
+  (déclencheur, suppression admise seulement par la cascade du dossier) ;
+  `purchase_orders.budget_id` → `expense_budgets` (clé étrangère composite, budget et bon
+  du même exercice, nouvelle contrainte unique `(tenant_id, fiscal_year_id, id)`) et
+  `over_budget` (contrainte : approuvé, budget présent, justification écrite) ;
+  déclencheur des bons étendu (budget figé après soumission, dépassement figé avec la
+  décision). Montée, descente et remontée vérifiées, `alembic check` propre.
+- Service `purchases/budgets.py` : réalisé = écritures validées de l'exercice sur le
+  compte (comme V07) ; **engagé** = bons approuvés, HT diminué du HT de leurs factures
+  émises **et comptabilisées** (déjà dans le réalisé : jamais comptées deux fois) ;
+  en attente = bons soumis ; disponible = budget − réalisé − engagé. Approbation au-delà
+  exigeant un commentaire (audit `depassement_budget`) ; sérialisation de deux
+  approbations sur le même budget par **verrou consultatif de transaction**
+  (`kora_app` n'a pas le droit UPDATE sur `expense_budgets`, donc pas de `FOR UPDATE` ;
+  droit non élargi). Au-delà du seuil de double validation, auto-validation refusée même
+  sans autre approbateur ; une règle ne prend pas effet dans le passé. Aucune écriture.
+- Routes : `GET /purchase-budget-commitments` (`purchases:read`),
+  `GET|POST /purchase-approval-rules` (écriture `purchases:approve`) ;
+  `GET /budget-actuals` (V07) gagne `committed` et `available`.
+- Écrans : `/achats/budgets` devient « Engagements budgétaires » (lecture : budget,
+  réalisé, engagé, en attente, disponible, état ; création et révision renvoyées à
+  `/budgets`) + règles ; budget de charges au choix sur le formulaire de bon ;
+  `/budgets` affiche « Engagé (bons de commande) » et « Disponible après engagements » ;
+  FR/EN.
+- Tests : `test_l04_budgets.py` (7 : engagement, alerte, dépassement justifié, annulation
+  qui libère, révision V07, facture comptabilisée qui passe de l'engagé au réalisé,
+  **deux approbations simultanées** dont une seule passe sans justification, exercice du
+  budget, seuil de double validation, règles figées, contraintes de la base) ;
+  permissions, garde-fous, isolation, RLS et migrations (138) et tests budgets V07 (48)
+  verts en local ; vitest 302 ; E2E `budgets-achats.spec.ts` vérifié par la CI.
+- Reste : circuit d'approbation à plusieurs niveaux ; engagement HT, extinction à la
+  comptabilisation (y compris facture imputée sur un autre compte que celui du budget),
+  seuil TTC et alerte par défaut (80 %) à valider par un expert-comptable guinéen.
+
 ## 2026-12-16 — L03 : bons de commande fournisseurs et circuit d'approbation (API + écrans, PR #498)
 
 - Constat (audit FINAL99, F-05) : les achats commençaient à la facture ; aucun bon de

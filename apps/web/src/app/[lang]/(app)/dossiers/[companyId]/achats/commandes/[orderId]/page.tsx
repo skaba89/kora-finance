@@ -10,7 +10,14 @@ import {
 } from "@/components/purchase-orders/purchase-order-detail";
 import { orderStatusLabel, orderStatusTone } from "@/components/purchase-orders/labels";
 import { Badge } from "@/components/ui/badge";
-import { can, getCompany, getPartners, getPurchaseOrder } from "@/lib/dal";
+import { budgetLabel as formatBudgetLabel } from "@/components/purchase-orders/purchase-budgets";
+import {
+  can,
+  getCompany,
+  getPartners,
+  getPurchaseBudgetCommitments,
+  getPurchaseOrder,
+} from "@/lib/dal";
 import { getDictionary } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,13 +33,16 @@ export default async function PurchaseOrderPage({
   params: Promise<{ lang: string; companyId: string; orderId: string }>;
 }) {
   const { companyId, orderId } = await params;
-  const [{ t }, company, order, partners] = await Promise.all([
+  const [{ t }, company, order, partners, budgets] = await Promise.all([
     getDictionary(),
     getCompany(companyId),
     getPurchaseOrder(companyId, orderId),
     getPartners(companyId, { limit: 200, offset: 0 }),
+    getPurchaseBudgetCommitments(companyId),
   ]);
   const po = t.purchaseOrders;
+  const budget = budgets.items.find((item) => item.budget_id === order.budget_id);
+  const budgetLabel = budget ? formatBudgetLabel(budget) : undefined;
   const supplier = partners.items.find((partner) => partner.id === order.partner_id)?.name ?? "—";
   const title = order.display_number ?? po.draftNumber;
 
@@ -60,7 +70,7 @@ export default async function PurchaseOrderPage({
         approve={can(company, "purchases:approve")}
         t={t}
       />
-      <PurchaseOrderWorkflowCard order={order} t={t} />
+      <PurchaseOrderWorkflowCard order={order} budgetLabel={budgetLabel} t={t} />
       <PurchaseOrderInvoicesCard companyId={companyId} order={order} t={t} />
     </>
   );

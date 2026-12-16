@@ -54,6 +54,8 @@ class ExpenseBudget(Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "fiscal_year_id", "account_id"),
         UniqueConstraint("tenant_id", "id"),
+        # L04 : cible de la clé étrangère des bons de commande (même exercice).
+        UniqueConstraint("tenant_id", "fiscal_year_id", "id"),
         ForeignKeyConstraint(
             ["tenant_id", "fiscal_year_id"],
             ["fiscal_years.tenant_id", "fiscal_years.id"],

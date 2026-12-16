@@ -125,8 +125,9 @@ export default async function BudgetPage({ params, searchParams }: PageProps<"/[
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <dl className="grid gap-2 sm:grid-cols-4">
-                {([[tr("Budget", "Budget"), row.budget], [tr("Budget à date", "Budget to date"), row.prorata_budget], [tr("Réalisé", "Actual"), row.actual], [tr("Disponible", "Remaining"), row.remaining]] as [string, string][]).map(([label, amount]) => (
+              {/* L04 : l'engagé (bons de commande approuvés non encore comptabilisés) s'affiche à côté du réalisé. */}
+              <dl className="grid gap-2 sm:grid-cols-3">
+                {([[tr("Budget", "Budget"), row.budget], [tr("Budget à date", "Budget to date"), row.prorata_budget], [tr("Réalisé", "Actual"), row.actual], [tr("Engagé (bons de commande)", "Committed (purchase orders)"), row.committed], [tr("Disponible", "Remaining"), row.remaining], [tr("Disponible après engagements", "Remaining after commitments"), row.available]] as [string, string][]).map(([label, amount]) => (
                   <div key={label}><dt className="text-muted-foreground text-sm">{label}</dt><dd className="wrap-anywhere font-medium tabular-nums">{money(BigInt(amount))}</dd></div>
                 ))}
               </dl>

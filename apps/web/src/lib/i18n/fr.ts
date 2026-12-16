@@ -1296,6 +1296,59 @@ export const fr = {
     cancelled: "Bon de commande annulé.",
     deleted: "Brouillon supprimé.",
     invoiced: "Brouillon de facture fournisseur créé à partir du bon.",
+    budget: "Budget de charges",
+    budgetNone: "Aucun budget",
+    budgetHint:
+      "Budgets de charges de l'écran Budgets ; le budget doit appartenir à l'exercice de la date du bon.",
+    overBudget:
+      "Approuvé au-delà du budget disponible : la justification figure dans le commentaire de décision.",
+    approveBudgetHint:
+      "Si ce bon porte le réalisé et l'engagé au-delà du budget, un commentaire de justification est obligatoire.",
+    budgetsLink: "Engagements budgétaires et règles d'approbation",
+  },
+  purchaseBudgets: {
+    title: "Engagements budgétaires",
+    subtitle:
+      "Budgets de charges de l'exercice : réalisé, engagé par les bons de commande approuvés, et règles d'approbation datées.",
+    noPostingNotice:
+      "Les engagements ne produisent aucune écriture comptable : la facture fournisseur comptabilisée passe de l'engagé au réalisé.",
+    expertNotice:
+      "Engagement exprimé HT, extinction de l'engagement à la comptabilisation de la facture, seuil de double validation TTC et seuil d'alerte : à valider par un expert-comptable guinéen.",
+    backToOrders: "Retour aux bons de commande",
+    listTitle: "Budgets de charges",
+    empty: "Aucun budget de charges pour le moment : créez-les dans l'écran Budgets.",
+    manageInBudgets: "Créer ou réviser les budgets (écran Budgets)",
+    columns: {
+      label: "Compte",
+      year: "Exercice",
+      amount: "Budget",
+      actual: "Réalisé",
+      committed: "Engagé",
+      pending: "En attente",
+      available: "Disponible",
+      level: "État",
+    },
+    levels: { ok: "Dans le budget", alert: "Alerte", exceeded: "Dépassé" },
+    alertThreshold: "Seuil d'alerte en vigueur : {rate}",
+    rulesTitle: "Règles d'approbation",
+    rulesIntro:
+      "Chaque version prend effet à sa date et n'est jamais modifiée. Au-delà du seuil de double validation, la personne qui a soumis un bon ne peut pas l'approuver elle-même, même si elle est seule habilitée.",
+    currentRule: "Règle en vigueur",
+    noRule:
+      "Aucune règle enregistrée : pas de seuil de double validation, alerte budgétaire à {rate} (valeur par défaut).",
+    threshold: "Seuil de double validation (TTC)",
+    noThreshold: "Aucun seuil",
+    alert: "Alerte budgétaire",
+    effectiveFrom: "Date d'effet",
+    note: "Note",
+    history: "Historique des versions",
+    addRuleTitle: "Nouvelle version des règles",
+    thresholdField: "Seuil de double validation TTC (unités, vide = aucun)",
+    alertField: "Seuil d'alerte budgétaire (%)",
+    addRule: "Enregistrer la version",
+    alertInvalid: "Seuil d'alerte invalide : un pourcentage entre 0,01 et 100.",
+    thresholdInvalid: "Seuil invalide : un montant entier strictement positif.",
+    ruleAdded: "Nouvelle version des règles enregistrée.",
   },
   purchases: {
     title: "Achats",

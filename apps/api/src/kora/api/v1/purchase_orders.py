@@ -82,6 +82,9 @@ class PurchaseOrderOut(BaseModel):
     cancelled_at: str | None
     cancel_reason: str | None
     created_at: str
+    # Budget d'achat engagé (L04) et approbation au-delà du disponible.
+    budget_id: uuid.UUID | None
+    over_budget: bool
     # Factures vivantes (brouillon ou émise) issues du bon.
     invoiced_count: int
     invoiced_ttc: Money
@@ -112,6 +115,7 @@ class PurchaseOrderCreate(RequestBody):
     expected_on: date | None = None
     notes: Annotated[str | None, Field(max_length=2000)] = None
     reference: Annotated[str | None, Field(max_length=100)] = None
+    budget_id: uuid.UUID | None = None
 
 
 class PurchaseOrderUpdate(RequestBody):
@@ -121,6 +125,8 @@ class PurchaseOrderUpdate(RequestBody):
     expected_on: date | None = None
     notes: Annotated[str | None, Field(max_length=2000)] = None
     reference: Annotated[str | None, Field(max_length=100)] = None
+    # null retire le rattachement au budget.
+    budget_id: uuid.UUID | None = None
     lines: Annotated[list[PurchaseOrderLineIn] | None, Field(min_length=1, max_length=50)] = None
 
     @model_validator(mode="after")
@@ -192,6 +198,8 @@ def _out(
         "cancelled_at": _iso(order.cancelled_at),
         "cancel_reason": order.cancel_reason,
         "created_at": order.created_at.isoformat(),
+        "budget_id": order.budget_id,
+        "over_budget": order.over_budget,
         "invoiced_count": invoicing.count if invoicing else 0,
         "invoiced_ttc": invoicing.total_ttc if invoicing else 0,
     }
@@ -292,6 +300,7 @@ def create_order(
             expected_on=body.expected_on,
             notes=body.notes,
             reference=body.reference,
+            budget_id=body.budget_id,
         ),
     )
     return _detail(db, tenant.company_id, order.id)

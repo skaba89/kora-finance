@@ -21,8 +21,14 @@ Règles :
 - montants recalculés depuis les lignes, taux datés re-résolus à chaque mutation ;
 - la base double ces règles (contraintes et déclencheurs, migration 0060).
 
+L04 (``purchases/budgets.py``) : un bon peut se rattacher à un budget de charges (V07)
+du même exercice ; l'approbation au-delà du disponible (budget - réalisé - engagé)
+exige une justification
+(`over_budget`) ; au-delà du seuil de double validation de la règle datée en vigueur
+à la date du bon, l'auto-validation est refusée même sans autre approbateur.
+
 À valider par un expert-comptable guinéen : seuils d'approbation par montant et
-circuit à plusieurs niveaux (non mis en place ici, voir L04 budgets).
+circuit à plusieurs niveaux.
 """
 
 from __future__ import annotations
@@ -58,6 +64,7 @@ from kora.models.sales import (
     compute_line_ht,
     compute_line_tax,
 )
+from kora.purchases import budgets
 from kora.purchases import service as invoices
 from kora.purchases.service import LineData
 from kora.tenancy.module_config import require_enabled_module
@@ -65,7 +72,7 @@ from kora.tenancy.modules import Module
 from kora.tenancy.permissions import Permission, permissions_for
 from kora.tenancy.roles import Role
 
-_EDITABLE_FIELDS = ("order_date", "expected_on", "notes", "reference")
+_EDITABLE_FIELDS = ("order_date", "expected_on", "notes", "reference", "budget_id")
 # Factures qui comptent comme facturation d'un bon (une facture annulée ne compte plus).
 _LIVE_INVOICE_STATUSES = (PurchaseDocStatus.DRAFT.value, PurchaseDocStatus.ISSUED.value)
 
@@ -78,6 +85,7 @@ class OrderData:
     expected_on: date | None = None
     notes: str | None = None
     reference: str | None = None
+    budget_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -435,6 +443,8 @@ def create_order(session: Session, actor: Actor, data: OrderData) -> PurchaseOrd
     order_date = data.order_date or utcnow().date()
     _check_dates(order_date, data.expected_on)
     fiscal_year = _order_year(session, actor.company_id, order_date)
+    if data.budget_id is not None:
+        budgets.check_order_budget(session, actor.company_id, data.budget_id, fiscal_year.id)
     order = PurchaseOrder(
         id=uuid.uuid4(),
         tenant_id=actor.company_id,
@@ -447,6 +457,7 @@ def create_order(session: Session, actor: Actor, data: OrderData) -> PurchaseOrd
         notes=_clean(data.notes),
         currency=company.currency,
         created_by_user_id=actor.user_id,
+        budget_id=data.budget_id,
     )
     session.add(order)
     session.flush()
@@ -486,6 +497,8 @@ def update_draft(
     _check_dates(order.order_date, order.expected_on)
     if "order_date" in changed:
         order.fiscal_year_id = _order_year(session, actor.company_id, order.order_date).id
+    if order.budget_id is not None and ("order_date" in changed or "budget_id" in changed):
+        budgets.check_order_budget(session, actor.company_id, order.budget_id, order.fiscal_year_id)
     if "lines" in changes or "order_date" in changed:
         if "lines" in changes:
             raw_lines = changes["lines"]
@@ -569,17 +582,50 @@ def approve_order(
             "Vous avez soumis ce bon : une autre personne habilitée du dossier doit "
             "l'approuver (séparation des tâches)."
         )
+    rules = budgets.effective_rules(session, actor.company_id, order.order_date)
+    threshold = rules.dual_approval_threshold_ttc
+    if self_approved and threshold is not None and order.total_ttc >= threshold:
+        raise BusinessRuleError(
+            f"Ce bon atteint le seuil de double validation ({threshold} {order.currency} TTC) : "
+            "une autre personne habilitée doit l'approuver. Rattachez un second approbateur "
+            "au dossier."
+        )
+    cleaned_comment = _clean(comment)
+    over_budget = False
+    budget_payload: dict[str, object] = {}
+    if order.budget_id is not None:
+        budget = budgets.lock_budget_commitment(session, actor.company_id, order.budget_id)
+        # Réalisé (grand livre) + engagé des autres bons approuvés + ce bon.
+        projected = budget.actual + budget.committed + order.total_ht
+        over_budget = projected > budget.amount
+        budget_payload = {
+            "budget_compte": budget.account_number,
+            "consomme_apres_ht": projected,
+            "budget_ht": budget.amount,
+        }
+        if over_budget and cleaned_comment is None:
+            raise BusinessRuleError(
+                f"Ce bon porte le budget du compte {budget.account_number} à {projected} "
+                f"{order.currency} HT (réalisé et engagé) pour {budget.amount} prévus : "
+                "justifiez l'approbation par un commentaire."
+            )
     order.status = PurchaseOrderStatus.APPROVED.value
     order.decided_by_user_id = actor.user_id
     order.decided_at = utcnow()
-    order.decision_comment = _clean(comment)
+    order.decision_comment = cleaned_comment
     order.self_approved = self_approved
+    order.over_budget = over_budget
     _audit(
         session,
         actor,
         "purchase_order.approved",
         order.id,
-        {"total_ttc": order.total_ttc, "auto_validation": self_approved},
+        {
+            "total_ttc": order.total_ttc,
+            "auto_validation": self_approved,
+            "depassement_budget": over_budget,
+            **budget_payload,
+        },
     )
     session.commit()
     return order

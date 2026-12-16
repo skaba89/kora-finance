@@ -460,6 +460,44 @@ class PurchaseOrderStatus(StrEnum):
 PURCHASE_ORDER_SEQUENCE_KIND = "purchase_order"
 
 
+class PurchaseApprovalRule(Base):
+    """Règles d'approbation des bons de commande (L04), datées et versionnées :
+    une nouvelle version s'ajoute, aucune n'est modifiée ni supprimée (déclencheur,
+    migration 0061). La version qui fait foi est la plus récente dont la date
+    d'effet précède ou égale la date du bon.
+
+    - `dual_approval_threshold_ttc` : au-delà (inclus), l'auto-validation est
+      refusée, même si aucune autre personne habilitée n'existe ;
+    - `budget_alert_bp` : seuil d'alerte de consommation d'un budget (8000 = 80 %).
+
+    Valeurs à valider par un expert-comptable guinéen."""
+
+    __tablename__ = "purchase_approval_rules"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"), index=True
+    )
+    effective_from: Mapped[date] = mapped_column(Date)
+    dual_approval_threshold_ttc: Mapped[int | None] = mapped_column(BigInteger)
+    budget_alert_bp: Mapped[int] = mapped_column(Integer)
+    currency: Mapped[str] = mapped_column(String(3), server_default="GNF")
+    note: Mapped[str | None] = mapped_column(Text)
+    created_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = created_at_column()
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "effective_from"),
+        CheckConstraint(
+            "dual_approval_threshold_ttc IS NULL OR dual_approval_threshold_ttc > 0",
+            name="threshold_positive",
+        ),
+        CheckConstraint("budget_alert_bp BETWEEN 1 AND 10000", name="alert_bp_range"),
+        CheckConstraint("length(trim(currency)) = 3", name="currency_iso4217"),
+        CheckConstraint("note IS NULL OR length(trim(note)) > 0", name="note_not_blank"),
+    )
+
+
 class PurchaseOrder(Base):
     """Bon de commande fournisseur (L03) : engagement d'achat soumis à approbation,
     avant toute facture. Il n'écrit jamais en comptabilité ; une fois approuvé, il
@@ -499,11 +537,32 @@ class PurchaseOrder(Base):
     cancelled_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancel_reason: Mapped[str | None] = mapped_column(Text)
+    # Budget de charges (V07, `expense_budgets`) engagé par le bon (L04), du même
+    # exercice (clé étrangère composite).
+    budget_id: Mapped[uuid.UUID | None]
+    # Approuvé au-delà du budget disponible : justification obligatoire.
+    over_budget: Mapped[bool] = mapped_column(server_default=text("false"))
     created_at: Mapped[datetime] = created_at_column()
     updated_at: Mapped[datetime] = updated_at_column()
 
     __table_args__ = (
         UniqueConstraint("tenant_id", "id"),
+        CheckConstraint(
+            "NOT over_budget OR (status IN ('APPROVED', 'CANCELLED')"
+            " AND budget_id IS NOT NULL"
+            " AND length(trim(coalesce(decision_comment, ''))) > 0)",
+            name="over_budget_justified",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "fiscal_year_id", "budget_id"],
+            [
+                "expense_budgets.tenant_id",
+                "expense_budgets.fiscal_year_id",
+                "expense_budgets.id",
+            ],
+            ondelete="RESTRICT",
+        ),
+        Index("ix_purchase_orders_tenant_budget", "tenant_id", "budget_id"),
         CheckConstraint(
             "status IN ('DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'CANCELLED')",
             name="status_valid",

@@ -1295,6 +1295,59 @@ export const en: typeof fr = {
     cancelled: "Purchase order cancelled.",
     deleted: "Draft deleted.",
     invoiced: "Supplier invoice draft created from the order.",
+    budget: "Expense budget",
+    budgetNone: "No budget",
+    budgetHint:
+      "Expense budgets from the Budgets screen; the budget must belong to the fiscal year of the order date.",
+    overBudget:
+      "Approved beyond the available budget: the justification is in the decision comment.",
+    approveBudgetHint:
+      "If this order takes actual plus committed beyond the budget, a justification comment is required.",
+    budgetsLink: "Budget commitments and approval rules",
+  },
+  purchaseBudgets: {
+    title: "Budget commitments",
+    subtitle:
+      "Expense budgets of the fiscal year: actual, committed by approved purchase orders, and dated approval rules.",
+    noPostingNotice:
+      "Commitments produce no accounting entry: once the supplier invoice is posted, it moves from committed to actual.",
+    expertNotice:
+      "Commitment excl. tax, release of the commitment when the invoice is posted, dual approval threshold incl. tax and alert threshold: to be validated by a Guinean chartered accountant.",
+    backToOrders: "Back to purchase orders",
+    listTitle: "Expense budgets",
+    empty: "No expense budget yet: create them on the Budgets screen.",
+    manageInBudgets: "Create or revise budgets (Budgets screen)",
+    columns: {
+      label: "Account",
+      year: "Fiscal year",
+      amount: "Budget",
+      actual: "Actual",
+      committed: "Committed",
+      pending: "Pending",
+      available: "Available",
+      level: "Status",
+    },
+    levels: { ok: "Within budget", alert: "Alert", exceeded: "Exceeded" },
+    alertThreshold: "Current alert threshold: {rate}",
+    rulesTitle: "Approval rules",
+    rulesIntro:
+      "Each version takes effect on its date and is never modified. Above the dual approval threshold, whoever submitted an order cannot approve it, even as the only approver.",
+    currentRule: "Current rule",
+    noRule:
+      "No rule recorded: no dual approval threshold, budget alert at {rate} (default value).",
+    threshold: "Dual approval threshold (incl. tax)",
+    noThreshold: "No threshold",
+    alert: "Budget alert",
+    effectiveFrom: "Effective date",
+    note: "Note",
+    history: "Version history",
+    addRuleTitle: "New rules version",
+    thresholdField: "Dual approval threshold incl. tax (units, empty = none)",
+    alertField: "Budget alert threshold (%)",
+    addRule: "Save version",
+    alertInvalid: "Invalid alert threshold: a percentage between 0.01 and 100.",
+    thresholdInvalid: "Invalid threshold: a strictly positive whole amount.",
+    ruleAdded: "New rules version saved.",
   },
   purchases: {
     title: "Purchases",
