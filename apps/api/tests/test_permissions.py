@@ -181,6 +181,7 @@ def _probe(permission: Permission, client: TestClient, s: Scenario, make_user: M
             client.get(f"{base}/purchases", headers=s.headers).status_code
         ),
         Permission.PURCHASES_MANAGE: lambda: _purchases_manage_probe(client, base, s),
+        Permission.PURCHASES_APPROVE: lambda: _purchases_approve_probe(client, base, s),
         Permission.PAYROLL_READ: lambda: (
             client.get(f"{base}/payroll/employees", headers=s.headers).status_code
         ),
@@ -271,6 +272,47 @@ def _purchases_manage_probe(client: TestClient, base: str, s: Scenario) -> int:
                 }
             ],
         },
+    ).status_code
+
+
+def _purchases_approve_probe(client: TestClient, base: str, s: Scenario) -> int:
+    """Sonde d'approbation d'un bon de commande soumis. Le rôle sondé prépare
+    lui-même le bon (fournisseur, brouillon, soumission) quand il en a le droit ;
+    sinon l'approbation vise un bon inexistant : la permission est contrôlée
+    avant toute lecture, donc un rôle non habilité reçoit 403 et non 404. Les
+    rôles habilités sont seuls approbateurs de leur dossier de test :
+    l'auto-validation tracée est alors permise (séparation des tâches)."""
+    order_id = str(uuid.uuid4())
+    fournisseur = client.post(
+        f"{base}/partners",
+        headers=s.headers,
+        json={"name": f"Fournisseur BC {uuid.uuid4().hex[:6]}", "is_supplier": True},
+    )
+    if fournisseur.status_code == 201:
+        created = client.post(
+            f"{base}/purchase-orders",
+            headers=s.headers,
+            json={
+                "partner_id": fournisseur.json()["id"],
+                "order_date": "2026-06-15",
+                "lines": [
+                    {
+                        "label": "Sonde de matrice",
+                        "quantity": 1000,
+                        "unit_price_ht": "100",
+                        "tax_exempt_reason": "Sonde hors champ de la TVA",
+                    }
+                ],
+            },
+        )
+        if created.status_code == 201:
+            submitted = client.post(
+                f"{base}/purchase-orders/{created.json()['id']}/submit", headers=s.headers
+            )
+            if submitted.status_code == 200:
+                order_id = created.json()["id"]
+    return client.post(
+        f"{base}/purchase-orders/{order_id}/approve", headers=s.headers, json={}
     ).status_code
 
 

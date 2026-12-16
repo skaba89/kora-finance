@@ -457,6 +457,31 @@ export async function getPurchaseDocuments(
     }),
   );
 }
+/** Bons de commande fournisseurs (L03), filtrables et paginés. */
+export async function getPurchaseOrders(
+  companyId: string,
+  query: {
+    status?: "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED" | "CANCELLED";
+    partner_id?: string;
+    q?: string;
+    limit: number;
+    offset: number;
+  },
+) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/purchase-orders", {
+      params: { path: { company_id: companyId }, query },
+    }),
+  );
+}
+/** Détail d'un bon de commande : lignes, décision et factures issues. */
+export async function getPurchaseOrder(companyId: string, orderId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/purchase-orders/{order_id}", {
+      params: { path: { company_id: companyId, order_id: orderId } },
+    }),
+  );
+}
 export async function getPurchasePayments(
   companyId: string,
   query: {

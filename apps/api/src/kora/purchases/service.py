@@ -87,6 +87,9 @@ class DocumentData:
     reference: str | None = None
     origin_document_id: uuid.UUID | None = None
     reverses_document_id: uuid.UUID | None = None
+    # Bon de commande approuvé d'origine (L03) : fourni par purchases.orders,
+    # jamais par l'API des factures.
+    purchase_order_id: uuid.UUID | None = None
 
 
 def _clean(value: str | None) -> str | None:
@@ -432,6 +435,7 @@ def create_document(session: Session, actor: Actor, data: DocumentData) -> Purch
         reference=_clean(data.reference),
         origin_document_id=data.origin_document_id,
         reverses_document_id=data.reverses_document_id,
+        purchase_order_id=data.purchase_order_id,
         created_by_user_id=actor.user_id,
     )
     session.add(document)
@@ -444,7 +448,12 @@ def create_document(session: Session, actor: Actor, data: DocumentData) -> Purch
         action="purchase_document.created",
         entity_type="purchase_document",
         entity_id=document.id,
-        payload={"type": doc_kind.value, "tier": partner.name, "total_ttc": document.total_ttc},
+        payload={
+            "type": doc_kind.value,
+            "tier": partner.name,
+            "total_ttc": document.total_ttc,
+            **({"bon_de_commande": str(data.purchase_order_id)} if data.purchase_order_id else {}),
+        },
         actor_user_id=actor.user_id,
         ip_address=actor.ctx.ip_address,
     )
