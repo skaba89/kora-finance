@@ -5,7 +5,7 @@ import { cookies } from "next/headers";
 import { createApiClient } from "@/lib/api/client";
 import { clientIp, toApiError } from "@/lib/api/server";
 import { can, getActiveAccounts, getCompany, getCurrentUser, getFiscalYears, getGuidedOptions, getJournals, getModuleCapabilities } from "@/lib/dal";
-import { type Snapshot, snapshotExpiry, type SyncOutcome } from "@/lib/offline/model";
+import { MAX_PHOTO_BYTES, PHOTO_TYPES, type PhotoOutcome, type Snapshot, snapshotExpiry, type SyncOutcome } from "@/lib/offline/model";
 import { parseEntry, parseGuided, UUID } from "@/lib/payloads";
 import { ACCESS_COOKIE } from "@/lib/session";
 
@@ -110,6 +110,46 @@ export async function syncOfflineItemAction(input: SyncInput): Promise<SyncOutco
     return { status: "rejected", message: apiError.detail, errors: apiError.errors ?? [] };
   } catch (error) {
     console.error("Synchronisation hors connexion : API injoignable", error);
+    return { status: "retry" };
+  }
+}
+
+/**
+ * Envoi d'une photo prise hors connexion comme pièce justificative du brouillon créé à
+ * la synchronisation (2g3b). Le serveur relit le type réel du fichier et ignore un second
+ * envoi du même fichier sur la même écriture : un renvoi après une coupure est sans effet.
+ * Champs : `companyId`, `entryId`, `file`.
+ */
+export async function syncOfflinePhotoAction(formData: FormData): Promise<PhotoOutcome> {
+  const t = await actionDictionary();
+  const accessToken = (await cookies()).get(ACCESS_COOKIE)?.value;
+  if (!accessToken) return { status: "auth" };
+  const companyId = formData.get("companyId");
+  const entryId = formData.get("entryId");
+  const file = formData.get("file");
+  if (typeof companyId !== "string" || typeof entryId !== "string" || !UUID.test(companyId) || !UUID.test(entryId)) {
+    return { status: "rejected", message: t.offline.invalidItem };
+  }
+  if (!(file instanceof File) || !(PHOTO_TYPES as readonly string[]).includes(file.type)) {
+    return { status: "rejected", message: t.offline.photoBadType };
+  }
+  if (file.size === 0 || file.size > MAX_PHOTO_BYTES) return { status: "rejected", message: t.offline.photoTooBig };
+
+  const client = createApiClient(fetch, { accessToken, clientIp: await clientIp() });
+  try {
+    const { error, response } = await client.POST("/api/v1/companies/{company_id}/entries/{entry_id}/attachments", {
+      params: { path: { company_id: companyId, entry_id: entryId }, query: { filename: file.name || "photo.jpg" } },
+      // Corps brut (pas de JSON) : le contenu du fichier.
+      body: (await file.arrayBuffer()) as unknown as string,
+      bodySerializer: (body: unknown) => body as ArrayBuffer,
+      headers: { "Content-Type": file.type },
+    });
+    if (response.ok) return { status: "sent" };
+    if (response.status === 401) return { status: "auth" };
+    if (response.status >= 500 || response.status === 429) return { status: "retry" };
+    return { status: "rejected", message: toApiError(error, t.common.unexpectedError).detail };
+  } catch (error) {
+    console.error("Synchronisation hors connexion : envoi de photo impossible", error);
     return { status: "retry" };
   }
 }

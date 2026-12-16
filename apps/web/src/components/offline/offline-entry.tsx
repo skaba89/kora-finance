@@ -13,11 +13,13 @@ import { currencyDecimals, formatDate } from "@/lib/format";
 import type { Locale } from "@/lib/i18n/config";
 import { interpolate } from "@/lib/i18n/interpolate";
 import type { Dictionary } from "@/lib/i18n/server";
-import { isExpired, outsideOpenYears, type QueueItem, type Snapshot } from "@/lib/offline/model";
+import { isExpired, outsideOpenYears, type PhotoMeta, type QueueItem, type Snapshot } from "@/lib/offline/model";
 import { useOfflineSupported, useOnline } from "@/lib/offline/hooks";
-import { currentUser, getItem, listItems, listSnapshots, onChange, putItem } from "@/lib/offline/store";
+import { currentUser, getItem, listItems, listPhotos, listSnapshots, onChange, putItem, putPhoto } from "@/lib/offline/store";
 import { type EntryIn, type GuidedIn, guidedBody, type Operation, OPERATIONS, parseEntryJson, UUID } from "@/lib/payloads";
+import { uuidV4 } from "@/lib/uuid";
 
+import { PhotoPicker } from "./photo-picker";
 import { QueueList } from "./queue-list";
 import { NetworkIndicator } from "./network-indicator";
 
@@ -83,6 +85,8 @@ export function OfflineEntry({
   const [operation, setOperation] = useState<Operation>("VENTE_COMPTANT");
   const [editing, setEditing] = useState<QueueItem | null>(null);
   const [items, setItems] = useState<QueueItem[]>([]);
+  const [storedPhotos, setStoredPhotos] = useState<PhotoMeta[]>([]);
+  const [photos, setPhotos] = useState<File[]>([]);
   const [saved, setSaved] = useState<string[] | null>(null);
   const [formKey, setFormKey] = useState(0);
 
@@ -120,8 +124,11 @@ export function OfflineEntry({
   useEffect(() => {
     if (!userId || !companyId) return;
     const reload = () =>
-      void listItems(userId, companyId)
-        .then(setItems)
+      void Promise.all([listItems(userId, companyId), listPhotos(userId, companyId)])
+        .then(([nextItems, nextPhotos]) => {
+          setItems(nextItems);
+          setStoredPhotos(nextPhotos);
+        })
         .catch((error: unknown) => console.error("Lecture de la file impossible", error));
     reload();
     return onChange(reload);
@@ -152,7 +159,19 @@ export function OfflineEntry({
       updatedAt: now,
       status: "pending",
     } as QueueItem);
+    // Photos rangées après la saisie : rattachées à son identifiant, envoyées comme pièces
+    // une fois le brouillon créé.
+    for (const photo of photos) {
+      await putPhoto(userId, snapshot.companyId, id, uuidV4(), {
+        name: photo.name,
+        type: photo.type,
+        size: photo.size,
+        bytes: await photo.arrayBuffer(),
+      });
+    }
     const notes = [labels.savedLocal];
+    if (photos.length > 0) notes.push(interpolate(labels.photosSaved, { n: photos.length }));
+    setPhotos([]);
     if (outsideOpenYears(entry.payload.entry_date, snapshot.openFiscalYears)) {
       notes.push(interpolate(labels.outsideYear, { date: formatDate(entry.payload.entry_date, locale) }));
     }
@@ -220,6 +239,7 @@ export function OfflineEntry({
             onChange={(e) => {
               setCompanyId(e.target.value);
               setSaved(null);
+              setPhotos([]);
             }}
           >
             {snapshots.map((s) => (
@@ -296,6 +316,15 @@ export function OfflineEntry({
         </Alert>
       ) : null}
 
+      <PhotoPicker
+        key={`photos-${companyId}-${formKey}-${editing?.id ?? ""}`}
+        photos={photos}
+        onChange={setPhotos}
+        alreadyStored={editing ? storedPhotos.filter((p) => p.itemId === editing.id).length : 0}
+        labels={labels}
+        locale={locale}
+      />
+
       {mode === "free" ? (
         <EntryEditor
           key={`free-${companyId}-${formKey}-${editing?.id ?? ""}`}
@@ -342,7 +371,7 @@ export function OfflineEntry({
         <h2 id="hors-ligne-file" className="font-medium">
           {labels.queueTitle}
         </h2>
-        <QueueList items={items} currency={snapshot.currency} locale={locale} labels={labels} online={online} />
+        <QueueList items={items} photos={storedPhotos} currency={snapshot.currency} locale={locale} labels={labels} online={online} />
       </section>
     </div>
   );

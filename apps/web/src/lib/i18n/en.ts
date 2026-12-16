@@ -1581,6 +1581,30 @@ export const en: typeof fr = {
     online: "You are back online.",
     goSync: "Open Kora to sync",
     loading: "Loading…",
+    photosTitle: "Document photos (optional)",
+    photosHint:
+      "Up to {max} photos or PDFs per entry (invoice, receipt). Kept encrypted on this device, they will be attached to the draft as supporting documents when it syncs.",
+    photosAdd: "Take or choose a photo",
+    photosPreparing: "Preparing photos…",
+    photosSelected: "Photos attached to this entry",
+    photoRemove: "Remove",
+    photoProblems: {
+      type: "“{name}”: unsupported format (JPEG, PNG, WebP or PDF).",
+      size: "“{name}”: empty or too large (10 MB maximum).",
+      count: "“{name}”: at most {max} photos per entry.",
+    },
+    photosSaved: "{n} photo(s) saved with the entry: they will be sent once the draft is created.",
+    photoPending: "photo waiting to be sent",
+    photoRejected: "photo rejected",
+    photoRejectedReason: "Reason: {message}",
+    photoDeleteConfirm: "Permanently remove this photo from this device?",
+    photoBadType: "Unsupported photo format (JPEG, PNG, WebP or PDF).",
+    photoTooBig: "Photo empty or too large (10 MB maximum).",
+    photosSent: "{n} photo(s) attached to drafts.",
+    photosRejected: "{n} photo(s) rejected by the server.",
+    bannerPhotos: "{n} document photo(s) taken offline not sent yet.",
+    logoutPhotos:
+      "{n} document photo(s) taken offline have not been sent yet. Signing out will erase them from this device. Sign out anyway?",
   },
 
   cashflow: {
