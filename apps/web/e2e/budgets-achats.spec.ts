@@ -38,7 +38,8 @@ test("budgets d'achat : engagement par un bon approuvé et dépassement justifi�
   await line.getByLabel("Prix unitaire HT (unités)").fill("85000");
   await page.getByRole("button", { name: "Créer le brouillon" }).click();
   await expect(page).toHaveURL(/\/achats\/commandes\/[0-9a-f-]{36}$/);
-  await expect(page.getByText("Chantier Kindia")).toBeVisible();
+  // Next garde la page précédente (masquée) dans le DOM : viser le champ de la fiche.
+  await expect(page.locator("dd").filter({ hasText: "Chantier Kindia" })).toBeVisible();
 
   await clickAndAccept(page, "Soumettre pour approbation");
   await expect(page.getByRole("heading", { name: /BC-\d{4}-00001/ })).toBeVisible();
