@@ -42,7 +42,7 @@ Découpage (2026-10-24) :
 - **2g1** Pièces justificatives (stockage S3 chiffré). ✅
 - **2g2** Saisie guidée pour non-comptables (« j'ai payé une facture », « j'ai reçu un paiement »). ✅
 - **2g3a** ✅ Saisie hors connexion (libre et guidée) avec synchronisation en brouillons.
-- **2g3b** Photos de pièces justificatives prises hors connexion.
+- **2g3b** Photos de pièces justificatives prises hors connexion — livrée en PR (L3, 2026-12-15) : chiffrées sur l'appareil, jointes au brouillon à la synchronisation.
 - **2h** ✅ Tableau de bord (indicateurs, trésorerie par compte, évolution mensuelle, raccourcis) et accueil direct (2026-10-27).
 
 Ordre validé le 2026-10-27 : tableau de bord, puis phases 3 → 8 dans l'ordre.

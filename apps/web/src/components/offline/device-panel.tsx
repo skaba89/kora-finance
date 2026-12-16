@@ -10,18 +10,19 @@ import type { Locale } from "@/lib/i18n/config";
 import { interpolate } from "@/lib/i18n/interpolate";
 import type { Dictionary } from "@/lib/i18n/server";
 import { useOfflineSupported, useOnline } from "@/lib/offline/hooks";
-import { isExpired, type QueueItem, type Snapshot } from "@/lib/offline/model";
+import { isExpired, type PhotoMeta, type QueueItem, type Snapshot } from "@/lib/offline/model";
 import {
   deleteSnapshot,
   getSnapshot,
   listItems,
+  listPhotos,
   onChange,
   saveSnapshot,
   setCurrentUser,
 } from "@/lib/offline/store";
 import { syncPending } from "@/lib/offline/sync";
 
-import { sendItem } from "./offline-sync";
+import { sendItem, sendPhoto } from "./offline-sync";
 import { QueueList } from "./queue-list";
 import { NetworkIndicator } from "./network-indicator";
 
@@ -48,14 +49,20 @@ export function DevicePanel({
   const online = useOnline();
   const [snapshot, setSnapshot] = useState<Snapshot | null>(null);
   const [items, setItems] = useState<QueueItem[]>([]);
+  const [photos, setPhotos] = useState<PhotoMeta[]>([]);
   const [message, setMessage] = useState<Message | null>(null);
   const [preparing, startPreparing] = useTransition();
   const [syncing, startSyncing] = useTransition();
 
   const load = useCallback(async () => {
-    const [nextSnapshot, nextItems] = await Promise.all([getSnapshot(userId, companyId), listItems(userId, companyId)]);
+    const [nextSnapshot, nextItems, nextPhotos] = await Promise.all([
+      getSnapshot(userId, companyId),
+      listItems(userId, companyId),
+      listPhotos(userId, companyId),
+    ]);
     setSnapshot(nextSnapshot);
     setItems(nextItems);
+    setPhotos(nextPhotos);
   }, [userId, companyId]);
 
   useEffect(() => {
@@ -79,12 +86,14 @@ export function DevicePanel({
 
   const sync = () =>
     startSyncing(async () => {
-      const report = await syncPending(userId, sendItem);
+      const report = await syncPending(userId, sendItem, sendPhoto);
       const parts = [interpolate(labels.syncDone, { n: report.synced })];
       if (report.rejected > 0) parts.push(interpolate(labels.syncRejected, { n: report.rejected }));
+      if (report.photosSent > 0) parts.push(interpolate(labels.photosSent, { n: report.photosSent }));
+      if (report.photosRejected > 0) parts.push(interpolate(labels.photosRejected, { n: report.photosRejected }));
       if (report.stopped === "auth") parts.push(labels.needLogin);
       if (report.stopped === "offline") parts.push(labels.stillOffline);
-      setMessage({ tone: report.stopped || report.rejected > 0 ? "error" : "info", text: parts.join(" ") });
+      setMessage({ tone: report.stopped || report.rejected > 0 || report.photosRejected > 0 ? "error" : "info", text: parts.join(" ") });
       await load();
     });
 
@@ -98,7 +107,7 @@ export function DevicePanel({
   }
 
   const expired = snapshot ? isExpired(snapshot, new Date()) : false;
-  const hasPending = items.some((i) => i.status === "pending");
+  const hasPending = items.some((i) => i.status === "pending") || photos.some((p) => p.status === "pending");
 
   return (
     <div className="flex min-w-0 max-w-5xl flex-col gap-6">
@@ -156,7 +165,7 @@ export function DevicePanel({
             <AlertDescription>{message.text}</AlertDescription>
           </Alert>
         ) : null}
-        <QueueList items={items} currency={currency} locale={locale} labels={labels} onRetry={sync} online={online} />
+        <QueueList items={items} photos={photos} currency={currency} locale={locale} labels={labels} onRetry={sync} online={online} />
       </section>
     </div>
   );

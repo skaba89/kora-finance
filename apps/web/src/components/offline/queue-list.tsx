@@ -2,12 +2,13 @@
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Inbox } from "lucide-react";
+import { Camera, Inbox } from "lucide-react";
 import { formatDate, formatMoney } from "@/lib/format";
 import type { Locale } from "@/lib/i18n/config";
 import type { Dictionary } from "@/lib/i18n/server";
-import { itemAmount, itemDate, itemLabel, type QueueItem } from "@/lib/offline/model";
-import { deleteItem, putItem } from "@/lib/offline/store";
+import { interpolate } from "@/lib/i18n/interpolate";
+import { itemAmount, itemDate, itemLabel, type PhotoMeta, type QueueItem } from "@/lib/offline/model";
+import { deleteItem, deletePhoto, putItem } from "@/lib/offline/store";
 import { cn } from "@/lib/utils";
 
 /**
@@ -16,6 +17,7 @@ import { cn } from "@/lib/utils";
  */
 export function QueueList({
   items,
+  photos = [],
   currency,
   locale,
   labels,
@@ -23,6 +25,8 @@ export function QueueList({
   online,
 }: {
   items: QueueItem[];
+  /** Photos de pièces encore sur l'appareil (en attente d'envoi ou refusées). */
+  photos?: PhotoMeta[];
   currency: string;
   locale: Locale;
   labels: Dictionary["offline"];
@@ -76,6 +80,7 @@ export function QueueList({
               ) : null}
             </div>
           ) : null}
+          <PhotoList photos={photos.filter((p) => p.itemId === item.id)} labels={labels} />
           <div className="mt-2 flex flex-wrap gap-2">
             {item.status === "synced" && item.entryId && online ? (
               <a href={`/dossiers/${item.companyId}/ecritures/${item.entryId}`} className="inline-flex min-h-11 items-center rounded-md px-2 text-primary underline underline-offset-4">
@@ -122,5 +127,39 @@ export function QueueList({
     </ul>
       )}
     </div>
+  );
+}
+
+/** Photos d'une saisie : en attente d'envoi (après création du brouillon) ou refusées. */
+function PhotoList({ photos, labels }: { photos: PhotoMeta[]; labels: Dictionary["offline"] }) {
+  if (photos.length === 0) return null;
+  return (
+    <ul className="mt-2 flex flex-col gap-1" aria-label={labels.photosTitle}>
+      {photos.map((photo) => (
+        <li key={photo.id} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <Camera aria-hidden="true" className="text-muted-foreground size-4 shrink-0" />
+          <span className="min-w-0 break-all">{photo.name}</span>
+          <span className={photo.status === "rejected" ? "text-destructive" : "text-muted-foreground"}>
+            {photo.status === "rejected" ? labels.photoRejected : labels.photoPending}
+          </span>
+          {photo.status === "rejected" && photo.message ? (
+            <span role="alert" className="text-destructive w-full break-words">
+              {interpolate(labels.photoRejectedReason, { message: photo.message })}
+            </span>
+          ) : null}
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            className="min-h-11"
+            onClick={() => {
+              if (window.confirm(labels.photoDeleteConfirm)) void deletePhoto(photo.id);
+            }}
+          >
+            {labels.photoRemove}
+          </Button>
+        </li>
+      ))}
+    </ul>
   );
 }

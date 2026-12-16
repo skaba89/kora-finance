@@ -1,5 +1,5 @@
-import { newKey, type Sealed, seal, unseal } from "./crypto";
-import type { QueueItem, Snapshot } from "./model";
+import { newKey, type Sealed, seal, sealBytes, unseal, unsealBytes } from "./crypto";
+import type { PhotoMeta, QueueItem, Snapshot } from "./model";
 
 /**
  * Stockage de la saisie hors connexion dans IndexedDB (navigateur uniquement).
@@ -7,17 +7,28 @@ import type { QueueItem, Snapshot } from "./model";
  * - `keys`      : clé AES non exportable de chaque utilisateur de l'appareil ;
  * - `snapshots` : données d'un dossier pour saisir (chiffrées), clé « user:company » ;
  * - `queue`     : saisies en attente, refusées ou synchronisées (chiffrées) ;
+ * - `photos`    : photos de pièces rattachées à une saisie (description et contenu
+ *                 chiffrés séparément), effacées une fois envoyées ;
  * - `meta`      : dernier utilisateur connecté sur cet appareil (hors connexion, seule
  *                 sa file est montrée ; celle d'un autre compte reste invisible).
  * Seuls les identifiants, le statut et les dates restent en clair (index et purge).
  */
 
 const DB_NAME = "kora-offline";
-const VERSION = 1;
+const VERSION = 2;
 const CHANNEL = "kora-offline";
 
 type SnapshotRecord = { key: string; userId: string; companyId: string; expiresAt: string } & Sealed;
 type QueueRecord = { id: string; userId: string; companyId: string; status: QueueItem["status"] } & Sealed;
+type PhotoRecord = {
+  id: string;
+  userId: string;
+  itemId: string;
+  companyId: string;
+  status: PhotoMeta["status"];
+  meta: Sealed;
+  content: Sealed;
+};
 
 /** Saisie hors connexion possible : IndexedDB et WebCrypto exigent un contexte HTTPS. */
 export function offlineSupported(): boolean {
@@ -35,12 +46,20 @@ let opening: Promise<IDBDatabase> | null = null;
 function database(): Promise<IDBDatabase> {
   opening ??= new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, VERSION);
-    request.onupgradeneeded = () => {
+    request.onupgradeneeded = (event) => {
       const db = request.result;
-      db.createObjectStore("meta");
-      db.createObjectStore("keys");
-      db.createObjectStore("snapshots", { keyPath: "key" }).createIndex("userId", "userId");
-      db.createObjectStore("queue", { keyPath: "id" }).createIndex("userId", "userId");
+      // Mise à niveau progressive : les données d'une version antérieure sont conservées.
+      if (event.oldVersion < 1) {
+        db.createObjectStore("meta");
+        db.createObjectStore("keys");
+        db.createObjectStore("snapshots", { keyPath: "key" }).createIndex("userId", "userId");
+        db.createObjectStore("queue", { keyPath: "id" }).createIndex("userId", "userId");
+      }
+      if (event.oldVersion < 2) {
+        const photos = db.createObjectStore("photos", { keyPath: "id" });
+        photos.createIndex("userId", "userId");
+        photos.createIndex("itemId", "itemId");
+      }
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => {
@@ -175,8 +194,13 @@ export async function listItems(userId: string, companyId?: string): Promise<Que
   return items.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
 }
 
+/** Supprime une saisie et ses photos, dans une même transaction. */
 export async function deleteItem(id: string): Promise<void> {
-  await done((await store("queue", "readwrite")).delete(id));
+  const tx = (await database()).transaction(["queue", "photos"], "readwrite");
+  tx.objectStore("queue").delete(id);
+  const photos = tx.objectStore("photos");
+  for (const key of await done(photos.index("itemId").getAllKeys(id))) photos.delete(key);
+  await completed(tx);
   notifyChange();
 }
 
@@ -186,22 +210,96 @@ export async function unsyncedCount(userId: string): Promise<number> {
   return records.filter((r) => r.status !== "synced").length;
 }
 
+const photoAad = (record: Pick<PhotoRecord, "userId" | "itemId" | "id">, part: "meta" | "content") =>
+  `kora-offline:v1:photo:${record.userId}:${record.itemId}:${record.id}:${part}`;
+
+type StoredMeta = Pick<PhotoMeta, "name" | "type" | "size" | "createdAt" | "message">;
+
+/** Range une photo (déjà réduite) rattachée à la saisie `itemId`. */
+export async function putPhoto(
+  userId: string,
+  companyId: string,
+  itemId: string,
+  id: string,
+  file: { name: string; type: string; size: number; bytes: ArrayBuffer },
+): Promise<void> {
+  const key = await userKey(userId);
+  const ids = { userId, itemId, id };
+  const meta: StoredMeta = { name: file.name, type: file.type, size: file.size, createdAt: new Date().toISOString() };
+  const record: PhotoRecord = {
+    ...ids,
+    companyId,
+    status: "pending",
+    meta: await seal(key, photoAad(ids, "meta"), meta),
+    content: await sealBytes(key, photoAad(ids, "content"), file.bytes),
+  };
+  await done((await store("photos", "readwrite")).put(record));
+  notifyChange();
+}
+
+async function openPhoto(record: PhotoRecord): Promise<PhotoMeta> {
+  const meta = await unseal<StoredMeta>(await userKey(record.userId), photoAad(record, "meta"), record.meta);
+  return { ...meta, id: record.id, itemId: record.itemId, companyId: record.companyId, status: record.status };
+}
+
+/** Photos de l'utilisateur (description seulement), éventuellement d'un seul dossier. */
+export async function listPhotos(userId: string, companyId?: string): Promise<PhotoMeta[]> {
+  const records = (await done((await store("photos")).index("userId").getAll(userId))) as PhotoRecord[];
+  const photos = await Promise.all(records.filter((r) => !companyId || r.companyId === companyId).map(openPhoto));
+  return photos.sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+}
+
+/** Contenu déchiffré d'une photo de l'utilisateur ; null si elle n'existe plus. */
+export async function readPhoto(userId: string, id: string): Promise<ArrayBuffer | null> {
+  const record = (await done((await store("photos")).get(id))) as PhotoRecord | undefined;
+  if (!record || record.userId !== userId) return null;
+  return unsealBytes(await userKey(userId), photoAad(record, "content"), record.content);
+}
+
+/** Photo refusée par le serveur : conservée avec le motif, jusqu'à ce que la personne la retire. */
+export async function rejectPhoto(userId: string, id: string, message: string): Promise<void> {
+  const photos = await store("photos", "readwrite");
+  const record = (await done(photos.get(id))) as PhotoRecord | undefined;
+  if (!record || record.userId !== userId) return;
+  const meta = await openPhoto(record);
+  const stored: StoredMeta = { name: meta.name, type: meta.type, size: meta.size, createdAt: meta.createdAt, message };
+  const sealed = await seal(await userKey(userId), photoAad(record, "meta"), stored);
+  // La transaction précédente s'est close pendant le chiffrement : nouvelle écriture.
+  await done((await store("photos", "readwrite")).put({ ...record, status: "rejected", meta: sealed }));
+  notifyChange();
+}
+
+export async function deletePhoto(id: string): Promise<void> {
+  await done((await store("photos", "readwrite")).delete(id));
+  notifyChange();
+}
+
+/** Photos encore sur l'appareil (pas encore envoyées, ou refusées). */
+export async function unsentPhotoCount(userId: string): Promise<number> {
+  return done((await store("photos")).index("userId").count(userId));
+}
+
+function completed(tx: IDBTransaction): Promise<void> {
+  return new Promise<void>((resolve, reject) => {
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error ?? new Error("Opération IndexedDB refusée"));
+    tx.onabort = () => reject(tx.error ?? new Error("Opération IndexedDB annulée"));
+  });
+}
+
 /** Efface tout ce que l'appareil conserve pour cet utilisateur (déconnexion). */
 export async function purgeUser(userId: string): Promise<void> {
   const db = await database();
   keyRequests.delete(userId);
-  const tx = db.transaction(["keys", "snapshots", "queue", "meta"], "readwrite");
+  const tx = db.transaction(["keys", "snapshots", "queue", "photos", "meta"], "readwrite");
   tx.objectStore("keys").delete(userId);
-  for (const name of ["snapshots", "queue"] as const) {
+  for (const name of ["snapshots", "queue", "photos"] as const) {
     const index = tx.objectStore(name).index("userId");
     const keys = await done(index.getAllKeys(userId));
     for (const key of keys) tx.objectStore(name).delete(key);
   }
   const current: unknown = await done(tx.objectStore("meta").get("currentUser"));
   if (current === userId) tx.objectStore("meta").delete("currentUser");
-  await new Promise<void>((resolve, reject) => {
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error ?? new Error("Effacement impossible"));
-  });
+  await completed(tx);
   notifyChange();
 }
