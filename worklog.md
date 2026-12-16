@@ -25,7 +25,33 @@ vérifié, et ce qui reste.
 - À valider par un expert-comptable guinéen : un même libellé peut appeler des contreparties
   différentes ; la proposition reste un rappel de l'historique, pas une règle comptable.
 
-## 2026-12-15 — L3 : photos de pièces prises hors connexion (2g3b, PR Draft)
+## 2026-12-15 — L5a : revue automatique du dossier, sans modèle de langage (PR #496)
+
+- `accounting/review.py` + `GET /companies/{id}/review` (`entries:read`, période d'un
+  exercice, instantané REPEATABLE READ). Le service est en lecture seule : aucune écriture,
+  aucun audit, rien n'est modifié.
+- 7 règles déterministes, toutes « à valider par un expert-comptable guinéen » :
+  - doublons probables (même journal et même montant, avec même date et même libellé, ou
+    même référence ; écritures contre-passées écartées) ;
+  - caisse (57) créditrice ;
+  - fournisseurs (40 hors 409) débiteurs ;
+  - clients (41 hors 419) créditeurs ;
+  - brouillons de plus de 30 jours ;
+  - écritures validées sans pièce (hors à-nouveaux et clôture) ;
+  - montants supérieurs à 10 fois la médiane du journal (journaux d'au moins 20 écritures).
+
+  Les réglages sont renvoyés à l'écran. Au plus 20 éléments sont cités par constat ; le
+  compte est exact.
+- Règle « compte d'attente » écartée : le plan SYSCOHADA chargé n'en désigne aucun (471 =
+  débiteurs et créditeurs divers). Ce point est à définir avec l'expert.
+- Écran `/dossiers/{id}/revue` (FR/EN), menu « États financiers » : résumé par gravité,
+  explication de chaque règle, liens vers l'écriture ou le grand livre du compte. Il porte
+  la mention « sans intelligence artificielle générative ».
+- Tests : `test_l5_revue.py` (5 tests : dossier vide, doublons et contre-passation, soldes
+  anormaux et date de fin, brouillons, pièces et montants atypiques, lecture seule, droits
+  et isolation), isolation inter-tenant automatique de la nouvelle route ; E2E `revue.spec.ts`.
+
+## 2026-12-15 — L3 : photos de pièces prises hors connexion (2g3b, PR #495 fusionnée)
 
 - Saisie hors connexion : bloc « Photos de la pièce (facultatif) » ; jusqu'à 5 photos ou PDF
   par saisie, photos réduites dans le navigateur (2000 px, JPEG) avant d'être rangées.

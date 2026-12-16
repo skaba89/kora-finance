@@ -3415,6 +3415,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Review
+         * @description Contrôles déterministes sur la période (exercice entier par défaut) : doublons
+         *     probables, soldes anormaux, brouillons anciens, pièces manquantes, montants atypiques.
+         *     Rien n'est modifié ; chaque constat est un point à vérifier par une personne.
+         */
+        get: operations["company_review_api_v1_companies__company_id__review_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/sales": {
         parameters: {
             query?: never;
@@ -11296,11 +11318,105 @@ export interface components {
              */
             entry_date: string;
         };
+        /** ReviewAccountOut */
+        ReviewAccountOut: {
+            /** Balance */
+            balance: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Number */
+            number: string;
+        };
+        /** ReviewEntryOut */
+        ReviewEntryOut: {
+            /** Amount */
+            amount: string;
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /** Group */
+            group: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Journal Code */
+            journal_code: string;
+            /** Label */
+            label: string;
+            /** Number */
+            number: number | null;
+            /** Reference */
+            reference: string | null;
+            /** Status */
+            status: string;
+        };
+        /** ReviewFindingOut */
+        ReviewFindingOut: {
+            /** Accounts */
+            accounts: components["schemas"]["ReviewAccountOut"][];
+            /** Count */
+            count: number;
+            /** Entries */
+            entries: components["schemas"]["ReviewEntryOut"][];
+            /** Limit */
+            limit: number;
+            rule: components["schemas"]["Rule"];
+            severity: components["schemas"]["Severity"];
+        };
+        /** ReviewOut */
+        ReviewOut: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Findings */
+            findings: components["schemas"]["ReviewFindingOut"][];
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            settings: components["schemas"]["ReviewSettingsOut"];
+        };
+        /** ReviewSettingsOut */
+        ReviewSettingsOut: {
+            /** Draft Age Days */
+            draft_age_days: number;
+            /** Outlier Factor */
+            outlier_factor: number;
+            /** Outlier Min Entries */
+            outlier_min_entries: number;
+        };
         /**
          * Role
          * @enum {string}
          */
         Role: "SUPER_ADMIN" | "CABINET_ADMIN" | "CABINET_COLLABORATEUR" | "PME_DIRIGEANT" | "PME_COMPTABLE" | "PME_LECTEUR" | "PARTENAIRE_FINANCIER";
+        /**
+         * Rule
+         * @enum {string}
+         */
+        Rule: "duplicate_entries" | "cash_credit_balance" | "supplier_debit_balance" | "customer_credit_balance" | "old_drafts" | "missing_attachment" | "unusual_amount";
         /** RuleRefOut */
         RuleRefOut: {
             /** Article */
@@ -11649,6 +11765,11 @@ export interface components {
             /** Warning Floor */
             warning_floor: string | null;
         };
+        /**
+         * Severity
+         * @enum {string}
+         */
+        Severity: "important" | "attention" | "info";
         /** SharedFundingPackOut */
         SharedFundingPackOut: {
             /** Company Name */
@@ -26765,6 +26886,69 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    company_review_api_v1_companies__company_id__review_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

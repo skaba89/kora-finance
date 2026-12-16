@@ -74,6 +74,7 @@ export const en: typeof fr = {
     sales: "Sales",
     purchases: "Purchases",
     statements: "Financial statements",
+    review: "Automated review",
     journals: "Journals",
     accounting: "Accounting",
     steering: "Planning",
@@ -1605,6 +1606,54 @@ export const en: typeof fr = {
     bannerPhotos: "{n} document photo(s) taken offline not sent yet.",
     logoutPhotos:
       "{n} document photo(s) taken offline have not been sent yet. Signing out will erase them from this device. Sign out anyway?",
+  },
+
+  review: {
+    title: "Automated review",
+    subtitle: "Points to check, found by fixed rules on the period's entries. Nothing is changed.",
+    disclaimer:
+      "Checks based on written rules, with no generative AI: each finding is a lead to check, not a proven error. Rules and thresholds to be validated by a Guinean chartered accountant.",
+    none: "Nothing to check for this period.",
+    summaryLabel: "Review summary",
+    severity: { important: "Important", attention: "To examine", info: "For information" },
+    rules: {
+      duplicate_entries: {
+        title: "Probable duplicate entries",
+        body: "Posted entries in the same journal for the same amount, on the same date with the same label, or with the same reference. Reversed entries are excluded.",
+      },
+      cash_credit_balance: {
+        title: "Cash account in credit",
+        body: "A cash box cannot hold less than nothing: an outflow was probably recorded without the matching inflow, or on the wrong account.",
+      },
+      supplier_debit_balance: {
+        title: "Suppliers in debit",
+        body: "The supplier owes money to the company: duplicate or misallocated payment, or an advance to reclassify to 409.",
+      },
+      customer_credit_balance: {
+        title: "Customers in credit",
+        body: "The company owes money to the customer: duplicate or misallocated receipt, or an advance received to reclassify to 419.",
+      },
+      old_drafts: {
+        title: "Old drafts",
+        body: "Drafts dated more than {days} days before the end of the period and never posted: post or delete them.",
+      },
+      missing_attachment: {
+        title: "Posted entries without supporting document",
+        body: "Posted entries (excluding opening and closing entries) with no attachment, largest amounts first.",
+      },
+      unusual_amount: {
+        title: "Unusual amounts",
+        body: "Entries whose amount exceeds {factor} times the median amount of their journal over the period (journals with at least {min} entries).",
+      },
+    },
+    count: "{n} finding(s)",
+    groups: "{n} group(s) of entries",
+    shown: "The first {shown} are shown.",
+    group: "Group {n}",
+    draft: "Draft",
+    number: "no. {n}",
+    balanceAt: "Balance at {date}",
+    generatedAt: "Review computed on {date}, read-only.",
   },
 
   cashflow: {
