@@ -402,3 +402,16 @@ def run_import_job(tenant_id: str, job_id: str) -> None:
     from kora.accounting import import_jobs  # noqa: PLC0415  (même cycle d'import que les ventes)
 
     import_jobs.run_job(uuid.UUID(tenant_id), uuid.UUID(job_id))
+
+
+@dramatiq.actor(max_retries=0, time_limit=5 * 60_000)
+def comment_review(tenant_id: str, commentary_id: str) -> None:
+    """Revue commentée (7E) : l'IA commente les constats figés de la revue automatique.
+    Aucun réessai automatique (coût) : un échec est enregistré, la personne redemande."""
+    from kora.accounting import ai_review  # noqa: PLC0415  (même cycle d'import)
+
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("comment_review", tenant_id)
+            return
+        ai_review.perform(session, uuid.UUID(commentary_id))

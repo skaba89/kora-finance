@@ -1882,6 +1882,30 @@ export const fr = {
     generatedAt: "Revue calculée le {date}, en lecture seule.",
   },
 
+  aiReview: {
+    title: "Commentaire de l'assistant IA",
+    notice:
+      "L'assistant IA (Claude, Anthropic) reçoit uniquement la liste des constats (règle, gravité, nombre) : aucune écriture, aucun nom, aucun montant. Il hiérarchise les points et propose une démarche, sans chiffre ; rien n'est corrigé automatiquement.",
+    expert: "Pistes à vérifier, à confirmer avec un expert-comptable guinéen.",
+    request: "Demander un commentaire",
+    again: "Demander un nouveau commentaire",
+    requested: "Demande envoyée. Le commentaire s'affiche dans quelques secondes.",
+    unavailable: "L'assistant IA est indisponible.",
+    pending: "Commentaire en cours de rédaction…",
+    expired: "Le commentaire n'a pas abouti. Vous pouvez le redemander.",
+    failed: "Pas de commentaire ({code}).",
+    errors: {
+      unknown_rule: "Le commentaire citait un point absent de la revue : il a été écarté.",
+      duplicate_rule: "Le commentaire répétait un même point : il a été écarté.",
+      figures_in_text: "Le commentaire contenait des chiffres : il a été écarté.",
+      empty: "Le commentaire était vide.",
+      disabled: "L'assistant IA est désactivé.",
+    } as Record<string, string>,
+    action: "Démarche",
+    changed: "La revue a changé depuis ce commentaire : demandez-en un nouveau pour le mettre à jour.",
+    written: "Rédigé le {date} à partir des constats de la revue, sans accès aux écritures.",
+  },
+
   cashflow: {
     title: "Prévision de trésorerie",
     subtitle:

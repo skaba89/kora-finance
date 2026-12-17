@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { ReadingAutoRefresh } from "@/components/attachments/reading-auto-refresh";
+import { ActionForm } from "@/components/forms/action-form";
 import { PeriodFilter } from "@/components/ledger/period-filter";
 import { PageHeader } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
+import { requestReviewCommentaryAction } from "@/lib/actions/ai-review";
 import type { components } from "@/lib/api/schema";
-import { getCompany, getCompanyReview, getFiscalYears } from "@/lib/dal";
+import { getCompany, getCompanyReview, getFiscalYears, getModuleCapabilities, getReviewCommentary } from "@/lib/dal";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { getDictionary } from "@/lib/i18n/server";
@@ -13,6 +16,17 @@ import { dateWithin, pickFiscalYear } from "@/lib/periods";
 import { cn } from "@/lib/utils";
 
 type Finding = components["schemas"]["ReviewFindingOut"];
+type Commentary = components["schemas"]["ReviewCommentaryOut"];
+
+/** Vrai si les constats commentés ne sont plus ceux de la revue affichée. */
+function reviewChanged(commentary: Commentary, findings: Finding[]): boolean {
+  const key = (items: { rule: string; count: number }[]) =>
+    items
+      .map((f) => `${f.rule}:${f.count}`)
+      .sort()
+      .join("|");
+  return key(commentary.findings) !== key(findings);
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();
@@ -38,8 +52,15 @@ function shownCount(finding: Finding): number {
 export default async function ReviewPage({ params, searchParams }: PageProps<"/[lang]/dossiers/[companyId]/revue">) {
   const { companyId } = await params;
   const query = await searchParams;
-  const [{ t, locale }, company, years] = await Promise.all([getDictionary(), getCompany(companyId), getFiscalYears(companyId)]);
+  const [{ t, locale }, company, years, capabilities] = await Promise.all([
+    getDictionary(),
+    getCompany(companyId),
+    getFiscalYears(companyId),
+    getModuleCapabilities(companyId),
+  ]);
   const r = t.review;
+  const a = t.aiReview;
+  const aiEnabled = capabilities.some((row) => row.module === "ai" && row.configured_status === "enabled");
   const year = pickFiscalYear(years, one(query.exercice), new Date().toISOString().slice(0, 10));
   if (!year) {
     return (
@@ -51,7 +72,81 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/[
   }
   const dateFrom = dateWithin(one(query.du), year) ?? year.start_date;
   const dateTo = dateWithin(one(query.au), year) ?? year.end_date;
-  const result = await getCompanyReview(companyId, { fiscal_year_id: year.id, date_from: dateFrom, date_to: dateTo });
+  const periodQuery = { fiscal_year_id: year.id, date_from: dateFrom, date_to: dateTo };
+  const result = await getCompanyReview(companyId, periodQuery);
+  const commentary = aiEnabled && result.findings.length > 0 ? await getReviewCommentary(companyId, periodQuery) : null;
+  const commentaryBlock = () => {
+    if (!aiEnabled || result.findings.length === 0) return null;
+    const busy = commentary?.status === "pending";
+    return (
+      <section aria-labelledby="commentaire-ia-titre" className="mb-6 flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-6">
+        <h2 id="commentaire-ia-titre" className="font-medium">
+          {a.title}
+        </h2>
+        <p className="text-muted-foreground text-sm">
+          {a.notice} {a.expert}
+        </p>
+        {busy ? (
+          <>
+            <ReadingAutoRefresh />
+            <p role="status" className="text-sm">
+              {a.pending}
+            </p>
+          </>
+        ) : null}
+        {commentary?.status === "expired" ? <p role="status" className="text-sm">{a.expired}</p> : null}
+        {commentary?.status === "failed" ? (
+          <p role="status" className="text-sm">
+            {a.errors[commentary.error_code ?? ""] ?? interpolate(a.failed, { code: commentary.error_code ?? "" })}
+          </p>
+        ) : null}
+        {commentary?.commentary ? (
+          <div className="flex flex-col gap-3">
+            {reviewChanged(commentary, result.findings) ? <p className="text-warning text-sm">{a.changed}</p> : null}
+            <p>{commentary.commentary.summary}</p>
+            <ol className="flex flex-col gap-3">
+              {commentary.commentary.items.map((item) => {
+                const finding = commentary.findings.find((f) => f.rule === item.rule);
+                return (
+                  <li key={item.rule} className="rounded-lg border p-3 text-sm">
+                    <p className="font-medium">
+                      <a href={`#${item.rule}`} className="underline-offset-4 hover:underline">
+                        {r.rules[item.rule].title}
+                      </a>
+                      {finding ? <span className="text-muted-foreground font-normal"> · {finding.count}</span> : null}
+                    </p>
+                    <p className="mt-1">{item.comment}</p>
+                    {item.action ? (
+                      <p className="text-muted-foreground mt-1">
+                        <span className="font-medium">{a.action} :</span> {item.action}
+                      </p>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ol>
+            {commentary.completed_at ? (
+              <p className="text-muted-foreground text-xs">
+                {interpolate(a.written, { date: formatDateTime(commentary.completed_at, locale) })}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+        {busy ? null : (
+          <ActionForm
+            action={requestReviewCommentaryAction.bind(null, companyId)}
+            submitLabel={commentary ? a.again : a.request}
+            pendingLabel={t.common.pending}
+            variant="outline"
+          >
+            <input type="hidden" name="fiscal_year_id" value={year.id} />
+            <input type="hidden" name="date_from" value={dateFrom} />
+            <input type="hidden" name="date_to" value={dateTo} />
+          </ActionForm>
+        )}
+      </section>
+    );
+  };
   const currency = company.company.currency;
   const period = `exercice=${year.id}&du=${dateFrom}&au=${dateTo}`;
   const settings = { days: result.settings.draft_age_days, factor: result.settings.outlier_factor, min: result.settings.outlier_min_entries };
@@ -74,6 +169,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/[
         labels={{ fiscalYear: t.reports.fiscalYear, from: t.reports.from, to: t.reports.to, show: t.reports.show }}
       />
       <p className="mb-4 rounded-lg border bg-info/5 p-3 text-info text-sm">{r.disclaimer}</p>
+      {commentaryBlock()}
 
       {result.findings.length === 0 ? (
         <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground text-sm" role="status">

@@ -683,6 +683,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/ai/review-commentaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Review Commentary
+         * @description Demande à l'IA de commenter la revue automatique de la période (tâche de fond).
+         *     Seuls les codes de règle, leur gravité et leur nombre lui sont transmis.
+         */
+        post: operations["request_review_commentary_api_v1_companies__company_id__ai_review_commentaries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/ai/review-commentaries/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest Review Commentary
+         * @description Dernier commentaire demandé pour cette période exacte, ou null.
+         */
+        get: operations["latest_review_commentary_api_v1_companies__company_id__ai_review_commentaries_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/analytics/axes": {
         parameters: {
             query?: never;
@@ -6655,6 +6696,31 @@ export interface components {
             /** Index */
             index: number;
         };
+        /** CommentaryItemOut */
+        CommentaryItemOut: {
+            /** Action */
+            action: string;
+            /** Comment */
+            comment: string;
+            rule: components["schemas"]["Rule"];
+        };
+        /** CommentaryOut */
+        CommentaryOut: {
+            /**
+             * Items
+             * @description Du plus prioritaire au moins prioritaire
+             */
+            items: components["schemas"]["CommentaryItemOut"][];
+            /** Summary */
+            summary: string;
+        };
+        /** CommentedFindingOut */
+        CommentedFindingOut: {
+            /** Count */
+            count: number;
+            rule: components["schemas"]["Rule"];
+            severity: components["schemas"]["Severity"];
+        };
         /** CommercialQuotaUsageOut */
         CommercialQuotaUsageOut: {
             collaborators: components["schemas"]["QuotaDimensionOut"];
@@ -12306,6 +12372,60 @@ export interface components {
             /** Number */
             number: string;
         };
+        /** ReviewCommentaryIn */
+        ReviewCommentaryIn: {
+            /** Date From */
+            date_from?: string | null;
+            /** Date To */
+            date_to?: string | null;
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+        };
+        /** ReviewCommentaryOut */
+        ReviewCommentaryOut: {
+            commentary: components["schemas"]["CommentaryOut"] | null;
+            /** Completed At */
+            completed_at: string | null;
+            /** Created At */
+            created_at: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Findings
+             * @description Constats commentés, figés au moment de la demande
+             */
+            findings: components["schemas"]["CommentedFindingOut"][];
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Model */
+            model: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "succeeded" | "failed" | "expired";
+        };
         /** ReviewEntryOut */
         ReviewEntryOut: {
             /** Amount */
@@ -16744,6 +16864,159 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_review_commentary_api_v1_companies__company_id__ai_review_commentaries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewCommentaryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewCommentaryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    latest_review_commentary_api_v1_companies__company_id__ai_review_commentaries_latest_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewCommentaryOut"] | null;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
