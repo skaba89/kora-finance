@@ -1497,6 +1497,86 @@
         "title": "AutoLetteringOut",
         "type": "object"
       },
+      "AutomationAvailability": {
+        "properties": {
+          "claude_service": {
+            "description": "IA générative (Claude) activée sur le service",
+            "title": "Claude Service",
+            "type": "boolean"
+          },
+          "module_enabled": {
+            "description": "Module « Assistant IA » actif pour ce dossier",
+            "title": "Module Enabled",
+            "type": "boolean"
+          },
+          "reading_service": {
+            "description": "Lecture des pièces (passerelle DSIG) activée",
+            "title": "Reading Service",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "module_enabled",
+          "reading_service",
+          "claude_service"
+        ],
+        "title": "AutomationAvailability",
+        "type": "object"
+      },
+      "AutomationIn": {
+        "additionalProperties": false,
+        "properties": {
+          "categorize_statements": {
+            "title": "Categorize Statements",
+            "type": "boolean"
+          },
+          "draft_from_attachment": {
+            "title": "Draft From Attachment",
+            "type": "boolean"
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "draft_from_attachment",
+          "categorize_statements",
+          "expected_revision"
+        ],
+        "title": "AutomationIn",
+        "type": "object"
+      },
+      "AutomationOut": {
+        "properties": {
+          "availability": {
+            "$ref": "#/components/schemas/AutomationAvailability"
+          },
+          "categorize_statements": {
+            "description": "Relevé importé : catégorisation automatique",
+            "title": "Categorize Statements",
+            "type": "boolean"
+          },
+          "draft_from_attachment": {
+            "description": "Pièce déposée : lecture puis proposition d'écriture automatiques",
+            "title": "Draft From Attachment",
+            "type": "boolean"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "draft_from_attachment",
+          "categorize_statements",
+          "revision",
+          "availability"
+        ],
+        "title": "AutomationOut",
+        "type": "object"
+      },
       "AxisAllocationHistory": {
         "properties": {
           "axis_id": {
@@ -24995,6 +25075,186 @@
         "summary": "Update Account",
         "tags": [
           "paramétrage comptable"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/ai/automation": {
+      "get": {
+        "description": "Déclenchements automatiques du dossier et services disponibles.",
+        "operationId": "get_automation_api_v1_companies__company_id__ai_automation_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Automation",
+        "tags": [
+          "assistant IA"
+        ]
+      },
+      "put": {
+        "description": "Active ou désactive les déclenchements automatiques (audité). Activer exige le\nmodule « Assistant IA » du dossier.",
+        "operationId": "update_automation_api_v1_companies__company_id__ai_automation_put",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Automation",
+        "tags": [
+          "assistant IA"
         ]
       }
     },

@@ -650,6 +650,15 @@ export async function getImportMappingRuns(companyId: string) {
 }
 
 /** Dernières questions IA de la personne connectée dans le dossier (7D). */
+/** Déclenchements automatiques de l'assistant IA du dossier (7F). */
+export async function getAiAutomation(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/ai/automation", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
+
 export async function getAiQuestions(companyId: string) {
   return read(
     (await api()).GET("/api/v1/companies/{company_id}/ai/questions", {

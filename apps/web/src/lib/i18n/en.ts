@@ -1831,6 +1831,20 @@ export const en: typeof fr = {
     } as Record<string, string>,
     failed: "No answer ({code}).",
   },
+  aiAutomation: {
+    title: "Assistant automations",
+    intro:
+      "The AI prepares the work as soon as a document arrives, without waiting for a click. It never posts or applies anything: each proposal must be checked by a person, within the same cost caps.",
+    draft: "Document attached: reading then entry proposal",
+    draftHint: "As soon as an invoice or receipt is attached to an entry.",
+    categorize: "Statement imported: accounts proposed for each line",
+    categorizeHint: "As soon as a bank or Mobile Money statement is imported.",
+    save: "Save automations",
+    saved: "Automations saved.",
+    readOnly: "Only the owner and the dossier administrator can change these settings.",
+    readingOff: "Document reading (DSIG gateway) is not enabled on this service: the document automation will wait.",
+    claudeOff: "Generative AI is not enabled on this service: no automation will run.",
+  },
   review: {
     title: "Automated review",
     subtitle: "Points to check, found by fixed rules on the period's entries. Nothing is changed.",

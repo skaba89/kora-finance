@@ -334,7 +334,7 @@ def read_attachment(tenant_id: str, reading_id: str) -> None:
     """Lecture assistée d'une pièce (7A) par la passerelle IA DSIG. Aucun réessai
     automatique : un échec est enregistré avec son code et l'utilisateur relance.
     Le tenant est lié explicitement (tables sous RLS forcée)."""
-    from kora.ai import reading  # noqa: PLC0415  (même cycle d'import que les ventes)
+    from kora.ai import automation, reading  # noqa: PLC0415  (même cycle d'import)
 
     with get_sessionmaker()() as session:
         if not bind_active_dossier(session, uuid.UUID(tenant_id)):
@@ -342,6 +342,8 @@ def read_attachment(tenant_id: str, reading_id: str) -> None:
             _skip_archived("read_attachment", tenant_id)
             return
         reading.perform(session, uuid.UUID(reading_id))
+        # 7F : proposition d'écriture enchaînée si le dossier l'a voulu.
+        automation.after_reading_succeeded(session, uuid.UUID(reading_id))
 
 
 @dramatiq.actor(max_retries=0, time_limit=15 * 60_000)

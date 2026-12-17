@@ -13,6 +13,7 @@ from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -23,6 +24,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -264,3 +266,23 @@ class AiReviewCommentary(Base):
             name="tokens_positive",
         ),
     )
+
+
+class AiAutomationSettings(Base):
+    """Lot 7F : déclenchements automatiques de l'assistant IA, par dossier. Tout est
+    désactivé par défaut ; chaque changement est audité. Un déclenchement automatique
+    ne fait que **demander** ce qu'une personne aurait demandé d'un clic (lecture,
+    proposition, catégorisation) : rien n'est validé ni appliqué en comptabilité."""
+
+    __tablename__ = "ai_automation_settings"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"), primary_key=True
+    )
+    draft_from_attachment: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    categorize_statements: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    revision: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    updated_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    updated_at: Mapped[datetime] = updated_at_column()
+
+    __table_args__ = (CheckConstraint("revision >= 0", name="revision_positive"),)

@@ -3,6 +3,29 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-17 — 7F1 : déclenchements automatiques de l'assistant IA
+
+- Demande : que l'IA prépare d'elle-même les tâches les plus fréquentes. Choix de
+  l'utilisateur : pièce déposée → brouillon, relevé importé → catégorisé (ce lot),
+  revue commentée hebdomadaire et relances rédigées (lot 7F2).
+- `kora/ai/automation.py` : réglages par dossier (`ai_automation_settings`, migration
+  0066, RLS forcée, sans DELETE), **tout désactivé par défaut** ; activer exige
+  `company:update` et le module « Assistant IA » ; contrôle de révision (409) ; audit
+  `ai_automation.updated` (avant/après).
+- Déclencheurs « au mieux », après la transaction métier : dépôt d'une pièce → lecture
+  (7A) ; lecture réussie (worker) → proposition d'écriture (7B) ; import d'un relevé →
+  catégorisation en lot (7C). Chacun fait **la même demande qu'un clic** (mêmes
+  contrôles, plafonds imputés à la personne qui a déposé ou importé) et laisse une trace
+  `ai_automation.triggered` ; service coupé, module retiré, plafond atteint ou file
+  injoignable : journalisé, le dépôt ou l'import aboutit quand même. Rien n'est validé
+  ni appliqué en comptabilité.
+- Routes `GET/PUT /ai/automation` ; web : bloc « Automatismes de l'assistant » sur la
+  page Assistant (lecture seule sans `company:update`, avertissement si un service est
+  coupé).
+- Vérifié : migration 0066 montée/descendue/remontée, `alembic check`, ruff, mypy,
+  12 tests 7F ; typecheck et eslint web.
+- Reste : 7F2 (revue commentée hebdomadaire, relances rédigées par l'IA).
+
 ## 2026-12-17 — 7E : revue commentée du dossier
 
 - Principe : l'IA **commente** la revue automatique L5a sans voir la comptabilité.

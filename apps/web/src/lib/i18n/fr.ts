@@ -1834,6 +1834,20 @@ export const fr = {
     } as Record<string, string>,
     failed: "Pas de réponse ({code}).",
   },
+  aiAutomation: {
+    title: "Automatismes de l'assistant",
+    intro:
+      "L'IA prépare le travail dès qu'un document arrive, sans attendre un clic. Elle ne valide et n'applique jamais rien : chaque proposition reste à vérifier par une personne, dans les mêmes plafonds de coût.",
+    draft: "Pièce déposée : lecture puis proposition d'écriture",
+    draftHint: "Dès qu'une facture ou un reçu est joint à une écriture.",
+    categorize: "Relevé importé : comptes proposés pour chaque ligne",
+    categorizeHint: "Dès qu'un relevé bancaire ou Mobile Money est importé.",
+    save: "Enregistrer les automatismes",
+    saved: "Automatismes enregistrés.",
+    readOnly: "Seuls le dirigeant et l'administrateur du dossier peuvent modifier ces réglages.",
+    readingOff: "La lecture des pièces (passerelle DSIG) n'est pas activée sur ce service : l'automatisme des pièces attendra.",
+    claudeOff: "L'IA générative n'est pas activée sur ce service : aucun automatisme ne s'exécutera.",
+  },
   review: {
     title: "Revue automatique",
     subtitle: "Points à vérifier détectés par des règles fixes sur les écritures de la période. Rien n'est modifié.",

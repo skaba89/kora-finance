@@ -641,6 +641,31 @@ export interface paths {
         patch: operations["update_account_api_v1_companies__company_id__accounts__account_id__patch"];
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/ai/automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Automation
+         * @description Déclenchements automatiques du dossier et services disponibles.
+         */
+        get: operations["get_automation_api_v1_companies__company_id__ai_automation_get"];
+        /**
+         * Update Automation
+         * @description Active ou désactive les déclenchements automatiques (audité). Activer exige le
+         *     module « Assistant IA » du dossier.
+         */
+        put: operations["update_automation_api_v1_companies__company_id__ai_automation_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/ai/questions": {
         parameters: {
             query?: never;
@@ -5866,6 +5891,49 @@ export interface components {
         AutoLetteringOut: {
             /** Created */
             created: number;
+        };
+        /** AutomationAvailability */
+        AutomationAvailability: {
+            /**
+             * Claude Service
+             * @description IA générative (Claude) activée sur le service
+             */
+            claude_service: boolean;
+            /**
+             * Module Enabled
+             * @description Module « Assistant IA » actif pour ce dossier
+             */
+            module_enabled: boolean;
+            /**
+             * Reading Service
+             * @description Lecture des pièces (passerelle DSIG) activée
+             */
+            reading_service: boolean;
+        };
+        /** AutomationIn */
+        AutomationIn: {
+            /** Categorize Statements */
+            categorize_statements: boolean;
+            /** Draft From Attachment */
+            draft_from_attachment: boolean;
+            /** Expected Revision */
+            expected_revision: number;
+        };
+        /** AutomationOut */
+        AutomationOut: {
+            availability: components["schemas"]["AutomationAvailability"];
+            /**
+             * Categorize Statements
+             * @description Relevé importé : catégorisation automatique
+             */
+            categorize_statements: boolean;
+            /**
+             * Draft From Attachment
+             * @description Pièce déposée : lecture puis proposition d'écriture automatiques
+             */
+            draft_from_attachment: boolean;
+            /** Revision */
+            revision: number;
         };
         /** AxisAllocationHistory */
         AxisAllocationHistory: {
@@ -16610,6 +16678,137 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccountOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_automation_api_v1_companies__company_id__ai_automation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_automation_api_v1_companies__company_id__ai_automation_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationOut"];
                 };
             };
             /** @description Unauthorized */

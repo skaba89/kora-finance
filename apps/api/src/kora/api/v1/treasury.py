@@ -9,6 +9,7 @@ from fastapi import APIRouter, Query, Request, Response, status
 from pydantic import BaseModel, Field
 
 from kora.accounting.entries import Actor
+from kora.ai import automation
 from kora.ai import statement_categories as categories_service
 from kora.api.v1.common import (
     TENANT_ERRORS,
@@ -475,7 +476,16 @@ async def import_statement(
         filename or "releve",
         content,
     )
-    return _statement_out(statement, account_id)
+    result = _statement_out(statement, account_id)
+    # 7F : catégorisation en lot automatique si le dossier l'a voulu (au mieux).
+    automation.after_statement_imported(
+        db,
+        company_id=tenant.company_id,
+        user_id=tenant.user.id,
+        ip_address=ctx.ip_address,
+        statement_id=statement.id,
+    )
+    return result
 
 
 @router.get(
