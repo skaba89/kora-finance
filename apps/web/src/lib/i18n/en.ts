@@ -1879,6 +1879,30 @@ export const en: typeof fr = {
     generatedAt: "Review computed on {date}, read-only.",
   },
 
+  aiReview: {
+    title: "AI assistant commentary",
+    notice:
+      "The AI assistant (Claude, Anthropic) only receives the list of findings (rule, severity, count): no entry, no name, no amount. It ranks the points and suggests how to check them, without figures; nothing is corrected automatically.",
+    expert: "Leads to check, to be confirmed with a Guinean chartered accountant.",
+    request: "Request a commentary",
+    again: "Request a new commentary",
+    requested: "Request sent. The commentary appears in a few seconds.",
+    unavailable: "The AI assistant is unavailable.",
+    pending: "Writing the commentary…",
+    expired: "The commentary did not complete. You can request it again.",
+    failed: "No commentary ({code}).",
+    errors: {
+      unknown_rule: "The commentary mentioned a point missing from the review: it was discarded.",
+      duplicate_rule: "The commentary repeated the same point: it was discarded.",
+      figures_in_text: "The commentary contained figures: it was discarded.",
+      empty: "The commentary was empty.",
+      disabled: "The AI assistant is disabled.",
+    } as Record<string, string>,
+    action: "How to check",
+    changed: "The review has changed since this commentary: request a new one to update it.",
+    written: "Written on {date} from the review findings, without access to the entries.",
+  },
+
   cashflow: {
     title: "Cash flow forecast",
     subtitle:

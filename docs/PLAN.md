@@ -440,8 +440,11 @@ module « Assistant IA »), plafonds de coût. ✅ **7C** catégorisation en lot
 relevés (liste fermée de comptes, application ligne par ligne par une personne :
 mouvement validé puis rapprochement, une seule fois). ✅ **7D** questions en langage
 naturel : l'IA choisit un indicateur d'un catalogue fermé sans voir aucun montant,
-Kora calcule sur les écritures validées. **Reste** :
-7E revue commentée.
+Kora calcule sur les écritures validées. ✅ **7E** (2026-12-17) revue commentée :
+l'IA reçoit les seuls constats de la revue L5a (code de règle, gravité, nombre), les
+hiérarchise et propose une démarche de vérification ; tout texte contenant un chiffre
+est refusé, rien n'est corrigé automatiquement. Les quatre tâches IA choisies sont
+livrées, toutes désactivées par défaut.
 
 ## Phase 8 — Espace cabinet et abonnements
 Tableau de bord de portefeuille, affectation des collaborateurs, plans et limites,

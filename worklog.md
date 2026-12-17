@@ -3,6 +3,32 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-17 — 7E : revue commentée du dossier
+
+- Principe : l'IA **commente** la revue automatique L5a sans voir la comptabilité.
+  Claude reçoit la période, les seuils et, pour chaque constat, le code de règle, la
+  gravité et le nombre — ni écriture, ni libellé, ni tiers, ni montant. Il renvoie une
+  synthèse et, par constat, une explication et une démarche de vérification, du plus
+  prioritaire au moins prioritaire.
+- Contrôles (`kora/ai/review_commentary.py`, pur) : règle absente de la revue ou
+  répétée refusée ; **tout chiffre dans le texte refusé** (les nombres affichés viennent
+  de Kora) ; textes tronqués. Les descriptions de règles envoyées à l'IA sont vérifiées
+  identiques à `review.Rule` par un test.
+- Service `kora/accounting/ai_review.py` : revue recalculée sous instantané à la
+  demande, **constats figés** dans la ligne, demande auditée (codes des constats et
+  période), plafonds communs 7B/7C/7D, une seule demande en cours par période (la
+  seconde ne consomme pas le plafond), demande perdue après 10 min remplaçable ;
+  période sans constat refusée (422). Table `ai_review_commentaries` (migration 0065,
+  RLS forcée, clé étrangère composite vers l'exercice, sans DELETE pour `kora_app`).
+  Routes `POST /ai/review-commentaries`, `GET /ai/review-commentaries/latest`
+  (`entries:read`) ; commentaire partagé par les membres du dossier.
+- Web : bloc « Commentaire de l'assistant IA » sur la page Revue automatique (si le
+  module IA est actif et qu'il y a des constats) : demande, état, synthèse, points
+  commentés avec le nombre calculé par Kora et lien vers le constat ; avertissement si
+  la revue a changé depuis le commentaire.
+- Reste : recette avec une vraie clé Anthropic (non configurée), activation décidée par
+  l'utilisateur ; les quatre tâches IA choisies (7B à 7E) sont livrées.
+
 ## 2026-12-16 — 7D : questions en langage naturel sur les chiffres du dossier
 
 - Principe : **l'IA ne calcule rien et ne voit aucun montant**. Claude reçoit la

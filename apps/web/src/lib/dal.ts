@@ -305,6 +305,15 @@ export async function getCompanyReview(companyId: string, query: PeriodQuery) {
   );
 }
 
+/** Dernier commentaire de l'IA sur la revue de cette période exacte (7E), ou null. */
+export async function getReviewCommentary(companyId: string, query: PeriodQuery) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/ai/review-commentaries/latest", {
+      params: { path: { company_id: companyId }, query },
+    }),
+  );
+}
+
 export async function getLedger(
   companyId: string,
   query: PeriodQuery & { account_id: string; limit: number; offset: number },

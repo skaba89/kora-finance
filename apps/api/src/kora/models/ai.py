@@ -8,12 +8,13 @@ Une seule lecture par pièce ; une lecture échouée peut être redemandée.
 """
 
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (
     CheckConstraint,
+    Date,
     DateTime,
     ForeignKey,
     ForeignKeyConstraint,
@@ -203,6 +204,60 @@ class AiQuestion(Base):
             "(status = 'succeeded') = (answer IS NOT NULL)", name="answer_iff_succeeded"
         ),
         CheckConstraint("char_length(question) BETWEEN 1 AND 500", name="question_length"),
+        CheckConstraint(
+            "(input_tokens IS NULL OR input_tokens >= 0) "
+            "AND (output_tokens IS NULL OR output_tokens >= 0)",
+            name="tokens_positive",
+        ),
+    )
+
+
+class AiReviewCommentary(Base):
+    """Lot 7E : commentaire de l'IA sur la revue automatique d'une période. `review`
+    fige les constats commentés (codes de règle, gravité, nombre, période, seuils) au
+    moment de la demande ; `commentary` contient la synthèse et un commentaire par
+    constat, **sans aucun chiffre** (contrôlé). Partagé par les membres du dossier ;
+    jamais supprimé par l'application."""
+
+    __tablename__ = "ai_review_commentaries"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))
+    fiscal_year_id: Mapped[uuid.UUID]
+    date_from: Mapped[date] = mapped_column(Date)
+    date_to: Mapped[date] = mapped_column(Date)
+    status: Mapped[str] = mapped_column(String(16))
+    review: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    commentary: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    error_code: Mapped[str | None] = mapped_column(String(40))
+    model: Mapped[str | None] = mapped_column(String(64))
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    requested_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = created_at_column()
+    updated_at: Mapped[datetime] = updated_at_column()
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "fiscal_year_id"],
+            ["fiscal_years.tenant_id", "fiscal_years.id"],
+            ondelete="CASCADE",
+        ),
+        Index(
+            "ix_ai_review_commentaries_tenant_period",
+            "tenant_id",
+            "fiscal_year_id",
+            "date_from",
+            "date_to",
+            "created_at",
+        ),
+        CheckConstraint("status IN ('pending', 'succeeded', 'failed')", name="status_valid"),
+        CheckConstraint("(status = 'failed') = (error_code IS NOT NULL)", name="error_iff_failed"),
+        CheckConstraint(
+            "(status = 'succeeded') = (commentary IS NOT NULL)", name="commentary_iff_succeeded"
+        ),
+        CheckConstraint("date_from <= date_to", name="period_valid"),
         CheckConstraint(
             "(input_tokens IS NULL OR input_tokens >= 0) "
             "AND (output_tokens IS NULL OR output_tokens >= 0)",
