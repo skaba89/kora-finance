@@ -7,7 +7,7 @@
 export type Tone = "danger" | "warning" | "ok" | "neutral";
 
 export type SteeringItem = {
-  id: "budgets" | "analytique" | "immobilisations";
+  id: "budgets" | "engagements" | "analytique" | "immobilisations";
   tone: Tone;
   value: string;
   message: string;
@@ -43,11 +43,56 @@ export type SteeringInput = {
   budgets: readonly BudgetRow[] | null;
   /** Comptes au-dessus du budget du mois en cours (null : non disponible). */
   overMonth?: number | null;
+  /** L08 : budgets vus par les achats (L04), null sans droit de lecture des achats. */
+  commitments?: Commitments | null;
   analytics: { pending: number; total: number } | null;
   assets: { count: number; depreciableBase: string } | null;
 };
 
-export function steeringItems({ base, english, budgets, overMonth = null, analytics, assets }: SteeringInput): SteeringItem[] {
+/**
+ * L08 : un budget peut être conforme au grand livre et déjà consommé par des bons
+ * de commande approuvés. Le niveau vient de l'API (réalisé + engagé, seuil de la
+ * règle d'approbation en vigueur) ; montants en chaînes de chiffres, sommes en BigInt.
+ */
+export type Commitments = {
+  items: readonly { level: "ok" | "alert" | "exceeded"; committed: string; pending: string }[];
+  budgetAlertBp: number;
+  /** Formate une somme d'unités mineures dans la devise du dossier. */
+  format: (amount: bigint) => string;
+};
+
+function commitmentItem(base: string, tr: (fr: string, en: string) => string, data: Commitments): SteeringItem | null {
+  const committed = data.items.reduce((sum, row) => sum + BigInt(row.committed), 0n);
+  const pending = data.items.reduce((sum, row) => sum + BigInt(row.pending), 0n);
+  // Sans aucun bon engagé ni soumis, l'indicateur répéterait celui des budgets.
+  if (committed === 0n && pending === 0n) return null;
+  const exceeded = data.items.filter(row => row.level === "exceeded").length;
+  const alert = data.items.filter(row => row.level === "alert").length;
+  const threshold = `${data.budgetAlertBp / 100}`.replace(".", tr(",", "."));
+  const amounts = tr(
+    `Engagé non comptabilisé : ${data.format(committed)} ; en attente d'approbation : ${data.format(pending)}.`,
+    `Committed, not yet posted: ${data.format(committed)}; awaiting approval: ${data.format(pending)}.`,
+  );
+  let tone: Tone = "ok";
+  let status = tr(`Aucun budget au-delà du seuil d'alerte (${threshold} %).`, `No budget beyond the alert threshold (${threshold}%).`);
+  if (exceeded > 0) {
+    tone = "danger";
+    status = tr(`${exceeded} budget(s) dépassé(s) en comptant les engagements.`, `${exceeded} budget(s) exceeded including commitments.`);
+    if (alert > 0) status += tr(` ${alert} au-delà du seuil d'alerte.`, ` ${alert} beyond the alert threshold.`);
+  } else if (alert > 0) {
+    tone = "warning";
+    status = tr(`${alert} budget(s) au-delà du seuil d'alerte (${threshold} %).`, `${alert} budget(s) beyond the alert threshold (${threshold}%).`);
+  }
+  return {
+    id: "engagements",
+    tone,
+    value: `${data.items.length - exceeded - alert} / ${data.items.length}`,
+    message: `${status} ${amounts}`,
+    href: `${base}/achats/budgets`,
+  };
+}
+
+export function steeringItems({ base, english, budgets, overMonth = null, commitments = null, analytics, assets }: SteeringInput): SteeringItem[] {
   const tr = (fr: string, en: string) => (english ? en : fr);
   const items: SteeringItem[] = [];
   if (budgets !== null) {
@@ -76,6 +121,10 @@ export function steeringItems({ base, english, budgets, overMonth = null, analyt
       }
     }
     items.push({ id: "budgets", tone, value: `${budgets.length - exceeded - ahead} / ${budgets.length}`, message, href: `${base}/budgets` });
+  }
+  if (commitments !== null) {
+    const item = commitmentItem(base, tr, commitments);
+    if (item !== null) items.push(item);
   }
   if (analytics !== null) {
     const allocated = analytics.total - analytics.pending;

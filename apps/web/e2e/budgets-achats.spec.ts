@@ -67,4 +67,13 @@ test("engagements : un bon approuvé engage le budget de charges V07, dépasseme
   await expect(card).toContainText("Engagé (bons de commande)");
   await expect(card).toContainText(/850\s000/);
   await expect(card).toContainText(/-350\s000|−350\s000/);
+
+  // L08 : le cockpit signale le budget dépassé par l'engagement, alors que le grand
+  // livre ne porte encore aucune charge.
+  await page.goto(`/dossiers/${id}`);
+  const engagements = page.locator("[data-steering='engagements']");
+  await expect(engagements).toHaveAttribute("data-tone", "danger");
+  await expect(engagements).toContainText("1 budget(s) dépassé(s) en comptant les engagements.");
+  await expect(engagements).toContainText(/Engagé non comptabilisé : 850\s000/);
+  await expect(engagements.getByRole("link")).toHaveAttribute("href", /\/achats\/budgets$/);
 });

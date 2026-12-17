@@ -50,19 +50,22 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Pilotage (L13) : lectures indépendantes ; une source indisponible masque son seul indicateur. */
-async function Steering({ companyId, fiscalYearId, base, currency, locale, capabilities }: {
+async function Steering({ companyId, fiscalYearId, base, currency, locale, capabilities, canPurchases }: {
   companyId: string; fiscalYearId: string; base: string; currency: string; locale: "fr" | "en";
   capabilities: Awaited<ReturnType<typeof getModuleCapabilities>>;
+  canPurchases: boolean;
 }) {
   const enabled = (module: string) => capabilities.some(row => row.module === module && row.configured_status === "enabled");
   const client = await api();
   const path = { company_id: companyId };
-  const [budgets, monthly, pending, total, assets] = await Promise.all([
+  const [budgets, monthly, pending, total, assets, commitments] = await Promise.all([
     client.GET("/api/v1/companies/{company_id}/budget-actuals", { params: { path, query: { fiscal_year_id: fiscalYearId } } }),
     client.GET("/api/v1/companies/{company_id}/budget-actuals/monthly", { params: { path, query: { fiscal_year_id: fiscalYearId } } }),
     enabled("analytics") ? client.GET("/api/v1/companies/{company_id}/analytics/lines", { params: { path, query: { fiscal_year_id: fiscalYearId, pending_only: true, limit: 1 } } }) : null,
     enabled("analytics") ? client.GET("/api/v1/companies/{company_id}/analytics/lines", { params: { path, query: { fiscal_year_id: fiscalYearId, limit: 1 } } }) : null,
     enabled("assets") ? client.GET("/api/v1/companies/{company_id}/fixed-assets/summary", { params: { path } }) : null,
+    // L08 : engagements des bons de commande (L04), réservés aux lecteurs des achats.
+    canPurchases ? client.GET("/api/v1/companies/{company_id}/purchase-budget-commitments", { params: { path, query: { fiscal_year_id: fiscalYearId } } }) : null,
   ]);
   const own = assets?.data?.find(row => row.currency === currency);
   const items = steeringItems({
@@ -71,6 +74,9 @@ async function Steering({ companyId, fiscalYearId, base, currency, locale, capab
     budgets: budgets.data ?? null,
     // L13b : mois courant en UTC (Guinée : UTC+0) ; lecture en échec → aucune alerte mensuelle.
     overMonth: overMonthlyBudget(monthly.data ?? null, new Date().toISOString().slice(0, 7)),
+    commitments: commitments?.data
+      ? { items: commitments.data.items, budgetAlertBp: commitments.data.budget_alert_bp, format: amount => formatMoney(amount, currency, locale) }
+      : null,
     analytics: pending?.data && total?.data ? { pending: pending.data.total, total: total.data.total } : null,
     assets: assets?.data ? { count: own?.count ?? 0, depreciableBase: formatMoney(BigInt(own?.depreciable_base ?? "0"), currency, locale) } : null,
   });
@@ -248,7 +254,7 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
 
         {cockpitHas(cockpit, "steering") && fy ? (
           <Suspense fallback={null}>
-            <Steering companyId={companyId} fiscalYearId={fy.id} base={base} currency={currency} locale={locale} capabilities={capabilities} />
+            <Steering companyId={companyId} fiscalYearId={fy.id} base={base} currency={currency} locale={locale} capabilities={capabilities} canPurchases={can(company, "purchases:read")} />
           </Suspense>
         ) : null}
 

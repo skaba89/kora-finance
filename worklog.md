@@ -3,6 +3,24 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-17 — L08 : engagements d'achats dans le cockpit
+
+Le panneau « Pilotage » montrait déjà les budgets au rythme de l'exercice (V07d) et les
+dépassements du mois (L13b). Il ignorait les bons de commande : un budget pouvait sembler
+conforme au grand livre alors que des bons approuvés le consommaient déjà.
+
+- Nouvel indicateur `engagements` (`lib/steering.ts`), lu sur l'API L04 existante
+  `/purchase-budget-commitments` de l'exercice, seulement avec `purchases:read`. Aucun
+  changement d'API ni de schéma.
+- Niveau par budget calculé par l'API (réalisé + engagé, seuil de la règle d'approbation
+  en vigueur) ; le web compte les budgets dépassés et au-delà du seuil, et additionne
+  l'engagé et l'en-attente en BigInt.
+- Indicateur masqué quand aucun bon n'est engagé ni soumis (il répéterait celui des
+  budgets) ; lien vers `achats/budgets`.
+- Vérifié : `steering.test.ts` 9/9 (dont 4 nouveaux), `tsc` et eslint OK. E2E
+  `budgets-achats.spec.ts` complété (cockpit en danger après un bon approuvé hors budget),
+  exécuté en CI.
+
 ## 2026-12-17 — 7F2 : revue commentée du lundi et relances rédigées par l'IA
 
 - Deux déclenchements planifiés de plus dans `ai_automation_settings` (migration 0067),
