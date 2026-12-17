@@ -1,0 +1,29 @@
+# 03 — Matrice des 20 chantiers
+
+- **Date** : 17 décembre 2026 — **Référence** : `main` `01f5357`
+- Statuts autorisés : TERMINÉ, PARTIEL, MANQUANT, EN COURS, BLOQUÉ, NON TESTÉ.
+
+| # | Chantier | Statut | Preuve | Reste à faire |
+|---|---|---|---|---|
+| F01 | Exports asynchrones (API, worker) | EN COURS | PR #509 : migration 0068 up/down/up + `alembic check` OK ; 9 tests L16 ; CI verte hors API (en cours) | Fusion après CI verte |
+| F02 | Écran des exports préparés | EN COURS | PR #510 : vitest 6/6, tsc, eslint ; E2E ajouté | CI puis fusion après #509 |
+| F03 | Immobilisations / cessions | BLOQUÉ | Prévisualisation + proposition tracée (`asset_disposal_service.py`) ; schéma marqué « à valider par un expert-comptable guinéen » | Validation expert, puis statut « cédée » et écritures |
+| F04 | Type `Money` généralisé | PARTIEL | `Money` en vigueur sur la comptabilité ; R-13-4 ouvert pour ventes/achats | Lot de contrat versionné rétrocompatible |
+| F05 | Cockpit DAF | PARTIEL | L08 fusionné (`01f5357`) : engagements budgétaires dans le pilotage | Marge, BFR, DPO |
+| F06 | Modélisation data | MANQUANT | Aucun modèle analytique séparé | Conception (vues ou schéma analytique) |
+| F07 | Qualité / lignage data | PARTIEL | Contrôles d'import 5D1–5D2, audit chaîné | Tableau de qualité et lignage explicite |
+| F08 | Import 100 000 lignes | NON TESTÉ | — | Budget de ressources hors production |
+| F09 | Performance | PARTIEL | Scénarios k6 locaux antérieurs | Mesure sur pile dimensionnée |
+| F10 | Passerelle IA multi-fournisseurs | BLOQUÉ | Passerelle DSIG = OCR seul (`ai/gateway.py`) ; génération Claude seule (`ai/claude.py`) | Spécification de l'API de génération DSIG |
+| F11 | Assistant agentique / RAG | PARTIEL | Lots 7B–7F fusionnés, l'IA propose, l'humain valide | Après F10/F12 |
+| F12 | Évaluation IA | PARTIEL | Jeu d'évaluation simulé PASS | Évaluation sur modèle réel (clé, budget) — NON TESTÉ |
+| F13 | UI/UX premium | PARTIEL | Kora Premium `docs/STYLE_UI.md` §10 | Lots UX restants |
+| F14 | Responsive / a11y / hors connexion | PARTIEL | E2E desktop + Pixel 5 émulé ; spec accessibilité | Test sur téléphone réel |
+| F15 | Sécurité | PARTIEL | SCA 0 vulnérabilité ; gitleaks ; RLS testée | CSP sans `unsafe-inline` ; pentest externe |
+| F16 | Qualité / CI | PARTIEL | API 2 468 tests, couverture 91,51 % ; 14 skips documentés | Mesure de couverture web |
+| F17 | Infra OVH / PRA | BLOQUÉ | Restauration synthétique en CI (≠ PRA réel) | Autorisation + coût d'un serveur de PRA |
+| F18 | SaaS / simulateur PSP | PARTIEL | Facturation d'abonnements manuelle (C02) | Choix PSP ; aucune transaction réelle |
+| F19 | Qualification commerciale | PARTIEL | Demande de démo, offres versionnées | Grille tarifaire validée |
+| F20 | Indépendance MakitiPlus + audit final | EN COURS | PR #511 ; aucune interconnexion dans le code | Fusion ; retrait de l'énumération dans un lot de contrat |
+
+**Synthèse** : 0 TERMINÉ à ce stade (3 EN COURS en CI), 11 PARTIEL, 1 MANQUANT, 4 BLOQUÉ, 1 NON TESTÉ.
