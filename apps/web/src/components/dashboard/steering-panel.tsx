@@ -16,8 +16,8 @@ const TONES: Record<Tone, string> = {
 export function SteeringPanel({ items, english }: { items: SteeringItem[]; english: boolean }) {
   if (items.length === 0) return null;
   const titles: Record<SteeringItem["id"], string> = english
-    ? { budgets: "Budgets on track", analytique: "Allocated lines", immobilisations: "Fixed assets" }
-    : { budgets: "Budgets conformes", analytique: "Lignes ventilées", immobilisations: "Immobilisations" };
+    ? { budgets: "Budgets on track", engagements: "Budgets within commitments", analytique: "Allocated lines", immobilisations: "Fixed assets" }
+    : { budgets: "Budgets conformes", engagements: "Budgets sous le seuil d'engagement", analytique: "Lignes ventilées", immobilisations: "Immobilisations" };
   const heading = english ? "Steering" : "Pilotage";
   return (
     <Card role="region" aria-labelledby="steering-title" data-cockpit-block="steering">
@@ -26,7 +26,7 @@ export function SteeringPanel({ items, english }: { items: SteeringItem[]; engli
           {heading}
         </CardTitle>
         <p className="text-muted-foreground text-sm">
-          {english ? "Budgets, cost accounting and fixed assets for the current fiscal year." : "Budgets, comptabilité analytique et immobilisations de l'exercice en cours."}
+          {english ? "Budgets, purchase commitments, cost accounting and fixed assets for the current fiscal year." : "Budgets, engagements d'achats, comptabilité analytique et immobilisations de l'exercice en cours."}
         </p>
       </CardHeader>
       <CardContent>

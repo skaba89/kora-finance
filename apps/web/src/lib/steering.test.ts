@@ -57,4 +57,50 @@ describe("synthèse de pilotage (L13)", () => {
     }
     expect(steeringItems({ base, english: false, budgets: [], overMonth: 3, analytics: null, assets: null })[0]?.tone).toBe("neutral");
   });
+
+  describe("L08 : engagements des bons de commande", () => {
+    const format = (amount: bigint) => `${amount} GNF`;
+    const row = (level: "ok" | "alert" | "exceeded", committed: string, pending = "0") => ({ level, committed, pending });
+    const engagements = (items: ReturnType<typeof row>[], english = false, budgetAlertBp = 8000) =>
+      steeringItems({ base, english, budgets: null, commitments: { items, budgetAlertBp, format }, analytics: null, assets: null });
+
+    it("absent sans droit sur les achats ou sans aucun bon engagé ni soumis", () => {
+      expect(steeringItems({ base, english: false, budgets: null, commitments: null, analytics: null, assets: null })).toEqual([]);
+      expect(engagements([row("ok", "0"), row("alert", "0")])).toEqual([]);
+    });
+
+    it("dépassement, puis seuil d'alerte, puis conforme ; lien vers les budgets d'achats", () => {
+      const [danger] = engagements([row("exceeded", "500"), row("alert", "100"), row("ok", "0", "40")]);
+      expect(danger).toMatchObject({
+        id: "engagements",
+        tone: "danger",
+        value: "1 / 3",
+        message: "1 budget(s) dépassé(s) en comptant les engagements. 1 au-delà du seuil d'alerte. Engagé non comptabilisé : 600 GNF ; en attente d'approbation : 40 GNF.",
+        href: `${base}/achats/budgets`,
+      });
+      const [warning] = engagements([row("alert", "10"), row("ok", "0")], false, 8250);
+      expect(warning).toMatchObject({ tone: "warning", value: "1 / 2" });
+      expect(warning?.message).toContain("1 budget(s) au-delà du seuil d'alerte (82,5 %).");
+      const [ok] = engagements([row("ok", "0", "7")], true);
+      expect(ok).toMatchObject({ tone: "ok", value: "1 / 1" });
+      expect(ok?.message).toBe("No budget beyond the alert threshold (80%). Committed, not yet posted: 0 GNF; awaiting approval: 7 GNF.");
+    });
+
+    it("somme en BigInt au-delà de 2^53", () => {
+      const [item] = engagements([row("ok", "9007199254740993"), row("ok", "1")]);
+      expect(item?.message).toContain("Engagé non comptabilisé : 9007199254740994 GNF");
+    });
+
+    it("placé juste après l'indicateur des budgets", () => {
+      const items = steeringItems({
+        base,
+        english: false,
+        budgets: [{ pace: "on_track" }],
+        commitments: { items: [row("ok", "1")], budgetAlertBp: 8000, format },
+        analytics: { pending: 0, total: 1 },
+        assets: null,
+      });
+      expect(items.map(item => item.id)).toEqual(["budgets", "engagements", "analytique"]);
+    });
+  });
 });
