@@ -56,3 +56,26 @@ Ces invariants sont imposés par la base et couverts en CI :
 - chaque compte du plan est affecté à un poste.
 
 Aucun test n'a été supprimé ni désactivé, et aucun seuil n'a été abaissé.
+
+## CI de `main` `b198a57` (17 décembre 2026)
+
+Run GitHub Actions 50092760938, après la fusion des lots IA 7E, 7F1 et 7F2.
+
+| Job | Statut | Détail |
+|---|---|---|
+| API (ruff, mypy, pytest) | PASS | 2 468 réussis, 0 échec ; couverture 91,51 % (seuil 90 %, inchangé) |
+| Web (eslint, tsc, vitest, build) | PASS | 303 tests sur 62 fichiers |
+| E2E (pile complète + Playwright) | PASS | 196 réussis, 14 SKIP (inchangés, `docs/E2E_SKIPS.md`), 0 échec |
+| SCA (pip-audit, npm audit, SBOM) | PASS | 0 vulnérabilité connue (Python et npm) |
+| Contrat, restauration, secrets, périmètre, résultat | PASS | |
+
+Incident de CI du 17 décembre : sur la PR #505, le job API a échoué **avant** les tests, à
+la récupération du code (« Failed to connect to github.com port 443 », incident réseau du
+runner). Seuls les jobs en échec ont été relancés, sans modification ; la relance est verte.
+
+Tests locaux du lot 7F2 : `test_ai_automatismes_planifies` et `test_ai_automatismes`,
+23 réussis ; suites combinées (isolation, garde-fous, migrations, permissions, relances,
+revue commentée), 873 réussis ; migration 0067 aller-retour et `alembic check` sans écart.
+
+Les tests de l'assistant IA utilisent un modèle Claude **simulé** : aucun appel réel n'a été
+effectué (NOT RUN tant que la clé n'est pas fournie).
