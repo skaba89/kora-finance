@@ -60,10 +60,10 @@ def _export(
         ctx=ctx,
         account_id=account_id,
     )
-    return _file_response(exported)
+    return file_response(exported)
 
 
-def _file_response(exported: ExportFile) -> Response:
+def file_response(exported: ExportFile) -> Response:
     return Response(
         content=exported.content,
         media_type=exported.media_type,
@@ -184,7 +184,7 @@ def _advanced(
         file_format=file_format,
         ctx=ctx,
     )
-    return _file_response(exported)
+    return file_response(exported)
 
 
 _ADVANCED_MODULES: dict[AdvancedKind, Module] = {
@@ -241,7 +241,7 @@ def export_analytic_axis(
         file_format=file_format,
         ctx=ctx,
     )
-    return _file_response(exported)
+    return file_response(exported)
 
 
 @router.get(

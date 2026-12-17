@@ -24,6 +24,7 @@ from kora.worker import broker as _broker  # noqa: F401  (enregistre le broker)
 from kora.worker.tasks import (
     scan_ai_automations,
     scan_automatic_reminders,
+    scan_export_purge,
     scan_import_maintenance,
     sweep_email_outbox,
 )
@@ -53,6 +54,10 @@ def main() -> None:
             scan_ai_automations.send()
         except Exception:
             logger.exception("enfilage des automatismes IA impossible (réessai au tick)")
+        try:
+            scan_export_purge.send()
+        except Exception:
+            logger.exception("enfilage de la purge des exports impossible (réessai au tick)")
         time.sleep(interval)
 
 

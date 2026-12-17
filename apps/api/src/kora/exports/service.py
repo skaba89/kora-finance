@@ -55,7 +55,7 @@ def _slug(text: str) -> str:
     return re.sub(r"[^A-Za-z0-9]+", "-", ascii_text).strip("-").lower() or "dossier"
 
 
-def _check_quota(actor_user_id: uuid.UUID, company_id: uuid.UUID) -> None:
+def check_quota(actor_user_id: uuid.UUID, company_id: uuid.UUID) -> None:
     """KF-13 : budget d'exports, partagé par tous les formats et tous les types.
     Chaque export est synchrone et coûteux (lecture complète sous instantané,
     rendu PDF/Excel entièrement en mémoire) : sans quota, quelques requêtes
@@ -143,12 +143,47 @@ def generate(
     company = session.get(Company, company_id)
     if company is None:
         raise NotFoundError("Dossier introuvable.")
-    _check_quota(actor_user_id, company_id)
+    check_quota(actor_user_id, company_id)
+    exported, rows = render_core(
+        company, period, kind=kind, file_format=file_format, account_id=account_id
+    )
+    record_event(
+        session,
+        action="export.generated",
+        entity_type="export",
+        entity_id=None,
+        payload={
+            "type": kind,
+            "format": file_format,
+            "du": period.date_from.isoformat(),
+            "au": period.date_to.isoformat(),
+            "compte": str(account_id) if account_id else None,
+            "lignes": rows,
+        },
+        actor_user_id=actor_user_id,
+        ip_address=ctx.ip_address,
+    )
+    session.commit()
+    return exported
+
+
+def render_core(
+    company: Company,
+    period: Period,
+    *,
+    kind: Kind,
+    file_format: Format,
+    account_id: uuid.UUID | None = None,
+) -> tuple[ExportFile, int]:
+    """Lit et rend un export comptable ; partagé par la route synchrone et le worker (L16).
+
+    Ni quota ni audit ici : chaque appelant les applique. Renvoie le fichier et le
+    nombre de lignes du document."""
     document: Document
     # KF-05 : les données du document sont lues sous un unique instantané (REPEATABLE
     # READ) — une validation concurrente ne peut pas mélanger deux instants dans un
     # même export (soldes des à-nouveaux sans leurs lignes, N et N-1 divergents…).
-    with lecture_instantanee(company_id) as snap:
+    with lecture_instantanee(company.id) as snap:
         if kind == "balance":
             document = builders.trial_balance(snap, company, period)
         elif kind == "grand-livre":
@@ -168,24 +203,7 @@ def generate(
     content = pdf.render(document) if file_format == "pdf" else xlsx.render(document)
     dates = f"{period.date_from:%Y%m%d}-{period.date_to:%Y%m%d}"
     filename = f"{kind}-{_slug(company.legal_name)}-{dates}.{file_format}"
-    record_event(
-        session,
-        action="export.generated",
-        entity_type="export",
-        entity_id=None,
-        payload={
-            "type": kind,
-            "format": file_format,
-            "du": period.date_from.isoformat(),
-            "au": period.date_to.isoformat(),
-            "compte": str(account_id) if account_id else None,
-            "lignes": rows,
-        },
-        actor_user_id=actor_user_id,
-        ip_address=ctx.ip_address,
-    )
-    session.commit()
-    return ExportFile(content, filename, MEDIA_TYPES[file_format])
+    return ExportFile(content, filename, MEDIA_TYPES[file_format]), rows
 
 
 def generate_aging(
@@ -204,7 +222,7 @@ def generate_aging(
     company = session.get(Company, company_id)
     if company is None:
         raise NotFoundError("Dossier introuvable.")
-    _check_quota(actor_user_id, company_id)
+    check_quota(actor_user_id, company_id)
     with lecture_instantanee(company_id) as snap:
         document = builders.receivables_aging(snap, company, as_of)
     exported = _render(company, document, file_format, "balance-agee", f"{as_of:%Y%m%d}")
@@ -258,7 +276,7 @@ def generate_advanced(
     # lecteurs revérifient RBAC et identifiant sous instantané.
     _require_resource(session, company_id, resource_id, kind)
     # Le quota précède la construction du document, potentiellement coûteuse.
-    _check_quota(user.id, company_id)
+    check_quota(user.id, company_id)
     if kind == "budget":
         document = read_budget_document(user, company_id, resource_id)
     elif kind == "analytique":
@@ -300,7 +318,7 @@ def generate_axis_report(
         raise NotFoundError("Dossier introuvable.")
     axis = get_axis(session, company_id, axis_id)
     resolve_period(session, company_id, fiscal_year_id, date_from, date_to)
-    _check_quota(user.id, company_id)
+    check_quota(user.id, company_id)
     report = read_axis_report(
         user, company_id, axis_id,
         fiscal_year_id=fiscal_year_id, date_from=date_from, date_to=date_to, value_ids=value_ids,
@@ -344,7 +362,7 @@ def generate_payroll(
         runs.get_slip(session, company_id, resource_id)
     else:
         runs.get_run(session, company_id, resource_id)
-    _check_quota(actor_user_id, company_id)
+    check_quota(actor_user_id, company_id)
     with lecture_instantanee(company_id) as snap:
         if kind == "bulletin-paie":
             document, period = payroll_documents.payslip(snap, company, resource_id)

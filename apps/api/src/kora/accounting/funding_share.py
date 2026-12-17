@@ -37,7 +37,7 @@ from kora.db.snapshot import lecture_instantanee
 from kora.db.tenant import bind_tenant
 from kora.exports import builders, pdf, xlsx
 from kora.exports.document import Document
-from kora.exports.service import MAX_PDF_ROWS, MEDIA_TYPES, _check_quota, _slug
+from kora.exports.service import MAX_PDF_ROWS, MEDIA_TYPES, _slug, check_quota
 from kora.models.common import utcnow
 from kora.models.funding import (
     FundingDocumentKind,
@@ -172,7 +172,7 @@ def create_pack(
         raise NotFoundError("Dossier introuvable.")
     # Exercice et date vérifiés avant le quota : une demande invalide ne le consomme pas.
     resolve_period(session, company_id, fiscal_year_id, None, date_to)
-    _check_quota(actor_user_id, company_id)
+    check_quota(actor_user_id, company_id)
     with lecture_instantanee(company_id) as snap:
         snap_company = snap.scalar(select(Company).where(Company.id == company_id))
         if snap_company is None:

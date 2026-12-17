@@ -3,6 +3,30 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-17 — L16a : exports comptables préparés en tâche de fond (API et worker)
+
+Les exports synchrones (KF-13) restent inchangés. On peut désormais demander la balance,
+le grand livre, les écritures, les états financiers ou le TFT en tâche de fond, sur le
+modèle des tâches d'import L2.
+
+- Table `export_jobs` (migration 0068) : RLS forcée ; `kora_app` lit, insère et ne
+  met à jour que l'état et le résultat (ni suppression, ni changement de nature, de
+  paramètres ou de demandeur) ; cohérence des états imposée par une contrainte CHECK.
+- `POST /companies/{id}/export-jobs` (202) : droits `entries:read`, période validée,
+  **quota d'exports KF-13 consommé à la demande** ; au plus 3 préparations actives par
+  personne ; une tâche bloquée plus de 30 min est déclarée perdue.
+- Worker `run_export_job` : droits relus à l'exécution, **même code** que l'export
+  synchrone (`service.render_core`, instantané KF-05), fichier chiffré AES-256-GCM sous
+  `exports/<dossier>/<tâche>`, audit `export.generated` (mode `tache_de_fond`).
+- Liste, état et téléchargement réservés à la personne qui a demandé l'export (404
+  sinon) ; téléchargement tracé (`export.downloaded`) ; fichier conservé 24 h, puis
+  purgé par le planificateur (`scan_export_purge`, état `expired`).
+- Tests : `test_l16_exports_asynchrones.py`, 9/9 (contenu identique au synchrone,
+  chiffrement, échec métier, accès réservé, droits relus, limite et tâche perdue,
+  quota partagé, purge, protections de la base). Migration aller-retour et
+  `alembic check` sans écart.
+- Reste L16b : écran web (demande, suivi, téléchargement par le BFF).
+
 ## 2026-12-17 — L08 : engagements d'achats dans le cockpit
 
 Le panneau « Pilotage » montrait déjà les budgets au rythme de l'exercice (V07d) et les
