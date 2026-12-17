@@ -641,6 +641,32 @@ export interface paths {
         patch: operations["update_account_api_v1_companies__company_id__accounts__account_id__patch"];
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/ai/automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Automation
+         * @description Déclenchements automatiques du dossier et services disponibles.
+         */
+        get: operations["get_automation_api_v1_companies__company_id__ai_automation_get"];
+        /**
+         * Update Automation
+         * @description Active ou désactive les déclenchements automatiques (audité). Activer exige le
+         *     module « Assistant IA » du dossier. Les déclenchements planifiés agissent au nom de
+         *     la personne qui enregistre ces réglages.
+         */
+        put: operations["update_automation_api_v1_companies__company_id__ai_automation_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/ai/questions": {
         parameters: {
             query?: never;
@@ -675,6 +701,27 @@ export interface paths {
         };
         /** Get Question */
         get: operations["get_question_api_v1_companies__company_id__ai_questions__question_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/ai/reminder-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Reminder Drafts
+         * @description Messages de relance préparés par l'IA pour les factures encore échues, à relire
+         *     avant de créer la relance. Rien n'est envoyé sans une personne.
+         */
+        get: operations["list_reminder_drafts_api_v1_companies__company_id__ai_reminder_drafts_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5866,6 +5913,69 @@ export interface components {
         AutoLetteringOut: {
             /** Created */
             created: number;
+        };
+        /** AutomationAvailability */
+        AutomationAvailability: {
+            /**
+             * Claude Service
+             * @description IA générative (Claude) activée sur le service
+             */
+            claude_service: boolean;
+            /**
+             * Module Enabled
+             * @description Module « Assistant IA » actif pour ce dossier
+             */
+            module_enabled: boolean;
+            /**
+             * Reading Service
+             * @description Lecture des pièces (passerelle DSIG) activée
+             */
+            reading_service: boolean;
+        };
+        /** AutomationIn */
+        AutomationIn: {
+            /** Categorize Statements */
+            categorize_statements: boolean;
+            /** Draft From Attachment */
+            draft_from_attachment: boolean;
+            /** Expected Revision */
+            expected_revision: number;
+            /**
+             * Reminder Drafts
+             * @default false
+             */
+            reminder_drafts: boolean;
+            /**
+             * Weekly Review
+             * @default false
+             */
+            weekly_review: boolean;
+        };
+        /** AutomationOut */
+        AutomationOut: {
+            availability: components["schemas"]["AutomationAvailability"];
+            /**
+             * Categorize Statements
+             * @description Relevé importé : catégorisation automatique
+             */
+            categorize_statements: boolean;
+            /**
+             * Draft From Attachment
+             * @description Pièce déposée : lecture puis proposition d'écriture automatiques
+             */
+            draft_from_attachment: boolean;
+            /**
+             * Reminder Drafts
+             * @description Chaque jour : message de relance rédigé pour les factures échues
+             */
+            reminder_drafts: boolean;
+            /** Revision */
+            revision: number;
+            /**
+             * Weekly Review
+             * @description Chaque lundi : revue commentée de l'exercice
+             */
+            weekly_review: boolean;
         };
         /** AxisAllocationHistory */
         AxisAllocationHistory: {
@@ -12250,6 +12360,42 @@ export interface components {
             email_queued: boolean;
             reminder: components["schemas"]["ReminderOut"];
         };
+        /** ReminderDraftOut */
+        ReminderDraftOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Days Late */
+            days_late: number;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Level
+             * @description Niveau de la prochaine relance
+             */
+            level: number;
+            /**
+             * Message
+             * @description Message rédigé par l'IA, champs remplis par Kora
+             */
+            message: string;
+            /** Number */
+            number: number | null;
+            /**
+             * Outstanding Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            outstanding_ttc: string;
+            /** Partner Name */
+            partner_name: string;
+        };
         /**
          * ReminderIn
          * @description Relance demandée : la facture visée et la date du rappel. Le niveau est
@@ -16659,6 +16805,137 @@ export interface operations {
             };
         };
     };
+    get_automation_api_v1_companies__company_id__ai_automation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_automation_api_v1_companies__company_id__ai_automation_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_questions_api_v1_companies__company_id__ai_questions_get: {
         parameters: {
             query?: never;
@@ -16828,6 +17105,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reminder_drafts_api_v1_companies__company_id__ai_reminder_drafts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderDraftOut"][];
                 };
             };
             /** @description Unauthorized */

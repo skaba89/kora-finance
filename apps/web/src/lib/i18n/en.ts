@@ -1831,6 +1831,31 @@ export const en: typeof fr = {
     } as Record<string, string>,
     failed: "No answer ({code}).",
   },
+  aiAutomation: {
+    title: "Assistant automations",
+    intro:
+      "The AI prepares the work as soon as a document arrives or on a schedule, without waiting for a click. It never posts, applies or sends anything: each proposal must be checked by a person, within the same cost caps. Scheduled tasks act on behalf of the person who saves these settings.",
+    draft: "Document attached: reading then entry proposal",
+    draftHint: "As soon as an invoice or receipt is attached to an entry.",
+    categorize: "Statement imported: accounts proposed for each line",
+    categorizeHint: "As soon as a bank or Mobile Money statement is imported.",
+    weekly: "Every Monday: commented review of the fiscal year",
+    weeklyHint: "Points to check since the start of the fiscal year, explained and ranked by priority (Review page).",
+    reminders: "Every day: reminder message drafted for overdue invoices",
+    remindersHint: "To be read and corrected in Sales › Collection before sending the reminder. Nothing is sent automatically.",
+    save: "Save automations",
+    saved: "Automations saved.",
+    readOnly: "Only the owner and the dossier administrator can change these settings.",
+    readingOff: "Document reading (DSIG gateway) is not enabled on this service: the document automation will wait.",
+    claudeOff: "Generative AI is not enabled on this service: no automation will run.",
+  },
+  aiReminderDrafts: {
+    title: "Reminder messages prepared by the AI",
+    intro:
+      "One message per overdue invoice, written without amounts or dates: Kora fills in the client, the reference and the due date. Read it, correct it if needed, then send the reminder.",
+    send: "Send reminder with this message",
+    hint: "The reminder is emailed to the client with the amount due, like a reminder entered by hand. No accounting entry.",
+  },
   review: {
     title: "Automated review",
     subtitle: "Points to check, found by fixed rules on the period's entries. Nothing is changed.",

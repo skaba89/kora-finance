@@ -1497,6 +1497,108 @@
         "title": "AutoLetteringOut",
         "type": "object"
       },
+      "AutomationAvailability": {
+        "properties": {
+          "claude_service": {
+            "description": "IA générative (Claude) activée sur le service",
+            "title": "Claude Service",
+            "type": "boolean"
+          },
+          "module_enabled": {
+            "description": "Module « Assistant IA » actif pour ce dossier",
+            "title": "Module Enabled",
+            "type": "boolean"
+          },
+          "reading_service": {
+            "description": "Lecture des pièces (passerelle DSIG) activée",
+            "title": "Reading Service",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "module_enabled",
+          "reading_service",
+          "claude_service"
+        ],
+        "title": "AutomationAvailability",
+        "type": "object"
+      },
+      "AutomationIn": {
+        "additionalProperties": false,
+        "properties": {
+          "categorize_statements": {
+            "title": "Categorize Statements",
+            "type": "boolean"
+          },
+          "draft_from_attachment": {
+            "title": "Draft From Attachment",
+            "type": "boolean"
+          },
+          "expected_revision": {
+            "minimum": 0.0,
+            "title": "Expected Revision",
+            "type": "integer"
+          },
+          "reminder_drafts": {
+            "default": false,
+            "title": "Reminder Drafts",
+            "type": "boolean"
+          },
+          "weekly_review": {
+            "default": false,
+            "title": "Weekly Review",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "draft_from_attachment",
+          "categorize_statements",
+          "expected_revision"
+        ],
+        "title": "AutomationIn",
+        "type": "object"
+      },
+      "AutomationOut": {
+        "properties": {
+          "availability": {
+            "$ref": "#/components/schemas/AutomationAvailability"
+          },
+          "categorize_statements": {
+            "description": "Relevé importé : catégorisation automatique",
+            "title": "Categorize Statements",
+            "type": "boolean"
+          },
+          "draft_from_attachment": {
+            "description": "Pièce déposée : lecture puis proposition d'écriture automatiques",
+            "title": "Draft From Attachment",
+            "type": "boolean"
+          },
+          "reminder_drafts": {
+            "description": "Chaque jour : message de relance rédigé pour les factures échues",
+            "title": "Reminder Drafts",
+            "type": "boolean"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "weekly_review": {
+            "description": "Chaque lundi : revue commentée de l'exercice",
+            "title": "Weekly Review",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "draft_from_attachment",
+          "categorize_statements",
+          "weekly_review",
+          "reminder_drafts",
+          "revision",
+          "availability"
+        ],
+        "title": "AutomationOut",
+        "type": "object"
+      },
       "AxisAllocationHistory": {
         "properties": {
           "axis_id": {
@@ -17509,6 +17611,72 @@
         "title": "ReminderCreatedOut",
         "type": "object"
       },
+      "ReminderDraftOut": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "days_late": {
+            "title": "Days Late",
+            "type": "integer"
+          },
+          "document_id": {
+            "format": "uuid",
+            "title": "Document Id",
+            "type": "string"
+          },
+          "level": {
+            "description": "Niveau de la prochaine relance",
+            "title": "Level",
+            "type": "integer"
+          },
+          "message": {
+            "description": "Message rédigé par l'IA, champs remplis par Kora",
+            "title": "Message",
+            "type": "string"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "outstanding_ttc": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Outstanding Ttc",
+            "type": "string"
+          },
+          "partner_name": {
+            "title": "Partner Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document_id",
+          "number",
+          "partner_name",
+          "outstanding_ttc",
+          "currency",
+          "days_late",
+          "level",
+          "message",
+          "created_at"
+        ],
+        "title": "ReminderDraftOut",
+        "type": "object"
+      },
       "ReminderIn": {
         "additionalProperties": false,
         "description": "Relance demandée : la facture visée et la date du rappel. Le niveau est\ncompté par le service (jamais saisi) ; une même facture ne reçoit qu'une\nrelance par jour (unicité en base — doublon refusé 409).",
@@ -24998,6 +25166,186 @@
         ]
       }
     },
+    "/api/v1/companies/{company_id}/ai/automation": {
+      "get": {
+        "description": "Déclenchements automatiques du dossier et services disponibles.",
+        "operationId": "get_automation_api_v1_companies__company_id__ai_automation_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Automation",
+        "tags": [
+          "assistant IA"
+        ]
+      },
+      "put": {
+        "description": "Active ou désactive les déclenchements automatiques (audité). Activer exige le\nmodule « Assistant IA » du dossier. Les déclenchements planifiés agissent au nom de\nla personne qui enregistre ces réglages.",
+        "operationId": "update_automation_api_v1_companies__company_id__ai_automation_put",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AutomationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AutomationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Automation",
+        "tags": [
+          "assistant IA"
+        ]
+      }
+    },
     "/api/v1/companies/{company_id}/ai/questions": {
       "get": {
         "description": "Vingt dernières questions de la personne connectée dans ce dossier.",
@@ -25287,6 +25635,91 @@
           }
         ],
         "summary": "Get Question",
+        "tags": [
+          "assistant IA"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/ai/reminder-drafts": {
+      "get": {
+        "description": "Messages de relance préparés par l'IA pour les factures encore échues, à relire\navant de créer la relance. Rien n'est envoyé sans une personne.",
+        "operationId": "list_reminder_drafts_api_v1_companies__company_id__ai_reminder_drafts_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReminderDraftOut"
+                  },
+                  "title": "Response List Reminder Drafts Api V1 Companies  Company Id  Ai Reminder Drafts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Reminder Drafts",
         "tags": [
           "assistant IA"
         ]

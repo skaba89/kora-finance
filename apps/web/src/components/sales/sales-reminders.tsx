@@ -16,7 +16,7 @@ import {
   updateReminderPolicyAction,
 } from "@/lib/actions/sales";
 import { formatMoney } from "@/lib/format";
-import type { Dictionary, SalesDocumentsPage, SalesOverdue, SalesReminderPolicy, SalesRemindersPage } from "./types";
+import type { AiReminderDrafts, Dictionary, SalesDocumentsPage, SalesOverdue, SalesReminderPolicy, SalesRemindersPage } from "./types";
 
 /** Factures échues : qui, combien, de combien de jours — base des relances. */
 export function SalesOverdueCard({
@@ -103,6 +103,70 @@ export function SalesOverdueCard({
             <p className="text-muted-foreground text-xs">{t.sales.reminderHint}</p>
           </ActionForm>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Messages de relance préparés par l'IA (7F2) : chaque message se relit et se
+ * corrige avant de créer la relance, qui reste le seul envoi. Sans le droit de
+ * gérer les ventes, la carte n'est qu'une lecture. */
+export function SalesAiDraftsCard({
+  companyId,
+  drafts,
+  t,
+  manage,
+}: {
+  companyId: string;
+  drafts: AiReminderDrafts;
+  t: Dictionary;
+  manage: boolean;
+}) {
+  const ai = t.aiReminderDrafts;
+  return (
+    <Card className="mt-6">
+      <CardHeader>
+        <CardTitle>{ai.title}</CardTitle>
+        <p className="text-muted-foreground text-sm">{ai.intro}</p>
+      </CardHeader>
+      <CardContent>
+        <ul className="space-y-4">
+          {drafts.map((draft) => {
+            const fieldId = `ai-draft-${draft.document_id}`;
+            const heading = `FAC-${draft.number} — ${draft.partner_name} · ${formatMoney(BigInt(draft.outstanding_ttc), draft.currency)} · ${draft.days_late} j · ${t.sales.reminderNext} ${draft.level}`;
+            return (
+              <li key={draft.document_id} className="rounded-lg border p-4">
+                {manage ? (
+                  <ActionForm
+                    action={createReminderAction.bind(null, companyId)}
+                    className="space-y-2"
+                    submitLabel={ai.send}
+                    pendingLabel={t.common.pending}
+                  >
+                    <input type="hidden" name="document_id" value={draft.document_id} />
+                    <label htmlFor={fieldId} className="block text-sm font-medium wrap-anywhere">
+                      {heading}
+                    </label>
+                    <textarea
+                      id={fieldId}
+                      name="note"
+                      defaultValue={draft.message}
+                      maxLength={2000}
+                      rows={4}
+                      className="border-input bg-background focus-visible:ring-ring/50 w-full rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-3"
+                    />
+                  </ActionForm>
+                ) : (
+                  <>
+                    <p className="text-sm font-medium wrap-anywhere">{heading}</p>
+                    <p className="mt-2 text-sm whitespace-pre-line">{draft.message}</p>
+                  </>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+        <p className="text-muted-foreground mt-4 text-xs">{ai.hint}</p>
       </CardContent>
     </Card>
   );

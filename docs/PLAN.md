@@ -444,7 +444,11 @@ Kora calcule sur les écritures validées. ✅ **7E** (2026-12-17) revue comment
 l'IA reçoit les seuls constats de la revue L5a (code de règle, gravité, nombre), les
 hiérarchise et propose une démarche de vérification ; tout texte contenant un chiffre
 est refusé, rien n'est corrigé automatiquement. Les quatre tâches IA choisies sont
-livrées, toutes désactivées par défaut.
+livrées, toutes désactivées par défaut. ✅ **7F1** déclenchements automatiques par dossier (pièce déposée →
+lecture puis proposition ; relevé importé → catégorisation), désactivés par défaut.
+✅ **7F2** déclenchements planifiés : revue commentée chaque lundi, messages de relance
+rédigés chaque jour pour les factures échues (sans chiffre ni donnée client transmise à
+l'IA, champs remplis par Kora), relus puis envoyés par une personne via la relance 4D.
 
 ## Phase 8 — Espace cabinet et abonnements
 Tableau de bord de portefeuille, affectation des collaborateurs, plans et limites,

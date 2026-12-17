@@ -13,6 +13,7 @@ from enum import StrEnum
 from typing import Any
 
 from sqlalchemy import (
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -23,6 +24,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
@@ -263,4 +265,58 @@ class AiReviewCommentary(Base):
             "AND (output_tokens IS NULL OR output_tokens >= 0)",
             name="tokens_positive",
         ),
+    )
+
+
+class AiAutomationSettings(Base):
+    """Lot 7F : déclenchements automatiques de l'assistant IA, par dossier. Tout est
+    désactivé par défaut ; chaque changement est audité. Un déclenchement automatique
+    ne fait que **demander** ce qu'une personne aurait demandé d'un clic (lecture,
+    proposition, catégorisation) : rien n'est validé ni appliqué en comptabilité."""
+
+    __tablename__ = "ai_automation_settings"
+
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"), primary_key=True
+    )
+    draft_from_attachment: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    categorize_statements: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    weekly_review: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    reminder_drafts: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    # Dernières exécutions planifiées (7F2) : une par jour au plus, quel qu'en soit le
+    # résultat, pour qu'un refus répété ne coûte pas un appel par heure.
+    weekly_review_ran_on: Mapped[date | None] = mapped_column(Date)
+    reminder_drafts_ran_on: Mapped[date | None] = mapped_column(Date)
+    revision: Mapped[int] = mapped_column(Integer, server_default=text("0"))
+    updated_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    updated_at: Mapped[datetime] = updated_at_column()
+
+    __table_args__ = (CheckConstraint("revision >= 0", name="revision_positive"),)
+
+
+class AiReminderDraft(Base):
+    """Lot 7F2 : message de relance rédigé par l'IA pour une facture échue et un niveau
+    de relance. `message` est un modèle sans chiffre, dont les champs {client},
+    {facture} et {echeance} sont remplis par Kora à l'affichage. Jamais envoyé par
+    l'IA : une personne le relit et crée la relance."""
+
+    __tablename__ = "ai_reminder_drafts"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))
+    document_id: Mapped[uuid.UUID]
+    level: Mapped[int] = mapped_column(Integer)
+    message: Mapped[str] = mapped_column(Text)
+    model: Mapped[str] = mapped_column(String(64))
+    created_at: Mapped[datetime] = created_at_column()
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "document_id"],
+            ["sales_documents.tenant_id", "sales_documents.id"],
+            ondelete="CASCADE",
+        ),
+        UniqueConstraint("tenant_id", "document_id", "level"),
+        CheckConstraint("level >= 1", name="level_valid"),
+        CheckConstraint("char_length(message) BETWEEN 1 AND 800", name="message_length"),
     )

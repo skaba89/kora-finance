@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from kora.accounting import ai_apply
 from kora.accounting.entries import Actor
+from kora.ai import automation
 from kora.ai import proposals as proposals_service
 from kora.ai import reading as reading_service
 from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Money
@@ -102,6 +103,16 @@ async def add_attachment(
     )
     if not added.created:
         response.status_code = status.HTTP_200_OK
+    else:
+        # 7F : lecture puis proposition automatiques si le dossier l'a voulu (au mieux).
+        await run_in_threadpool(
+            automation.after_attachment_added,
+            db,
+            company_id=tenant.company_id,
+            user_id=tenant.user.id,
+            ip_address=ctx.ip_address,
+            attachment_id=added.attachment.id,
+        )
     return AttachmentOut.of(added.attachment)
 
 
