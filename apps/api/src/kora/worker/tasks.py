@@ -406,6 +406,42 @@ def run_import_job(tenant_id: str, job_id: str) -> None:
     import_jobs.run_job(uuid.UUID(tenant_id), uuid.UUID(job_id))
 
 
+@dramatiq.actor(max_retries=0, time_limit=15 * 60_000)
+def run_export_job(tenant_id: str, job_id: str) -> None:
+    """Export comptable préparé en tâche de fond (L16a). Aucun réessai automatique :
+    la tâche consigne son fichier ou son motif d'échec, la personne relance. Limite de
+    durée = `exports.jobs.JOB_TIME_LIMIT_MS`."""
+    from kora.exports import jobs  # noqa: PLC0415  (même cycle d'import que les imports)
+
+    jobs.run_job(uuid.UUID(tenant_id), uuid.UUID(job_id))
+
+
+@dramatiq.actor(max_retries=0)
+def scan_export_purge() -> None:
+    """Enfile la purge des exports expirés par dossier (archivés compris : supprimer
+    un fichier temporaire n'est pas une écriture métier)."""
+    from sqlalchemy import select  # noqa: PLC0415
+
+    from kora.models.identity import Company  # noqa: PLC0415
+
+    with get_sessionmaker()() as session:
+        ids = list(session.scalars(select(Company.id)))
+    for company_id in ids:
+        try:
+            purge_exports.send(str(company_id))
+        except Exception:
+            logger.exception("mise en file de la purge des exports impossible")
+
+
+@dramatiq.actor(max_retries=0)
+def purge_exports(tenant_id: str) -> None:
+    """Un lot borné de fichiers d'export expirés ; la suite au prochain balayage."""
+    from kora.exports import jobs  # noqa: PLC0415
+
+    removed = jobs.purge_expired(uuid.UUID(tenant_id))
+    logger.info("exports expirés purgés", extra={"dossier": tenant_id, "nombre": removed})
+
+
 @dramatiq.actor(max_retries=0, time_limit=5 * 60_000)
 def comment_review(tenant_id: str, commentary_id: str) -> None:
     """Revue commentée (7E) : l'IA commente les constats figés de la revue automatique.
