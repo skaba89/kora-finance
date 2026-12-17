@@ -49,3 +49,19 @@ Même avec toutes ces marches, il manque environ 6 points pour atteindre 99. Ils
 - des audits externes : test d'intrusion, WCAG.
 
 Un 99 sans ces preuves serait artificiel.
+
+## Mise à jour du 17 décembre 2026
+
+Preuve : CI de `main` `b198a57`, run 50092760938, toutes les vérifications vertes. Les PR
+#492, #495 à #506 sont fusionnées avec leur CI verte.
+
+| Axe | Barème | 15 déc. | 17 déc. | Preuve du changement | Ce qui manque encore |
+|---|---:|---:|---:|---|---|
+| Fonctionnalités financières | 25 | 20 | **23** | V : écrans du dossier de financement et page `/partage` (#492) ; photos de pièces hors connexion 2g3b (#495) ; bons de commande avec circuit d'approbation, API et écrans (#498) ; engagements sur les budgets de charges et règles d'approbation datées (#499) | Cessions en statut final (après l'expert) ; budget et alertes dans le cockpit (L08) |
+| Intelligence artificielle | 2 | 1 | **2** | V : revue automatique et suggestion de contrepartie **sans modèle de langage** (#496, #497) ; assistant Claude 7B à 7F (#500 à #506) : proposition d'écriture, catégorisation de relevés, questions, revue commentée, déclenchements automatiques, relances rédigées. Désactivé par défaut, validation humaine obligatoire, aucune donnée client envoyée pour les relances, quota appliqué | **NT** : aucun appel réel à Claude (clé non fournie) ; les tests utilisent un modèle simulé. Recette réelle à faire avec la clé du responsable |
+| Autres axes | 73 | 54 | **54** | Inchangés. Sécurité : SCA désormais sans aucune vulnérabilité connue (#504), mais les manques listés (CSP, test d'intrusion) demeurent | Voir le tableau initial |
+| **Total** | **100** | **75** | **79** | | |
+
+**Score vérifié au 17 décembre : 79/100.** Le gain vient uniquement de code fusionné et
+testé en CI. Les marches P0 (PRA, alerte, hôte dédié, expert-comptable) restent ouvertes et
+pèsent toujours sur l'infrastructure, l'intégrité et la commercialisation.

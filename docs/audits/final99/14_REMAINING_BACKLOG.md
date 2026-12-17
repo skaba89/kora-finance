@@ -40,3 +40,24 @@
 |---|---|
 | P3-1 | L10/L5 : catégorisation et suggestions d'audit sans modèle de langage |
 | P3-2 | L15 : PSP contre un simulateur, désactivé ; quotas bloquants seulement après le GO DSIG |
+
+## État au 17 décembre 2026
+
+Fermés, avec PR fusionnée et CI verte :
+
+| ID | Élément | PR |
+|---|---|---|
+| P1-1 | Écrans du dossier de financement (L1b) | #492 |
+| P1-2 | Photos de pièces hors connexion (2g3b) | #495 |
+| P1-3 | Bons de commande et circuit d'approbation | #498 |
+| P1-4 | Engagements budgétaires et règles d'approbation datées | #499 |
+| P3-1 | Revue automatique et suggestions de contrepartie sans modèle de langage | #496, #497 |
+
+Ajouté et livré : assistant IA Claude 7B à 7F (#500 à #503, #505, #506), désactivé par
+défaut. Pour l'utiliser, le responsable doit fournir `KORA_ANTHROPIC_API_KEY` (service
+payant), activer `KORA_AI_CLAUDE_ENABLED` en recette, puis le module par dossier.
+L'activation en production exige son autorisation explicite.
+
+Toujours ouverts : P0-1 à P0-4 (autorisations et intervenants externes), P1-5 (L08 cockpit),
+P1-6 (cessions finales), P1-7 à P1-10, tout le P2, P3-2 (PSP), et la recette de l'assistant
+IA avec une vraie clé.
