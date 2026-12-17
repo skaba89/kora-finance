@@ -40,6 +40,12 @@ export default async function AiQuestionsPage({ params }: PageProps<"/[lang]/dos
   const [history, automation] = await Promise.all([getAiQuestions(companyId), getAiAutomation(companyId)]);
   const au = t.aiAutomation;
   const editable = can(company, "company:update");
+  const triggers = [
+    ["draft_from_attachment", au.draft, au.draftHint, automation.draft_from_attachment],
+    ["categorize_statements", au.categorize, au.categorizeHint, automation.categorize_statements],
+    ["weekly_review", au.weekly, au.weeklyHint, automation.weekly_review],
+    ["reminder_drafts", au.reminders, au.remindersHint, automation.reminder_drafts],
+  ] as const;
   const currency = company.company.currency;
   const money = (value: string) => formatMoney(BigInt(value), currency, locale);
 
@@ -114,12 +120,7 @@ export default async function AiQuestionsPage({ params }: PageProps<"/[lang]/dos
             variant="outline"
           >
             <input type="hidden" name="revision" value={automation.revision} />
-            {(
-              [
-                ["draft_from_attachment", au.draft, au.draftHint, automation.draft_from_attachment],
-                ["categorize_statements", au.categorize, au.categorizeHint, automation.categorize_statements],
-              ] as const
-            ).map(([name, label, hint, checked]) => (
+            {triggers.map(([name, label, hint, checked]) => (
               <label key={name} className="flex min-h-11 items-start gap-3 text-sm">
                 <input type="checkbox" name={name} defaultChecked={checked} className="mt-1 size-4" />
                 <span>
@@ -132,12 +133,11 @@ export default async function AiQuestionsPage({ params }: PageProps<"/[lang]/dos
         ) : (
           <>
             <ul className="flex flex-col gap-1 text-sm">
-              <li>
-                {automation.draft_from_attachment ? "✓" : "—"} {au.draft}
-              </li>
-              <li>
-                {automation.categorize_statements ? "✓" : "—"} {au.categorize}
-              </li>
+              {triggers.map(([name, label, , checked]) => (
+                <li key={name}>
+                  {checked ? "✓" : "—"} {label}
+                </li>
+              ))}
             </ul>
             <p className="text-muted-foreground text-xs">{au.readOnly}</p>
           </>

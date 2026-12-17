@@ -1837,16 +1837,27 @@ export const fr = {
   aiAutomation: {
     title: "Automatismes de l'assistant",
     intro:
-      "L'IA prépare le travail dès qu'un document arrive, sans attendre un clic. Elle ne valide et n'applique jamais rien : chaque proposition reste à vérifier par une personne, dans les mêmes plafonds de coût.",
+      "L'IA prépare le travail dès qu'un document arrive ou à heure fixe, sans attendre un clic. Elle ne valide, n'applique et n'envoie jamais rien : chaque proposition reste à vérifier par une personne, dans les mêmes plafonds de coût. Les tâches planifiées agissent au nom de la personne qui enregistre ces réglages.",
     draft: "Pièce déposée : lecture puis proposition d'écriture",
     draftHint: "Dès qu'une facture ou un reçu est joint à une écriture.",
     categorize: "Relevé importé : comptes proposés pour chaque ligne",
     categorizeHint: "Dès qu'un relevé bancaire ou Mobile Money est importé.",
+    weekly: "Chaque lundi : revue commentée de l'exercice",
+    weeklyHint: "Les points à vérifier depuis le début de l'exercice, expliqués et classés par priorité (page Revue).",
+    reminders: "Chaque jour : message de relance rédigé pour les factures échues",
+    remindersHint: "À relire et corriger dans Ventes › Recouvrement avant d'envoyer la relance. Rien n'est envoyé automatiquement.",
     save: "Enregistrer les automatismes",
     saved: "Automatismes enregistrés.",
     readOnly: "Seuls le dirigeant et l'administrateur du dossier peuvent modifier ces réglages.",
     readingOff: "La lecture des pièces (passerelle DSIG) n'est pas activée sur ce service : l'automatisme des pièces attendra.",
     claudeOff: "L'IA générative n'est pas activée sur ce service : aucun automatisme ne s'exécutera.",
+  },
+  aiReminderDrafts: {
+    title: "Messages de relance préparés par l'IA",
+    intro:
+      "Un message par facture échue, rédigé sans montant ni date : Kora y place le client, la référence et l'échéance. Relisez-le, corrigez-le si besoin, puis relancez.",
+    send: "Relancer avec ce message",
+    hint: "La relance part par email au client, avec le montant dû, comme une relance saisie à la main. Aucune écriture comptable.",
   },
   review: {
     title: "Revue automatique",

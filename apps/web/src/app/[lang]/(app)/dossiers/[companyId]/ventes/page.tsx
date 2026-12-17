@@ -21,6 +21,7 @@ import {
 } from "@/components/sales/sales-payment-forms";
 import { SalesPaymentsTable } from "@/components/sales/sales-payments-table";
 import {
+  SalesAiDraftsCard,
   SalesOverdueCard,
   SalesReminderPolicyCard,
   SalesRemindersHistoryCard,
@@ -28,6 +29,7 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   can,
+  getAiReminderDrafts,
   getCompany,
   getModuleCapabilities,
   getPartners,
@@ -120,16 +122,17 @@ async function PaymentsView({ companyId, t, manage, canPost }: ViewProps & { can
   );
 }
 
-async function CollectionView({ companyId, t, manage, currency }: ViewProps & { currency: string }) {
-  const [documents, overdue, kpis, schedules, aging, reminders, policy] = await Promise.all([
+async function CollectionView({ companyId, t, manage, currency, aiEnabled }: ViewProps & { currency: string; aiEnabled: boolean }) {
+  const [documents, overdue, kpis, schedules, aging, reminders, policy, aiDrafts] = await Promise.all([
     getSalesDocuments(companyId, { limit: 100, offset: 0 }),
     getSalesOverdue(companyId), getSalesKpis(companyId), getSalesSchedules(companyId),
     getSalesAging(companyId), getSalesReminders(companyId, { limit: 50, offset: 0 }),
-    getSalesReminderPolicy(companyId),
+    getSalesReminderPolicy(companyId), aiEnabled ? getAiReminderDrafts(companyId) : [],
   ]);
   return (
     <>
       <SalesOverdueCard companyId={companyId} overdue={overdue} t={t} manage={manage} />
+      {aiDrafts.length > 0 && <SalesAiDraftsCard companyId={companyId} drafts={aiDrafts} t={t} manage={manage} />}
       <SalesKpisCard kpis={kpis} currency={currency} t={t} />
       <SalesScheduleCard companyId={companyId} documents={documents} schedules={schedules} t={t} manage={manage} />
       <SalesAgingCard companyId={companyId} aging={aging} currency={currency} t={t} />
@@ -165,6 +168,7 @@ export default async function SalesPage({ params, searchParams }: PageProps<"/[l
   const manage = can(company, "sales:manage");
   const canCreate = manage && capabilities.some(row => row.module === "sales" && row.configured_status === "enabled");
   const canPost = can(company, "entries:post");
+  const aiEnabled = capabilities.some(row => row.module === "ai" && row.configured_status === "enabled");
   const base = `/dossiers/${companyId}/ventes`;
   const sections = [
     { id: "documents", label: t.sales.listTitle, href: base },
@@ -192,7 +196,7 @@ export default async function SalesPage({ params, searchParams }: PageProps<"/[l
       <p className="text-muted-foreground mb-4 max-w-prose text-sm">{t.sales.noPostingNotice}</p>
       {selected === "documents" && <DocumentsView companyId={companyId} query={query} manage={manage} canPost={canPost} t={t} />}
       {selected === "encaissements" && <PaymentsView companyId={companyId} manage={manage} canPost={canPost} t={t} />}
-      {selected === "recouvrement" && <CollectionView companyId={companyId} currency={company.company.currency} manage={manage} t={t} />}
+      {selected === "recouvrement" && <CollectionView companyId={companyId} currency={company.company.currency} manage={manage} aiEnabled={aiEnabled} t={t} />}
       {selected === "nouveau" && <CreateView companyId={companyId} t={t} />}
     </>
   );

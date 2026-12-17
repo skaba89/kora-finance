@@ -446,7 +446,9 @@ hiérarchise et propose une démarche de vérification ; tout texte contenant un
 est refusé, rien n'est corrigé automatiquement. Les quatre tâches IA choisies sont
 livrées, toutes désactivées par défaut. ✅ **7F1** déclenchements automatiques par dossier (pièce déposée →
 lecture puis proposition ; relevé importé → catégorisation), désactivés par défaut.
-**Reste** : 7F2 revue commentée hebdomadaire et relances rédigées par l'IA.
+✅ **7F2** déclenchements planifiés : revue commentée chaque lundi, messages de relance
+rédigés chaque jour pour les factures échues (sans chiffre ni donnée client transmise à
+l'IA, champs remplis par Kora), relus puis envoyés par une personne via la relance 4D.
 
 ## Phase 8 — Espace cabinet et abonnements
 Tableau de bord de portefeuille, affectation des collaborateurs, plans et limites,
