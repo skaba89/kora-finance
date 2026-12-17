@@ -24,6 +24,8 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass
+from datetime import date
+from typing import Literal
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -33,19 +35,26 @@ from kora.audit.service import record_event
 from kora.core.config import get_settings
 from kora.core.errors import ConflictError, KoraError
 from kora.models.ai import AiAutomationSettings, AttachmentReading, ReadingStatus
+from kora.models.identity import CompanyMembership
 from kora.tenancy.module_config import effective_modules, require_enabled_module
 from kora.tenancy.modules import Module, ModuleStatus
 
 logger = logging.getLogger(__name__)
 
-TRIGGERS = ("draft_from_attachment", "categorize_statements")
+# Déclenchements sur événement (7F1) puis planifiés (7F2, `kora.worker.scheduler`).
+TRIGGERS = ("draft_from_attachment", "categorize_statements", "weekly_review", "reminder_drafts")
 
 
 @dataclass(frozen=True)
 class Settings:
     draft_from_attachment: bool
     categorize_statements: bool
+    weekly_review: bool
+    reminder_drafts: bool
     revision: int
+
+    def choices(self) -> dict[str, bool]:
+        return {trigger: bool(getattr(self, trigger)) for trigger in TRIGGERS}
 
 
 def _row(session: Session, company_id: uuid.UUID) -> AiAutomationSettings | None:
@@ -57,8 +66,14 @@ def _row(session: Session, company_id: uuid.UUID) -> AiAutomationSettings | None
 def current(session: Session, company_id: uuid.UUID) -> Settings:
     row = _row(session, company_id)
     if row is None:
-        return Settings(draft_from_attachment=False, categorize_statements=False, revision=0)
-    return Settings(row.draft_from_attachment, row.categorize_statements, row.revision)
+        return Settings(False, False, False, False, revision=0)
+    return Settings(
+        row.draft_from_attachment,
+        row.categorize_statements,
+        row.weekly_review,
+        row.reminder_drafts,
+        row.revision,
+    )
 
 
 def update(
@@ -67,11 +82,13 @@ def update(
     company_id: uuid.UUID,
     user_id: uuid.UUID,
     ip_address: str | None,
-    draft_from_attachment: bool,
-    categorize_statements: bool,
+    choices: dict[str, bool],
     expected_revision: int,
 ) -> Settings:
-    if draft_from_attachment or categorize_statements:
+    """Enregistre les quatre déclenchements (`TRIGGERS`) ; un déclenchement absent de
+    `choices` est désactivé."""
+    wanted = {trigger: bool(choices.get(trigger, False)) for trigger in TRIGGERS}
+    if any(wanted.values()):
         require_enabled_module(session, company_id, Module.AI)
     row = session.execute(
         select(AiAutomationSettings)
@@ -85,9 +102,11 @@ def update(
     if row is None:
         row = AiAutomationSettings(tenant_id=company_id, revision=0)
         session.add(row)
-    row.draft_from_attachment = draft_from_attachment
-    row.categorize_statements = categorize_statements
+    for trigger, enabled in wanted.items():
+        setattr(row, trigger, enabled)
     row.revision = revision + 1
+    # Les déclenchements planifiés s'exécutent au nom de la dernière personne qui a
+    # enregistré les réglages (plafonds de coût et audit imputés à elle).
     row.updated_by_user_id = user_id
     session.flush()
     record_event(
@@ -95,16 +114,7 @@ def update(
         action="ai_automation.updated",
         entity_type="ai_automation_settings",
         entity_id=company_id,
-        payload={
-            "avant": {
-                "draft_from_attachment": before.draft_from_attachment,
-                "categorize_statements": before.categorize_statements,
-            },
-            "apres": {
-                "draft_from_attachment": draft_from_attachment,
-                "categorize_statements": categorize_statements,
-            },
-        },
+        payload={"avant": before.choices(), "apres": wanted},
         actor_user_id=user_id,
         ip_address=ip_address,
     )
@@ -121,7 +131,7 @@ def _active(session: Session, company_id: uuid.UUID, trigger: str) -> bool:
     return effective_modules(session, company_id)[Module.AI] == ModuleStatus.ENABLED
 
 
-def _traced(
+def trace(
     session: Session,
     *,
     company_id: uuid.UUID,
@@ -180,7 +190,7 @@ def after_attachment_added(
             attachment_id=attachment_id,
         )
         if requested.enqueue:
-            _traced(
+            trace(
                 session,
                 company_id=company_id,
                 user_id=user_id,
@@ -222,7 +232,7 @@ def after_reading_succeeded(session: Session, reading_id: uuid.UUID) -> bool:
             attachment_id=attachment_id,
         )
         if requested.enqueue:
-            _traced(
+            trace(
                 session,
                 company_id=company_id,
                 user_id=user_id,
@@ -265,7 +275,7 @@ def after_statement_imported(
             statement_id=statement_id,
         )
         if requested.enqueue:
-            _traced(
+            trace(
                 session,
                 company_id=company_id,
                 user_id=user_id,
@@ -278,3 +288,55 @@ def after_statement_imported(
         _skipped(session, "categorize_statements", statement_id, exc)
         return False
     return requested.enqueue
+
+
+# --- Déclenchements planifiés (7F2)
+
+Scheduled = Literal["weekly_review", "reminder_drafts"]
+
+
+def claim_scheduled(
+    session: Session, company_id: uuid.UUID, trigger: Scheduled, today: date
+) -> uuid.UUID | None:
+    """Réserve l'exécution planifiée du jour : si le dossier l'a voulue, que le module
+    est actif, que l'IA générative est activée et qu'elle n'a pas déjà tourné
+    aujourd'hui, la date du jour est enregistrée (une exécution par jour au plus, quel
+    qu'en soit le résultat) et la personne au nom de qui agir est renvoyée — la
+    dernière à avoir enregistré les réglages, si elle est toujours membre du dossier."""
+    server = get_settings()
+    row = session.execute(
+        select(AiAutomationSettings)
+        .where(AiAutomationSettings.tenant_id == company_id)
+        .with_for_update()
+    ).scalar_one_or_none()
+    ran_on = f"{trigger}_ran_on"
+    if (
+        row is None
+        or not getattr(row, trigger)
+        or getattr(row, ran_on) == today
+        or not server.ai_claude_enabled
+        or server.anthropic_api_key is None
+        or effective_modules(session, company_id)[Module.AI] != ModuleStatus.ENABLED
+    ):
+        session.rollback()
+        return None
+    user_id = row.updated_by_user_id
+    setattr(row, ran_on, today)
+    member = session.execute(
+        select(CompanyMembership.user_id).where(
+            CompanyMembership.company_id == company_id, CompanyMembership.user_id == user_id
+        )
+    ).scalar_one_or_none()
+    session.commit()
+    if member is None:
+        logger.info(
+            "Déclenchement IA planifié ignoré : la personne n'a plus accès au dossier",
+            extra={"declencheur": trigger, "dossier": str(company_id)},
+        )
+        return None
+    return user_id
+
+
+def skipped(session: Session, trigger: str, target: uuid.UUID, exc: KoraError) -> None:
+    """Journalise un déclenchement non effectué (refus métier, plafond, service)."""
+    _skipped(session, trigger, target, exc)

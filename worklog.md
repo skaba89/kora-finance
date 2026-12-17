@@ -3,6 +3,34 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-17 — 7F2 : revue commentée du lundi et relances rédigées par l'IA
+
+- Deux déclenchements planifiés de plus dans `ai_automation_settings` (migration 0067),
+  **désactivés par défaut**, exécutés par le planificateur horaire
+  (`scan_ai_automations` → `run_ai_automations` par dossier). Une exécution par jour
+  au plus (`*_ran_on` réservé sous verrou de ligne, quel qu'en soit le résultat), au nom
+  de la **dernière personne qui a enregistré les réglages**, ignorée si elle n'est plus
+  membre du dossier, si le module est retiré ou si l'IA générative est coupée.
+- Revue du lundi (`accounting/ai_review.weekly`) : même demande qu'un clic 7E, du début
+  de l'exercice à aujourd'hui ; aucune demande (donc aucun coût) sans constat.
+- Relances rédigées (`sales/ai_reminders.py`, `ai/reminder_drafting.py` pur) : **un seul
+  appel** pour toutes les factures échues relançables par email (50 au plus) qui n'ont
+  pas encore de message à leur prochain niveau. L'IA ne reçoit qu'une référence locale,
+  le niveau et l'ancienneté du retard en mots — ni client, ni numéro, ni montant, ni
+  date. Texte sans chiffre, champs permis `{client}`, `{facture}`, `{echeance}` remplis
+  par Kora ; message invalide écarté seul, référence inconnue ou répétée = réponse
+  entière refusée. Table `ai_reminder_drafts` (un message par facture et par niveau,
+  RLS forcée, SELECT/INSERT seulement), audit `ai_reminder_drafts.prepared`.
+- **Rien n'est envoyé** : carte « Messages de relance préparés par l'IA » dans Ventes ›
+  Recouvrement (module actif), message modifiable puis « Relancer avec ce message »
+  = relance 4D habituelle (note de la relance). Lecture `GET /ai/reminder-drafts`
+  (`sales:read`).
+- Web : quatre cases dans les automatismes de la page Assistant.
+- Vérifié : migration 0067 montée/descendue/remontée, `alembic check`, ruff, mypy
+  (518 fichiers), 23 tests 7F (11 nouveaux), contrat régénéré, typecheck et eslint web.
+- À valider : ton des relances par un utilisateur du recouvrement ; la référence
+  affichée suit la convention FAC-année-numéro du PDF.
+
 ## 2026-12-17 — 7F1 : déclenchements automatiques de l'assistant IA
 
 - Demande : que l'IA prépare d'elle-même les tâches les plus fréquentes. Choix de

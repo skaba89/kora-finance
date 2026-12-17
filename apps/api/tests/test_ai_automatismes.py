@@ -20,7 +20,7 @@ from pydantic import SecretStr
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
-from kora.ai import categorizing, claude, drafting, gateway
+from kora.ai import automation, categorizing, claude, drafting, gateway
 from kora.core.config import get_settings
 from kora.db.tenant import bind_tenant
 from kora.models.identity import CompanyMembership, User
@@ -36,6 +36,7 @@ from tests.test_treasury_statements import OFX, Statements, _banque_id
 MakeCompany = Callable[..., CompanyFixture]
 MakeUser = Callable[..., UserFixture]
 SetModule = Callable[[CompanyFixture, bool], None]
+OFF = dict.fromkeys(automation.TRIGGERS, False)
 GATEWAY_KEY = "kora-test-cle-passerelle-" + "a" * 32
 CLAUDE_KEY = "kora-test-cle-claude-" + "a" * 32
 
@@ -216,8 +217,8 @@ def test_activation_auditee_avec_controle_de_revision(ledger: Ledger, db: Sessio
     assert _set(ledger, draft=False, categorize=True, revision=1).status_code == 200
     events = _audit(db, ledger, "ai_automation.updated")
     assert [e["apres"] for e in events] == [
-        {"draft_from_attachment": True, "categorize_statements": False},
-        {"draft_from_attachment": False, "categorize_statements": True},
+        {**OFF, "draft_from_attachment": True},
+        {**OFF, "categorize_statements": True},
     ]
 
 

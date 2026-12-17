@@ -24,15 +24,15 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from kora.accounting import reports, review
-from kora.ai import claude, review_commentary
+from kora.ai import automation, claude, review_commentary
 from kora.ai.proposals import disabled, reserve
 from kora.audit.service import record_event
 from kora.core.config import get_settings
-from kora.core.errors import BusinessRuleError
+from kora.core.errors import BusinessRuleError, KoraError
 from kora.db.snapshot import lecture_instantanee
 from kora.models.ai import AiReviewCommentary, ProposalStatus
 from kora.models.common import utcnow
-from kora.models.organization import FiscalYearStatus
+from kora.models.organization import FiscalYear, FiscalYearStatus
 from kora.tenancy.module_config import require_enabled_module
 from kora.tenancy.modules import Module
 
@@ -218,3 +218,55 @@ def perform(session: Session, commentary_id: uuid.UUID) -> None:
         _finish(session, commentary_id, result=result, error_code=exc.code)
         return
     _finish(session, commentary_id, commentary=checked, result=result)
+
+
+# --- Revue commentée hebdomadaire (7F2)
+
+
+def weekly(session: Session, company_id: uuid.UUID, today: date) -> bool:
+    """Chaque lundi, si le dossier l'a voulu : revue commentée de l'exercice en cours,
+    du début de l'exercice à aujourd'hui, demandée au nom de la personne qui a activé
+    l'automatisme (mêmes contrôles et plafonds qu'un clic). Renvoie vrai si une demande
+    a été mise en file. Une période sans constat n'appelle pas l'IA."""
+    from kora.worker import tasks  # noqa: PLC0415  (cycle d'import)
+    from kora.worker.enqueue import enqueue  # noqa: PLC0415
+
+    if today.weekday() != 0:
+        return False
+    user_id = automation.claim_scheduled(session, company_id, "weekly_review", today)
+    if user_id is None:
+        return False
+    fiscal_year = session.execute(
+        select(FiscalYear).where(
+            FiscalYear.tenant_id == company_id,
+            FiscalYear.start_date <= today,
+            FiscalYear.end_date >= today,
+        )
+    ).scalar_one_or_none()
+    if fiscal_year is None:
+        session.rollback()
+        return False
+    try:
+        requested = request(
+            session,
+            company_id=company_id,
+            user_id=user_id,
+            ip_address=None,
+            fiscal_year_id=fiscal_year.id,
+            date_from=None,
+            date_to=today,
+        )
+        if requested.enqueue:
+            automation.trace(
+                session,
+                company_id=company_id,
+                user_id=user_id,
+                trigger="weekly_review",
+                step="revue_commentee",
+                target=requested.commentary.id,
+            )
+            enqueue(tasks.comment_review, str(company_id), str(requested.commentary.id))
+    except KoraError as exc:
+        automation.skipped(session, "weekly_review", company_id, exc)
+        return False
+    return requested.enqueue

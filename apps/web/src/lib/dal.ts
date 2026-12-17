@@ -649,7 +649,6 @@ export async function getImportMappingRuns(companyId: string) {
   );
 }
 
-/** Dernières questions IA de la personne connectée dans le dossier (7D). */
 /** Déclenchements automatiques de l'assistant IA du dossier (7F). */
 export async function getAiAutomation(companyId: string) {
   return read(
@@ -659,6 +658,16 @@ export async function getAiAutomation(companyId: string) {
   );
 }
 
+/** Messages de relance préparés par l'IA, à relire avant de relancer (7F2). */
+export async function getAiReminderDrafts(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/ai/reminder-drafts", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
+
+/** Dernières questions IA de la personne connectée dans le dossier (7D). */
 export async function getAiQuestions(companyId: string) {
   return read(
     (await api()).GET("/api/v1/companies/{company_id}/ai/questions", {

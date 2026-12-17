@@ -2,6 +2,7 @@ import type {
   getPartners,
   getSalesAging,
   getSalesDocuments,
+  getAiReminderDrafts,
   getSalesOverdue,
   getSalesPayments,
   getSalesReminderPolicy,
@@ -19,6 +20,7 @@ export type SalesPaymentsPage = Awaited<ReturnType<typeof getSalesPayments>>;
 export type SalesPayment = SalesPaymentsPage["items"][number];
 export type SalesAging = Awaited<ReturnType<typeof getSalesAging>>;
 export type SalesOverdue = Awaited<ReturnType<typeof getSalesOverdue>>;
+export type AiReminderDrafts = Awaited<ReturnType<typeof getAiReminderDrafts>>;
 export type SalesRemindersPage = Awaited<ReturnType<typeof getSalesReminders>>;
 export type SalesReminder = SalesRemindersPage["items"][number];
 export type SalesReminderPolicy = Awaited<ReturnType<typeof getSalesReminderPolicy>>;
