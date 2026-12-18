@@ -3,6 +3,21 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-18 — F05a : recouvrement clients dans le pilotage du tableau de bord
+
+- Nouvel indicateur « Recouvrement (DSO) » du panneau Pilotage, lu sur la route existante
+  `GET /receivables/kpis` (B-4) : DSO, encours, part échue. Aucune nouvelle route, aucun
+  calcul de montant côté web (formatage seulement).
+- Visible pour les lecteurs des ventes, module Ventes actif, et seulement s'il y a un
+  encours ou une facturation sur la fenêtre de 90 jours. Ton « avertissement » dès qu'une
+  facture est échue, « conforme » sinon : aucun seuil de criticité inventé.
+- R-13-4 : cette route renvoie encore les montants en nombres JSON ; au-delà de 2^53
+  l'indicateur est masqué plutôt qu'affiché faux.
+- Tests : 4 cas unitaires (`steering.test.ts`, 13/13) ; E2E « une facture émise apparaît
+  dans le recouvrement du pilotage » (`ventes.spec.ts`).
+- Reste F05 : DPO (pas de calcul côté achats), marge et BFR (regroupements de comptes
+  « à valider par un expert-comptable guinéen »).
+
 ## 2026-12-18 — F16 : couverture des tests unitaires web mesurée en CI
 
 - `@vitest/coverage-v8` 5.1.2 (même version que Vitest, dépôt officiel `vitest-dev/vitest`),
