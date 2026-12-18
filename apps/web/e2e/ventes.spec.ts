@@ -53,7 +53,15 @@ test("créer une facture depuis l'accueil et consulter le recouvrement", async (
 
 test("F05 : une facture émise apparaît dans le recouvrement du pilotage", async ({ page }) => {
   await registerAndLogin(page);
-  const companyId = await createCompany(page, "Recouvrement de Dixinn");
+  // Émettre une facture exige les mentions fiscales de l'émetteur (NIF, adresse) :
+  // le dossier est créé avec elles plutôt que par `createCompany`.
+  await page.goto("/dossiers/nouveau");
+  await page.getByLabel("Raison sociale").fill("Recouvrement de Dixinn");
+  await page.getByRole("textbox", { name: /^NIF/ }).fill("NIF-E2E-0001");
+  await page.getByRole("textbox", { name: /^Adresse/ }).fill("Dixinn, Conakry");
+  await page.getByRole("button", { name: "Créer" }).click();
+  await expect(page).toHaveURL(/\/dossiers\/[0-9a-f-]{36}$/);
+  const companyId = page.url().split("/").at(-1) as string;
   const base = `/dossiers/${companyId}`;
 
   // Sans facture émise, rien à piloter : l'indicateur est absent.
@@ -63,6 +71,9 @@ test("F05 : une facture émise apparaît dans le recouvrement du pilotage", asyn
   await page.goto(`${base}/tiers`);
   await page.getByRole("textbox", { name: "Nom / raison sociale" }).fill("Boutique de Dixinn");
   await page.getByRole("checkbox", { name: "Client", exact: true }).check();
+  // Mentions obligatoires du client sur une facture conforme.
+  await page.getByRole("textbox", { name: "NIU / NCC / NIF", exact: true }).fill("NIU-E2E-0002");
+  await page.getByRole("textbox", { name: "Adresse", exact: true }).fill("Marché de Dixinn, Conakry");
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
   await expect(page.getByRole("row").filter({ hasText: "Boutique de Dixinn" })).toBeVisible();
 
@@ -80,9 +91,10 @@ test("F05 : une facture émise apparaît dans le recouvrement du pilotage", asyn
   const confirmed = page.waitForEvent("dialog").then(dialog => dialog.accept());
   await row.getByRole("button", { name: "Émettre", exact: true }).click();
   await confirmed;
-  // Émise : le numéro est attribué et l'action d'émission disparaît.
-  await expect(row.getByRole("button", { name: "Émettre", exact: true })).toHaveCount(0);
+  // Émise : le numéro définitif est attribué, puis l'action d'émission disparaît
+  // (vérifiée après le numéro : pendant l'envoi le bouton change de libellé).
   await expect(row).toContainText("FAC-");
+  await expect(row.getByRole("button", { name: "Émettre", exact: true })).toHaveCount(0);
 
   await page.goto(base);
   const item = page.locator("[data-steering='recouvrement']");
