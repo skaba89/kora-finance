@@ -131,8 +131,13 @@ export async function postEntry(
 export async function openCompanyMenu(page: Page) {
   const nav = page.getByRole("navigation", { name: "Menu principal" });
   const toggle = nav.getByRole("button", { name: /^(Ouvrir|Fermer) le menu$/ });
-  // Ordinateur : bouton masqué, menu toujours déplié.
-  if (!(await toggle.isVisible())) return;
+  // Ordinateur (≥ 48rem, même seuil que globals.css) : menu toujours déplié.
+  // Décidé par la largeur de l'écran et non par `toggle.isVisible()`, qui n'attend
+  // pas : appelé avant le rendu de la navigation (Suspense), il renvoyait « masqué »
+  // sur téléphone et le menu restait fermé (échecs mobiles intermittents des
+  // 17-18 déc. 2026 : liens « Plan comptable », « Écritures », « Hors connexion »).
+  if ((page.viewportSize()?.width ?? 0) >= 768) return;
+  await expect(toggle).toBeVisible();
   // Un appui avant l'hydratation de React est perdu (aria-expanded reste « false ») :
   // réappuyer jusqu'à l'ouverture effective, puis vérifier qu'elle tient.
   await expect(async () => {
