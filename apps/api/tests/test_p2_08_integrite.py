@@ -11,8 +11,10 @@ from typing import Any
 
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
+from sqlalchemy.orm import Session
 
 from kora.accounting import integrity
+from kora.models.organization import FiscalYear
 from tests.conftest import CompanyFixture, UserFixture
 from tests.ledger_helpers import Ledger
 
@@ -90,7 +92,7 @@ def test_ligne_falsifiee_desequilibre_ecriture_et_balance(
     assert _check(result, "line_amounts")["count"] == 0
 
 
-def test_ligne_a_double_sens_et_date_hors_exercice(
+def test_date_hors_exercice(
     client: TestClient, make_company: MakeCompany, owner_engine: Engine
 ) -> None:
     company = make_company()
@@ -99,21 +101,50 @@ def test_ligne_a_double_sens_et_date_hors_exercice(
     _tamper(
         owner_engine,
         company.id,
-        "UPDATE journal_lines SET debit = 5, credit = 5 WHERE entry_id = :e AND line_no = 3",
-        e=entry["id"],
-    )
-    _tamper(
-        owner_engine,
-        company.id,
         "UPDATE journal_entries SET entry_date = '2027-01-15' WHERE id = :e",
         e=entry["id"],
     )
-    result = _integrity(ledger)
-    assert _check(result, "line_amounts")["count"] == 1
-    assert _check(result, "line_amounts")["samples"][0]["detail"] == "ligne 3 : débit 5, crédit 5"
-    dates = _check(result, "entry_dates")
+    dates = _check(_integrity(ledger), "entry_dates")
     assert dates["count"] == 1
     assert dates["samples"][0]["detail"].startswith("datée du 2027-01-15")
+
+
+def test_ligne_a_double_sens(
+    client: TestClient, make_company: MakeCompany, owner_engine: Engine
+) -> None:
+    """La contrainte CHECK `ck_journal_lines_one_side` interdit déjà ce cas : elle est
+    retirée dans une transaction annulée à la fin, qui ne laisse aucune trace en base."""
+    company = make_company()
+    ledger = Ledger(client, company)
+    entry = ledger.posted(VENTE, journal="VT", entry_date="2026-02-03", label="Vente")
+    year = uuid.UUID(_fiscal_year(ledger))
+    with owner_engine.connect() as conn:
+        transaction = conn.begin()
+        try:
+            conn.execute(
+                text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(company.id)}
+            )
+            conn.execute(text("ALTER TABLE journal_lines DISABLE TRIGGER USER"))
+            conn.execute(
+                text("ALTER TABLE journal_lines DROP CONSTRAINT ck_journal_lines_one_side")
+            )
+            conn.execute(
+                text(
+                    "UPDATE journal_lines SET debit = 5, credit = 5"
+                    " WHERE entry_id = :e AND line_no = 3"
+                ),
+                {"e": entry["id"]},
+            )
+            session = Session(bind=conn)
+            fiscal_year = session.get_one(FiscalYear, year)
+            results = {
+                r.check: r for r in integrity.check_integrity(session, company.id, fiscal_year)
+            }
+        finally:
+            transaction.rollback()
+    line_amounts = results[integrity.Check.LINE_AMOUNTS]
+    assert line_amounts.count == 1
+    assert line_amounts.samples[0].detail == "ligne 3 : débit 5, crédit 5"
 
 
 def test_trou_de_numerotation_detecte(
