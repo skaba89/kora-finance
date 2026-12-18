@@ -103,8 +103,8 @@ web-lint: ## ESLint
 web-typecheck: ## TypeScript strict
 	$(WEB) npm run typecheck
 
-web-test: ## Tests unitaires Vitest
-	$(WEB) npm test
+web-test: ## Tests unitaires Vitest + couverture (seuil de non-régression, F16)
+	$(WEB) npm run test:coverage
 
 web-build: ## Build de production Next.js
 	$(WEB) npm run build

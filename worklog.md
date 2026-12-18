@@ -3,6 +3,21 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-18 — F16 : couverture des tests unitaires web mesurée en CI
+
+- `@vitest/coverage-v8` 5.1.2 (même version que Vitest, dépôt officiel `vitest-dev/vitest`),
+  épinglé ; `make web-test` lance désormais `vitest run --coverage`.
+- Périmètre : tout `src/`, fichiers non testés compris ; hors tests, outillage de test,
+  `schema.ts` généré et déclarations.
+- **Mesure réelle** (308 tests) : lignes 21,80 %, instructions 22,04 %, fonctions
+  23,85 %, branches 18,76 %. Par dossier (lignes) : `components` 35,0 %, `lib` 27,9 %,
+  `app` 0 % et `proxy.ts` 0 % (pages et composants serveur async, que Vitest ne sait pas
+  rendre, exercés uniquement par l'E2E).
+- Seuils de **non-régression** juste sous la mesure (21/22/23/18) : ils interdisent la
+  baisse, ils ne qualifient pas la couverture de suffisante.
+- Reste : relever la couverture de `lib/` (actions, DAL) et décider d'une mesure de la
+  couverture E2E.
+
 ## 2026-12-17 — L16b : écran des exports préparés en tâche de fond
 
 - `ExportLinks` : à côté des liens PDF/Excel inchangés, un formulaire « Préparer en
