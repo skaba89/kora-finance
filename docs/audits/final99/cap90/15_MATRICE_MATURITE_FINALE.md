@@ -44,7 +44,7 @@ Anomalie observée : sur #510, deux tests E2E mobiles ont échoué le 17 décemb
 ## Mise à jour du 18 décembre 2026 (après-midi)
 
 Fusionnées avec CI verte : #513 (F16, couverture web mesurée), #514 (F05a, DSO dans le
-pilotage), #516 (menu mobile E2E), #517 (F05b, route DPO), #518 (budget du job API).
+pilotage), #516 (menu mobile E2E), #517 (F05b, route DPO), #518 (budget du job API), #519 (F05c, DPO dans le pilotage, `9e2bb69`).
 
 | Axe | Matin | Après-midi | Justification |
 |---|---:|---:|---|
