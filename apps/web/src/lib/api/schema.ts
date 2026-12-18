@@ -2653,6 +2653,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/payables/kpis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payables Kpis
+         * @description Indicateurs des dettes fournisseurs au jour demandé (aujourd'hui par
+         *     défaut), fenêtre de mesure de 7 à 365 jours (90 par défaut).
+         */
+        get: operations["payables_kpis_api_v1_companies__company_id__payables_kpis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/payment-refunds/{refund_id}": {
         parameters: {
             query?: never;
@@ -10495,6 +10516,37 @@ export interface components {
             };
             /** Grand Total Ttc */
             grand_total_ttc: number;
+        };
+        /**
+         * PayablesKpisOut
+         * @description Indicateurs des dettes fournisseurs au jour demandé : encours, part
+         *     échue et DPO en jours d'achats, calculés depuis les mêmes soldes que
+         *     l'échéancier fournisseurs. Montants en chaînes (type `Money`).
+         */
+        PayablesKpisOut: {
+            /** As Of */
+            as_of: string;
+            /** Dpo Days */
+            dpo_days: number;
+            /** Lookback Days */
+            lookback_days: number;
+            /**
+             * Outstanding Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            outstanding_ttc: string;
+            /** Overdue Share Bp */
+            overdue_share_bp: number;
+            /**
+             * Overdue Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            overdue_ttc: string;
+            /**
+             * Purchased Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            purchased_ttc: string;
         };
         /**
          * PaymentEntryIn
@@ -25591,6 +25643,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PayablesAgingOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    payables_kpis_api_v1_companies__company_id__payables_kpis_get: {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+                lookback_days?: number | null;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayablesKpisOut"];
                 };
             };
             /** @description Not Found */

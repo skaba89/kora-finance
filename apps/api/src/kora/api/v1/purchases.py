@@ -16,7 +16,7 @@ from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, Field, model_validator
 
 from kora.accounting.entries import Actor
-from kora.api.v1.common import WRITE_ERRORS, Limit, Offset, RequestBody
+from kora.api.v1.common import WRITE_ERRORS, Limit, Money, Offset, RequestBody
 from kora.auth.deps import Ctx, DbSession
 from kora.core.errors import ErrorResponse
 from kora.models.common import utcnow
@@ -27,7 +27,7 @@ from kora.models.purchases import (
     PurchasePaymentAllocation,
     PurchaseRefund,
 )
-from kora.purchases import accounting, payments, service
+from kora.purchases import accounting, kpis, payments, service
 from kora.purchases.payments import PaymentStatus
 from kora.purchases.service import DocumentData, LineData
 from kora.tenancy.deps import EntriesPost, PurchasesManage, PurchasesRead, TenantContext
@@ -470,6 +470,20 @@ class PayablesAgingOut(BaseModel):
     grand_total_ttc: int
 
 
+class PayablesKpisOut(BaseModel):
+    """Indicateurs des dettes fournisseurs au jour demandé : encours, part
+    échue et DPO en jours d'achats, calculés depuis les mêmes soldes que
+    l'échéancier fournisseurs. Montants en chaînes (type `Money`)."""
+
+    as_of: str
+    lookback_days: int
+    outstanding_ttc: Money
+    overdue_ttc: Money
+    overdue_share_bp: int
+    dpo_days: int
+    purchased_ttc: Money
+
+
 def _payment_data(body: PurchasePaymentIn) -> payments.PaymentData:
     return payments.PaymentData(
         paid_on=body.paid_on,
@@ -759,4 +773,30 @@ def payables_aging(
             for cle, b in body.buckets.items()
         },
         grand_total_ttc=body.grand_total_ttc,
+    )
+
+
+@router.get("/payables/kpis", responses={404: {"model": ErrorResponse}})
+def payables_kpis(
+    tenant: PurchasesRead,
+    db: DbSession,
+    as_of: date | None = None,
+    lookback_days: Annotated[int | None, Query(ge=7, le=365)] = None,
+) -> PayablesKpisOut:
+    """Indicateurs des dettes fournisseurs au jour demandé (aujourd'hui par
+    défaut), fenêtre de mesure de 7 à 365 jours (90 par défaut)."""
+    body = kpis.payables_kpis(
+        db,
+        tenant.company_id,
+        as_of or utcnow().date(),
+        lookback_days if lookback_days is not None else kpis.DEFAULT_LOOKBACK_DAYS,
+    )
+    return PayablesKpisOut(
+        as_of=body.as_of.isoformat(),
+        lookback_days=body.lookback_days,
+        outstanding_ttc=body.outstanding_ttc,
+        overdue_ttc=body.overdue_ttc,
+        overdue_share_bp=body.overdue_share_bp,
+        dpo_days=body.dpo_days,
+        purchased_ttc=body.purchased_ttc,
     )
