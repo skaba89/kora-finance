@@ -305,6 +305,15 @@ export async function getCompanyReview(companyId: string, query: PeriodQuery) {
   );
 }
 
+/** Contrôle d'intégrité des données d'un exercice (P2-08), en lecture seule. */
+export async function getCompanyIntegrity(companyId: string, fiscalYearId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/integrity", {
+      params: { path: { company_id: companyId }, query: { fiscal_year_id: fiscalYearId } },
+    }),
+  );
+}
+
 /** Dernier commentaire de l'IA sur la revue de cette période exacte (7E), ou null. */
 export async function getReviewCommentary(companyId: string, query: PeriodQuery) {
   return read(

@@ -10,6 +10,9 @@ test("revue automatique : doublon probable et caisse créditrice signalés, rien
   await page.goto(`/dossiers/${companyId}/revue`);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Revue automatique");
   await expect(page.getByRole("status").filter({ hasText: "Aucun point à vérifier sur cette période." })).toBeVisible();
+  // P2-08 : contrôle d'intégrité de l'exercice, réussi sur un dossier sain.
+  const integrity = page.getByRole("region", { name: "Intégrité des données de l'exercice" });
+  await expect(integrity.getByRole("status")).toHaveText("Les 6 contrôles d'intégrité sont réussis.");
 
   // Même achat saisi deux fois, payé en espèces sans entrée de caisse préalable.
   const achat = { journal: "AC — Achats", date: "2026-03-05", label: "Achat de ciment", debit: "601", credit: "571", amount: "250 000" };

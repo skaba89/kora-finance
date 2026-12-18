@@ -5,10 +5,18 @@ import { ReadingAutoRefresh } from "@/components/attachments/reading-auto-refres
 import { ActionForm } from "@/components/forms/action-form";
 import { PeriodFilter } from "@/components/ledger/period-filter";
 import { PageHeader } from "@/components/page-header";
+import { IntegritySection } from "@/components/review/integrity-section";
 import { Badge } from "@/components/ui/badge";
 import { requestReviewCommentaryAction } from "@/lib/actions/ai-review";
 import type { components } from "@/lib/api/schema";
-import { getCompany, getCompanyReview, getFiscalYears, getModuleCapabilities, getReviewCommentary } from "@/lib/dal";
+import {
+  getCompany,
+  getCompanyIntegrity,
+  getCompanyReview,
+  getFiscalYears,
+  getModuleCapabilities,
+  getReviewCommentary,
+} from "@/lib/dal";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { getDictionary } from "@/lib/i18n/server";
@@ -73,7 +81,10 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/[
   const dateFrom = dateWithin(one(query.du), year) ?? year.start_date;
   const dateTo = dateWithin(one(query.au), year) ?? year.end_date;
   const periodQuery = { fiscal_year_id: year.id, date_from: dateFrom, date_to: dateTo };
-  const result = await getCompanyReview(companyId, periodQuery);
+  const [result, integrity] = await Promise.all([
+    getCompanyReview(companyId, periodQuery),
+    getCompanyIntegrity(companyId, year.id),
+  ]);
   const commentary = aiEnabled && result.findings.length > 0 ? await getReviewCommentary(companyId, periodQuery) : null;
   const commentaryBlock = () => {
     if (!aiEnabled || result.findings.length === 0) return null;
@@ -254,6 +265,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/[
           </div>
         </>
       )}
+      <IntegritySection result={integrity} companyId={companyId} labels={t.integrity} />
       <p className="text-muted-foreground mt-4 text-xs">{interpolate(r.generatedAt, { date: formatDateTime(result.generated_at, locale) })}</p>
     </>
   );
