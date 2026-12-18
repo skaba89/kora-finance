@@ -59,7 +59,7 @@ async function Steering({ companyId, fiscalYearId, base, currency, locale, capab
   const enabled = (module: string) => capabilities.some(row => row.module === module && row.configured_status === "enabled");
   const client = await api();
   const path = { company_id: companyId };
-  const [budgets, monthly, pending, total, assets, commitments, collections] = await Promise.all([
+  const [budgets, monthly, pending, total, assets, commitments, collections, payables] = await Promise.all([
     client.GET("/api/v1/companies/{company_id}/budget-actuals", { params: { path, query: { fiscal_year_id: fiscalYearId } } }),
     client.GET("/api/v1/companies/{company_id}/budget-actuals/monthly", { params: { path, query: { fiscal_year_id: fiscalYearId } } }),
     enabled("analytics") ? client.GET("/api/v1/companies/{company_id}/analytics/lines", { params: { path, query: { fiscal_year_id: fiscalYearId, pending_only: true, limit: 1 } } }) : null,
@@ -69,6 +69,9 @@ async function Steering({ companyId, fiscalYearId, base, currency, locale, capab
     canPurchases ? client.GET("/api/v1/companies/{company_id}/purchase-budget-commitments", { params: { path, query: { fiscal_year_id: fiscalYearId } } }) : null,
     // F05 : recouvrement (B-4), réservé aux lecteurs des ventes, module actif.
     canSales && enabled("sales") ? client.GET("/api/v1/companies/{company_id}/receivables/kpis", { params: { path } }) : null,
+    // F05b : dettes fournisseurs (DPO), réservées aux lecteurs des achats, module actif.
+    // Montants en chaînes (Money) : aucune perte de précision possible.
+    canPurchases && enabled("purchases") ? client.GET("/api/v1/companies/{company_id}/payables/kpis", { params: { path } }) : null,
   ]);
   const own = assets?.data?.find(row => row.currency === currency);
   // R-13-4 : cette route renvoie encore des montants en nombres JSON. Au-delà de 2^53
@@ -92,6 +95,17 @@ async function Steering({ companyId, fiscalYearId, base, currency, locale, capab
         overdue: String(exact.overdue_ttc),
         overdueShareBp: exact.overdue_share_bp,
         billed: String(exact.billed_ttc),
+        format: amount => formatMoney(amount, currency, locale),
+      }
+      : null,
+    payables: payables?.data
+      ? {
+        dpoDays: payables.data.dpo_days,
+        lookbackDays: payables.data.lookback_days,
+        outstanding: payables.data.outstanding_ttc,
+        overdue: payables.data.overdue_ttc,
+        overdueShareBp: payables.data.overdue_share_bp,
+        purchased: payables.data.purchased_ttc,
         format: amount => formatMoney(amount, currency, locale),
       }
       : null,

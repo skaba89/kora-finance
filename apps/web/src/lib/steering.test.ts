@@ -147,4 +147,48 @@ describe("synthèse de pilotage (L13)", () => {
       expect(items.map(item => item.id)).toEqual(["budgets", "recouvrement", "analytique"]);
     });
   });
+
+  describe("F05b : dettes fournisseurs (DPO)", () => {
+    const format = (amount: bigint) => `${amount} GNF`;
+    const data = (outstanding: string, overdue: string, overdueShareBp: number, purchased = "100") =>
+      ({ dpoDays: 35, lookbackDays: 90, outstanding, overdue, overdueShareBp, purchased, format });
+    const fournisseurs = (payables: ReturnType<typeof data> | null, english = false) =>
+      steeringItems({ base, english, budgets: null, payables, analytics: null, assets: null });
+
+    it("absent sans droit sur les achats, ou sans dette ni achat", () => {
+      expect(fournisseurs(null)).toEqual([]);
+      expect(fournisseurs(data("0", "0", 0, "0"))).toEqual([]);
+    });
+
+    it("dette échue : avertissement, part échue et DPO ; lien vers l'échéancier", () => {
+      const [item] = fournisseurs(data("1000", "250", 2500));
+      expect(item).toMatchObject({
+        id: "fournisseurs",
+        tone: "warning",
+        value: "35 j",
+        message: "Dettes fournisseurs : 1000 GNF, dont 250 GNF échu (25 %). DPO mesuré sur 90 jours.",
+        href: `${base}/achats#echeancier`,
+      });
+      const [english] = fournisseurs(data("1000", "333", 3330), true);
+      expect(english).toMatchObject({ value: "35 d", message: "Supplier payables: 1000 GNF, of which 333 GNF overdue (33.3%). DPO measured over 90 days." });
+    });
+
+    it("montant au-delà de 2^53 conservé exactement (chaînes, BigInt)", () => {
+      const [item] = fournisseurs(data("90071992547409930", "0", 0));
+      expect(item).toMatchObject({ tone: "ok", message: "Dettes fournisseurs : 90071992547409930 GNF, aucune facture échue. DPO mesuré sur 90 jours." });
+    });
+
+    it("placé après le recouvrement et avant l'analytique", () => {
+      const items = steeringItems({
+        base,
+        english: false,
+        budgets: null,
+        collections: { dsoDays: 1, lookbackDays: 90, outstanding: "1", overdue: "0", overdueShareBp: 0, billed: "1", format },
+        payables: data("1", "0", 0),
+        analytics: { pending: 0, total: 1 },
+        assets: null,
+      });
+      expect(items.map(item => item.id)).toEqual(["recouvrement", "fournisseurs", "analytique"]);
+    });
+  });
 });
