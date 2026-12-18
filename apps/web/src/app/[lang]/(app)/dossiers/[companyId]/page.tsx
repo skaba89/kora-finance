@@ -50,15 +50,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Pilotage (L13) : lectures indépendantes ; une source indisponible masque son seul indicateur. */
-async function Steering({ companyId, fiscalYearId, base, currency, locale, capabilities, canPurchases }: {
+async function Steering({ companyId, fiscalYearId, base, currency, locale, capabilities, canPurchases, canSales }: {
   companyId: string; fiscalYearId: string; base: string; currency: string; locale: "fr" | "en";
   capabilities: Awaited<ReturnType<typeof getModuleCapabilities>>;
   canPurchases: boolean;
+  canSales: boolean;
 }) {
   const enabled = (module: string) => capabilities.some(row => row.module === module && row.configured_status === "enabled");
   const client = await api();
   const path = { company_id: companyId };
-  const [budgets, monthly, pending, total, assets, commitments] = await Promise.all([
+  const [budgets, monthly, pending, total, assets, commitments, collections] = await Promise.all([
     client.GET("/api/v1/companies/{company_id}/budget-actuals", { params: { path, query: { fiscal_year_id: fiscalYearId } } }),
     client.GET("/api/v1/companies/{company_id}/budget-actuals/monthly", { params: { path, query: { fiscal_year_id: fiscalYearId } } }),
     enabled("analytics") ? client.GET("/api/v1/companies/{company_id}/analytics/lines", { params: { path, query: { fiscal_year_id: fiscalYearId, pending_only: true, limit: 1 } } }) : null,
@@ -66,8 +67,14 @@ async function Steering({ companyId, fiscalYearId, base, currency, locale, capab
     enabled("assets") ? client.GET("/api/v1/companies/{company_id}/fixed-assets/summary", { params: { path } }) : null,
     // L08 : engagements des bons de commande (L04), réservés aux lecteurs des achats.
     canPurchases ? client.GET("/api/v1/companies/{company_id}/purchase-budget-commitments", { params: { path, query: { fiscal_year_id: fiscalYearId } } }) : null,
+    // F05 : recouvrement (B-4), réservé aux lecteurs des ventes, module actif.
+    canSales && enabled("sales") ? client.GET("/api/v1/companies/{company_id}/receivables/kpis", { params: { path } }) : null,
   ]);
   const own = assets?.data?.find(row => row.currency === currency);
+  // R-13-4 : cette route renvoie encore des montants en nombres JSON. Au-delà de 2^53
+  // la valeur reçue n'est plus exacte : l'indicateur est alors masqué, jamais faux.
+  const kpis = collections?.data;
+  const exact = kpis && [kpis.outstanding_ttc, kpis.overdue_ttc, kpis.billed_ttc].every(Number.isSafeInteger) ? kpis : null;
   const items = steeringItems({
     base,
     english: locale === "en",
@@ -76,6 +83,17 @@ async function Steering({ companyId, fiscalYearId, base, currency, locale, capab
     overMonth: overMonthlyBudget(monthly.data ?? null, new Date().toISOString().slice(0, 7)),
     commitments: commitments?.data
       ? { items: commitments.data.items, budgetAlertBp: commitments.data.budget_alert_bp, format: amount => formatMoney(amount, currency, locale) }
+      : null,
+    collections: exact
+      ? {
+        dsoDays: exact.dso_days,
+        lookbackDays: exact.lookback_days,
+        outstanding: String(exact.outstanding_ttc),
+        overdue: String(exact.overdue_ttc),
+        overdueShareBp: exact.overdue_share_bp,
+        billed: String(exact.billed_ttc),
+        format: amount => formatMoney(amount, currency, locale),
+      }
       : null,
     analytics: pending?.data && total?.data ? { pending: pending.data.total, total: total.data.total } : null,
     assets: assets?.data ? { count: own?.count ?? 0, depreciableBase: formatMoney(BigInt(own?.depreciable_base ?? "0"), currency, locale) } : null,
@@ -254,7 +272,7 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
 
         {cockpitHas(cockpit, "steering") && fy ? (
           <Suspense fallback={null}>
-            <Steering companyId={companyId} fiscalYearId={fy.id} base={base} currency={currency} locale={locale} capabilities={capabilities} canPurchases={can(company, "purchases:read")} />
+            <Steering companyId={companyId} fiscalYearId={fy.id} base={base} currency={currency} locale={locale} capabilities={capabilities} canPurchases={can(company, "purchases:read")} canSales={can(company, "sales:read")} />
           </Suspense>
         ) : null}
 

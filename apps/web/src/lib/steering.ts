@@ -7,7 +7,7 @@
 export type Tone = "danger" | "warning" | "ok" | "neutral";
 
 export type SteeringItem = {
-  id: "budgets" | "engagements" | "analytique" | "immobilisations";
+  id: "budgets" | "engagements" | "recouvrement" | "analytique" | "immobilisations";
   tone: Tone;
   value: string;
   message: string;
@@ -45,6 +45,8 @@ export type SteeringInput = {
   overMonth?: number | null;
   /** L08 : budgets vus par les achats (L04), null sans droit de lecture des achats. */
   commitments?: Commitments | null;
+  /** F05 : recouvrement (B-4), null sans droit de lecture des ventes ou module inactif. */
+  collections?: Collections | null;
   analytics: { pending: number; total: number } | null;
   assets: { count: number; depreciableBase: string } | null;
 };
@@ -92,7 +94,45 @@ function commitmentItem(base: string, tr: (fr: string, en: string) => string, da
   };
 }
 
-export function steeringItems({ base, english, budgets, overMonth = null, commitments = null, analytics, assets }: SteeringInput): SteeringItem[] {
+/**
+ * F05 : indicateurs de recouvrement (B-4) tels que calculés par l'API (DSO borné à la
+ * fenêtre, part échue en points de base). Aucun calcul de montant ici : les montants
+ * sont seulement formatés. Aucun seuil d'alerte n'est inventé : un encours échu
+ * avertit, sans qualifier de « critique ».
+ */
+export type Collections = {
+  dsoDays: number;
+  lookbackDays: number;
+  outstanding: string;
+  overdue: string;
+  overdueShareBp: number;
+  billed: string;
+  /** Formate une somme d'unités mineures dans la devise du dossier. */
+  format: (amount: bigint) => string;
+};
+
+function collectionItem(base: string, tr: (fr: string, en: string) => string, data: Collections): SteeringItem | null {
+  const outstanding = BigInt(data.outstanding);
+  const overdue = BigInt(data.overdue);
+  // Ni encours ni facturation sur la fenêtre : rien à piloter, l'indicateur serait vide.
+  if (outstanding === 0n && BigInt(data.billed) === 0n) return null;
+  const share = `${data.overdueShareBp / 100}`.replace(".", tr(",", "."));
+  const status = overdue > 0n
+    ? tr(
+      `Encours : ${data.format(outstanding)}, dont ${data.format(overdue)} échu (${share} %).`,
+      `Outstanding: ${data.format(outstanding)}, of which ${data.format(overdue)} overdue (${share}%).`,
+    )
+    : tr(`Encours : ${data.format(outstanding)}, aucune facture échue.`, `Outstanding: ${data.format(outstanding)}, no overdue invoice.`);
+  return {
+    id: "recouvrement",
+    tone: overdue > 0n ? "warning" : "ok",
+    value: tr(`${data.dsoDays} j`, `${data.dsoDays} d`),
+    message: `${status} ${tr(`DSO mesuré sur ${data.lookbackDays} jours.`, `DSO measured over ${data.lookbackDays} days.`)}`,
+    href: `${base}/ventes?vue=recouvrement`,
+  };
+}
+
+export function steeringItems({ base, english, budgets, overMonth = null, commitments = null, collections = null, analytics, assets }: SteeringInput): SteeringItem[] {
   const tr = (fr: string, en: string) => (english ? en : fr);
   const items: SteeringItem[] = [];
   if (budgets !== null) {
@@ -124,6 +164,10 @@ export function steeringItems({ base, english, budgets, overMonth = null, commit
   }
   if (commitments !== null) {
     const item = commitmentItem(base, tr, commitments);
+    if (item !== null) items.push(item);
+  }
+  if (collections !== null) {
+    const item = collectionItem(base, tr, collections);
     if (item !== null) items.push(item);
   }
   if (analytics !== null) {

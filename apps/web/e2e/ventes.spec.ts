@@ -51,6 +51,48 @@ test("créer une facture depuis l'accueil et consulter le recouvrement", async (
   await expect(page.getByText("Règlements encaissés", { exact: true })).toBeVisible();
 });
 
+test("F05 : une facture émise apparaît dans le recouvrement du pilotage", async ({ page }) => {
+  await registerAndLogin(page);
+  const companyId = await createCompany(page, "Recouvrement de Dixinn");
+  const base = `/dossiers/${companyId}`;
+
+  // Sans facture émise, rien à piloter : l'indicateur est absent.
+  await expect(page.locator("[data-steering='budgets']")).toBeVisible();
+  await expect(page.locator("[data-steering='recouvrement']")).toHaveCount(0);
+
+  await page.goto(`${base}/tiers`);
+  await page.getByRole("textbox", { name: "Nom / raison sociale" }).fill("Boutique de Dixinn");
+  await page.getByRole("checkbox", { name: "Client", exact: true }).check();
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page.getByRole("row").filter({ hasText: "Boutique de Dixinn" })).toBeVisible();
+
+  await page.goto(`${base}/ventes?vue=nouveau`);
+  await page.getByRole("combobox", { name: "Client", exact: true }).selectOption({ label: "Boutique de Dixinn" });
+  const firstLine = page.getByRole("group", { name: "Ligne 1", exact: true });
+  await firstLine.getByLabel("Désignation").fill("Prestation");
+  await firstLine.getByLabel("Quantité").fill("1");
+  await firstLine.getByLabel("Prix unitaire HT (unités)").fill("500000");
+  await page.getByRole("button", { name: "Créer le brouillon" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Modifications enregistrées." })).toBeVisible();
+
+  await page.goto(`${base}/ventes`);
+  const row = page.getByRole("row").filter({ hasText: "Boutique de Dixinn" });
+  const confirmed = page.waitForEvent("dialog").then(dialog => dialog.accept());
+  await row.getByRole("button", { name: "Émettre", exact: true }).click();
+  await confirmed;
+  // Émise : le numéro est attribué et l'action d'émission disparaît.
+  await expect(row.getByRole("button", { name: "Émettre", exact: true })).toHaveCount(0);
+  await expect(row).toContainText("FAC-");
+
+  await page.goto(base);
+  const item = page.locator("[data-steering='recouvrement']");
+  await expect(item).toBeVisible();
+  await expect(item).toContainText(/\d+ j/);
+  await expect(item).toContainText("DSO mesuré sur 90 jours.");
+  await item.getByRole("link").click();
+  await expect(page).toHaveURL(/vue=recouvrement$/);
+});
+
 test("un lecteur consulte les ventes et le lien de création revient aux documents", async ({ page, browser, baseURL }) => {
   const readerContext = await browser.newContext({ baseURL });
   try {
