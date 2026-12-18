@@ -16,8 +16,8 @@ const TONES: Record<Tone, string> = {
 export function SteeringPanel({ items, english }: { items: SteeringItem[]; english: boolean }) {
   if (items.length === 0) return null;
   const titles: Record<SteeringItem["id"], string> = english
-    ? { budgets: "Budgets on track", engagements: "Budgets within commitments", recouvrement: "Collection (DSO)", analytique: "Allocated lines", immobilisations: "Fixed assets" }
-    : { budgets: "Budgets conformes", engagements: "Budgets sous le seuil d'engagement", recouvrement: "Recouvrement (DSO)", analytique: "Lignes ventilées", immobilisations: "Immobilisations" };
+    ? { budgets: "Budgets on track", engagements: "Budgets within commitments", recouvrement: "Collection (DSO)", fournisseurs: "Supplier payables (DPO)", analytique: "Allocated lines", immobilisations: "Fixed assets" }
+    : { budgets: "Budgets conformes", engagements: "Budgets sous le seuil d'engagement", recouvrement: "Recouvrement (DSO)", fournisseurs: "Dettes fournisseurs (DPO)", analytique: "Lignes ventilées", immobilisations: "Immobilisations" };
   const heading = english ? "Steering" : "Pilotage";
   return (
     <Card role="region" aria-labelledby="steering-title" data-cockpit-block="steering">
@@ -26,7 +26,7 @@ export function SteeringPanel({ items, english }: { items: SteeringItem[]; engli
           {heading}
         </CardTitle>
         <p className="text-muted-foreground text-sm">
-          {english ? "Budgets, purchase commitments, customer collection, cost accounting and fixed assets for the current fiscal year." : "Budgets, engagements d'achats, recouvrement clients, comptabilité analytique et immobilisations de l'exercice en cours."}
+          {english ? "Budgets, purchase commitments, customer collection, supplier payables, cost accounting and fixed assets for the current fiscal year." : "Budgets, engagements d'achats, recouvrement clients, dettes fournisseurs, comptabilité analytique et immobilisations de l'exercice en cours."}
         </p>
       </CardHeader>
       <CardContent>
