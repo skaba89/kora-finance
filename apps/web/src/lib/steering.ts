@@ -7,7 +7,7 @@
 export type Tone = "danger" | "warning" | "ok" | "neutral";
 
 export type SteeringItem = {
-  id: "budgets" | "engagements" | "recouvrement" | "analytique" | "immobilisations";
+  id: "budgets" | "engagements" | "recouvrement" | "fournisseurs" | "analytique" | "immobilisations";
   tone: Tone;
   value: string;
   message: string;
@@ -47,6 +47,8 @@ export type SteeringInput = {
   commitments?: Commitments | null;
   /** F05 : recouvrement (B-4), null sans droit de lecture des ventes ou module inactif. */
   collections?: Collections | null;
+  /** F05b : dettes fournisseurs (DPO), null sans droit de lecture des achats ou module inactif. */
+  payables?: Payables | null;
   analytics: { pending: number; total: number } | null;
   assets: { count: number; depreciableBase: string } | null;
 };
@@ -132,7 +134,45 @@ function collectionItem(base: string, tr: (fr: string, en: string) => string, da
   };
 }
 
-export function steeringItems({ base, english, budgets, overMonth = null, commitments = null, collections = null, analytics, assets }: SteeringInput): SteeringItem[] {
+/**
+ * F05b : dettes fournisseurs (DPO) telles que calculées par l'API, même formule que
+ * le DSO. Montants en chaînes de chiffres, seulement formatés. Une dette échue
+ * avertit (pénalités, relation fournisseur) sans seuil de criticité inventé ; la
+ * conformité aux délais légaux n'est pas qualifiée ici.
+ */
+export type Payables = {
+  dpoDays: number;
+  lookbackDays: number;
+  outstanding: string;
+  overdue: string;
+  overdueShareBp: number;
+  purchased: string;
+  /** Formate une somme d'unités mineures dans la devise du dossier. */
+  format: (amount: bigint) => string;
+};
+
+function payablesItem(base: string, tr: (fr: string, en: string) => string, data: Payables): SteeringItem | null {
+  const outstanding = BigInt(data.outstanding);
+  const overdue = BigInt(data.overdue);
+  // Ni dette ni achat sur la fenêtre : rien à piloter.
+  if (outstanding === 0n && BigInt(data.purchased) === 0n) return null;
+  const share = `${data.overdueShareBp / 100}`.replace(".", tr(",", "."));
+  const status = overdue > 0n
+    ? tr(
+      `Dettes fournisseurs : ${data.format(outstanding)}, dont ${data.format(overdue)} échu (${share} %).`,
+      `Supplier payables: ${data.format(outstanding)}, of which ${data.format(overdue)} overdue (${share}%).`,
+    )
+    : tr(`Dettes fournisseurs : ${data.format(outstanding)}, aucune facture échue.`, `Supplier payables: ${data.format(outstanding)}, no overdue invoice.`);
+  return {
+    id: "fournisseurs",
+    tone: overdue > 0n ? "warning" : "ok",
+    value: tr(`${data.dpoDays} j`, `${data.dpoDays} d`),
+    message: `${status} ${tr(`DPO mesuré sur ${data.lookbackDays} jours.`, `DPO measured over ${data.lookbackDays} days.`)}`,
+    href: `${base}/achats#echeancier`,
+  };
+}
+
+export function steeringItems({ base, english, budgets, overMonth = null, commitments = null, collections = null, payables = null, analytics, assets }: SteeringInput): SteeringItem[] {
   const tr = (fr: string, en: string) => (english ? en : fr);
   const items: SteeringItem[] = [];
   if (budgets !== null) {
@@ -168,6 +208,10 @@ export function steeringItems({ base, english, budgets, overMonth = null, commit
   }
   if (collections !== null) {
     const item = collectionItem(base, tr, collections);
+    if (item !== null) items.push(item);
+  }
+  if (payables !== null) {
+    const item = payablesItem(base, tr, payables);
     if (item !== null) items.push(item);
   }
   if (analytics !== null) {

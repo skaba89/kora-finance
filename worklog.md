@@ -3,6 +3,18 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-18 — F05c : dettes fournisseurs (DPO) dans le pilotage
+
+- Nouvel indicateur « Dettes fournisseurs (DPO) » du panneau Pilotage, placé après le
+  recouvrement, lu sur `GET /payables/kpis` (F05b). Lecteurs des achats, module Achats
+  actif, et seulement s'il y a une dette ou un achat sur la fenêtre de 90 jours.
+- Montants reçus en chaînes : aucun garde-fou de précision nécessaire (contrairement au
+  DSO, R-13-4). Ton « avertissement » dès qu'une facture fournisseur est échue, sans seuil
+  de criticité inventé ; lien vers l'échéancier fournisseurs.
+- Tests : 4 cas unitaires (`steering.test.ts`, 17/17), dont un montant au-delà de 2^53 ;
+  E2E « une facture fournisseur enregistrée apparaît dans les dettes du pilotage ».
+- Reste F05 : marge et BFR (regroupements « à valider par un expert-comptable guinéen »).
+
 ## 2026-12-18 — F05b : indicateurs des dettes fournisseurs et DPO (API)
 
 - Nouvelle route en lecture `GET /payables/kpis` (`purchases:read`) : encours fournisseurs,
