@@ -27,3 +27,9 @@ Démo `7667d75` intacte ; aucune action en production ; aucune donnée réelle ;
 3. Fournir la spécification de génération de la passerelle DSIG.
 4. Fournir une clé Claude et un budget pour l'évaluation réelle.
 5. Décider pentest, tarifs, PSP et CGV.
+
+## Mise à jour du 18 décembre 2026
+
+- **Score vérifié : 80/100.** #509, #510, #511 et #512 sont fusionnées. La CI de `main` est verte au commit `767532b`, puis au commit `e0db0f6` après la fusion de #510.
+- **En cours** : #513 mesure la couverture web en CI (lignes 21,8 %, seuil de non-régression) ; #514 ajoute le recouvrement (DSO) au pilotage.
+- **Les décisions attendues restent celles listées plus haut** : elles portent l'essentiel des 10 points qui séparent encore de 90.

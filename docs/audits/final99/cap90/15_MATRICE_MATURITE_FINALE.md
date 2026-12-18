@@ -19,6 +19,28 @@
 
 **Score vérifié : 79/100.** Il passera à 80 à la fusion de #509 et #510 avec CI verte (mise à jour à faire dans ce document à ce moment).
 
+## Mise à jour du 18 décembre 2026
+
+Preuve : `main` `767532b` (contient #509, #511, #512), CI run 50187985557 entièrement verte :
+API 2 489 tests, couverture 91,44 % ; web 308 tests ; E2E 196 réussis, 14 ignorés (documentés).
+Puis #510 fusionnée (`e0db0f6`) avec sa CI entièrement verte : E2E 198 réussis, 14 ignorés,
+0 échec, 0 test instable (test L16b exécuté sur ordinateur et mobile).
+
+| Axe | 17 déc. | 18 déc. | Preuve | Ce qui manque encore |
+|---|---:|---:|---|---|
+| Data Engineering | 4 | **5** | Exports asynchrones de bout en bout : API, worker, chiffrement, purge, quotas (#509) et écran utilisable (#510), testés en CI | Historisation, lignage, contrôles qualité planifiés |
+| Autres axes | 75 | **75** | Inchangés | Voir le tableau ci-dessus |
+| **Total** | **79** | **80** | | |
+
+**Score vérifié au 18 décembre : 80/100.**
+
+En cours, sans effet sur la note tant qu'ils ne sont pas fusionnés :
+
+- **#513 (F16)** : la couverture web est désormais mesurée, et elle est basse (lignes 21,8 %), avec un seuil de non-régression. Elle ne justifie aucun point de plus, mais elle supprime le manque « couverture web non mesurée ».
+- **#514 (F05a)** : l'indicateur de recouvrement (DSO) entre dans le pilotage. Le cockpit DAF reste incomplet : DPO, marge et BFR manquent.
+
+Anomalie observée : sur #510, deux tests E2E mobiles ont échoué le 17 décembre à l'ouverture du menu du dossier (`openCompanyMenu`), sur des écrans que la PR ne modifiait pas. Ils sont passés au run suivant. Cette instabilité est à surveiller, et elle ne doit pas être masquée.
+
 ## Pourquoi 90 n'est pas atteignable sur preuve aujourd'hui
 
-Les 11 points manquants dépendent surtout de preuves externes : PRA réel (+3 à 4), expert-comptable (+2), pentest et CSP (+1 à 2), mesures de performance en recette (+2), décisions commerciales (+2). Le code seul peut encore apporter environ +3 à +4 (data, cockpit, couverture web). Annoncer 90 sans ces preuves serait artificiel.
+Au 17 décembre, les 11 points manquants dépendaient surtout de preuves externes : PRA réel (+3 à 4), expert-comptable (+2), pentest et CSP (+1 à 2), mesures de performance en recette (+2), décisions commerciales (+2). Le code seul peut encore apporter environ +3 à +4 (data, cockpit, couverture web). Annoncer 90 sans ces preuves serait artificiel.

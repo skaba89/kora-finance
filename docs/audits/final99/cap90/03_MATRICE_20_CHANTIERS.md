@@ -27,3 +27,15 @@
 | F20 | Indépendance MakitiPlus + audit final | EN COURS | PR #511 ; aucune interconnexion dans le code | Fusion ; retrait de l'énumération dans un lot de contrat |
 
 **Synthèse** : 0 TERMINÉ à ce stade (3 EN COURS en CI), 11 PARTIEL, 1 MANQUANT, 4 BLOQUÉ, 1 NON TESTÉ.
+
+## Mise à jour du 18 décembre 2026
+
+| # | Statut | Preuve |
+|---|---|---|
+| F01 | **TERMINÉ** | #509 fusionnée ; `main` `767532b` CI verte |
+| F02 | **TERMINÉ** | #510 fusionnée (`e0db0f6`), E2E 198 réussis, test L16b sur ordinateur et mobile |
+| F20 | **TERMINÉ** (lot profils) | #511 fusionnée ; retrait de l'identifiant `makitiplus` reporté à un lot de contrat versionné |
+| F16 | EN COURS | #513 : couverture web mesurée (lignes 21,8 %), seuil de non-régression |
+| F05 | EN COURS | #514 : recouvrement (DSO) dans le pilotage ; DPO, marge, BFR restants |
+
+**Synthèse** : 3 TERMINÉ, 2 EN COURS, 9 PARTIEL, 1 MANQUANT, 4 BLOQUÉ, 1 NON TESTÉ.
