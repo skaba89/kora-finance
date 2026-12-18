@@ -41,6 +41,30 @@ En cours, sans effet sur la note tant qu'ils ne sont pas fusionnés :
 
 Anomalie observée : sur #510, deux tests E2E mobiles ont échoué le 17 décembre à l'ouverture du menu du dossier (`openCompanyMenu`), sur des écrans que la PR ne modifiait pas. Ils sont passés au run suivant. Cette instabilité est à surveiller, et elle ne doit pas être masquée.
 
+## Mise à jour du 18 décembre 2026 (après-midi)
+
+Fusionnées avec CI verte : #513 (F16, couverture web mesurée), #514 (F05a, DSO dans le
+pilotage), #516 (menu mobile E2E), #517 (F05b, route DPO), #518 (budget du job API), #519 (F05c, DPO dans le pilotage, `9e2bb69`).
+
+| Axe | Matin | Après-midi | Justification |
+|---|---:|---:|---|
+| Qualité logicielle et tests | 8 | **8** | Couverture web mesurée, mais basse (lignes 22 %) : le manque « non mesurée » disparaît, aucun point n'est justifié |
+| Fonctionnalités financières | 23 | **23** | DSO et DPO livrés ; le cockpit DAF reste incomplet sans marge ni BFR, qui exigent une validation comptable |
+| Autres axes | 49 | **49** | Inchangés |
+| **Total** | **80** | **80** | |
+
+**Score vérifié : 80/100, inchangé.** Les lots fusionnés réduisent les manques sans franchir
+de palier justifiable.
+
+Anomalies et traitement :
+
+- **Instabilité E2E mobile** (`openCompanyMenu`, 17-18 déc.) : cause probable corrigée par
+  #516 (ouverture du menu décidée par la largeur d'écran, l'appel `isVisible()` n'attendait
+  pas). Les runs E2E suivants (#514, #517, #518) sont verts ; à confirmer dans la durée.
+- **Job API coupé à 70 min** sans test en échec (run de `main` après #516, run de #517) :
+  la suite dure 46 à 68 min. Limite portée à 90 min par #518 ; aucun test retiré.
+  L'accélération de la suite (parallélisation) reste à faire.
+
 ## Pourquoi 90 n'est pas atteignable sur preuve aujourd'hui
 
 Au 17 décembre, les 11 points manquants dépendaient surtout de preuves externes : PRA réel (+3 à 4), expert-comptable (+2), pentest et CSP (+1 à 2), mesures de performance en recette (+2), décisions commerciales (+2). Le code seul peut encore apporter environ +3 à +4 (data, cockpit, couverture web). Annoncer 90 sans ces preuves serait artificiel.
