@@ -3295,6 +3295,18 @@
         "title": "ChangePasswordRequest",
         "type": "object"
       },
+      "Check": {
+        "enum": [
+          "balanced_entries",
+          "line_amounts",
+          "entry_dates",
+          "numbering",
+          "trial_balance",
+          "lettering"
+        ],
+        "title": "Check",
+        "type": "string"
+      },
       "ClosingCheckOut": {
         "properties": {
           "carried_accounts": {
@@ -8819,6 +8831,101 @@
           "kind"
         ],
         "title": "InspectionRequest",
+        "type": "object"
+      },
+      "IntegrityCheckOut": {
+        "properties": {
+          "check": {
+            "$ref": "#/components/schemas/Check"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/IntegritySampleOut"
+            },
+            "title": "Samples",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "check",
+          "ok",
+          "count",
+          "limit",
+          "sources",
+          "samples"
+        ],
+        "title": "IntegrityCheckOut",
+        "type": "object"
+      },
+      "IntegrityOut": {
+        "properties": {
+          "checks": {
+            "items": {
+              "$ref": "#/components/schemas/IntegrityCheckOut"
+            },
+            "title": "Checks",
+            "type": "array"
+          },
+          "fiscal_year_id": {
+            "format": "uuid",
+            "title": "Fiscal Year Id",
+            "type": "string"
+          },
+          "generated_at": {
+            "format": "date-time",
+            "title": "Generated At",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "fiscal_year_id",
+          "generated_at",
+          "ok",
+          "checks"
+        ],
+        "title": "IntegrityOut",
+        "type": "object"
+      },
+      "IntegritySampleOut": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "detail"
+        ],
+        "title": "IntegritySampleOut",
         "type": "object"
       },
       "InvitationAcceptedResponse": {
@@ -37174,6 +37281,97 @@
         "summary": "Preview Guided Entry",
         "tags": [
           "saisie guidée"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/integrity": {
+      "get": {
+        "description": "Revérifie sur les données stockées les invariants comptables de l'exercice\n(équilibre, montants des lignes, dates, numérotation, balance, lettrage). Rien n'est\nmodifié ; une anomalie signale un défaut à analyser, jamais une correction à faire\nautomatiquement.",
+        "operationId": "company_integrity_api_v1_companies__company_id__integrity_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fiscal_year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fiscal Year Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IntegrityOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Company Integrity",
+        "tags": [
+          "intégrité des données"
         ]
       }
     },

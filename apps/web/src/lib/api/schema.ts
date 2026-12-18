@@ -2346,6 +2346,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/integrity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Integrity
+         * @description Revérifie sur les données stockées les invariants comptables de l'exercice
+         *     (équilibre, montants des lignes, dates, numérotation, balance, lettrage). Rien n'est
+         *     modifié ; une anomalie signale un défaut à analyser, jamais une correction à faire
+         *     automatiquement.
+         */
+        get: operations["company_integrity_api_v1_companies__company_id__integrity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/invitations": {
         parameters: {
             query?: never;
@@ -6826,6 +6849,11 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /**
+         * Check
+         * @enum {string}
+         */
+        Check: "balanced_entries" | "line_amounts" | "entry_dates" | "numbering" | "trial_balance" | "lettering";
         /** ClosingCheckOut */
         ClosingCheckOut: {
             /**
@@ -9003,6 +9031,47 @@ export interface components {
              * @default 0
              */
             sheet: number;
+        };
+        /** IntegrityCheckOut */
+        IntegrityCheckOut: {
+            check: components["schemas"]["Check"];
+            /** Count */
+            count: number;
+            /** Limit */
+            limit: number;
+            /** Ok */
+            ok: boolean;
+            /** Samples */
+            samples: components["schemas"]["IntegritySampleOut"][];
+            /** Sources */
+            sources: string[];
+        };
+        /** IntegrityOut */
+        IntegrityOut: {
+            /** Checks */
+            checks: components["schemas"]["IntegrityCheckOut"][];
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Ok */
+            ok: boolean;
+        };
+        /** IntegritySampleOut */
+        IntegritySampleOut: {
+            /** Detail */
+            detail: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /** InvitationAcceptedResponse */
         InvitationAcceptedResponse: {
@@ -24267,6 +24336,67 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    company_integrity_api_v1_companies__company_id__integrity_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrityOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
