@@ -51,6 +51,60 @@ test("créer une facture depuis l'accueil et consulter le recouvrement", async (
   await expect(page.getByText("Règlements encaissés", { exact: true })).toBeVisible();
 });
 
+test("F05 : une facture émise apparaît dans le recouvrement du pilotage", async ({ page }) => {
+  await registerAndLogin(page);
+  // Émettre une facture exige les mentions fiscales de l'émetteur (NIF, adresse) :
+  // le dossier est créé avec elles plutôt que par `createCompany`.
+  await page.goto("/dossiers/nouveau");
+  await page.getByLabel("Raison sociale").fill("Recouvrement de Dixinn");
+  await page.getByRole("textbox", { name: /^NIF/ }).fill("NIF-E2E-0001");
+  await page.getByRole("textbox", { name: /^Adresse/ }).fill("Dixinn, Conakry");
+  await page.getByRole("button", { name: "Créer" }).click();
+  await expect(page).toHaveURL(/\/dossiers\/[0-9a-f-]{36}$/);
+  const companyId = page.url().split("/").at(-1) as string;
+  const base = `/dossiers/${companyId}`;
+
+  // Sans facture émise, rien à piloter : l'indicateur est absent.
+  await expect(page.locator("[data-steering='budgets']")).toBeVisible();
+  await expect(page.locator("[data-steering='recouvrement']")).toHaveCount(0);
+
+  await page.goto(`${base}/tiers`);
+  await page.getByRole("textbox", { name: "Nom / raison sociale" }).fill("Boutique de Dixinn");
+  await page.getByRole("checkbox", { name: "Client", exact: true }).check();
+  // Mentions obligatoires du client sur une facture conforme.
+  await page.getByRole("textbox", { name: "NIU / NCC / NIF", exact: true }).fill("NIU-E2E-0002");
+  await page.getByRole("textbox", { name: "Adresse", exact: true }).fill("Marché de Dixinn, Conakry");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page.getByRole("row").filter({ hasText: "Boutique de Dixinn" })).toBeVisible();
+
+  await page.goto(`${base}/ventes?vue=nouveau`);
+  await page.getByRole("combobox", { name: "Client", exact: true }).selectOption({ label: "Boutique de Dixinn" });
+  const firstLine = page.getByRole("group", { name: "Ligne 1", exact: true });
+  await firstLine.getByLabel("Désignation").fill("Prestation");
+  await firstLine.getByLabel("Quantité").fill("1");
+  await firstLine.getByLabel("Prix unitaire HT (unités)").fill("500000");
+  await page.getByRole("button", { name: "Créer le brouillon" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Modifications enregistrées." })).toBeVisible();
+
+  await page.goto(`${base}/ventes`);
+  const row = page.getByRole("row").filter({ hasText: "Boutique de Dixinn" });
+  const confirmed = page.waitForEvent("dialog").then(dialog => dialog.accept());
+  await row.getByRole("button", { name: "Émettre", exact: true }).click();
+  await confirmed;
+  // Émise : le numéro définitif est attribué, puis l'action d'émission disparaît
+  // (vérifiée après le numéro : pendant l'envoi le bouton change de libellé).
+  await expect(row).toContainText("FAC-");
+  await expect(row.getByRole("button", { name: "Émettre", exact: true })).toHaveCount(0);
+
+  await page.goto(base);
+  const item = page.locator("[data-steering='recouvrement']");
+  await expect(item).toBeVisible();
+  await expect(item).toContainText(/\d+ j/);
+  await expect(item).toContainText("DSO mesuré sur 90 jours.");
+  await item.getByRole("link").click();
+  await expect(page).toHaveURL(/vue=recouvrement$/);
+});
+
 test("un lecteur consulte les ventes et le lien de création revient aux documents", async ({ page, browser, baseURL }) => {
   const readerContext = await browser.newContext({ baseURL });
   try {

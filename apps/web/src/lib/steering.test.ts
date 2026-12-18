@@ -103,4 +103,48 @@ describe("synthèse de pilotage (L13)", () => {
       expect(items.map(item => item.id)).toEqual(["budgets", "engagements", "analytique"]);
     });
   });
+
+  describe("F05 : recouvrement clients (B-4)", () => {
+    const format = (amount: bigint) => `${amount} GNF`;
+    const data = (outstanding: string, overdue: string, overdueShareBp: number, billed = "100") =>
+      ({ dsoDays: 42, lookbackDays: 90, outstanding, overdue, overdueShareBp, billed, format });
+    const recouvrement = (collections: ReturnType<typeof data> | null, english = false) =>
+      steeringItems({ base, english, budgets: null, collections, analytics: null, assets: null });
+
+    it("absent sans droit sur les ventes, ou sans encours ni facturation", () => {
+      expect(recouvrement(null)).toEqual([]);
+      expect(recouvrement(data("0", "0", 0, "0"))).toEqual([]);
+    });
+
+    it("encours échu : avertissement, part échue et DSO ; lien vers le recouvrement", () => {
+      const [item] = recouvrement(data("1000", "250", 2500));
+      expect(item).toMatchObject({
+        id: "recouvrement",
+        tone: "warning",
+        value: "42 j",
+        message: "Encours : 1000 GNF, dont 250 GNF échu (25 %). DSO mesuré sur 90 jours.",
+        href: `${base}/ventes?vue=recouvrement`,
+      });
+      const [english] = recouvrement(data("1000", "333", 3330), true);
+      expect(english).toMatchObject({ value: "42 d", message: "Outstanding: 1000 GNF, of which 333 GNF overdue (33.3%). DSO measured over 90 days." });
+      expect(recouvrement(data("1000", "333", 3330))[0]?.message).toContain("(33,3 %)");
+    });
+
+    it("sans facture échue : conforme, même sans encours si la fenêtre a été facturée", () => {
+      expect(recouvrement(data("500", "0", 0))[0]).toMatchObject({ tone: "ok", message: "Encours : 500 GNF, aucune facture échue. DSO mesuré sur 90 jours." });
+      expect(recouvrement(data("0", "0", 0, "10"))[0]?.tone).toBe("ok");
+    });
+
+    it("placé après les engagements et avant l'analytique", () => {
+      const items = steeringItems({
+        base,
+        english: false,
+        budgets: [{ pace: "on_track" }],
+        collections: data("1", "0", 0),
+        analytics: { pending: 0, total: 1 },
+        assets: null,
+      });
+      expect(items.map(item => item.id)).toEqual(["budgets", "recouvrement", "analytique"]);
+    });
+  });
 });
