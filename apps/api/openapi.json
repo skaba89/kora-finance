@@ -12560,6 +12560,56 @@
         "title": "PayablesAgingOut",
         "type": "object"
       },
+      "PayablesKpisOut": {
+        "description": "Indicateurs des dettes fournisseurs au jour demandé : encours, part\néchue et DPO en jours d'achats, calculés depuis les mêmes soldes que\nl'échéancier fournisseurs. Montants en chaînes (type `Money`).",
+        "properties": {
+          "as_of": {
+            "title": "As Of",
+            "type": "string"
+          },
+          "dpo_days": {
+            "title": "Dpo Days",
+            "type": "integer"
+          },
+          "lookback_days": {
+            "title": "Lookback Days",
+            "type": "integer"
+          },
+          "outstanding_ttc": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Outstanding Ttc",
+            "type": "string"
+          },
+          "overdue_share_bp": {
+            "title": "Overdue Share Bp",
+            "type": "integer"
+          },
+          "overdue_ttc": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Overdue Ttc",
+            "type": "string"
+          },
+          "purchased_ttc": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
+            "title": "Purchased Ttc",
+            "type": "string"
+          }
+        },
+        "required": [
+          "as_of",
+          "lookback_days",
+          "outstanding_ttc",
+          "overdue_ttc",
+          "overdue_share_bp",
+          "dpo_days",
+          "purchased_ttc"
+        ],
+        "title": "PayablesKpisOut",
+        "type": "object"
+      },
       "PaymentEntryIn": {
         "additionalProperties": false,
         "description": "Comptabilisation d'un règlement : le compte de trésorerie est choisi par\nle comptable (défaut : 571 pour la caisse, 521 pour les autres modes).",
@@ -39290,6 +39340,102 @@
           }
         ],
         "summary": "Payables Aging",
+        "tags": [
+          "achats"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/payables/kpis": {
+      "get": {
+        "description": "Indicateurs des dettes fournisseurs au jour demandé (aujourd'hui par\ndéfaut), fenêtre de mesure de 7 à 365 jours (90 par défaut).",
+        "operationId": "payables_kpis_api_v1_companies__company_id__payables_kpis_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          },
+          {
+            "in": "query",
+            "name": "lookback_days",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 365,
+                  "minimum": 7,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Lookback Days"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PayablesKpisOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Payables Kpis",
         "tags": [
           "achats"
         ]

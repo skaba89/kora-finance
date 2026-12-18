@@ -3,6 +3,19 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-18 — F05b : indicateurs des dettes fournisseurs et DPO (API)
+
+- Nouvelle route en lecture `GET /payables/kpis` (`purchases:read`) : encours fournisseurs,
+  part échue, DPO en jours d'achats, acheté sur la fenêtre (7 à 365 jours, 90 par défaut).
+- Même formule que le DSO (B-4) : `encours × N ÷ acheté(N)`, borné à N, entière, arrondie
+  au plus proche ; soldes calculés comme l'échéancier fournisseurs (même encours).
+- Montants en chaînes (`Money`) dès l'origine : la nouvelle route ne reproduit pas
+  l'écart R-13-4 des routes `/receivables/kpis` et `/payables/aging` (inchangées).
+- Le DPO mesure un délai observé, sans qualifier sa conformité aux délais légaux ou
+  contractuels (à valider par un expert-comptable guinéen).
+- Tests : `tests/test_purchases_kpis.py` (5 cas) ; contrat OpenAPI en ajout seul.
+- Reste F05 : afficher le DPO dans le pilotage (après #514), marge et BFR.
+
 ## 2026-12-18 — F05a : recouvrement clients dans le pilotage du tableau de bord
 
 - Nouvel indicateur « Recouvrement (DSO) » du panneau Pilotage, lu sur la route existante
