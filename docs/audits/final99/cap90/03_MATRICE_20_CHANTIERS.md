@@ -39,3 +39,14 @@
 | F05 | EN COURS | #514 : recouvrement (DSO) dans le pilotage ; DPO, marge, BFR restants |
 
 **Synthèse** : 3 TERMINÉ, 2 EN COURS, 9 PARTIEL, 1 MANQUANT, 4 BLOQUÉ, 1 NON TESTÉ.
+
+## Mise à jour du 18 décembre 2026 (après-midi)
+
+| # | Statut | Preuve |
+|---|---|---|
+| F16 | **TERMINÉ** | #513 fusionnée (`a05c248`) : couverture web mesurée à chaque CI (`make web-test`), seuils de non-régression 21/22/23/18 ; #518 fusionnée (`087a426`) : budget du job API 70 → 90 min après deux runs coupés sans test en échec |
+| F05 | EN COURS | #514 (DSO dans le pilotage, `7cf87e5`) et #517 (route `/payables/kpis`, DPO, `1d140d3`) fusionnées ; #519 (DPO dans le pilotage) en CI. Marge et BFR **bloqués** sur la validation des regroupements de comptes par un expert-comptable guinéen |
+
+Terminé ne veut pas dire suffisant : la couverture web reste basse (lignes 22 %) ; F16 est terminé au sens « mesurée et protégée contre la baisse ».
+
+**Synthèse** : 4 TERMINÉ, 1 EN COURS, 9 PARTIEL, 1 MANQUANT, 4 BLOQUÉ, 1 NON TESTÉ.
