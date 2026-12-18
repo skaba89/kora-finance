@@ -14,6 +14,7 @@ from sqlalchemy import Engine, text
 from sqlalchemy.orm import Session
 
 from kora.accounting import integrity
+from kora.db.tenant import bind_tenant
 from kora.models.organization import FiscalYear
 from tests.conftest import CompanyFixture, UserFixture
 from tests.ledger_helpers import Ledger
@@ -136,6 +137,8 @@ def test_ligne_a_double_sens(
                 {"e": entry["id"]},
             )
             session = Session(bind=conn)
+            # Une session Kora réapplique son propre tenant à l'ouverture (RLS).
+            bind_tenant(session, company.id)
             fiscal_year = session.get_one(FiscalYear, year)
             results = {
                 r.check: r for r in integrity.check_integrity(session, company.id, fiscal_year)
