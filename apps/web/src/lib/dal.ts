@@ -667,6 +667,15 @@ export async function getAiReminderDrafts(companyId: string) {
   );
 }
 
+/** Exports préparés en tâche de fond par la personne connectée (L16b), récents d'abord. */
+export async function getExportJobs(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/export-jobs", {
+      params: { path: { company_id: companyId }, query: { limit: 50 } },
+    }),
+  );
+}
+
 /** Dernières questions IA de la personne connectée dans le dossier (7D). */
 export async function getAiQuestions(companyId: string) {
   return read(
