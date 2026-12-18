@@ -12,6 +12,14 @@ describe("simulation des profils", () => {
     expect(result.selected).toEqual(["accounting", "sales"]);
     expect(result.unavailable).toContain("payments");
   });
+  it("F20 : aucun profil prédéfini ne propose MakitiPlus, même s'il était publié", () => {
+    const catalog = [row("sales", true), row("purchases", true), row("treasury", true), row("payments", true), row("makitiplus", true, ["sales"])];
+    for (const profile of ["pme", "commerce", "cabinet"] as const) {
+      const result = previewProfile(profile, catalog);
+      expect(result.selected).not.toContain("makitiplus");
+      expect(result.unavailable).not.toContain("makitiplus");
+    }
+  });
   it("refuse les dépendances manquantes et cycliques", () => {
     expect(previewProfile("complete", [row("forecast", true, ["treasury"])]).selected).toEqual([]);
     expect(previewProfile("complete", [row("sales", true, ["sales"])]).selected).toEqual([]);

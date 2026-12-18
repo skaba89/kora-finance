@@ -7,7 +7,9 @@ export type Profile = "pme" | "commerce" | "cabinet" | "complete";
 
 const requested: Record<Exclude<Profile, "complete">, readonly Module[]> = {
   pme: ["accounting", "sales", "purchases", "treasury", "forecast", "offline"],
-  commerce: ["sales", "purchases", "treasury", "payments", "makitiplus"],
+  // F20 : aucun module MakitiPlus proposé (indépendance) ; l'identifiant reste au
+  // catalogue, non publié, jusqu'à son retrait par un lot de contrat versionné.
+  commerce: ["sales", "purchases", "treasury", "payments"],
   cabinet: ["accounting", "firm", "imports", "documents", "tax_reporting", "analytics", "offline"],
 };
 
