@@ -74,7 +74,10 @@ jobs:
     needs: changes
     if: needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 70
+    # Suite complète (~2 500 tests contre PostgreSQL, Redis et Garage réels) : 46 à
+    # 68 min mesurées le 18 déc. 2026, deux runs coupés à 70 min (#516 sur main, #517).
+    # Marge relevée sans rien retirer de la suite ; viser une accélération (xdist) ensuite.
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: make env
