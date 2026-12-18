@@ -18,6 +18,21 @@ vérifié, et ce qui reste.
 - Reste F05 : DPO (pas de calcul côté achats), marge et BFR (regroupements de comptes
   « à valider par un expert-comptable guinéen »).
 
+## 2026-12-17 — L16b : écran des exports préparés en tâche de fond
+
+- `ExportLinks` : à côté des liens PDF/Excel inchangés, un formulaire « Préparer en
+  arrière-plan » (format au choix) pour les cinq exports comptables du worker, et un lien
+  vers « Exports préparés ». Les exports immédiats restent disponibles.
+- Page `/dossiers/{id}/exports-prepares` : historique de la personne connectée, états
+  (en attente, en cours, terminé, échoué avec motif, expiré), taille, lignes, date
+  d'expiration ; actualisation automatique toutes les 5 s tant qu'une préparation est
+  active ; mise en page en fiches, lisible sur téléphone.
+- Route BFF `exports-prepares/{tâche}/fichier` : relais en flux, identifiant validé ;
+  l'API seule décide de l'accès (demandeur, non expiré).
+- Vérifié : `export-jobs.test.ts` 6/6, `tsc`, eslint. E2E `exports.spec.ts` complété
+  (préparation, suivi jusqu'à « Terminé », téléchargement, identifiants invalides),
+  exécuté en CI.
+
 ## 2026-12-17 — L16a : exports comptables préparés en tâche de fond (API et worker)
 
 Les exports synchrones (KF-13) restent inchangés. On peut désormais demander la balance,
