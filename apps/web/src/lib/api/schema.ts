@@ -1827,6 +1827,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/financial-statements/indicators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Financial Indicators
+         * @description Marge commerciale et BFR d'un exercice, sur les écritures validées. Exercice courant
+         *     seul (pas de comparaison N-1) : lecture légère, adaptée au tableau de bord.
+         */
+        get: operations["financial_indicators_api_v1_companies__company_id__financial_statements_indicators_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/fiscal-years": {
         parameters: {
             query?: never;
@@ -8019,6 +8040,55 @@ export interface components {
         FinancialAccountsOut: {
             /** Items */
             items: components["schemas"]["FinancialAccountOut"][];
+        };
+        /**
+         * FinancialIndicatorsOut
+         * @description Indicateurs du pilotage (F05d) lus sur les postes SYSCOHADA des états financiers :
+         *     aucun regroupement propre au pilotage. Affectations des comptes aux postes : à valider
+         *     par un expert-comptable guinéen (référentiel `etats_affectations_2017.csv`).
+         */
+        FinancialIndicatorsOut: {
+            /**
+             * Commercial Margin
+             * @description Marge commerciale (poste XA = TA - RA - RB)
+             */
+            commercial_margin: string;
+            /**
+             * Complete
+             * @description Tous les comptes mouvementés sont affectés à un poste
+             */
+            complete: boolean;
+            /**
+             * Current Assets
+             * @description Total actif circulant (poste BK)
+             */
+            current_assets: string;
+            /**
+             * Current Liabilities
+             * @description Total passif circulant (poste DP)
+             */
+            current_liabilities: string;
+            period: components["schemas"]["PeriodRef"];
+            /**
+             * Reference
+             * @description Version du référentiel d'affectation des comptes
+             */
+            reference: string;
+            /**
+             * Revenue
+             * @description Chiffre d'affaires (poste XB)
+             */
+            revenue: string;
+            /**
+             * Sales Of Goods
+             * @description Ventes de marchandises (poste TA)
+             */
+            sales_of_goods: string;
+            /**
+             * Working Capital Need
+             * @description Besoin en fonds de roulement = BK - DP (négatif : ressource)
+             */
+            working_capital_need: string;
         };
         /** FinancialMovementCreate */
         FinancialMovementCreate: {
@@ -22356,6 +22426,68 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FinancialStatementsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    financial_indicators_api_v1_companies__company_id__financial_statements_indicators_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+                date_to?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancialIndicatorsOut"];
                 };
             };
             /** @description Unauthorized */

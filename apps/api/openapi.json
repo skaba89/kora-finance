@@ -6373,6 +6373,73 @@
         "title": "FinancialAccountsOut",
         "type": "object"
       },
+      "FinancialIndicatorsOut": {
+        "description": "Indicateurs du pilotage (F05d) lus sur les postes SYSCOHADA des états financiers :\naucun regroupement propre au pilotage. Affectations des comptes aux postes : à valider\npar un expert-comptable guinéen (référentiel `etats_affectations_2017.csv`).",
+        "properties": {
+          "commercial_margin": {
+            "description": "Marge commerciale (poste XA = TA - RA - RB)",
+            "pattern": "^-?(0|[1-9][0-9]*)$",
+            "title": "Commercial Margin",
+            "type": "string"
+          },
+          "complete": {
+            "description": "Tous les comptes mouvementés sont affectés à un poste",
+            "title": "Complete",
+            "type": "boolean"
+          },
+          "current_assets": {
+            "description": "Total actif circulant (poste BK)",
+            "pattern": "^-?(0|[1-9][0-9]*)$",
+            "title": "Current Assets",
+            "type": "string"
+          },
+          "current_liabilities": {
+            "description": "Total passif circulant (poste DP)",
+            "pattern": "^-?(0|[1-9][0-9]*)$",
+            "title": "Current Liabilities",
+            "type": "string"
+          },
+          "period": {
+            "$ref": "#/components/schemas/PeriodRef"
+          },
+          "reference": {
+            "description": "Version du référentiel d'affectation des comptes",
+            "title": "Reference",
+            "type": "string"
+          },
+          "revenue": {
+            "description": "Chiffre d'affaires (poste XB)",
+            "pattern": "^-?(0|[1-9][0-9]*)$",
+            "title": "Revenue",
+            "type": "string"
+          },
+          "sales_of_goods": {
+            "description": "Ventes de marchandises (poste TA)",
+            "pattern": "^-?(0|[1-9][0-9]*)$",
+            "title": "Sales Of Goods",
+            "type": "string"
+          },
+          "working_capital_need": {
+            "description": "Besoin en fonds de roulement = BK - DP (négatif : ressource)",
+            "pattern": "^-?(0|[1-9][0-9]*)$",
+            "title": "Working Capital Need",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference",
+          "period",
+          "sales_of_goods",
+          "commercial_margin",
+          "revenue",
+          "current_assets",
+          "current_liabilities",
+          "working_capital_need",
+          "complete"
+        ],
+        "title": "FinancialIndicatorsOut",
+        "type": "object"
+      },
       "FinancialMovementCreate": {
         "additionalProperties": false,
         "properties": {
@@ -34238,6 +34305,114 @@
           }
         ],
         "summary": "Financial Statements",
+        "tags": [
+          "états financiers"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/financial-statements/indicators": {
+      "get": {
+        "description": "Marge commerciale et BFR d'un exercice, sur les écritures validées. Exercice courant\nseul (pas de comparaison N-1) : lecture légère, adaptée au tableau de bord.",
+        "operationId": "financial_indicators_api_v1_companies__company_id__financial_statements_indicators_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fiscal_year_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fiscal Year Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialIndicatorsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Financial Indicators",
         "tags": [
           "états financiers"
         ]
