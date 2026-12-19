@@ -25,6 +25,8 @@ class DemoRequestStatus(StrEnum):
 
 
 class DemoRequest(Base):
+    """Demande de démonstration reçue du site public, avec consentement daté et suivi de statut."""
+
     __tablename__ = "demo_requests"
 
     id: Mapped[uuid.UUID] = uuid_pk()

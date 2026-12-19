@@ -35,6 +35,8 @@ class PaymentMethod(StrEnum):
 
 
 class BillingCounter(Base):
+    """Compteur de numérotation sans trou des factures d'abonnement, par série et par année."""
+
     __tablename__ = "subscription_billing_counters"
 
     series: Mapped[str] = mapped_column(String(8), primary_key=True)
@@ -48,6 +50,9 @@ class BillingCounter(Base):
 
 
 class SubscriptionInvoice(Base):
+    """Facture d'abonnement émise par la plateforme à un dossier : offre, période, montants HT,
+    TVA et TTC, annulation tracée."""
+
     __tablename__ = "subscription_invoices"
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -101,6 +106,8 @@ class SubscriptionInvoice(Base):
 
 
 class SubscriptionPayment(Base):
+    """Règlement enregistré d'une facture d'abonnement, idempotent, avec numéro de reçu."""
+
     __tablename__ = "subscription_payments"
 
     id: Mapped[uuid.UUID] = uuid_pk()

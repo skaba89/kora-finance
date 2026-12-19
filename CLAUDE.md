@@ -81,6 +81,7 @@ Profils : `tools` (api-tools, web-tools), `e2e` (Playwright).
 ```
 core/        config, erreurs {detail, code, errors}, crypto (Fernet), rate limit, IP client
 db/          base, session, tenant.py (contexte RLS réappliqué à chaque transaction)
+             catalogue.py (catalogue des données généré : docs/CATALOGUE_DONNEES.md)
 models/      identity (plateforme, sans RLS), organization, accounting, audit (tables tenant, RLS)
 auth/        mots de passe argon2id, JWT, refresh tokens rotatifs, 2FA TOTP,
              recovery.py (mot de passe oublié, vérification d'adresse)
@@ -148,6 +149,7 @@ make api-test     # pytest contre une vraie base kora_test
 make web-test     # vitest
 make e2e          # Playwright (desktop + mobile) contre la pile démarrée
 make contract     # échoue si openapi.json / schema.ts ne sont pas à jour
+make data-catalogue  # régénère docs/CATALOGUE_DONNEES.md (vérifié par un test)
 make storage-check  # écrit/relit/supprime un objet chiffré dans le S3 configuré (voir README)
 # Production (sur le serveur) : deploy/vps/deploy.sh, backup.sh, restore.sh — docs/DEPLOIEMENT.md
 ./scripts/check-contract.sh --write   # régénère le contrat après un changement d'API

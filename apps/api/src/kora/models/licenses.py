@@ -12,6 +12,9 @@ from kora.models.common import uuid_pk
 
 
 class CommercialLicensePeriod(Base):
+    """Période de licence commerciale d'un dossier : offre versionnée, bornes de dates et
+    suspension éventuelle."""
+
     __tablename__ = "commercial_license_periods"
 
     id: Mapped[uuid.UUID] = uuid_pk()

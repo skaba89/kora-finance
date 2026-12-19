@@ -43,6 +43,8 @@ class BudgetDimension(Base):
 
 
 class ExpenseBudget(Base):
+    """Budget de charges d'un compte pour un exercice (montant en unités mineures)."""
+
     __tablename__ = "expense_budgets"
 
     id: Mapped[uuid.UUID] = uuid_pk()

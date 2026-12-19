@@ -32,6 +32,9 @@ from kora.models.common import created_at_column, uuid_pk
 
 
 class ExportJob(Base):
+    """Export demandé (balance, grand livre, états…) produit en tâche de fond, fichier chiffré
+    et expirant."""
+
     __tablename__ = "export_jobs"
 
     id: Mapped[uuid.UUID] = uuid_pk()
