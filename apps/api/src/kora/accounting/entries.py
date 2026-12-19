@@ -149,7 +149,7 @@ def _accounts(
     return found
 
 
-def _accounts_with_subaccounts(
+def accounts_with_subaccounts(
     session: Session, company_id: uuid.UUID, accounts: Sequence[Account]
 ) -> list[str]:
     """Comptes de regroupement : ils ont des sous-comptes, on impute sur ceux-ci."""
@@ -371,7 +371,7 @@ def _post(session: Session, actor: Actor, entry: JournalEntry, *, system: bool =
     grouping = (
         []
         if system
-        else _accounts_with_subaccounts(session, actor.company_id, list(accounts.values()))
+        else accounts_with_subaccounts(session, actor.company_id, list(accounts.values()))
     )
     if grouping:
         raise BusinessRuleError(

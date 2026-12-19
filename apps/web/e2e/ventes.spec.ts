@@ -128,3 +128,56 @@ test("un lecteur consulte les ventes et le lien de création revient aux documen
     await readerContext.close();
   }
 });
+
+test("L02 : une facture à deux comptes de produits se comptabilise ligne par compte", async ({ page, isMobile }) => {
+  await registerAndLogin(page);
+  await page.goto("/dossiers/nouveau");
+  await page.getByLabel("Raison sociale").fill("Services de Matoto");
+  await page.getByRole("textbox", { name: /^NIF/ }).fill("NIF-E2E-0070");
+  await page.getByRole("textbox", { name: /^Adresse/ }).fill("Matoto, Conakry");
+  await page.getByRole("button", { name: "Créer" }).click();
+  await expect(page).toHaveURL(/\/dossiers\/[0-9a-f-]{36}$/);
+  const base = `/dossiers/${page.url().split("/").at(-1)}`;
+
+  await page.goto(`${base}/tiers`);
+  await page.getByRole("textbox", { name: "Nom / raison sociale" }).fill("Clinique de Matoto");
+  await page.getByRole("checkbox", { name: "Client", exact: true }).check();
+  await page.getByRole("textbox", { name: "NIU / NCC / NIF", exact: true }).fill("NIU-E2E-0071");
+  await page.getByRole("textbox", { name: "Adresse", exact: true }).fill("Gbessia, Conakry");
+  await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+  await expect(page.getByRole("row").filter({ hasText: "Clinique de Matoto" })).toBeVisible();
+
+  await page.goto(`${base}/ventes?vue=nouveau`);
+  await page.getByRole("combobox", { name: "Client", exact: true }).selectOption({ label: "Clinique de Matoto" });
+  const first = page.getByRole("group", { name: "Ligne 1", exact: true });
+  await first.getByLabel("Désignation").fill("Matériel médical");
+  await first.getByLabel("Quantité").fill("1");
+  await first.getByLabel("Prix unitaire HT (unités)").fill("700000");
+  // Ligne 1 sans compte : compte par défaut (701) ; ligne 2 imputée au 706.
+  await expect(first.getByRole("combobox", { name: "Compte d'imputation" })).toHaveValue("");
+  const second = page.getByRole("group", { name: "Ligne 2", exact: true });
+  await second.getByLabel("Désignation").fill("Maintenance annuelle");
+  await second.getByLabel("Quantité").fill("1");
+  await second.getByLabel("Prix unitaire HT (unités)").fill("300000");
+  await second.getByRole("combobox", { name: "Compte d'imputation" }).selectOption({ label: "706 — Services vendus" });
+  await page.getByRole("button", { name: "Créer le brouillon" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Modifications enregistrées." })).toBeVisible();
+
+  await page.goto(`${base}/ventes`);
+  const row = page.getByRole("row").filter({ hasText: "Clinique de Matoto" });
+  const issued = page.waitForEvent("dialog").then(dialog => dialog.accept());
+  await row.getByRole("button", { name: "Émettre", exact: true }).click();
+  await issued;
+  await expect(row).toContainText("FAC-");
+  const posted = page.waitForEvent("dialog").then(dialog => dialog.accept());
+  await row.getByRole("button", { name: "Comptabiliser", exact: true }).click();
+  await posted;
+  await expect(row).toContainText("Comptabilisée");
+
+  await page.goto(`${base}/balance`);
+  await expect(page.getByText("Balance équilibrée")).toBeVisible();
+  const item = isMobile ? "listitem" : "row";
+  await expect(page.getByRole(item).filter({ hasText: "701" }).first()).toContainText(/700\s000 GNF/);
+  await expect(page.getByRole(item).filter({ hasText: "706" }).first()).toContainText(/300\s000 GNF/);
+  await expect(page.getByRole(item).filter({ hasText: "411" }).first()).toContainText(/1\s000\s000 GNF/);
+});

@@ -15988,6 +15988,18 @@
       },
       "PurchaseLineIn": {
         "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
           "discount_bp": {
             "default": 0,
             "maximum": 10000.0,
@@ -16046,6 +16058,18 @@
       },
       "PurchaseLineOut": {
         "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
           "discount_bp": {
             "title": "Discount Bp",
             "type": "integer"
@@ -16122,6 +16146,7 @@
           "tax_rate_id",
           "tax_bp_snapshot",
           "tax_exempt_reason",
+          "account_id",
           "line_ht",
           "line_tax",
           "line_ttc"
@@ -21230,6 +21255,18 @@
       },
       "kora__api__v1__sales__LineIn": {
         "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
           "discount_bp": {
             "default": 0,
             "maximum": 10000.0,
@@ -21288,6 +21325,18 @@
       },
       "kora__api__v1__sales__LineOut": {
         "properties": {
+          "account_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Account Id"
+          },
           "discount_bp": {
             "title": "Discount Bp",
             "type": "integer"
@@ -21364,6 +21413,7 @@
           "tax_rate_id",
           "tax_bp_snapshot",
           "tax_exempt_reason",
+          "account_id",
           "line_ht",
           "line_tax",
           "line_ttc"

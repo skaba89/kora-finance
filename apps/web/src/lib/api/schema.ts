@@ -12009,6 +12009,8 @@ export interface components {
         };
         /** PurchaseLineIn */
         PurchaseLineIn: {
+            /** Account Id */
+            account_id?: string | null;
             /**
              * Discount Bp
              * @default 0
@@ -12027,6 +12029,8 @@ export interface components {
         };
         /** PurchaseLineOut */
         PurchaseLineOut: {
+            /** Account Id */
+            account_id: string | null;
             /** Discount Bp */
             discount_bp: number;
             /** Label */
@@ -14106,6 +14110,8 @@ export interface components {
         };
         /** LineIn */
         kora__api__v1__sales__LineIn: {
+            /** Account Id */
+            account_id?: string | null;
             /**
              * Discount Bp
              * @default 0
@@ -14124,6 +14130,8 @@ export interface components {
         };
         /** LineOut */
         kora__api__v1__sales__LineOut: {
+            /** Account Id */
+            account_id: string | null;
             /** Discount Bp */
             discount_bp: number;
             /** Label */

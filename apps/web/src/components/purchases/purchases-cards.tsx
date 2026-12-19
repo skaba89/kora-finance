@@ -79,11 +79,14 @@ export function PurchasesCreateDocumentCard({
   companyId,
   partners,
   rateOptions,
+  accountOptions,
   t,
 }: {
   companyId: string;
   partners: PartnersPage;
   rateOptions: { value: string; label: string }[];
+  /** Comptes de charges ou d'immobilisation imputables (classes 6 et 2, sans sous-compte). */
+  accountOptions: { value: string; label: string }[];
   t: Dictionary;
 }) {
   return (
@@ -175,6 +178,13 @@ export function PurchasesCreateDocumentCard({
               </div>
               <div className="sm:col-span-3">
                 <Field label={t.purchases.lineTaxReason} name={`tax_reason_${slot}`} />
+              </div>
+              <div className="sm:col-span-3">
+                <SelectField
+                  label={t.purchases.lineAccount}
+                  name={`account_${slot}`}
+                  options={[{ value: "", label: t.purchases.lineAccountDefault }, ...accountOptions]}
+                />
               </div>
             </fieldset>
           ))}

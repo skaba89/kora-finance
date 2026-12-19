@@ -67,6 +67,8 @@ class LineIn(BaseModel):
     discount_bp: Annotated[int, Field(default=0, ge=0, le=10_000)]
     tax_rate_id: uuid.UUID | None = None
     tax_exempt_reason: Annotated[str | None, Field(max_length=200)] = None
+    # Compte de produits (classe 7) propre à la ligne ; absent = compte du document.
+    account_id: uuid.UUID | None = None
 
 
 class LineOut(BaseModel):
@@ -78,6 +80,7 @@ class LineOut(BaseModel):
     tax_rate_id: uuid.UUID | None
     tax_bp_snapshot: int | None
     tax_exempt_reason: str | None
+    account_id: uuid.UUID | None
     line_ht: int
     line_tax: int
     line_ttc: int
@@ -196,6 +199,7 @@ def _data(body: DocumentCreate) -> DocumentData:
                 discount_bp=line.discount_bp,
                 tax_rate_id=line.tax_rate_id,
                 tax_exempt_reason=line.tax_exempt_reason,
+                account_id=line.account_id,
             )
             for line in body.lines
         ),
@@ -217,6 +221,7 @@ def _line_out(line: SalesDocumentLine) -> LineOut:
         tax_rate_id=line.tax_rate_id,
         tax_bp_snapshot=line.tax_bp_snapshot,
         tax_exempt_reason=line.tax_exempt_reason,
+        account_id=line.account_id,
         line_ht=line.line_ht,
         line_tax=line.line_tax,
         line_ttc=line.line_ttc,
@@ -344,6 +349,7 @@ def update_document(
                 discount_bp=line.discount_bp,
                 tax_rate_id=line.tax_rate_id,
                 tax_exempt_reason=line.tax_exempt_reason,
+                account_id=line.account_id,
             )
             for line in body.lines
         )

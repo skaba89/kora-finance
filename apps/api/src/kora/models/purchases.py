@@ -232,8 +232,14 @@ class PurchaseDocumentLine(Base):
     line_ttc: Mapped[int] = mapped_column(BigInteger, server_default="0")
     # L'exonération est une décision documentée (article du CGI guinéen…).
     tax_exempt_reason: Mapped[str | None] = mapped_column(String(200))
+    # Compte d'imputation propre à la ligne (multi-comptes, L02) ; NULL = compte choisi à la
+    # comptabilisation, sinon compte par défaut. Clé composite : même dossier que la ligne.
+    account_id: Mapped[uuid.UUID | None]
 
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "account_id"], ["accounts.tenant_id", "accounts.id"], ondelete="RESTRICT"
+        ),
         UniqueConstraint("tenant_id", "document_id", "line_no"),
         CheckConstraint(f"line_no BETWEEN 1 AND {MAX_LINES_PER_DOCUMENT}", name="line_no_range"),
         CheckConstraint("quantity > 0", name="quantity_positive"),
