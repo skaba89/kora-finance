@@ -1903,6 +1903,26 @@ export const en: typeof fr = {
     balanceAt: "Balance at {date}",
     generatedAt: "Review computed on {date}, read-only.",
   },
+  integrity: {
+    title: "Data integrity for the fiscal year",
+    intro:
+      "Re-checks on the stored data the rules Kora enforces on every entry. An anomaly points to a defect to analyse with your administrator; nothing is corrected automatically.",
+    allOk: "All {n} integrity checks passed.",
+    failed: "{n} integrity check(s) with anomalies.",
+    ok: "Passed",
+    anomaly: "Anomaly",
+    count: "{n} anomaly(ies)",
+    sources: "Data read: {tables}",
+    shown: "First {shown} items shown.",
+    checks: {
+      balanced_entries: { title: "Balanced entries", body: "Each posted entry has total debit equal to total credit, not zero." },
+      line_amounts: { title: "Line amounts", body: "Each posted line carries a positive amount, on the debit or the credit side, never both." },
+      entry_dates: { title: "Dates within the fiscal year", body: "Each posted entry is dated between the start and the end of its fiscal year." },
+      numbering: { title: "Journal numbering", body: "Posted entries of each journal are numbered 1 to n, with no gap or duplicate." },
+      trial_balance: { title: "Balanced trial balance", body: "Over the fiscal year, total debits equal total credits." },
+      lettering: { title: "Matched letterings", body: "Lines of each lettering offset each other exactly." },
+    },
+  },
 
   aiReview: {
     title: "AI assistant commentary",

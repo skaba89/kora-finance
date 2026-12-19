@@ -1906,6 +1906,26 @@ export const fr = {
     balanceAt: "Solde au {date}",
     generatedAt: "Revue calculée le {date}, en lecture seule.",
   },
+  integrity: {
+    title: "Intégrité des données de l'exercice",
+    intro:
+      "Revérifie sur les données enregistrées les règles que Kora impose à chaque saisie. Une anomalie signale un défaut à analyser avec votre administrateur ; rien n'est corrigé automatiquement.",
+    allOk: "Les {n} contrôles d'intégrité sont réussis.",
+    failed: "{n} contrôle(s) d'intégrité en anomalie.",
+    ok: "Réussi",
+    anomaly: "Anomalie",
+    count: "{n} anomalie(s)",
+    sources: "Données lues : {tables}",
+    shown: "{shown} premiers éléments affichés.",
+    checks: {
+      balanced_entries: { title: "Écritures équilibrées", body: "Chaque écriture validée a un total débit égal au total crédit, non nul." },
+      line_amounts: { title: "Montants des lignes", body: "Chaque ligne validée porte un montant positif, au débit ou au crédit, jamais les deux." },
+      entry_dates: { title: "Dates dans l'exercice", body: "Chaque écriture validée est datée entre le début et la fin de son exercice." },
+      numbering: { title: "Numérotation des journaux", body: "Les écritures validées de chaque journal sont numérotées de 1 à n, sans trou ni doublon." },
+      trial_balance: { title: "Balance équilibrée", body: "Sur l'exercice, le total des débits est égal au total des crédits." },
+      lettering: { title: "Lettrages compensés", body: "Les lignes de chaque lettrage se compensent exactement." },
+    },
+  },
 
   aiReview: {
     title: "Commentaire de l'assistant IA",
