@@ -5,15 +5,19 @@ import { ReadingAutoRefresh } from "@/components/attachments/reading-auto-refres
 import { ActionForm } from "@/components/forms/action-form";
 import { PeriodFilter } from "@/components/ledger/period-filter";
 import { PageHeader } from "@/components/page-header";
+import { IntegrityHistory } from "@/components/review/integrity-history";
 import { IntegritySection } from "@/components/review/integrity-section";
 import { Badge } from "@/components/ui/badge";
 import { requestReviewCommentaryAction } from "@/lib/actions/ai-review";
+import { runIntegrityCheckAction } from "@/lib/actions/integrity";
 import type { components } from "@/lib/api/schema";
 import {
+  can,
   getCompany,
   getCompanyIntegrity,
   getCompanyReview,
   getFiscalYears,
+  getIntegrityRuns,
   getModuleCapabilities,
   getReviewCommentary,
 } from "@/lib/dal";
@@ -81,9 +85,10 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/[
   const dateFrom = dateWithin(one(query.du), year) ?? year.start_date;
   const dateTo = dateWithin(one(query.au), year) ?? year.end_date;
   const periodQuery = { fiscal_year_id: year.id, date_from: dateFrom, date_to: dateTo };
-  const [result, integrity] = await Promise.all([
+  const [result, integrity, integrityRuns] = await Promise.all([
     getCompanyReview(companyId, periodQuery),
     getCompanyIntegrity(companyId, year.id),
+    getIntegrityRuns(companyId, year.id),
   ]);
   const commentary = aiEnabled && result.findings.length > 0 ? await getReviewCommentary(companyId, periodQuery) : null;
   const commentaryBlock = () => {
@@ -266,6 +271,22 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/[
         </>
       )}
       <IntegritySection result={integrity} companyId={companyId} labels={t.integrity} />
+      <section aria-labelledby="integrite-historique-titre" className="mt-4 flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-4 sm:p-6">
+        <h2 id="integrite-historique-titre" className="font-medium">
+          {t.integrity.history.title}
+        </h2>
+        {can(company, "entries:post") ? (
+          <ActionForm
+            action={runIntegrityCheckAction.bind(null, companyId)}
+            submitLabel={t.integrity.history.run}
+            pendingLabel={t.common.pending}
+            variant="outline"
+          >
+            <input type="hidden" name="fiscal_year_id" value={year.id} />
+          </ActionForm>
+        ) : null}
+        <IntegrityHistory runs={integrityRuns} labels={t.integrity} locale={locale} />
+      </section>
       <p className="text-muted-foreground mt-4 text-xs">{interpolate(r.generatedAt, { date: formatDateTime(result.generated_at, locale) })}</p>
     </>
   );

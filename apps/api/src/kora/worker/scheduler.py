@@ -26,6 +26,7 @@ from kora.worker.tasks import (
     scan_automatic_reminders,
     scan_export_purge,
     scan_import_maintenance,
+    scan_integrity_checks,
     sweep_email_outbox,
 )
 
@@ -58,6 +59,10 @@ def main() -> None:
             scan_export_purge.send()
         except Exception:
             logger.exception("enfilage de la purge des exports impossible (réessai au tick)")
+        try:
+            scan_integrity_checks.send()
+        except Exception:
+            logger.exception("enfilage du contrôle d'intégrité impossible (réessai au tick)")
         time.sleep(interval)
 
 

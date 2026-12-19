@@ -27,11 +27,14 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
+from datetime import date
 from enum import StrEnum
 
 from sqlalchemy import ColumnElement, and_, func, or_, select
+from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
+from kora.models.integrity import IntegrityRun, IntegrityRunOrigin
 from kora.models.ledger import (
     EntryStatus,
     Journal,
@@ -41,7 +44,7 @@ from kora.models.ledger import (
     Lettering,
     LetteringLine,
 )
-from kora.models.organization import FiscalYear
+from kora.models.organization import FiscalYear, FiscalYearStatus
 
 # Éléments cités par contrôle (le nombre total d'anomalies reste exact).
 MAX_SAMPLES = 20
@@ -268,4 +271,89 @@ def _lettering(session: Session, company_id: uuid.UUID, fiscal_year: FiscalYear)
         Check.LETTERING,
         len(rows),
         [Sample(r[0], f"lettrage n° {r[1]} : écart {r[2]}") for r in rows[:MAX_SAMPLES]],
+    )
+
+
+# --- Historique (P2-08b) ---------------------------------------------------------------
+
+# Passages conservés et affichés au plus, du plus récent au plus ancien.
+HISTORY_LIMIT = 20
+# Jour du passage planifié (lundi), comme la revue commentée hebdomadaire.
+SCHEDULED_WEEKDAY = 0
+
+
+def serialize(results: list[CheckResult]) -> list[dict[str, object]]:
+    return [
+        {
+            "check": r.check.value,
+            "count": r.count,
+            "samples": [{"id": str(s.id), "detail": s.detail} for s in r.samples],
+        }
+        for r in results
+    ]
+
+
+def record_run(
+    session: Session,
+    company_id: uuid.UUID,
+    fiscal_year: FiscalYear,
+    results: list[CheckResult],
+    *,
+    run_date: date,
+    requested_by: uuid.UUID | None,
+) -> IntegrityRun | None:
+    """Conserve un passage (manuel si `requested_by`, planifié sinon). Un passage planifié
+    déjà enregistré ce jour pour cet exercice n'est pas doublé : renvoie None."""
+    origin = IntegrityRunOrigin.MANUAL if requested_by else IntegrityRunOrigin.SCHEDULED
+    anomalies = sum(r.count for r in results)
+    statement = (
+        pg_insert(IntegrityRun)
+        .values(
+            tenant_id=company_id,
+            fiscal_year_id=fiscal_year.id,
+            origin=origin,
+            run_date=run_date,
+            requested_by_user_id=requested_by,
+            ok=anomalies == 0,
+            anomaly_count=anomalies,
+            results=serialize(results),
+        )
+        .on_conflict_do_nothing(
+            index_elements=["tenant_id", "fiscal_year_id", "run_date"],
+            index_where=IntegrityRun.origin == IntegrityRunOrigin.SCHEDULED,
+        )
+        .returning(IntegrityRun.id)
+    )
+    run_id = session.execute(statement).scalar_one_or_none()
+    return None if run_id is None else session.get_one(IntegrityRun, run_id)
+
+
+def history(
+    session: Session, company_id: uuid.UUID, fiscal_year_id: uuid.UUID
+) -> list[IntegrityRun]:
+    return list(
+        session.scalars(
+            select(IntegrityRun)
+            .where(
+                IntegrityRun.tenant_id == company_id,
+                IntegrityRun.fiscal_year_id == fiscal_year_id,
+            )
+            .order_by(IntegrityRun.created_at.desc(), IntegrityRun.id)
+            .limit(HISTORY_LIMIT)
+        )
+    )
+
+
+def scheduled_years(session: Session, company_id: uuid.UUID, today: date) -> list[FiscalYear]:
+    """Exercices ouverts et commencés : ceux qu'un passage planifié contrôle."""
+    return list(
+        session.scalars(
+            select(FiscalYear)
+            .where(
+                FiscalYear.tenant_id == company_id,
+                FiscalYear.status == FiscalYearStatus.OPEN.value,
+                FiscalYear.start_date <= today,
+            )
+            .order_by(FiscalYear.start_date)
+        )
     )

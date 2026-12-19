@@ -485,3 +485,52 @@ def run_ai_automations(tenant_id: str) -> None:
             return
         ai_review.weekly(session, uuid.UUID(tenant_id), today)
         ai_reminders.prepare(session, uuid.UUID(tenant_id), today)
+
+
+@dramatiq.actor(max_retries=0)
+def scan_integrity_checks() -> None:
+    """Contrôle d'intégrité planifié (P2-08b) : le lundi, une exécution par dossier actif.
+    Désactivé tant que KORA_INTEGRITY_SCHEDULE_ENABLED n'est pas vrai."""
+    from sqlalchemy import select  # noqa: PLC0415
+
+    from kora.accounting import integrity  # noqa: PLC0415
+    from kora.models.common import utcnow  # noqa: PLC0415
+    from kora.models.identity import Company  # noqa: PLC0415
+
+    if not get_settings().integrity_schedule_enabled:
+        return
+    if utcnow().date().weekday() != integrity.SCHEDULED_WEEKDAY:
+        return
+    with get_sessionmaker()() as session:
+        ids = list(session.scalars(select(Company.id).where(Company.archived_at.is_(None))))
+    for company_id in ids:
+        try:
+            run_integrity_checks.send(str(company_id))
+        except Exception:
+            logger.exception("mise en file du contrôle d'intégrité impossible")
+
+
+@dramatiq.actor(max_retries=0, time_limit=10 * 60_000)
+def run_integrity_checks(tenant_id: str) -> None:
+    """Un passage planifié par exercice ouvert du dossier, au plus un par jour (unicité
+    en base). Lecture sous instantané, puis enregistrement du résultat."""
+    from kora.accounting import integrity  # noqa: PLC0415
+    from kora.db.snapshot import lecture_instantanee  # noqa: PLC0415
+    from kora.models.common import utcnow  # noqa: PLC0415
+
+    company_id = uuid.UUID(tenant_id)
+    today = utcnow().date()
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, company_id):
+            _skip_archived("run_integrity_checks", tenant_id)
+            return
+        recorded = 0
+        for fiscal_year in integrity.scheduled_years(session, company_id, today):
+            with lecture_instantanee(company_id) as snap:
+                results = integrity.check_integrity(snap, company_id, fiscal_year)
+            run = integrity.record_run(
+                session, company_id, fiscal_year, results, run_date=today, requested_by=None
+            )
+            recorded += run is not None
+        session.commit()
+    logger.info("contrôle d'intégrité planifié", extra={"dossier": tenant_id, "passages": recorded})
