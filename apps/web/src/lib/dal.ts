@@ -314,6 +314,15 @@ export async function getCompanyIntegrity(companyId: string, fiscalYearId: strin
   );
 }
 
+/** Derniers passages conservés du contrôle d'intégrité de l'exercice (P2-08b). */
+export async function getIntegrityRuns(companyId: string, fiscalYearId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/integrity/runs", {
+      params: { path: { company_id: companyId }, query: { fiscal_year_id: fiscalYearId } },
+    }),
+  );
+}
+
 /** Dernier commentaire de l'IA sur la revue de cette période exacte (7E), ou null. */
 export async function getReviewCommentary(companyId: string, query: PeriodQuery) {
   return read(

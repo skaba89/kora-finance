@@ -13,6 +13,14 @@ test("revue automatique : doublon probable et caisse créditrice signalés, rien
   // P2-08 : contrôle d'intégrité de l'exercice, réussi sur un dossier sain.
   const integrity = page.getByRole("region", { name: "Intégrité des données de l'exercice" });
   await expect(integrity.getByRole("status")).toHaveText("Les 6 contrôles d'intégrité sont réussis.");
+  // P2-08b : passage manuel conservé dans l'historique.
+  const history = page.getByRole("region", { name: "Historique des contrôles" });
+  await expect(history.getByText("Aucun contrôle conservé pour cet exercice.")).toBeVisible();
+  await history.getByRole("button", { name: "Lancer le contrôle et le conserver" }).click();
+  const runs = history.getByRole("list", { name: "Historique des contrôles d'intégrité" });
+  await expect(runs.getByRole("listitem")).toHaveCount(1);
+  await expect(runs.getByRole("listitem")).toContainText("Manuel");
+  await expect(runs.getByRole("listitem")).toContainText("Réussi");
 
   // Même achat saisi deux fois, payé en espèces sans entrée de caisse préalable.
   const achat = { journal: "AC — Achats", date: "2026-03-05", label: "Achat de ciment", debit: "601", credit: "571", amount: "250 000" };

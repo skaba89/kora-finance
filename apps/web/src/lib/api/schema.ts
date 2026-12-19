@@ -2369,6 +2369,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/integrity/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Integrity History
+         * @description Derniers passages conservés du contrôle d'intégrité de l'exercice (manuels et
+         *     planifiés), du plus récent au plus ancien.
+         */
+        get: operations["integrity_history_api_v1_companies__company_id__integrity_runs_get"];
+        put?: never;
+        /**
+         * Integrity Run Now
+         * @description Exécute le contrôle maintenant et conserve le résultat dans l'historique. Ne
+         *     modifie aucune écriture. Réservé aux rôles qui valident les écritures.
+         */
+        post: operations["integrity_run_now_api_v1_companies__company_id__integrity_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/invitations": {
         parameters: {
             query?: never;
@@ -9062,6 +9088,47 @@ export interface components {
             generated_at: string;
             /** Ok */
             ok: boolean;
+        };
+        /** IntegrityRunCheckOut */
+        IntegrityRunCheckOut: {
+            check: components["schemas"]["Check"];
+            /** Count */
+            count: number;
+            /** Samples */
+            samples: components["schemas"]["IntegritySampleOut"][];
+        };
+        /** IntegrityRunOut */
+        IntegrityRunOut: {
+            /** Anomaly Count */
+            anomaly_count: number;
+            /** Checks */
+            checks: components["schemas"]["IntegrityRunCheckOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ok */
+            ok: boolean;
+            /** Origin */
+            origin: string;
+            /** Requested By User Id */
+            requested_by_user_id: string | null;
+            /**
+             * Run Date
+             * Format: date
+             */
+            run_date: string;
         };
         /** IntegritySampleOut */
         IntegritySampleOut: {
@@ -24375,6 +24442,128 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IntegrityOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    integrity_history_api_v1_companies__company_id__integrity_runs_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrityRunOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    integrity_run_now_api_v1_companies__company_id__integrity_runs_post: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrityRunOut"];
                 };
             };
             /** @description Unauthorized */
