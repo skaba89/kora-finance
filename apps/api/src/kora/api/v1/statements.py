@@ -187,3 +187,47 @@ def cash_flow_statement(
             for line in cashflows.template()
         ],
     )
+
+
+class FinancialIndicatorsOut(BaseModel):
+    """Indicateurs du pilotage (F05d) lus sur les postes SYSCOHADA des états financiers :
+    aucun regroupement propre au pilotage. Affectations des comptes aux postes : à valider
+    par un expert-comptable guinéen (référentiel `etats_affectations_2017.csv`)."""
+
+    reference: str = Field(description="Version du référentiel d'affectation des comptes")
+    period: PeriodRef
+    sales_of_goods: SignedMoney = Field(description="Ventes de marchandises (poste TA)")
+    commercial_margin: SignedMoney = Field(
+        description="Marge commerciale (poste XA = TA - RA - RB)"
+    )
+    revenue: SignedMoney = Field(description="Chiffre d'affaires (poste XB)")
+    current_assets: SignedMoney = Field(description="Total actif circulant (poste BK)")
+    current_liabilities: SignedMoney = Field(description="Total passif circulant (poste DP)")
+    working_capital_need: SignedMoney = Field(
+        description="Besoin en fonds de roulement = BK - DP (négatif : ressource)"
+    )
+    complete: bool = Field(description="Tous les comptes mouvementés sont affectés à un poste")
+
+
+@router.get(
+    "/financial-statements/indicators", responses={**TENANT_ERRORS, 422: TENANT_ERRORS[404]}
+)
+def financial_indicators(
+    tenant: EntriesRead, db: DbSession, fiscal_year_id: uuid.UUID, date_to: date | None = None
+) -> FinancialIndicatorsOut:
+    """Marge commerciale et BFR d'un exercice, sur les écritures validées. Exercice courant
+    seul (pas de comparaison N-1) : lecture légère, adaptée au tableau de bord."""
+    period = reports.resolve_period(db, tenant.company_id, fiscal_year_id, None, date_to)
+    with lecture_instantanee(tenant.company_id) as snap:
+        current = statements.compute(snap, tenant.company_id, period.fiscal_year, period.date_to)
+    return FinancialIndicatorsOut(
+        reference=statements.REFERENCE,
+        period=_period(current),
+        sales_of_goods=current.amount("TA"),
+        commercial_margin=current.amount("XA"),
+        revenue=current.amount("XB"),
+        current_assets=current.amount("BK"),
+        current_liabilities=current.amount("DP"),
+        working_capital_need=current.amount("BK") - current.amount("DP"),
+        complete=not current.unmapped,
+    )

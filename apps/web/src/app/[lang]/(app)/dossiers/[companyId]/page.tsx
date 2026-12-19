@@ -50,16 +50,17 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** Pilotage (L13) : lectures indépendantes ; une source indisponible masque son seul indicateur. */
-async function Steering({ companyId, fiscalYearId, base, currency, locale, capabilities, canPurchases, canSales }: {
+async function Steering({ companyId, fiscalYearId, base, currency, locale, capabilities, canPurchases, canSales, canEntries }: {
   companyId: string; fiscalYearId: string; base: string; currency: string; locale: "fr" | "en";
   capabilities: Awaited<ReturnType<typeof getModuleCapabilities>>;
   canPurchases: boolean;
   canSales: boolean;
+  canEntries: boolean;
 }) {
   const enabled = (module: string) => capabilities.some(row => row.module === module && row.configured_status === "enabled");
   const client = await api();
   const path = { company_id: companyId };
-  const [budgets, monthly, pending, total, assets, commitments, collections, payables] = await Promise.all([
+  const [budgets, monthly, pending, total, assets, commitments, collections, payables, indicators] = await Promise.all([
     client.GET("/api/v1/companies/{company_id}/budget-actuals", { params: { path, query: { fiscal_year_id: fiscalYearId } } }),
     client.GET("/api/v1/companies/{company_id}/budget-actuals/monthly", { params: { path, query: { fiscal_year_id: fiscalYearId } } }),
     enabled("analytics") ? client.GET("/api/v1/companies/{company_id}/analytics/lines", { params: { path, query: { fiscal_year_id: fiscalYearId, pending_only: true, limit: 1 } } }) : null,
@@ -72,6 +73,8 @@ async function Steering({ companyId, fiscalYearId, base, currency, locale, capab
     // F05b : dettes fournisseurs (DPO), réservées aux lecteurs des achats, module actif.
     // Montants en chaînes (Money) : aucune perte de précision possible.
     canPurchases && enabled("purchases") ? client.GET("/api/v1/companies/{company_id}/payables/kpis", { params: { path } }) : null,
+    // F05d : marge commerciale et BFR, postes des états financiers (lecteurs des écritures).
+    canEntries ? client.GET("/api/v1/companies/{company_id}/financial-statements/indicators", { params: { path, query: { fiscal_year_id: fiscalYearId } } }) : null,
   ]);
   const own = assets?.data?.find(row => row.currency === currency);
   // R-13-4 : cette route renvoie encore des montants en nombres JSON. Au-delà de 2^53
@@ -106,6 +109,17 @@ async function Steering({ companyId, fiscalYearId, base, currency, locale, capab
         overdue: payables.data.overdue_ttc,
         overdueShareBp: payables.data.overdue_share_bp,
         purchased: payables.data.purchased_ttc,
+        format: amount => formatMoney(amount, currency, locale),
+      }
+      : null,
+    indicators: indicators?.data
+      ? {
+        salesOfGoods: indicators.data.sales_of_goods,
+        commercialMargin: indicators.data.commercial_margin,
+        currentAssets: indicators.data.current_assets,
+        currentLiabilities: indicators.data.current_liabilities,
+        workingCapitalNeed: indicators.data.working_capital_need,
+        complete: indicators.data.complete,
         format: amount => formatMoney(amount, currency, locale),
       }
       : null,
@@ -286,7 +300,7 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dossi
 
         {cockpitHas(cockpit, "steering") && fy ? (
           <Suspense fallback={null}>
-            <Steering companyId={companyId} fiscalYearId={fy.id} base={base} currency={currency} locale={locale} capabilities={capabilities} canPurchases={can(company, "purchases:read")} canSales={can(company, "sales:read")} />
+            <Steering companyId={companyId} fiscalYearId={fy.id} base={base} currency={currency} locale={locale} capabilities={capabilities} canPurchases={can(company, "purchases:read")} canSales={can(company, "sales:read")} canEntries={can(company, "entries:read")} />
           </Suspense>
         ) : null}
 
