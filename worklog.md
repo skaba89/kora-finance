@@ -3,6 +3,22 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-19 — F05d : marge commerciale et BFR dans le pilotage
+
+- Nouvelle route en lecture `GET /financial-statements/indicators` (`entries:read`) :
+  ventes de marchandises (TA), marge commerciale (XA = TA − RA − RB), chiffre d'affaires
+  (XB), actif circulant (BK), passif circulant (DP) et BFR = BK − DP, en chaînes `Money`.
+  Exercice courant seul sous instantané REPEATABLE READ (pas de N-1) : lecture légère.
+- Aucun regroupement propre au pilotage : les valeurs sont celles du bilan et du compte de
+  résultat déjà livrés (test d'égalité avec `/financial-statements`). Les affectations des
+  comptes aux postes restent **à valider par un expert-comptable guinéen**.
+- Pilotage : indicateurs « Marge commerciale » (part des ventes de marchandises, au pour
+  mille tronqué ; avertissement si négative) et « Besoin en fonds de roulement » (ressource
+  si négatif) ; comptes non affectés signalés ; lien vers les états financiers.
+- Tests : `tests/test_f05d_indicateurs_pilotage.py` (3 cas), `steering.test.ts` (22/22,
+  dont un montant au-delà de 2^53), E2E `pilotage-marge-bfr.spec.ts`.
+- F05 (cockpit DAF) complet : budgets, engagements, DSO, DPO, marge, BFR.
+
 ## 2026-12-18 — F05c : dettes fournisseurs (DPO) dans le pilotage
 
 - Nouvel indicateur « Dettes fournisseurs (DPO) » du panneau Pilotage, placé après le

@@ -191,4 +191,61 @@ describe("synthèse de pilotage (L13)", () => {
       expect(items.map(item => item.id)).toEqual(["recouvrement", "fournisseurs", "analytique"]);
     });
   });
+
+  describe("marge commerciale et BFR (F05d)", () => {
+    const format = (amount: bigint) => `${amount} GNF`;
+    const data = (salesOfGoods: string, commercialMargin: string, currentAssets: string, currentLiabilities: string, complete = true) => ({
+      salesOfGoods,
+      commercialMargin,
+      currentAssets,
+      currentLiabilities,
+      workingCapitalNeed: String(BigInt(currentAssets) - BigInt(currentLiabilities)),
+      complete,
+      format,
+    });
+    const pilotage = (indicators: ReturnType<typeof data> | null, english = false) =>
+      steeringItems({ base, english, budgets: null, indicators, analytics: null, assets: null });
+
+    it("absents sans droit sur les écritures, ou sans vente ni poste circulant", () => {
+      expect(pilotage(null)).toEqual([]);
+      expect(pilotage(data("0", "0", "0", "0"))).toEqual([]);
+    });
+
+    it("marge en part des ventes de marchandises, BFR positif ; lien vers les états", () => {
+      const [marge, bfr] = pilotage(data("1000000", "400000", "1288000", "888000"));
+      expect(marge).toMatchObject({
+        id: "marge",
+        tone: "ok",
+        value: "40,0 %",
+        message: "Marge commerciale : 400000 GNF sur 1000000 GNF de ventes de marchandises (poste XA).",
+        href: `${base}/etats-financiers`,
+      });
+      expect(bfr).toMatchObject({
+        id: "bfr",
+        tone: "neutral",
+        value: "400000 GNF",
+        message: "Besoin de financement du cycle : actif circulant 1288000 GNF, passif circulant 888000 GNF.",
+      });
+      const [english] = pilotage(data("3", "1", "0", "0"), true);
+      expect(english).toMatchObject({ value: "33.3 %", message: "Commercial margin: 1 GNF on 3 GNF of goods sold (line XA)." });
+    });
+
+    it("marge négative en avertissement, ressource en fonds de roulement", () => {
+      const [marge, bfr] = pilotage(data("1000", "-125", "100", "300"));
+      expect(marge).toMatchObject({ tone: "warning", value: "-12,5 %" });
+      expect(bfr).toMatchObject({ value: "-200 GNF", message: "Ressource en fonds de roulement : le passif circulant (300 GNF) dépasse l'actif circulant (100 GNF)." });
+    });
+
+    it("sans ventes de marchandises : montant de marge ; comptes non affectés signalés", () => {
+      const [marge, bfr] = pilotage(data("0", "-50", "10", "0", false));
+      expect(marge).toMatchObject({ tone: "warning", value: "-50 GNF" });
+      expect(marge?.message).toContain("Des comptes ne sont affectés à aucun poste");
+      expect(bfr).toMatchObject({ tone: "warning", value: "10 GNF" });
+    });
+
+    it("montants au-delà de 2^53 conservés exactement (chaînes, BigInt)", () => {
+      const [bfr] = pilotage(data("0", "0", "90071992547409930", "1"));
+      expect(bfr?.value).toBe("90071992547409929 GNF");
+    });
+  });
 });

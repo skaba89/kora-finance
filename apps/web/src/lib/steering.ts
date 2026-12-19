@@ -7,7 +7,7 @@
 export type Tone = "danger" | "warning" | "ok" | "neutral";
 
 export type SteeringItem = {
-  id: "budgets" | "engagements" | "recouvrement" | "fournisseurs" | "analytique" | "immobilisations";
+  id: "budgets" | "engagements" | "recouvrement" | "fournisseurs" | "marge" | "bfr" | "analytique" | "immobilisations";
   tone: Tone;
   value: string;
   message: string;
@@ -49,6 +49,8 @@ export type SteeringInput = {
   collections?: Collections | null;
   /** F05b : dettes fournisseurs (DPO), null sans droit de lecture des achats ou module inactif. */
   payables?: Payables | null;
+  /** F05d : marge commerciale et BFR (postes des états), null sans droit de lecture des écritures. */
+  indicators?: Indicators | null;
   analytics: { pending: number; total: number } | null;
   assets: { count: number; depreciableBase: string } | null;
 };
@@ -172,7 +174,74 @@ function payablesItem(base: string, tr: (fr: string, en: string) => string, data
   };
 }
 
-export function steeringItems({ base, english, budgets, overMonth = null, commitments = null, collections = null, payables = null, analytics, assets }: SteeringInput): SteeringItem[] {
+/**
+ * F05d : marge commerciale et BFR lus sur les postes SYSCOHADA des états financiers
+ * (XA = TA − RA − RB ; BFR = actif circulant BK − passif circulant DP). Aucun regroupement
+ * propre au pilotage ; affectations des comptes à valider par un expert-comptable guinéen.
+ * Montants en chaînes (unités mineures), calculs en BigInt.
+ */
+export type Indicators = {
+  salesOfGoods: string;
+  commercialMargin: string;
+  currentAssets: string;
+  currentLiabilities: string;
+  workingCapitalNeed: string;
+  /** Tous les comptes mouvementés sont affectés à un poste des états. */
+  complete: boolean;
+  format: (amount: bigint) => string;
+};
+
+/** Part en pour mille tronquée, affichée avec une décimale (« 40,0 »), ou null si base nulle. */
+function shareOf(part: bigint, base: bigint, decimal: string): string | null {
+  if (base <= 0n) return null;
+  const negative = part < 0n;
+  const permille = ((negative ? -part : part) * 1000n) / base;
+  return `${negative ? "-" : ""}${permille / 10n}${decimal}${permille % 10n}`;
+}
+
+function indicatorItems(base: string, tr: (fr: string, en: string) => string, data: Indicators): SteeringItem[] {
+  const items: SteeringItem[] = [];
+  const href = `${base}/etats-financiers`;
+  const unmapped = data.complete ? "" : tr(" Des comptes ne sont affectés à aucun poste : voir les états financiers.", " Some accounts are not mapped to any line: see the financial statements.");
+  const sales = BigInt(data.salesOfGoods);
+  const margin = BigInt(data.commercialMargin);
+  if (sales !== 0n || margin !== 0n) {
+    const share = shareOf(margin, sales, tr(",", "."));
+    items.push({
+      id: "marge",
+      tone: !data.complete || margin < 0n ? "warning" : "ok",
+      value: share === null ? data.format(margin) : `${share} %`,
+      message: tr(
+        `Marge commerciale : ${data.format(margin)} sur ${data.format(sales)} de ventes de marchandises (poste XA).`,
+        `Commercial margin: ${data.format(margin)} on ${data.format(sales)} of goods sold (line XA).`,
+      ) + unmapped,
+      href,
+    });
+  }
+  const assets = BigInt(data.currentAssets);
+  const liabilities = BigInt(data.currentLiabilities);
+  if (assets !== 0n || liabilities !== 0n) {
+    const need = BigInt(data.workingCapitalNeed);
+    items.push({
+      id: "bfr",
+      tone: data.complete ? "neutral" : "warning",
+      value: data.format(need),
+      message: (need >= 0n
+        ? tr(
+          `Besoin de financement du cycle : actif circulant ${data.format(assets)}, passif circulant ${data.format(liabilities)}.`,
+          `Operating cycle funding need: current assets ${data.format(assets)}, current liabilities ${data.format(liabilities)}.`,
+        )
+        : tr(
+          `Ressource en fonds de roulement : le passif circulant (${data.format(liabilities)}) dépasse l'actif circulant (${data.format(assets)}).`,
+          `Working capital surplus: current liabilities (${data.format(liabilities)}) exceed current assets (${data.format(assets)}).`,
+        )) + unmapped,
+      href,
+    });
+  }
+  return items;
+}
+
+export function steeringItems({ base, english, budgets, overMonth = null, commitments = null, collections = null, payables = null, indicators = null, analytics, assets }: SteeringInput): SteeringItem[] {
   const tr = (fr: string, en: string) => (english ? en : fr);
   const items: SteeringItem[] = [];
   if (budgets !== null) {
@@ -214,6 +283,7 @@ export function steeringItems({ base, english, budgets, overMonth = null, commit
     const item = payablesItem(base, tr, payables);
     if (item !== null) items.push(item);
   }
+  if (indicators !== null) items.push(...indicatorItems(base, tr, indicators));
   if (analytics !== null) {
     const allocated = analytics.total - analytics.pending;
     items.push({
