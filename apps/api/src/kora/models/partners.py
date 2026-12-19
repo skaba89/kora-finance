@@ -33,6 +33,9 @@ from kora.models.common import created_at_column, updated_at_column, uuid_pk
 
 
 class Partner(Base):
+    """Tiers du dossier (client, fournisseur ou les deux) : mentions fiscales et comptes de
+    tiers par défaut."""
+
     __tablename__ = "partners"
 
     id: Mapped[uuid.UUID] = uuid_pk()

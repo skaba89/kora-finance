@@ -20,6 +20,9 @@ GENESIS_HASH = "0" * 64
 
 
 class AuditEvent(Base):
+    """Événement du journal d'audit, chaîné par empreinte SHA-256 (hash du précédent) pour
+    détecter toute altération."""
+
     __tablename__ = "audit_events"
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)

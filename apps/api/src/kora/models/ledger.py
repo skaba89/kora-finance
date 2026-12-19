@@ -58,6 +58,9 @@ class EntryOrigin(StrEnum):
 
 
 class Journal(Base):
+    """Journal comptable du dossier (achats, ventes, banque, caisse, Mobile Money, opérations
+    diverses, à-nouveaux)."""
+
     __tablename__ = "journals"
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -223,6 +226,8 @@ class Lettering(Base):
 
 
 class LetteringLine(Base):
+    """Ligne d'écriture rattachée à un lettrage ; les lignes validées restent immuables."""
+
     __tablename__ = "lettering_lines"
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))

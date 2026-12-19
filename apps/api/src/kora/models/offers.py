@@ -8,6 +8,9 @@ from kora.db.base import Base
 
 
 class CommercialOfferVersion(Base):
+    """Version d'une offre commerciale : modules inclus et plafonds de dossiers actifs et de
+    collaborateurs."""
+
     __tablename__ = "commercial_offer_versions"
 
     code: Mapped[str] = mapped_column(String(64), primary_key=True)

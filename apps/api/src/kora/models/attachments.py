@@ -34,6 +34,9 @@ class AttachmentType(StrEnum):
 
 
 class Attachment(Base):
+    """Pièce justificative d'une écriture, chiffrée dans le stockage objet (type lu dans le
+    contenu, empreinte SHA-256)."""
+
     __tablename__ = "attachments"
 
     id: Mapped[uuid.UUID] = uuid_pk()
