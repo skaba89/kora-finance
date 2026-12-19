@@ -18,6 +18,21 @@ vérifié, et ce qui reste.
 - Tests : `tests/test_f05d_indicateurs_pilotage.py` (3 cas), `steering.test.ts` (22/22,
   dont un montant au-delà de 2^53), E2E `pilotage-marge-bfr.spec.ts`.
 - F05 (cockpit DAF) complet : budgets, engagements, DSO, DPO, marge, BFR.
+
+## 2026-12-19 — P2-08c : catalogue des données et dictionnaire des KPI
+
+- `kora/db/catalogue.py` génère `docs/CATALOGUE_DONNEES.md` depuis les modèles (98
+  tables : domaine, isolation RLS ou plateforme, description, colonnes, types, clés
+  étrangères) ; `make data-catalogue` ; `tests/test_catalogue_donnees.py` exige une
+  description pour chaque table et un catalogue committé à jour.
+- 30 modèles sans docstring décrits (aucun changement de comportement).
+- Le catalogue a révélé que `IntegrityRun` (#525) manquait au registre
+  `kora/db/models.py` lu par Alembic : ajouté (migrations et garde-fous verts).
+- `docs/DICTIONNAIRE_KPI.md` : chaque indicateur (tableau de bord, pilotage, recouvrement,
+  états, qualité, catalogue des questions IA) avec formule, source, route, permission et
+  statut de validation (expert-comptable ou signal de pilotage) ; permissions vérifiées
+  dans le code.
+
 ## 2026-12-19 — L02 : imputation multi-comptes des ventes et des achats
 
 - Migration 0070 (réversible, ajout seul) : `account_id` facultatif sur

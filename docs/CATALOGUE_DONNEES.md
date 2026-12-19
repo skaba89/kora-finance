@@ -2,7 +2,7 @@
 
 > Fichier généré depuis les modèles SQLAlchemy (`apps/api/src/kora/db/catalogue.py`, `make data-catalogue`). Ne pas modifier à la main.
 
-97 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
+98 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
 
 ## Vue d'ensemble
 
@@ -66,6 +66,7 @@
 | [`accounting_import_jobs`](#accounting_import_jobs) | imports | Dossier (RLS) | Tâche de fond d'un import (lot L2) : précontrôle, confirmation ou validation en masse exécutés par le worker, jamais dans la requête HTTP. |
 | [`accounting_import_mapping_runs`](#accounting_import_mapping_runs) | imports | Dossier (RLS) | Trace durable d'une correspondance appliquée : empreinte du fichier source, réglages, totaux et issue. Survit à la purge des fichiers (24 h), d'où l'absence de clé étrangère vers les batches. |
 | [`accounting_import_profiles`](#accounting_import_profiles) | imports | Dossier (RLS) | Correspondance réutilisable d'un dossier. `version` augmente à chaque modification ; chaque migration conserve la copie exacte des réglages qu'elle a employés. |
+| [`integrity_runs`](#integrity_runs) | integrity | Dossier (RLS) | Passage du contrôle d'intégrité d'un exercice (manuel ou hebdomadaire) : résultat des six contrôles conservé en ajout seul, avec le lignage de chaque contrôle. |
 | [`journal_entries`](#journal_entries) | ledger | Dossier (RLS) | Écriture comptable. Brouillon : modifiable, sans numéro. Validée : numérotée (séquence sans trou par journal et par exercice) et immuable. |
 | [`journal_lines`](#journal_lines) | ledger | Dossier (RLS) | Ligne d'écriture : un montant au débit *ou* au crédit, en unités mineures. |
 | [`journal_sequences`](#journal_sequences) | ledger | Dossier (RLS) | Dernier numéro attribué par journal et par exercice. Verrouillée (FOR UPDATE) à chaque validation : deux validations simultanées ne peuvent pas obtenir le même numéro, et un numéro n'est consommé que si la validation aboutit (pas de trou). |
@@ -1097,6 +1098,25 @@ Modèle `ImportProfile` — Dossier (RLS). Correspondance réutilisable d'un dos
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
+## Domaine `integrity`
+
+### <a id="integrity_runs"></a>`integrity_runs`
+
+Modèle `IntegrityRun` — Dossier (RLS). Passage du contrôle d'intégrité d'un exercice (manuel ou hebdomadaire) : résultat des six contrôles conservé en ajout seul, avec le lignage de chaque contrôle.
+
+| Colonne | Type | Nul | Référence |
+|---|---|:-:|---|
+| `id` | UUID | non |  |
+| `tenant_id` | UUID | non | `companies.id`, `fiscal_years.tenant_id` |
+| `fiscal_year_id` | UUID | non | `fiscal_years.id` |
+| `origin` | VARCHAR(16) | non |  |
+| `run_date` | DATE | non |  |
+| `requested_by_user_id` | UUID | oui | `users.id` |
+| `ok` | BOOLEAN | non |  |
+| `anomaly_count` | INTEGER | non |  |
+| `results` | JSONB | non |  |
+| `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
+
 ## Domaine `ledger`
 
 ### <a id="journal_entries"></a>`journal_entries`
@@ -1259,7 +1279,7 @@ Modèle `Partner` — Dossier (RLS). Tiers du dossier (client, fournisseur ou le
 | Colonne | Type | Nul | Référence |
 |---|---|:-:|---|
 | `id` | UUID | non |  |
-| `tenant_id` | UUID | non | `accounts.tenant_id`, `accounts.tenant_id`, `companies.id`, `companies.id` |
+| `tenant_id` | UUID | non | `accounts.tenant_id`, `companies.id` |
 | `name` | VARCHAR(200) | non |  |
 | `is_client` | BOOLEAN | non |  |
 | `is_supplier` | BOOLEAN | non |  |
@@ -1273,7 +1293,7 @@ Modèle `Partner` — Dossier (RLS). Tiers du dossier (client, fournisseur ou le
 | `default_supplier_account_id` | UUID | oui | `accounts.id` |
 | `notes` | TEXT | oui |  |
 | `is_active` | BOOLEAN | non |  |
-| `created_by_user_id` | UUID | non | `users.id`, `users.id` |
+| `created_by_user_id` | UUID | non | `users.id` |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
@@ -1431,7 +1451,7 @@ Modèle `PurchaseDocumentLine` — Dossier (RLS). Ligne d'un document d'achat : 
 | Colonne | Type | Nul | Référence |
 |---|---|:-:|---|
 | `id` | UUID | non |  |
-| `tenant_id` | UUID | non | `accounts.tenant_id`, `companies.id`, `companies.id`, `purchase_documents.tenant_id` |
+| `tenant_id` | UUID | non | `accounts.tenant_id`, `companies.id`, `purchase_documents.tenant_id` |
 | `document_id` | UUID | non | `purchase_documents.id` |
 | `line_no` | SMALLINT | non |  |
 | `label` | VARCHAR(200) | non |  |
@@ -1453,7 +1473,7 @@ Modèle `PurchaseDocument` — Dossier (RLS). En-tête d'un document d'achat. Le
 | Colonne | Type | Nul | Référence |
 |---|---|:-:|---|
 | `id` | UUID | non |  |
-| `tenant_id` | UUID | non | `companies.id`, `companies.id`, `fiscal_years.tenant_id`, `journal_entries.tenant_id`, `partners.tenant_id`, `purchase_documents.tenant_id`, `purchase_documents.tenant_id`, `purchase_orders.tenant_id` |
+| `tenant_id` | UUID | non | `companies.id`, `fiscal_years.tenant_id`, `journal_entries.tenant_id`, `partners.tenant_id`, `purchase_documents.tenant_id`, `purchase_orders.tenant_id` |
 | `doc_kind` | VARCHAR(24) | non |  |
 | `fiscal_year_id` | UUID | non | `fiscal_years.id` |
 | `status` | VARCHAR(16) | non |  |
@@ -1473,8 +1493,8 @@ Modèle `PurchaseDocument` — Dossier (RLS). En-tête d'un document d'achat. Le
 | `reverses_document_id` | UUID | oui | `purchase_documents.id` |
 | `entry_id` | UUID | oui | `journal_entries.id` |
 | `purchase_order_id` | UUID | oui | `purchase_orders.id` |
-| `created_by_user_id` | UUID | non | `users.id`, `users.id` |
-| `issued_by_user_id` | UUID | oui | `users.id`, `users.id` |
+| `created_by_user_id` | UUID | non | `users.id` |
+| `issued_by_user_id` | UUID | oui | `users.id` |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
@@ -1541,7 +1561,7 @@ Modèle `PurchasePaymentAllocation` — Dossier (RLS). Affectation d'un décaiss
 | Colonne | Type | Nul | Référence |
 |---|---|:-:|---|
 | `id` | UUID | non |  |
-| `tenant_id` | UUID | non | `companies.id`, `companies.id`, `journal_entries.tenant_id`, `purchase_documents.tenant_id`, `purchase_payments.tenant_id` |
+| `tenant_id` | UUID | non | `companies.id`, `journal_entries.tenant_id`, `purchase_documents.tenant_id`, `purchase_payments.tenant_id` |
 | `payment_id` | UUID | non | `purchase_payments.id` |
 | `document_id` | UUID | non | `purchase_documents.id` |
 | `amount` | BIGINT | non |  |
@@ -1554,7 +1574,7 @@ Modèle `PurchasePayment` — Dossier (RLS). Décaissement versé à un fourniss
 | Colonne | Type | Nul | Référence |
 |---|---|:-:|---|
 | `id` | UUID | non |  |
-| `tenant_id` | UUID | non | `companies.id`, `companies.id`, `fiscal_years.tenant_id`, `journal_entries.tenant_id`, `partners.tenant_id` |
+| `tenant_id` | UUID | non | `companies.id`, `fiscal_years.tenant_id`, `journal_entries.tenant_id`, `partners.tenant_id` |
 | `fiscal_year_id` | UUID | non | `fiscal_years.id` |
 | `paid_on` | DATE | non |  |
 | `method` | VARCHAR(16) | non |  |
@@ -1564,7 +1584,7 @@ Modèle `PurchasePayment` — Dossier (RLS). Décaissement versé à un fourniss
 | `currency` | VARCHAR(3) | non |  |
 | `partner_id` | UUID | non | `partners.id` |
 | `entry_id` | UUID | oui | `journal_entries.id` |
-| `created_by_user_id` | UUID | non | `users.id`, `users.id` |
+| `created_by_user_id` | UUID | non | `users.id` |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
@@ -1575,7 +1595,7 @@ Modèle `PurchaseRefund` — Dossier (RLS). Remboursement reçu d'un fournisseur
 | Colonne | Type | Nul | Référence |
 |---|---|:-:|---|
 | `id` | UUID | non |  |
-| `tenant_id` | UUID | non | `companies.id`, `companies.id`, `fiscal_years.tenant_id`, `journal_entries.tenant_id`, `purchase_payments.tenant_id` |
+| `tenant_id` | UUID | non | `companies.id`, `fiscal_years.tenant_id`, `journal_entries.tenant_id`, `purchase_payments.tenant_id` |
 | `payment_id` | UUID | non | `purchase_payments.id` |
 | `fiscal_year_id` | UUID | non | `fiscal_years.id` |
 | `refunded_on` | DATE | non |  |
@@ -1585,7 +1605,7 @@ Modèle `PurchaseRefund` — Dossier (RLS). Remboursement reçu d'un fournisseur
 | `amount` | BIGINT | non |  |
 | `currency` | VARCHAR(3) | non |  |
 | `entry_id` | UUID | oui | `journal_entries.id` |
-| `created_by_user_id` | UUID | non | `users.id`, `users.id` |
+| `created_by_user_id` | UUID | non | `users.id` |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
@@ -1609,12 +1629,12 @@ Modèle `SalesDocumentEmail` — Dossier (RLS). Envoi d'un document de vente par
 | Colonne | Type | Nul | Référence |
 |---|---|:-:|---|
 | `id` | UUID | non |  |
-| `tenant_id` | UUID | non | `companies.id`, `companies.id`, `partners.tenant_id`, `sales_documents.tenant_id` |
+| `tenant_id` | UUID | non | `companies.id`, `partners.tenant_id`, `sales_documents.tenant_id` |
 | `document_id` | UUID | non | `sales_documents.id` |
 | `partner_id` | UUID | non | `partners.id` |
 | `email_to` | VARCHAR(254) | non |  |
 | `note` | TEXT | oui |  |
-| `created_by_user_id` | UUID | non | `users.id`, `users.id` |
+| `created_by_user_id` | UUID | non | `users.id` |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
@@ -1625,7 +1645,7 @@ Modèle `SalesDocumentLine` — Dossier (RLS). Ligne d'un document : désignatio
 | Colonne | Type | Nul | Référence |
 |---|---|:-:|---|
 | `id` | UUID | non |  |
-| `tenant_id` | UUID | non | `accounts.tenant_id`, `companies.id`, `companies.id`, `sales_documents.tenant_id` |
+| `tenant_id` | UUID | non | `accounts.tenant_id`, `companies.id`, `sales_documents.tenant_id` |
 | `document_id` | UUID | non | `sales_documents.id` |
 | `line_no` | SMALLINT | non |  |
 | `label` | VARCHAR(200) | non |  |
@@ -1647,7 +1667,7 @@ Modèle `SalesDocument` — Dossier (RLS). En-tête d'un document de vente : dev
 | Colonne | Type | Nul | Référence |
 |---|---|:-:|---|
 | `id` | UUID | non |  |
-| `tenant_id` | UUID | non | `companies.id`, `companies.id`, `fiscal_years.tenant_id`, `journal_entries.tenant_id`, `partners.tenant_id`, `sales_documents.tenant_id`, `sales_documents.tenant_id` |
+| `tenant_id` | UUID | non | `companies.id`, `fiscal_years.tenant_id`, `journal_entries.tenant_id`, `partners.tenant_id`, `sales_documents.tenant_id` |
 | `doc_kind` | VARCHAR(16) | non |  |
 | `fiscal_year_id` | UUID | non | `fiscal_years.id` |
 | `status` | VARCHAR(16) | non |  |
@@ -1666,8 +1686,8 @@ Modèle `SalesDocument` — Dossier (RLS). En-tête d'un document de vente : dev
 | `origin_document_id` | UUID | oui | `sales_documents.id` |
 | `reverses_document_id` | UUID | oui | `sales_documents.id` |
 | `entry_id` | UUID | oui | `journal_entries.id` |
-| `created_by_user_id` | UUID | non | `users.id`, `users.id` |
-| `issued_by_user_id` | UUID | oui | `users.id`, `users.id` |
+| `created_by_user_id` | UUID | non | `users.id` |
+| `issued_by_user_id` | UUID | oui | `users.id` |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
@@ -1678,7 +1698,7 @@ Modèle `SalesPaymentAllocation` — Dossier (RLS). Affectation d'un règlement 
 | Colonne | Type | Nul | Référence |
 |---|---|:-:|---|
 | `id` | UUID | non |  |
-| `tenant_id` | UUID | non | `companies.id`, `companies.id`, `journal_entries.tenant_id`, `sales_documents.tenant_id`, `sales_payments.tenant_id` |
+| `tenant_id` | UUID | non | `companies.id`, `journal_entries.tenant_id`, `sales_documents.tenant_id`, `sales_payments.tenant_id` |
 | `payment_id` | UUID | non | `sales_payments.id` |
 | `document_id` | UUID | non | `sales_documents.id` |
 | `amount` | BIGINT | non |  |
@@ -1691,13 +1711,13 @@ Modèle `SalesPaymentScheduleLine` — Dossier (RLS). Une échéance prévue du 
 | Colonne | Type | Nul | Référence |
 |---|---|:-:|---|
 | `id` | UUID | non |  |
-| `tenant_id` | UUID | non | `companies.id`, `companies.id`, `sales_documents.tenant_id` |
+| `tenant_id` | UUID | non | `companies.id`, `sales_documents.tenant_id` |
 | `document_id` | UUID | non | `sales_documents.id` |
 | `line_no` | INTEGER | non |  |
 | `expected_on` | DATE | non |  |
 | `expected_amount` | BIGINT | non |  |
 | `note` | TEXT | oui |  |
-| `created_by_user_id` | UUID | non | `users.id`, `users.id` |
+| `created_by_user_id` | UUID | non | `users.id` |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
@@ -1708,7 +1728,7 @@ Modèle `SalesPayment` — Dossier (RLS). Règlement reçu d'un client (Phase 4C
 | Colonne | Type | Nul | Référence |
 |---|---|:-:|---|
 | `id` | UUID | non |  |
-| `tenant_id` | UUID | non | `companies.id`, `companies.id`, `fiscal_years.tenant_id`, `journal_entries.tenant_id`, `partners.tenant_id` |
+| `tenant_id` | UUID | non | `companies.id`, `fiscal_years.tenant_id`, `journal_entries.tenant_id`, `partners.tenant_id` |
 | `fiscal_year_id` | UUID | non | `fiscal_years.id` |
 | `paid_on` | DATE | non |  |
 | `method` | VARCHAR(16) | non |  |
@@ -1718,7 +1738,7 @@ Modèle `SalesPayment` — Dossier (RLS). Règlement reçu d'un client (Phase 4C
 | `currency` | VARCHAR(3) | non |  |
 | `partner_id` | UUID | non | `partners.id` |
 | `entry_id` | UUID | oui | `journal_entries.id` |
-| `created_by_user_id` | UUID | non | `users.id`, `users.id` |
+| `created_by_user_id` | UUID | non | `users.id` |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
@@ -1729,7 +1749,7 @@ Modèle `SalesRefund` — Dossier (RLS). Remboursement versé à un client (lot 
 | Colonne | Type | Nul | Référence |
 |---|---|:-:|---|
 | `id` | UUID | non |  |
-| `tenant_id` | UUID | non | `companies.id`, `companies.id`, `fiscal_years.tenant_id`, `journal_entries.tenant_id`, `sales_payments.tenant_id` |
+| `tenant_id` | UUID | non | `companies.id`, `fiscal_years.tenant_id`, `journal_entries.tenant_id`, `sales_payments.tenant_id` |
 | `payment_id` | UUID | non | `sales_payments.id` |
 | `fiscal_year_id` | UUID | non | `fiscal_years.id` |
 | `refunded_on` | DATE | non |  |
@@ -1739,7 +1759,7 @@ Modèle `SalesRefund` — Dossier (RLS). Remboursement versé à un client (lot 
 | `amount` | BIGINT | non |  |
 | `currency` | VARCHAR(3) | non |  |
 | `entry_id` | UUID | oui | `journal_entries.id` |
-| `created_by_user_id` | UUID | non | `users.id`, `users.id` |
+| `created_by_user_id` | UUID | non | `users.id` |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
@@ -1750,10 +1770,10 @@ Modèle `SalesReminderPolicy` — Dossier (RLS). Politique de relance automatiqu
 | Colonne | Type | Nul | Référence |
 |---|---|:-:|---|
 | `id` | UUID | non |  |
-| `tenant_id` | UUID | non | `companies.id`, `companies.id` |
+| `tenant_id` | UUID | non | `companies.id` |
 | `enabled` | BOOLEAN | non |  |
 | `offsets_days` | JSONB | non |  |
-| `created_by_user_id` | UUID | non | `users.id`, `users.id` |
+| `created_by_user_id` | UUID | non | `users.id` |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
@@ -1764,7 +1784,7 @@ Modèle `SalesReminder` — Dossier (RLS). Relance d'une facture échue adressé
 | Colonne | Type | Nul | Référence |
 |---|---|:-:|---|
 | `id` | UUID | non |  |
-| `tenant_id` | UUID | non | `companies.id`, `companies.id`, `partners.tenant_id`, `sales_documents.tenant_id` |
+| `tenant_id` | UUID | non | `companies.id`, `partners.tenant_id`, `sales_documents.tenant_id` |
 | `document_id` | UUID | non | `sales_documents.id` |
 | `partner_id` | UUID | non | `partners.id` |
 | `level` | SMALLINT | non |  |
@@ -1772,7 +1792,7 @@ Modèle `SalesReminder` — Dossier (RLS). Relance d'une facture échue adressé
 | `channel` | VARCHAR(16) | non |  |
 | `email_to` | VARCHAR(254) | non |  |
 | `note` | TEXT | oui |  |
-| `created_by_user_id` | UUID | oui | `users.id`, `users.id` |
+| `created_by_user_id` | UUID | oui | `users.id` |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 

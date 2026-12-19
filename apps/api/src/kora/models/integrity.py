@@ -35,6 +35,9 @@ class IntegrityRunOrigin:
 
 
 class IntegrityRun(Base):
+    """Passage du contrôle d'intégrité d'un exercice (manuel ou hebdomadaire) : résultat
+    des six contrôles conservé en ajout seul, avec le lignage de chaque contrôle."""
+
     __tablename__ = "integrity_runs"
 
     id: Mapped[uuid.UUID] = uuid_pk()
