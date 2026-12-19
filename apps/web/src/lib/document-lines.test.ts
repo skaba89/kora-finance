@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { parseDocumentLines } from "./document-lines";
+import { lineAccountOptions, parseDocumentLines } from "./document-lines";
 
 function reader(values: Record<string, string>) {
   return (name: string) => values[name] ?? "";
@@ -67,5 +67,28 @@ describe("parseDocumentLines", () => {
       reader({ label_1: "OK", qty_1: "1", label_3: "KO", qty_3: "abc" }),
     );
     expect(result).toEqual({ ok: false, slot: 3 });
+  });
+});
+
+describe("imputation multi-comptes des lignes", () => {
+  it("transmet le compte choisi et l'omet quand la ligne suit le compte par défaut", () => {
+    const result = parseDocumentLines(
+      reader({ label_1: "Service", qty_1: "1", price_1: "100", account_1: "c706", label_2: "Vente", qty_2: "1" }),
+    );
+    expect(result.ok && result.lines.map((line) => line.account_id)).toEqual(["c706", undefined]);
+  });
+
+  it("ne propose que les comptes actifs de la classe attendue et sans sous-compte", () => {
+    const comptes = [
+      { id: "a70", number: "70", label: "Ventes", is_active: true },
+      { id: "a701", number: "701", label: "Ventes de marchandises", is_active: true },
+      { id: "a706", number: "706", label: "Services vendus", is_active: true },
+      { id: "a707", number: "707", label: "Produits accessoires", is_active: false },
+      { id: "a411", number: "411", label: "Clients", is_active: true },
+    ];
+    expect(lineAccountOptions(comptes, ["7"])).toEqual([
+      { value: "a701", label: "701 — Ventes de marchandises" },
+      { value: "a706", label: "706 — Services vendus" },
+    ]);
   });
 });

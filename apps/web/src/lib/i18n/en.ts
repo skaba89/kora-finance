@@ -1027,6 +1027,8 @@ export const en: typeof fr = {
     lineTaxRateChoice: "Applied rate",
     lineTaxNone: "No rate",
     lineTaxReason: "Exemption reason",
+    lineAccount: "Posting account",
+    lineAccountDefault: "Default account at posting",
     lineRequired: "Fill at least one line (description, quantity, price).",
     lineInvalid:
       "Line {line}: quantity above 0 (at most 3 decimals), whole price without exponent, discount between 0 and 100% (at most 2 decimals).",
@@ -1419,6 +1421,8 @@ export const en: typeof fr = {
     lineTaxRateChoice: "Applied rate",
     lineTaxNone: "No rate",
     lineTaxReason: "Exemption reason",
+    lineAccount: "Posting account",
+    lineAccountDefault: "Default account at posting",
     lineRequired: "Fill at least one line (description, quantity, price).",
     lineInvalid:
       "Line {line}: quantity above 0 (at most 3 decimals), whole price without exponent, discount between 0 and 100% (at most 2 decimals).",

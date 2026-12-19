@@ -19,6 +19,8 @@ export type DocumentLineBody = {
   discount_bp: number;
   tax_rate_id?: string;
   tax_exempt_reason?: string;
+  /** Compte d'imputation propre à la ligne ; absent = compte par défaut à la comptabilisation. */
+  account_id?: string;
 };
 
 export type DocumentLinesResult =
@@ -57,7 +59,28 @@ export function parseDocumentLines(read: (name: string) => string): DocumentLine
     } else {
       line.tax_exempt_reason = read(`tax_reason_${slot}`) || "Exonéré";
     }
+    const account = read(`account_${slot}`);
+    if (account) line.account_id = account;
     lines.push(line);
   }
   return { ok: true, lines };
+}
+
+export type AccountChoice = { id: string; number: string; label: string; is_active: boolean };
+
+/**
+ * Comptes proposés pour l'imputation d'une ligne : actifs, de la classe attendue
+ * (« 7 » pour une vente ; « 6 » ou « 2 » pour un achat) et sans sous-compte — l'API
+ * applique la même règle et refuse tout autre compte.
+ */
+export function lineAccountOptions(
+  accounts: readonly AccountChoice[],
+  classes: readonly string[],
+): { value: string; label: string }[] {
+  const numbers = accounts.map((account) => account.number);
+  return accounts
+    .filter((account) => account.is_active && classes.some((c) => account.number.startsWith(c)))
+    .filter((account) => !numbers.some((n) => n.length > account.number.length && n.startsWith(account.number)))
+    .sort((a, b) => a.number.localeCompare(b.number))
+    .map((account) => ({ value: account.id, label: `${account.number} — ${account.label}` }));
 }

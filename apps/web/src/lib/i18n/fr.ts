@@ -1027,6 +1027,8 @@ export const fr = {
     lineTaxRateChoice: "Taux appliqué",
     lineTaxNone: "Aucun taux",
     lineTaxReason: "Motif d'exonération",
+    lineAccount: "Compte d'imputation",
+    lineAccountDefault: "Compte par défaut à la comptabilisation",
     lineRequired: "Renseignez au moins une ligne (désignation, quantité, prix).",
     lineInvalid:
       "Ligne {line} : quantité supérieure à 0 (3 décimales au plus), prix entier sans exposant, remise entre 0 et 100 % (2 décimales au plus).",
@@ -1420,6 +1422,8 @@ export const fr = {
     lineTaxRateChoice: "Taux appliqué",
     lineTaxNone: "Aucun taux",
     lineTaxReason: "Motif d'exonération",
+    lineAccount: "Compte d'imputation",
+    lineAccountDefault: "Compte par défaut à la comptabilisation",
     lineRequired: "Renseignez au moins une ligne (désignation, quantité, prix).",
     lineInvalid:
       "Ligne {line} : quantité supérieure à 0 (3 décimales au plus), prix entier sans exposant, remise entre 0 et 100 % (2 décimales au plus).",
