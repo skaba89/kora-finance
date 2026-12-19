@@ -8,14 +8,14 @@ ajoutée sans description ou sans régénération du catalogue fait échouer la 
 from pathlib import Path
 
 from kora.db.base import Base
-from kora.db.catalogue import description, mappers, render_markdown
+from kora.db.catalogue import description, mappers, render_markdown, table_of
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
 
 def test_chaque_table_a_un_modele_decrit() -> None:
     tables = set(Base.metadata.tables)
-    decrites = {m.local_table.name for m in mappers() if description(m)}
+    decrites = {table_of(m).name for m in mappers() if description(m)}
     assert tables == decrites, f"Tables sans description : {sorted(tables - decrites)}"
 
 

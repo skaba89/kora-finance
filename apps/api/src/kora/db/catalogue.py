@@ -8,7 +8,7 @@ committé à jour.
 
 import inspect
 
-from sqlalchemy import Column
+from sqlalchemy import ColumnElement, Table
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.orm import Mapper
 
@@ -20,7 +20,14 @@ _DIALECT = postgresql.dialect()  # type: ignore[no-untyped-call]
 
 def mappers() -> list[Mapper[object]]:
     """Modèles triés par domaine (module) puis par nom de table."""
-    return sorted(Base.registry.mappers, key=lambda m: (_domain(m), m.local_table.name))
+    return sorted(Base.registry.mappers, key=lambda m: (_domain(m), table_of(m).name))
+
+
+def table_of(mapper: Mapper[object]) -> Table:
+    """Table d'un modèle (tous les modèles Kora sont mappés sur une table unique)."""
+    table = mapper.local_table
+    assert isinstance(table, Table)  # noqa: S101 — invariant des modèles déclaratifs
+    return table
 
 
 def _domain(mapper: Mapper[object]) -> str:
@@ -34,10 +41,10 @@ def description(mapper: Mapper[object]) -> str:
 
 
 def _isolation(mapper: Mapper[object]) -> str:
-    return "Dossier (RLS)" if "tenant_id" in mapper.local_table.columns else "Plateforme"
+    return "Dossier (RLS)" if "tenant_id" in table_of(mapper).columns else "Plateforme"
 
 
-def _references(column: Column[object]) -> str:
+def _references(column: ColumnElement[object]) -> str:
     targets = sorted({f"{fk.column.table.name}.{fk.column.name}" for fk in column.foreign_keys})
     return ", ".join(f"`{t}`" for t in targets)
 
@@ -65,7 +72,7 @@ def render_markdown() -> str:
         "|---|---|---|---|",
     ]
     lines += [
-        f"| [`{m.local_table.name}`](#{m.local_table.name}) | {_domain(m)} | {_isolation(m)} | "
+        f"| [`{table_of(m).name}`](#{table_of(m).name}) | {_domain(m)} | {_isolation(m)} | "
         f"{_cell(description(m))} |"
         for m in items
     ]
@@ -75,7 +82,7 @@ def render_markdown() -> str:
         if domain != current:
             lines += ["", f"## Domaine `{domain}`"]
             current = domain
-        table = mapper.local_table
+        table = table_of(mapper)
         lines += [
             "",
             f'### <a id="{table.name}"></a>`{table.name}`',
