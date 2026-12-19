@@ -21,6 +21,8 @@ from kora.models.common import created_at_column, uuid_pk
 
 
 class AnalyticCenter(Base):
+    """Centre analytique du dossier, cible des ventilations de charges et de produits."""
+
     __tablename__ = "analytic_centers"
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -108,6 +110,8 @@ class AnalyticAllocationCorrection(Base):
 
 
 class AnalyticCorrectionShare(Base):
+    """Part d'une correction analytique attribuée à un centre (montant en unités mineures)."""
+
     __tablename__ = "analytic_correction_shares"
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="RESTRICT"))
@@ -189,6 +193,8 @@ class AnalyticAxisTemplate(Base):
 
 
 class AnalyticAxisTemplateWeight(Base):
+    """Poids d'une valeur d'axe dans un modèle de ventilation analytique."""
+
     __tablename__ = "analytic_axis_template_weights"
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="RESTRICT"))
@@ -244,6 +250,9 @@ class AnalyticAxisAllocation(Base):
 
 
 class AnalyticAxisShare(Base):
+    """Part d'une ventilation analytique attribuée à une valeur d'axe (poids et montant en
+    unités mineures)."""
+
     __tablename__ = "analytic_axis_shares"
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="RESTRICT"))

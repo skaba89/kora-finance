@@ -26,7 +26,7 @@ API_NODEPS := $(COMPOSE) run --rm --no-deps -T api-tools
 WEB := $(COMPOSE) run --rm --no-deps web-tools
 
 .PHONY: help env up down logs ps seed seed-reset load \
-        api-lint api-typecheck api-test api-lock api-audit permissions-doc migrate \
+        api-lint api-typecheck api-test api-lock api-audit permissions-doc data-catalogue migrate \
         web-install web-lint web-typecheck web-test web-build web-audit \
         contract e2e secrets-scan sbom check
 
@@ -92,6 +92,9 @@ storage-check: ## Vérifie le stockage S3 de la pile (écriture, lecture, chiffr
 
 permissions-doc: ## Régénère docs/PERMISSIONS.md depuis la matrice du code
 	$(API_NODEPS) python -c "from kora.tenancy.permissions import render_markdown; print(render_markdown(), end='')" > docs/PERMISSIONS.md
+
+data-catalogue: ## Régénère docs/CATALOGUE_DONNEES.md depuis les modèles
+	$(API_NODEPS) python -c "from kora.db.catalogue import render_markdown; print(render_markdown(), end='')" > docs/CATALOGUE_DONNEES.md
 
 # --- Frontend
 web-install: ## npm ci

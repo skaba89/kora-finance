@@ -29,6 +29,9 @@ from kora.models.common import created_at_column, updated_at_column, uuid_pk
 
 
 class PayrollEmployee(Base):
+    """Salarié du dossier pour la paie : matricule, poste, catégorie, numéro CNSS, dates
+    d'entrée et de sortie."""
+
     __tablename__ = "payroll_employees"
 
     id: Mapped[uuid.UUID] = uuid_pk()
