@@ -3,6 +3,25 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-19 — L02 : imputation multi-comptes des ventes et des achats
+
+- Migration 0070 (réversible, ajout seul) : `account_id` facultatif sur
+  `sales_document_lines` et `purchase_document_lines`, clé étrangère composite
+  `(tenant_id, account_id)` vers `accounts` (même dossier imposé par la base).
+- Validation à la saisie (`accounting/line_accounts.py`) : compte du dossier, actif, sans
+  sous-compte ; classe 7 pour une vente, classe 6 ou 2 pour un achat. Le compte suit la
+  ligne (brouillon seulement, figé à l'émission) et passe du devis à la facture.
+- Comptabilisation : le HT de chaque taux est réparti par compte ; une ligne sans compte
+  suit le compte choisi à la comptabilisation, sinon 701 / 601. Tiers et TVA inchangés,
+  écriture équilibrée, avoir inversé. Documents existants comptabilisés comme avant.
+- API rétrocompatible : `account_id` facultatif en entrée et renvoyé sur chaque ligne.
+- Web : sélecteur « Compte d'imputation » par ligne (comptes imputables de la bonne classe)
+  dans les formulaires de vente et d'achat.
+- Tests : `tests/test_l02_imputation_multi_comptes.py` (7 cas), vitest
+  `document-lines.test.ts`, E2E « facture à deux comptes de produits ».
+- Règle d'usage courant, **à valider par un expert-comptable guinéen** (classes admises,
+  immobilisation directe en classe 2 depuis une facture d'achat).
+
 ## 2026-12-18 — F05c : dettes fournisseurs (DPO) dans le pilotage
 
 - Nouvel indicateur « Dettes fournisseurs (DPO) » du panneau Pilotage, placé après le

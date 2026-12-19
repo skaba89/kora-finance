@@ -41,8 +41,10 @@ import {
   getSalesReminderPolicy,
   getSalesReminders,
   getSalesSchedules,
+  getActiveAccounts,
   getTaxRates,
 } from "@/lib/dal";
+import { lineAccountOptions } from "@/lib/document-lines";
 import { getDictionary } from "@/lib/i18n/server";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { tablePreferences, tableRange } from "@/lib/table-preferences";
@@ -143,8 +145,9 @@ async function CollectionView({ companyId, t, manage, currency, aiEnabled }: Vie
 }
 
 async function CreateView({ companyId, t }: { companyId: string; t: Dictionary }) {
-  const [partners, rates] = await Promise.all([
+  const [partners, rates, accounts] = await Promise.all([
     getPartners(companyId, { active: true, limit: 200, offset: 0 }), getTaxRates(companyId),
+    getActiveAccounts(companyId),
   ]);
   if (partners.total === 0) {
     return (
@@ -159,7 +162,7 @@ async function CreateView({ companyId, t }: { companyId: string; t: Dictionary }
       </Card>
     );
   }
-  return <SalesCreateDocumentCard companyId={companyId} partners={partners} rateOptions={activeRateOptions(rates)} t={t} />;
+  return <SalesCreateDocumentCard companyId={companyId} partners={partners} rateOptions={activeRateOptions(rates)} accountOptions={lineAccountOptions(accounts, ["7"])} t={t} />;
 }
 
 export default async function SalesPage({ params, searchParams }: PageProps<"/[lang]/dossiers/[companyId]/ventes">) {

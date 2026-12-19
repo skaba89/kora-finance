@@ -68,11 +68,14 @@ export function SalesCreateDocumentCard({
   companyId,
   partners,
   rateOptions,
+  accountOptions,
   t,
 }: {
   companyId: string;
   partners: PartnersPage;
   rateOptions: { value: string; label: string }[];
+  /** Comptes de produits imputables (classe 7, sans sous-compte). */
+  accountOptions: { value: string; label: string }[];
   t: Dictionary;
 }) {
   return (
@@ -156,6 +159,13 @@ export function SalesCreateDocumentCard({
               </div>
               <div className="sm:col-span-3">
                 <Field label={t.sales.lineTaxReason} name={`tax_reason_${slot}`} />
+              </div>
+              <div className="sm:col-span-3">
+                <SelectField
+                  label={t.sales.lineAccount}
+                  name={`account_${slot}`}
+                  options={[{ value: "", label: t.sales.lineAccountDefault }, ...accountOptions]}
+                />
               </div>
             </fieldset>
           ))}

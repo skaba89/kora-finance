@@ -36,6 +36,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from kora.accounting.entries import Actor, _fiscal_year_for, reversal_id_of
+from kora.accounting.line_accounts import PURCHASE_CLASSES, check_line_account
 from kora.audit.service import record_event
 from kora.core.errors import BusinessRuleError, ConflictError, NotFoundError
 from kora.models.accounting import TaxRate
@@ -75,6 +76,9 @@ class LineData:
     discount_bp: int = 0
     tax_rate_id: uuid.UUID | None = None
     tax_exempt_reason: str | None = None
+    # Compte de charges ou d'immobilisation propre à la ligne (multi-comptes) ;
+    # None = compte du document.
+    account_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -219,6 +223,13 @@ def _write_lines(
             tax_rate_id=data.tax_rate_id,
             tax_bp_snapshot=tax_bp,
             tax_exempt_reason=_clean(data.tax_exempt_reason),
+            account_id=(
+                check_line_account(
+                    session, company_id, data.account_id, classes=PURCHASE_CLASSES, line_no=index
+                ).id
+                if data.account_id is not None
+                else None
+            ),
         )
         session.add(line)
         lines.append(line)
