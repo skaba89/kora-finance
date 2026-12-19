@@ -130,6 +130,11 @@ class Settings(BaseSettings):
     # en base) : un tick doublé ou manqué est sans effet.
     reminder_scan_interval_seconds: int = Field(default=3600, ge=60)
 
+    # --- Contrôle d'intégrité planifié (P2-08b) : chaque lundi, un passage par exercice
+    # ouvert de chaque dossier actif, conservé dans l'historique (lecture seule des
+    # écritures, aucune correction). Désactivé par défaut.
+    integrity_schedule_enabled: bool = False
+
     # --- Stockage des pièces justificatives (S3 compatible : Garage en local, fournisseur
     # S3 en production). Les objets sont chiffrés par l'application avant l'envoi.
     s3_endpoint_url: str
