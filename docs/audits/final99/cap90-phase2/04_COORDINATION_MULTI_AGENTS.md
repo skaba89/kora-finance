@@ -4,11 +4,11 @@
 
 | Lot | Agent | Branche | Worktree | SHA de départ | Fichiers réservés | Migration | Contrat API | PR | Statut |
 |---|---|---|---|---|---|---|---|---|---|
-| Audit phase 2 | Claude VPS | `docs/cap90-phase2-audit` | VPS `~/kora-wt/p2-audit` | `1d140d3` | `docs/audits/final99/cap90-phase2/` | non | non | à venir | en cours |
+| Audit phase 2 | Claude VPS | `docs/cap90-phase2-*` | VPS `~/kora-wt/p2-docs` | `d562de8` | `docs/audits/final99/cap90-phase2/` | non | non | #520 + suivantes | en cours |
 | P2-06 / #519 | Agent F05 (autre poste) | `feat/f05c-dpo-pilotage` | inconnu | — | cockpit, `apps/web/src/**/pilotage*`, `kora/**/cockpit*` | — | oui | #519 | en cours |
-| P2-08 | Claude VPS | `feat/p2-08-qualite-donnees` | VPS `~/kora-wt/p2-08` | à créer | `apps/api/src/kora/data_quality/**` (nouveau), tests associés | **à demander à l'intégrateur** | ajout seul | — | réservé |
-| P2-15 (CSP) | Claude VPS | `feat/p2-15-csp-nonce` | VPS `~/kora-wt/p2-15` | à créer | `apps/web/src/proxy.ts`, `apps/web/e2e/securite.spec.ts` | non | non | — | réservé |
-| P2-16 (CI) | Claude VPS | `ci/p2-16-duree-api` | VPS `~/kora-wt/p2-16` | à créer | `.github/workflows/ci.yml` (job API), `apps/api/tests/conftest.py` | non | non | — | réservé |
+| P2-08 | Claude VPS | `feat/p2-08-qualite-donnees` | VPS `~/kora-wt/p2-08` | `1d140d3` | `kora/accounting/integrity.py`, `api/v1/integrity.py`, `components/review/integrity-section.tsx` | non (historique : plan soumis) | ajout seul | #523 | fusionnée |
+| P2-15 (CSP) | Claude VPS | — | — | — | `apps/web/src/proxy.ts`, `apps/web/e2e/securite.spec.ts` | non | non | — | **en attente de décision** (voir 17) |
+| P2-16 (CI) | Claude VPS | `ci/p2-16-duree-api` | VPS `~/kora-wt/p2-16` | `1d140d3` | `apps/api/tests/conftest.py` | non | non | #522 | fusionnée |
 
 ## Intégrateur unique
 
