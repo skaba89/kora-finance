@@ -2,7 +2,7 @@
 
 > Fichier généré depuis les modèles SQLAlchemy (`apps/api/src/kora/db/catalogue.py`, `make data-catalogue`). Ne pas modifier à la main.
 
-98 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
+100 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
 
 ## Vue d'ensemble
 
@@ -10,6 +10,8 @@
 |---|---|---|---|
 | [`accounts`](#accounts) | accounting | Dossier (RLS) | Compte du plan comptable d'un dossier. |
 | [`tax_rates`](#tax_rates) | accounting | Dossier (RLS) | Taux de taxe daté. Un changement de taux crée une nouvelle version (l'ancienne reste applicable à ses dates) : les déclarations passées restent recalculables. |
+| [`ai_agent_run_events`](#ai_agent_run_events) | agents | Dossier (RLS) | Journal des transitions d'une exécution d'agent, en ajout seul (droits PostgreSQL) : qui a fait passer l'exécution d'un état à l'autre, quand et pourquoi. L'identifiant croissant donne l'ordre exact des transitions, même dans une seule transaction. |
+| [`ai_agent_runs`](#ai_agent_runs) | agents | Dossier (RLS) | Exécution d'un agent IA sur un objet du dossier : état persistant, bail du worker, réessais bornés, budgets consommés, politique et modèle figés à la création. |
 | [`ai_automation_settings`](#ai_automation_settings) | ai | Dossier (RLS) | Lot 7F : déclenchements automatiques de l'assistant IA, par dossier. Tout est désactivé par défaut ; chaque changement est audité. Un déclenchement automatique ne fait que **demander** ce qu'une personne aurait demandé d'un clic (lecture, proposition, catégorisation) : rien n'est validé ni appliqué en comptabilité. |
 | [`ai_proposals`](#ai_proposals) | ai | Dossier (RLS) | Lot 7B : proposition d'écriture rédigée par l'IA à partir de la lecture d'une pièce. Jamais appliquée seule : la personne la corrige puis la confirme, ce qui remplace le brouillon de l'écriture de la pièce (`applied_at`). |
 | [`ai_questions`](#ai_questions) | ai | Dossier (RLS) | Lot 7D : question en langage naturel sur les chiffres du dossier. L'IA ne produit qu'un plan (indicateur du catalogue, période, préfixe de compte) ; `answer` contient les chiffres **calculés par Kora** sur les écritures validées au moment de la réponse. Historique propre à chaque personne ; jamais supprimé par l'application. |
@@ -144,6 +146,56 @@ Modèle `TaxRate` — Dossier (RLS). Taux de taxe daté. Un changement de taux c
 | `verified_by_user_id` | UUID | oui | `users.id` |
 | `note` | TEXT | oui |  |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
+
+## Domaine `agents`
+
+### <a id="ai_agent_run_events"></a>`ai_agent_run_events`
+
+Modèle `AiAgentRunEvent` — Dossier (RLS). Journal des transitions d'une exécution d'agent, en ajout seul (droits PostgreSQL) : qui a fait passer l'exécution d'un état à l'autre, quand et pourquoi. L'identifiant croissant donne l'ordre exact des transitions, même dans une seule transaction.
+
+| Colonne | Type | Nul | Référence |
+|---|---|:-:|---|
+| `id` | BIGINT | non |  |
+| `tenant_id` | UUID | non | `ai_agent_runs.tenant_id`, `companies.id` |
+| `run_id` | UUID | non | `ai_agent_runs.id` |
+| `kind` | VARCHAR(32) | non |  |
+| `from_status` | VARCHAR(16) | oui |  |
+| `to_status` | VARCHAR(16) | non |  |
+| `actor` | VARCHAR(128) | non |  |
+| `detail` | JSONB | non |  |
+| `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
+
+### <a id="ai_agent_runs"></a>`ai_agent_runs`
+
+Modèle `AiAgentRun` — Dossier (RLS). Exécution d'un agent IA sur un objet du dossier : état persistant, bail du worker, réessais bornés, budgets consommés, politique et modèle figés à la création.
+
+| Colonne | Type | Nul | Référence |
+|---|---|:-:|---|
+| `id` | UUID | non |  |
+| `tenant_id` | UUID | non | `companies.id` |
+| `agent` | VARCHAR(64) | non |  |
+| `agent_version` | INTEGER | non |  |
+| `subject_key` | VARCHAR(160) | non |  |
+| `status` | VARCHAR(16) | non |  |
+| `policy_version` | VARCHAR(32) | non |  |
+| `model_digest` | VARCHAR(128) | oui |  |
+| `input_snapshot` | JSONB | non |  |
+| `requested_by_user_id` | UUID | oui | `users.id` |
+| `attempts` | INTEGER | non |  |
+| `max_attempts` | INTEGER | non |  |
+| `steps_used` | INTEGER | non |  |
+| `max_steps` | INTEGER | non |  |
+| `calls_used` | INTEGER | non |  |
+| `max_calls` | INTEGER | non |  |
+| `not_before` | TIMESTAMP WITH TIME ZONE | non |  |
+| `deadline_at` | TIMESTAMP WITH TIME ZONE | non |  |
+| `lease_owner` | VARCHAR(128) | oui |  |
+| `lease_expires_at` | TIMESTAMP WITH TIME ZONE | oui |  |
+| `heartbeat_at` | TIMESTAMP WITH TIME ZONE | oui |  |
+| `last_error_code` | VARCHAR(64) | oui |  |
+| `finished_at` | TIMESTAMP WITH TIME ZONE | oui |  |
+| `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
 ## Domaine `ai`
 

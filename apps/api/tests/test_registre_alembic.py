@@ -11,6 +11,7 @@ oublié échappait à la détection de dérive du schéma (cas `IntegrityRun`, #
 
 import ast
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -32,8 +33,14 @@ print(json.dumps(sorted(Base.metadata.tables)))
 
 def _tables(mode: str) -> set[str]:
     # Interpréteur courant et code constant : aucune entrée externe.
+    # Sources passées explicitement : le paquet n'a pas à être installé dans l'environnement.
+    chemin = os.pathsep.join(filter(None, [str(SRC.parent), os.environ.get("PYTHONPATH")]))
     sortie = subprocess.run(  # noqa: S603
-        [sys.executable, "-c", _TABLES, mode], capture_output=True, text=True, check=True
+        [sys.executable, "-c", _TABLES, mode],
+        capture_output=True,
+        text=True,
+        check=True,
+        env={**os.environ, "PYTHONPATH": chemin},
     ).stdout
     tables: list[str] = json.loads(sortie.strip().splitlines()[-1])
     return set(tables)

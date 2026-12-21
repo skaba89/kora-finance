@@ -188,6 +188,16 @@ class Settings(BaseSettings):
     ai_dsig_structured_max_tokens: int = Field(default=1024, ge=64, le=2048)
     ai_dsig_structured_timeout_seconds: int = Field(default=120, ge=5, le=600)
 
+    # --- Assistant IA, A03 : orchestrateur durable des agents (exécutions en base, bail
+    # du worker, réessais bornés). Coupe-circuit global : tant que
+    # KORA_AI_AGENTS_ENABLED n'est pas vrai, aucune exécution n'est créée ni lancée,
+    # quel que soit le dossier (le module « ai » du dossier reste exigé en plus).
+    ai_agents_enabled: bool = False
+    ai_agents_lease_seconds: int = Field(default=120, ge=15, le=1_800)
+    ai_agents_backoff_base_seconds: int = Field(default=30, ge=1, le=3_600)
+    ai_agents_backoff_max_seconds: int = Field(default=900, ge=1, le=86_400)
+    ai_agents_deadline_seconds: int = Field(default=3_600, ge=60, le=86_400)
+
     @model_validator(mode="after")
     def _check_settings(self) -> Self:
         self.web_public_url = self.web_public_url.rstrip("/")

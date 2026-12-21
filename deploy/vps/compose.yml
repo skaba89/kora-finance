@@ -46,6 +46,8 @@ x-api-env: &api-env
   # disabled = coupe-circuit global). Le mode dsig exige une clé dédiée au scope structured.
   KORA_AI_STRUCTURED_PROVIDER: ${KORA_AI_STRUCTURED_PROVIDER:-claude}
   KORA_AI_DSIG_STRUCTURED_KEY: ${KORA_AI_DSIG_STRUCTURED_KEY:-}
+  # A03 : orchestrateur des agents IA, coupe-circuit global (désactivé par défaut).
+  KORA_AI_AGENTS_ENABLED: ${KORA_AI_AGENTS_ENABLED:-false}
   KORA_WEB_PUBLIC_URL: https://${KORA_DOMAIN:?}
   # Emails : « disabled » tant qu'aucun fournisseur SMTP n'est configuré.
   KORA_EMAIL_BACKEND: ${KORA_EMAIL_BACKEND:-disabled}
