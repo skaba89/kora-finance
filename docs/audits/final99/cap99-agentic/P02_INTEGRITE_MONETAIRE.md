@@ -45,8 +45,8 @@ Les changements suivants modifient le contrat : régénération d'`openapi.json`
 | Lot | Champs | Écrans touchés |
 |---|---|---|
 | P02b ✅ (36 champs, PR ventes) | ventes : documents, lignes, règlements, affectations, remboursements, indicateurs, balance âgée, débiteurs, échéanciers clients | `/ventes/*` |
-| P02c | achats : documents, lignes, règlements, affectations, remboursements, balance âgée fournisseurs | `/achats/*` |
-| P02d | seuils de prévision de trésorerie | `/tresorerie/previsions` |
+| P02c ✅ | achats : documents, lignes, règlements, affectations, remboursements, balance âgée fournisseurs | `/achats/*` |
+| P02d ✅ (avec P02c) | seuils de prévision de trésorerie | `/tresorerie/previsions` |
 
 Chaque lot passe le champ en `Money`, adapte la lecture côté web (`formatMoney` et `sumAmounts` acceptent déjà des chaînes et des `BigInt`), retire les champs de la liste héritée et garde l'E2E vert.
 
@@ -71,3 +71,10 @@ Toute règle fiscale ou comptable reste **à valider par un expert-comptable gui
   - les comparaisons se font en `BigInt` ;
   - les actions envoient des chaînes.
 - La saisie reste bornée à 2^53 − 1 (`integerAmountInput`) : c'est le prochain point à lever, avec une saisie en chaîne de bout en bout.
+
+## P02c et P02d — achats et seuils de trésorerie (21-12)
+
+- Les 23 derniers champs passent en `Money`, et en `SignedMoney` pour le solde restant d'une facture fournisseur.
+- La liste héritée du garde-fou est **vide** : plus aucun montant n'est un entier JSON dans l'API.
+- Seuils de trésorerie : la saisie passe par `integerAmountInput` au lieu de `Number()`.
+  `Number()` acceptait « 1e3 » ou « 0x10 » comme seuil. Un seuil critique laissé vide vaut toujours 0.

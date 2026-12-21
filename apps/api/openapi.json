@@ -12822,8 +12822,10 @@
             "type": "integer"
           },
           "total_ttc": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Total Ttc",
-            "type": "integer"
+            "type": "string"
           }
         },
         "required": [
@@ -12848,8 +12850,10 @@
             "type": "object"
           },
           "grand_total_ttc": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Grand Total Ttc",
-            "type": "integer"
+            "type": "string"
           }
         },
         "required": [
@@ -15165,9 +15169,10 @@
       "PurchaseAllocationIn": {
         "properties": {
           "amount": {
-            "exclusiveMinimum": 0.0,
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Amount",
-            "type": "integer"
+            "type": "string"
           },
           "document_id": {
             "format": "uuid",
@@ -15185,8 +15190,10 @@
       "PurchaseAllocationOut": {
         "properties": {
           "amount": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Amount",
-            "type": "integer"
+            "type": "string"
           },
           "document_id": {
             "format": "uuid",
@@ -15579,7 +15586,9 @@
           "outstanding_ttc": {
             "anyOf": [
               {
-                "type": "integer"
+                "description": "Solde signé en unités mineures (positif = débiteur), en chaîne",
+                "pattern": "^-?(0|[1-9][0-9]*)$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -15653,16 +15662,22 @@
             "type": "string"
           },
           "total_ht": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Total Ht",
-            "type": "integer"
+            "type": "string"
           },
           "total_tax": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Total Tax",
-            "type": "integer"
+            "type": "string"
           },
           "total_ttc": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Total Ttc",
-            "type": "integer"
+            "type": "string"
           }
         },
         "required": [
@@ -15824,7 +15839,9 @@
           "outstanding_ttc": {
             "anyOf": [
               {
-                "type": "integer"
+                "description": "Solde signé en unités mineures (positif = débiteur), en chaîne",
+                "pattern": "^-?(0|[1-9][0-9]*)$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -15886,16 +15903,22 @@
             "type": "string"
           },
           "total_ht": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Total Ht",
-            "type": "integer"
+            "type": "string"
           },
           "total_tax": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Total Tax",
-            "type": "integer"
+            "type": "string"
           },
           "total_ttc": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Total Ttc",
-            "type": "integer"
+            "type": "string"
           }
         },
         "required": [
@@ -16076,9 +16099,10 @@
             "title": "Tax Rate Id"
           },
           "unit_price_ht": {
-            "minimum": 0.0,
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Unit Price Ht",
-            "type": "integer"
+            "type": "string"
           }
         },
         "required": [
@@ -16112,20 +16136,26 @@
             "type": "string"
           },
           "line_ht": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Line Ht",
-            "type": "integer"
+            "type": "string"
           },
           "line_no": {
             "title": "Line No",
             "type": "integer"
           },
           "line_tax": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Line Tax",
-            "type": "integer"
+            "type": "string"
           },
           "line_ttc": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Line Ttc",
-            "type": "integer"
+            "type": "string"
           },
           "quantity": {
             "title": "Quantity",
@@ -16166,8 +16196,10 @@
             "title": "Tax Rate Id"
           },
           "unit_price_ht": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Unit Price Ht",
-            "type": "integer"
+            "type": "string"
           }
         },
         "required": [
@@ -17198,8 +17230,10 @@
           "amount": {
             "anyOf": [
               {
-                "exclusiveMinimum": 0.0,
-                "type": "integer"
+                "description": "Montant entier en unités mineures, sous forme de chaîne",
+                "gt": 0,
+                "pattern": "^(0|[1-9][0-9]*)$",
+                "type": "string"
               },
               {
                 "type": "null"
@@ -17278,8 +17312,10 @@
             "type": "array"
           },
           "amount": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Amount",
-            "type": "integer"
+            "type": "string"
           },
           "created_at": {
             "title": "Created At",
@@ -17410,9 +17446,10 @@
         "description": "Remboursement saisi (lot B-3) : une part du reste non affecté d'un\ndécaissement rendue par le fournisseur — jamais au-delà du disponible\ncontrôlé sous verrou (montant - affectations - remboursements saisis).",
         "properties": {
           "amount": {
-            "exclusiveMinimum": 0.0,
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Amount",
-            "type": "integer"
+            "type": "string"
           },
           "method": {
             "enum": [
@@ -17468,8 +17505,10 @@
         "description": "Remboursement reçu d'un fournisseur (lot B-3).",
         "properties": {
           "amount": {
+            "description": "Montant entier en unités mineures, sous forme de chaîne",
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Amount",
-            "type": "integer"
+            "type": "string"
           },
           "created_at": {
             "title": "Created At",
@@ -19710,9 +19749,9 @@
         "properties": {
           "critical_floor_minor": {
             "description": "Seuil critique, unités mineures",
-            "minimum": 0.0,
+            "pattern": "^(0|[1-9][0-9]*)$",
             "title": "Critical Floor Minor",
-            "type": "integer"
+            "type": "string"
           },
           "default_horizon_days": {
             "default": 90,
@@ -19726,8 +19765,10 @@
           "warning_floor_minor": {
             "anyOf": [
               {
-                "minimum": 0.0,
-                "type": "integer"
+                "description": "Montant entier en unités mineures, sous forme de chaîne",
+                "ge": 0,
+                "pattern": "^(0|[1-9][0-9]*)$",
+                "type": "string"
               },
               {
                 "type": "null"

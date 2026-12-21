@@ -3,9 +3,8 @@
 Règle du 2026-10-24 : les montants circulent en chaînes de chiffres (`Money`,
 `SignedMoney`), car JavaScript arrondit sans prévenir au-delà de 2^53 - 1.
 Relevé FINAL99 du 21-12 : 58 champs de montant hérités (ventes, achats,
-échéanciers, seuils de trésorerie) sont encore typés en entier JSON. Ce test fige
-cette liste : aucun nouveau champ de montant ne peut être un entier, et un champ
-migré vers une chaîne doit être retiré de la liste (elle ne fait que décroître).
+échéanciers, seuils de trésorerie) étaient typés en entier JSON ; ils sont passés
+en chaînes (P02b, P02c). Ce test interdit tout retour d'un montant en entier.
 """
 
 import re
@@ -21,34 +20,9 @@ MONEY_NAME = re.compile(
 )
 NOT_MONEY = re.compile(r"_bp(_|$)|(_count|_days|_rate)$|^total$|^unreadable_amounts$")
 
-# Dette héritée au 21-12, à résorber par domaine (P02b et suivants). Ne rien ajouter.
-LEGACY_INTEGER_MONEY = frozenset(
-    {
-        "PayablesAgingBucketOut.total_ttc",
-        "PayablesAgingOut.grand_total_ttc",
-        "PurchaseAllocationIn.amount",
-        "PurchaseAllocationOut.amount",
-        "PurchaseDocumentDetailOut.outstanding_ttc",
-        "PurchaseDocumentDetailOut.total_ht",
-        "PurchaseDocumentDetailOut.total_tax",
-        "PurchaseDocumentDetailOut.total_ttc",
-        "PurchaseDocumentOut.outstanding_ttc",
-        "PurchaseDocumentOut.total_ht",
-        "PurchaseDocumentOut.total_tax",
-        "PurchaseDocumentOut.total_ttc",
-        "PurchaseLineIn.unit_price_ht",
-        "PurchaseLineOut.line_ht",
-        "PurchaseLineOut.line_tax",
-        "PurchaseLineOut.line_ttc",
-        "PurchaseLineOut.unit_price_ht",
-        "PurchasePaymentIn.amount",
-        "PurchasePaymentOut.amount",
-        "PurchaseRefundIn.amount",
-        "PurchaseRefundOut.amount",
-        "SettingsIn.critical_floor_minor",
-        "SettingsIn.warning_floor_minor",
-    }
-)
+# Dette héritée au 21-12 (58 champs), entièrement résorbée par P02b (ventes) et P02c
+# (achats, seuils de trésorerie). Reste vide : tout montant est une chaîne.
+LEGACY_INTEGER_MONEY: frozenset[str] = frozenset()
 
 
 def _types(prop: dict[str, Any]) -> set[str]:

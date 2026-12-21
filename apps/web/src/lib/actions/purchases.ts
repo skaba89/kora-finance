@@ -38,7 +38,8 @@ export async function createPurchaseDocumentAction(
       body: {
         doc_kind: kind,
         partner_id: partnerId,
-        lines,
+        // Montants entiers transmis en chaîne de chiffres (type Money de l'API).
+        lines: lines.map((line) => ({ ...line, unit_price_ht: String(line.unit_price_ht) })),
         due_on: field(formData, "due_on") || undefined,
         reference: field(formData, "reference") || undefined,
         notes: field(formData, "notes") || undefined,
@@ -131,7 +132,7 @@ export async function createPurchasePaymentAction(
           | "CHECK"
           | "CARD"
           | "OTHER",
-        allocations: [{ document_id: documentId, amount: amount }],
+        allocations: [{ document_id: documentId, amount: String(amount) }],
         reference: field(formData, "reference") || undefined,
         notes: field(formData, "notes") || undefined,
       },
@@ -225,7 +226,7 @@ export async function createAdvanceAction(
           | "CARD"
           | "OTHER",
         allocations: [],
-        amount: amount,
+        amount: String(amount),
         partner_id: partnerId,
         reference: field(formData, "reference") || undefined,
         notes: field(formData, "notes") || undefined,
@@ -256,7 +257,7 @@ export async function allocatePurchasePaymentAction(
     "/api/v1/companies/{company_id}/purchase-payments/{payment_id}/allocations",
     {
       params: { path: { company_id: companyId, payment_id: paymentId } },
-      body: { allocations: [{ document_id: documentId, amount: target }] },
+      body: { allocations: [{ document_id: documentId, amount: String(target) }] },
     },
   );
   if (!response.ok) return failure(error);
@@ -290,7 +291,7 @@ export async function refundPurchasePaymentAction(
           | "CHECK"
           | "CARD"
           | "OTHER",
-        amount: amount,
+        amount: String(amount),
         reference: field(formData, "reference") || undefined,
         notes: field(formData, "notes") || undefined,
       },

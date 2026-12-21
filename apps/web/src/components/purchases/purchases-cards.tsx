@@ -37,7 +37,7 @@ export function PurchasesAgingCard({
       </CardHeader>
       <CardContent>
         <div className="mb-4 max-w-sm"><KpiCard primary icon={ReceiptText} label={t.purchases.agingTotal} value={formatMoney(aging.grand_total_ttc, currency)} /></div>
-        {aging.grand_total_ttc === 0 ? (
+        {aging.grand_total_ttc === "0" ? (
           <p className="text-muted-foreground text-sm">{t.purchases.agingEmpty}</p>
         ) : (
           <DataTable label={t.purchases.agingTitle}>

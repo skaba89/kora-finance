@@ -16,7 +16,7 @@ from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, Field, model_validator
 
 from kora.accounting.entries import Actor
-from kora.api.v1.common import WRITE_ERRORS, Limit, Money, Offset, RequestBody
+from kora.api.v1.common import WRITE_ERRORS, Limit, Money, Offset, RequestBody, SignedMoney
 from kora.auth.deps import Ctx, DbSession
 from kora.core.errors import ErrorResponse
 from kora.models.common import utcnow
@@ -49,7 +49,7 @@ class PurchaseLineIn(BaseModel):
     # Quantité en millièmes : 2,5 kg = 2500 (jamais de flottant).
     quantity: Annotated[int, Field(gt=0)]
     # Prix unitaire HT en unités mineures de la devise du dossier.
-    unit_price_ht: Annotated[int, Field(ge=0)]
+    unit_price_ht: Annotated[Money, Field(ge=0)]
     discount_bp: Annotated[int, Field(default=0, ge=0, le=10_000)]
     tax_rate_id: uuid.UUID | None = None
     tax_exempt_reason: Annotated[str | None, Field(max_length=200)] = None
@@ -62,15 +62,15 @@ class PurchaseLineOut(BaseModel):
     line_no: int
     label: str
     quantity: int
-    unit_price_ht: int
+    unit_price_ht: Money
     discount_bp: int
     tax_rate_id: uuid.UUID | None
     tax_bp_snapshot: int | None
     tax_exempt_reason: str | None
     account_id: uuid.UUID | None
-    line_ht: int
-    line_tax: int
-    line_ttc: int
+    line_ht: Money
+    line_tax: Money
+    line_ttc: Money
 
 
 class PurchaseDocumentOut(BaseModel):
@@ -83,16 +83,16 @@ class PurchaseDocumentOut(BaseModel):
     partner_id: uuid.UUID
     reference: str | None
     currency: str
-    total_ht: int
-    total_tax: int
-    total_ttc: int
+    total_ht: Money
+    total_tax: Money
+    total_ttc: Money
     notes: str | None
     origin_document_id: uuid.UUID | None
     reverses_document_id: uuid.UUID | None
     created_at: str
     # Solde restant dû et statut de paiement : remplis uniquement pour une
     # facture émise ; None ailleurs (brouillon, avoir, facture annulée).
-    outstanding_ttc: int | None = None
+    outstanding_ttc: SignedMoney | None = None
     payment_status: PaymentStatusParam | None = None
     # Écriture validée qui porte le document en comptabilité : NULL tant
     # que le comptable n'a pas comptabilisé — jamais automatique.
@@ -376,7 +376,7 @@ def cancel_invoice(
 
 class PurchaseAllocationIn(BaseModel):
     document_id: uuid.UUID
-    amount: Annotated[int, Field(gt=0)]
+    amount: Annotated[Money, Field(gt=0)]
 
 
 class PurchasePaymentIn(RequestBody):
@@ -391,7 +391,7 @@ class PurchasePaymentIn(RequestBody):
     allocations: Annotated[list[PurchaseAllocationIn], Field(default=[], max_length=50)]
     reference: Annotated[str | None, Field(max_length=100)] = None
     notes: Annotated[str | None, Field(max_length=2000)] = None
-    amount: Annotated[int | None, Field(gt=0)] = None
+    amount: Annotated[Money | None, Field(gt=0)] = None
     partner_id: uuid.UUID | None = None
 
 
@@ -402,7 +402,7 @@ class PurchaseRefundIn(RequestBody):
 
     refunded_on: date
     method: PaymentMethodParam
-    amount: Annotated[int, Field(gt=0)]
+    amount: Annotated[Money, Field(gt=0)]
     reference: Annotated[str | None, Field(max_length=100)] = None
     notes: Annotated[str | None, Field(max_length=2000)] = None
 
@@ -417,7 +417,7 @@ class PurchaseAllocationTargetsIn(RequestBody):
 
 class PurchaseAllocationOut(BaseModel):
     document_id: uuid.UUID
-    amount: int
+    amount: Money
     # Écriture qui couvre cette affectation (règlement posté ou transfert
     # d'avance) : NULL tant que non couverte (lot B-3).
     entry_id: uuid.UUID | None = None
@@ -432,7 +432,7 @@ class PurchaseRefundOut(BaseModel):
     method: PaymentMethodParam
     reference: str | None
     notes: str | None
-    amount: int
+    amount: Money
     currency: str
     entry_id: uuid.UUID | None = None
     created_at: str
@@ -444,7 +444,7 @@ class PurchasePaymentOut(BaseModel):
     method: PaymentMethodParam
     reference: str | None
     notes: str | None
-    amount: int
+    amount: Money
     currency: str
     partner_id: uuid.UUID
     fiscal_year_id: uuid.UUID
@@ -465,7 +465,7 @@ class PurchasePaymentsOut(BaseModel):
 
 class PayablesAgingBucketOut(BaseModel):
     count: int
-    total_ttc: int
+    total_ttc: Money
 
 
 class PayablesAgingOut(BaseModel):
@@ -474,7 +474,7 @@ class PayablesAgingOut(BaseModel):
 
     as_of: str
     buckets: dict[str, PayablesAgingBucketOut]
-    grand_total_ttc: int
+    grand_total_ttc: Money
 
 
 class PayablesKpisOut(BaseModel):

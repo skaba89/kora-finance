@@ -10750,8 +10750,11 @@ export interface components {
         PayablesAgingBucketOut: {
             /** Count */
             count: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
         };
         /**
          * PayablesAgingOut
@@ -10765,8 +10768,11 @@ export interface components {
             buckets: {
                 [key: string]: components["schemas"]["PayablesAgingBucketOut"];
             };
-            /** Grand Total Ttc */
-            grand_total_ttc: number;
+            /**
+             * Grand Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            grand_total_ttc: string;
         };
         /**
          * PayablesKpisOut
@@ -11785,8 +11791,11 @@ export interface components {
         };
         /** PurchaseAllocationIn */
         PurchaseAllocationIn: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /**
              * Document Id
              * Format: uuid
@@ -11795,8 +11804,11 @@ export interface components {
         };
         /** PurchaseAllocationOut */
         PurchaseAllocationOut: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /**
              * Document Id
              * Format: uuid
@@ -11920,7 +11932,7 @@ export interface components {
             /** Origin Document Id */
             origin_document_id: string | null;
             /** Outstanding Ttc */
-            outstanding_ttc?: number | null;
+            outstanding_ttc?: string | null;
             /**
              * Partner Id
              * Format: uuid
@@ -11941,12 +11953,21 @@ export interface components {
              * @enum {string}
              */
             status: "DRAFT" | "ISSUED" | "CANCELLED";
-            /** Total Ht */
-            total_ht: number;
-            /** Total Tax */
-            total_tax: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ht: string;
+            /**
+             * Total Tax
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_tax: string;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
         };
         /**
          * PurchaseDocumentEntryIn
@@ -11997,7 +12018,7 @@ export interface components {
             /** Origin Document Id */
             origin_document_id: string | null;
             /** Outstanding Ttc */
-            outstanding_ttc?: number | null;
+            outstanding_ttc?: string | null;
             /**
              * Partner Id
              * Format: uuid
@@ -12014,12 +12035,21 @@ export interface components {
              * @enum {string}
              */
             status: "DRAFT" | "ISSUED" | "CANCELLED";
-            /** Total Ht */
-            total_ht: number;
-            /** Total Tax */
-            total_tax: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ht: string;
+            /**
+             * Total Tax
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_tax: string;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
         };
         /**
          * PurchaseDocumentUpdate
@@ -12069,8 +12099,11 @@ export interface components {
             tax_exempt_reason?: string | null;
             /** Tax Rate Id */
             tax_rate_id?: string | null;
-            /** Unit Price Ht */
-            unit_price_ht: number;
+            /**
+             * Unit Price Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            unit_price_ht: string;
         };
         /** PurchaseLineOut */
         PurchaseLineOut: {
@@ -12080,14 +12113,23 @@ export interface components {
             discount_bp: number;
             /** Label */
             label: string;
-            /** Line Ht */
-            line_ht: number;
+            /**
+             * Line Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            line_ht: string;
             /** Line No */
             line_no: number;
-            /** Line Tax */
-            line_tax: number;
-            /** Line Ttc */
-            line_ttc: number;
+            /**
+             * Line Tax
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            line_tax: string;
+            /**
+             * Line Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            line_ttc: string;
             /** Quantity */
             quantity: number;
             /** Tax Bp Snapshot */
@@ -12096,8 +12138,11 @@ export interface components {
             tax_exempt_reason: string | null;
             /** Tax Rate Id */
             tax_rate_id: string | null;
-            /** Unit Price Ht */
-            unit_price_ht: number;
+            /**
+             * Unit Price Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            unit_price_ht: string;
         };
         /** PurchaseOrderApproveIn */
         PurchaseOrderApproveIn: {
@@ -12443,7 +12488,7 @@ export interface components {
              */
             allocations: components["schemas"]["PurchaseAllocationIn"][];
             /** Amount */
-            amount?: number | null;
+            amount?: string | null;
             /**
              * Method
              * @enum {string}
@@ -12465,8 +12510,11 @@ export interface components {
         PurchasePaymentOut: {
             /** Allocations */
             allocations: components["schemas"]["PurchaseAllocationOut"][];
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /** Created At */
             created_at: string;
             /** Currency */
@@ -12518,8 +12566,11 @@ export interface components {
          *     contrôlé sous verrou (montant - affectations - remboursements saisis).
          */
         PurchaseRefundIn: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /**
              * Method
              * @enum {string}
@@ -12540,8 +12591,11 @@ export interface components {
          * @description Remboursement reçu d'un fournisseur (lot B-3).
          */
         PurchaseRefundOut: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /** Created At */
             created_at: string;
             /** Currency */
@@ -13488,7 +13542,7 @@ export interface components {
              * Critical Floor Minor
              * @description Seuil critique, unités mineures
              */
-            critical_floor_minor: number;
+            critical_floor_minor: string;
             /**
              * Default Horizon Days
              * @default 90
@@ -13500,7 +13554,7 @@ export interface components {
              * Warning Floor Minor
              * @description Seuil de surveillance (>= seuil critique), NULL pour désactiver
              */
-            warning_floor_minor?: number | null;
+            warning_floor_minor?: string | null;
         };
         /** SettingsOut */
         SettingsOut: {
