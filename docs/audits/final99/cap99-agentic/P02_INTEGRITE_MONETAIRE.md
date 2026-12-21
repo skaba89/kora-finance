@@ -1,0 +1,63 @@
+# P02 — Intégrité monétaire : relevé du 21-12 et plan de résorption
+
+Base : `main` à `a0ddcec` (CI 9/9 verte).
+
+## Règles du dépôt
+
+- Montants en entiers, en unités mineures, avec la devise sur chaque ligne (`BIGINT` en base).
+- Dans l'API, les montants circulent en **chaînes de chiffres** (`Money`, `SignedMoney`), décision du 2026-10-24.
+  La raison : JavaScript arrondit sans prévenir au-delà de 2^53 − 1.
+
+## Constat
+
+| Contrôle | Résultat |
+|---|---|
+| `float` sur un montant, côté API (`src/kora`) | aucun (les seuls `float` sont des délais, des scores OCR et des dimensions de PDF) |
+| Montant en `number` (flottant) dans le contrat OpenAPI | aucun |
+| Montants en chaîne dans le contrat | plus de 100 champs |
+| **Montants en entier JSON dans le contrat** | **58 champs** : ventes, achats, règlements, remboursements, affectations, échéanciers, balance âgée, indicateurs de recouvrement, seuils de trésorerie |
+| Côté web, saisie vers ces champs | protégée : `integerAmountInput` / `safeIntegerAmount` refusent les nombres au-delà de 2^53 − 1, ainsi que les exposants, signes et décimales |
+| Côté web, réponses de ces champs | **non protégées** : `JSON.parse` arrondit en silence un montant supérieur à 2^53 − 1 avant que `formatMoney` ne le reçoive |
+
+**Exposition.** Le seuil de 2^53 − 1 unités mineures représente environ 9 × 10^15 GNF.
+Il est hors de portée d'une PME, mais la règle du projet n'admet aucune exception.
+Le défaut est donc qualifié de **dette de contrat**, pas d'incident.
+
+## Garde-fou livré (P02a)
+
+Le test `apps/api/tests/test_p02_montants_contrat.py` lit le contrat généré par l'application et vérifie :
+
+- qu'aucun nouveau champ de montant n'est un entier JSON ;
+- que la liste héritée ne fait que décroître : un champ migré doit en être retiré ;
+- qu'aucun montant n'est un flottant ;
+- que le filtre reconnaît bien les montants en chaîne (plus de 100 champs).
+
+Le filtre exclut :
+
+- les taux en points de base (`*_bp`, `*_bp_snapshot`) ;
+- les compteurs ;
+- les totaux de pagination.
+
+## Résorption proposée
+
+Les changements suivants modifient le contrat : régénération d'`openapi.json` et de `schema.ts`, puis adaptation du web.
+
+| Lot | Champs | Écrans touchés |
+|---|---|---|
+| P02b | ventes : documents, lignes, règlements, affectations, remboursements, indicateurs, balance âgée, débiteurs | `/ventes/*` |
+| P02c | achats : documents, lignes, règlements, affectations, remboursements, balance âgée fournisseurs | `/achats/*` |
+| P02d | échéanciers clients et seuils de prévision de trésorerie | `/ventes/echeanciers`, `/tresorerie/previsions` |
+
+Chaque lot passe le champ en `Money`, adapte la lecture côté web (`formatMoney` et `sumAmounts` acceptent déjà des chaînes et des `BigInt`), retire les champs de la liste héritée et garde l'E2E vert.
+
+## Reste à couvrir dans P02
+
+Ces points sont à traiter dans des PR courtes, avec des tests de valeurs limites :
+
+- l'arrondi HT + TVA = TTC ;
+- l'imputation multi-comptes ;
+- l'extourne ;
+- la clôture ;
+- les exports Excel (Decimal).
+
+Toute règle fiscale ou comptable reste **à valider par un expert-comptable guinéen**.
