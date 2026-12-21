@@ -176,6 +176,22 @@ d'atteinte sur CPU. **Aucune activation n'est proposée** : un seul cas ne quali
 rien. Prochaine étape : corpus de 120 cas fictifs avec le 4B et le 8B, hors heures
 d'usage, avec l'accord de DSIG.
 
+## 0 sexies. Schéma `kora.piece_extraction` v2 (21-12, soir)
+
+La v2 (#562) borne chaque chaîne dans le schéma, dont `explanation` à 300 caractères. Elle a été comparée à la v1 avec `qwen3:8b` déjà chargé, sur le même cas et l'une après l'autre. La mesure n'a démarré qu'avec une charge de l'hôte sous 1,5 (0,86 au départ), mais d'autres applications de Contabo l'ont fait remonter pendant l'essai.
+
+| Variante | Durée | Jetons sortis | Exactitude |
+|---|---|---|---|
+| v2 (bornée) | 577 s | 221 | tous les champs justes ; nature `FOURNITURES` |
+| v1 | 658 s | 220 | tous les champs justes ; nature `FOURNITURES` |
+
+**Lecture.**
+- **Pas de gain mesurable de la v2 sur ce cas.** Le modèle écrivait déjà une explication de moins de 300 caractères, et les deux variantes sortent le même nombre de jetons. L'écart de durée vient de la charge de l'hôte, pas du schéma. La borne reste utile comme garde-fou contre une réponse qui s'emballe.
+- **La latence dépend fortement des autres applications de Contabo.** Le même cas a pris 271 s le matin et près de 10 minutes le soir. Un premier essai, lancé avec une charge de 4,7, a dépassé le délai de 400 s du script ; il est écarté.
+- Un usage même en tâche de fond exigerait une machine dédiée ou un créneau réservé : décision de DSIG.
+
+La passerelle en service est restée prête pendant tous les essais, avec `qwen3:8b` résident, et le moteur est revenu au repos après chaque essai.
+
 ## 1. Inventaire à relever (lecture seule, avec accès autorisé)
 
 Sur `dsig-ai-node-01`, sans décharger ni redémarrer quoi que ce soit, sans afficher
