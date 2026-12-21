@@ -4,6 +4,23 @@
 qualifié pour la tâche `structured`.** Les chiffres historiques (8B à 5–6 jetons/s, ~15,9 s à
 chaud) ne prouvent aucun SLA et ne sont pas repris comme résultats.
 
+## 0. Premier relevé par le tunnel privé (21-12, lecture seule)
+
+Tunnel existant `dsig-ai-link` sur le VPS OVH : `127.0.0.1:18081` → Contabo
+`127.0.0.1:18080` (passerelle). Aucun port ouvert ni élargi.
+
+| Contrôle | Résultat |
+|---|---|
+| `GET /healthz` | 200 `{"status":"ok"}` (41 ms) |
+| `GET /readyz` | 200, `model: qwen3:8b`, contrôles `ollama`, `model`, `keys` : ok |
+| `GET /v1/models` sans clé | 401 (authentification exigée) |
+| `POST /v1/structured` | route absente de la version déployée (A01 non fusionnée) |
+
+**Écart constaté** : le modèle par défaut déployé est `qwen3:8b`, alors que le registre
+versionné du dépôt désigne `qwen3:4b-q4_K_M` et ne référence pas le 8B. Il faut donc un
+registre opérateur (`MODELS_FILE`) ou une configuration différente du dépôt : à relever
+(section 1) avant toute qualification.
+
 ## 1. Inventaire à relever (lecture seule, avec accès autorisé)
 
 Sur `dsig-ai-node-01`, sans décharger ni redémarrer quoi que ce soit, sans afficher
