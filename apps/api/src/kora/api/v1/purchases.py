@@ -16,7 +16,7 @@ from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, Field, model_validator
 
 from kora.accounting.entries import Actor
-from kora.api.v1.common import WRITE_ERRORS, Limit, Offset, RequestBody
+from kora.api.v1.common import WRITE_ERRORS, Limit, Money, Offset, RequestBody, SignedMoney
 from kora.auth.deps import Ctx, DbSession
 from kora.core.errors import ErrorResponse
 from kora.models.common import utcnow
@@ -27,7 +27,7 @@ from kora.models.purchases import (
     PurchasePaymentAllocation,
     PurchaseRefund,
 )
-from kora.purchases import accounting, payments, service
+from kora.purchases import accounting, kpis, payments, service
 from kora.purchases.payments import PaymentStatus
 from kora.purchases.service import DocumentData, LineData
 from kora.tenancy.deps import EntriesPost, PurchasesManage, PurchasesRead, TenantContext
@@ -49,24 +49,28 @@ class PurchaseLineIn(BaseModel):
     # Quantité en millièmes : 2,5 kg = 2500 (jamais de flottant).
     quantity: Annotated[int, Field(gt=0)]
     # Prix unitaire HT en unités mineures de la devise du dossier.
-    unit_price_ht: Annotated[int, Field(ge=0)]
+    unit_price_ht: Annotated[Money, Field(ge=0)]
     discount_bp: Annotated[int, Field(default=0, ge=0, le=10_000)]
     tax_rate_id: uuid.UUID | None = None
     tax_exempt_reason: Annotated[str | None, Field(max_length=200)] = None
+    # Compte de charges (6) ou d'immobilisation (2) propre à la ligne ; absent = compte du
+    # document.
+    account_id: uuid.UUID | None = None
 
 
 class PurchaseLineOut(BaseModel):
     line_no: int
     label: str
     quantity: int
-    unit_price_ht: int
+    unit_price_ht: Money
     discount_bp: int
     tax_rate_id: uuid.UUID | None
     tax_bp_snapshot: int | None
     tax_exempt_reason: str | None
-    line_ht: int
-    line_tax: int
-    line_ttc: int
+    account_id: uuid.UUID | None
+    line_ht: Money
+    line_tax: Money
+    line_ttc: Money
 
 
 class PurchaseDocumentOut(BaseModel):
@@ -79,16 +83,16 @@ class PurchaseDocumentOut(BaseModel):
     partner_id: uuid.UUID
     reference: str | None
     currency: str
-    total_ht: int
-    total_tax: int
-    total_ttc: int
+    total_ht: Money
+    total_tax: Money
+    total_ttc: Money
     notes: str | None
     origin_document_id: uuid.UUID | None
     reverses_document_id: uuid.UUID | None
     created_at: str
     # Solde restant dû et statut de paiement : remplis uniquement pour une
     # facture émise ; None ailleurs (brouillon, avoir, facture annulée).
-    outstanding_ttc: int | None = None
+    outstanding_ttc: SignedMoney | None = None
     payment_status: PaymentStatusParam | None = None
     # Écriture validée qui porte le document en comptabilité : NULL tant
     # que le comptable n'a pas comptabilisé — jamais automatique.
@@ -176,6 +180,7 @@ def _data(body: PurchaseDocumentCreate) -> DocumentData:
                 discount_bp=line.discount_bp,
                 tax_rate_id=line.tax_rate_id,
                 tax_exempt_reason=line.tax_exempt_reason,
+                account_id=line.account_id,
             )
             for line in body.lines
         ),
@@ -197,6 +202,7 @@ def _line_out(line: PurchaseDocumentLine) -> PurchaseLineOut:
         tax_rate_id=line.tax_rate_id,
         tax_bp_snapshot=line.tax_bp_snapshot,
         tax_exempt_reason=line.tax_exempt_reason,
+        account_id=line.account_id,
         line_ht=line.line_ht,
         line_tax=line.line_tax,
         line_ttc=line.line_ttc,
@@ -317,6 +323,7 @@ def update_document(
                 discount_bp=line.discount_bp,
                 tax_rate_id=line.tax_rate_id,
                 tax_exempt_reason=line.tax_exempt_reason,
+                account_id=line.account_id,
             )
             for line in body.lines
         )
@@ -369,7 +376,7 @@ def cancel_invoice(
 
 class PurchaseAllocationIn(BaseModel):
     document_id: uuid.UUID
-    amount: Annotated[int, Field(gt=0)]
+    amount: Annotated[Money, Field(gt=0)]
 
 
 class PurchasePaymentIn(RequestBody):
@@ -384,7 +391,7 @@ class PurchasePaymentIn(RequestBody):
     allocations: Annotated[list[PurchaseAllocationIn], Field(default=[], max_length=50)]
     reference: Annotated[str | None, Field(max_length=100)] = None
     notes: Annotated[str | None, Field(max_length=2000)] = None
-    amount: Annotated[int | None, Field(gt=0)] = None
+    amount: Annotated[Money | None, Field(gt=0)] = None
     partner_id: uuid.UUID | None = None
 
 
@@ -395,7 +402,7 @@ class PurchaseRefundIn(RequestBody):
 
     refunded_on: date
     method: PaymentMethodParam
-    amount: Annotated[int, Field(gt=0)]
+    amount: Annotated[Money, Field(gt=0)]
     reference: Annotated[str | None, Field(max_length=100)] = None
     notes: Annotated[str | None, Field(max_length=2000)] = None
 
@@ -410,7 +417,7 @@ class PurchaseAllocationTargetsIn(RequestBody):
 
 class PurchaseAllocationOut(BaseModel):
     document_id: uuid.UUID
-    amount: int
+    amount: Money
     # Écriture qui couvre cette affectation (règlement posté ou transfert
     # d'avance) : NULL tant que non couverte (lot B-3).
     entry_id: uuid.UUID | None = None
@@ -425,7 +432,7 @@ class PurchaseRefundOut(BaseModel):
     method: PaymentMethodParam
     reference: str | None
     notes: str | None
-    amount: int
+    amount: Money
     currency: str
     entry_id: uuid.UUID | None = None
     created_at: str
@@ -437,7 +444,7 @@ class PurchasePaymentOut(BaseModel):
     method: PaymentMethodParam
     reference: str | None
     notes: str | None
-    amount: int
+    amount: Money
     currency: str
     partner_id: uuid.UUID
     fiscal_year_id: uuid.UUID
@@ -458,7 +465,7 @@ class PurchasePaymentsOut(BaseModel):
 
 class PayablesAgingBucketOut(BaseModel):
     count: int
-    total_ttc: int
+    total_ttc: Money
 
 
 class PayablesAgingOut(BaseModel):
@@ -467,7 +474,21 @@ class PayablesAgingOut(BaseModel):
 
     as_of: str
     buckets: dict[str, PayablesAgingBucketOut]
-    grand_total_ttc: int
+    grand_total_ttc: Money
+
+
+class PayablesKpisOut(BaseModel):
+    """Indicateurs des dettes fournisseurs au jour demandé : encours, part
+    échue et DPO en jours d'achats, calculés depuis les mêmes soldes que
+    l'échéancier fournisseurs. Montants en chaînes (type `Money`)."""
+
+    as_of: str
+    lookback_days: int
+    outstanding_ttc: Money
+    overdue_ttc: Money
+    overdue_share_bp: int
+    dpo_days: int
+    purchased_ttc: Money
 
 
 def _payment_data(body: PurchasePaymentIn) -> payments.PaymentData:
@@ -759,4 +780,30 @@ def payables_aging(
             for cle, b in body.buckets.items()
         },
         grand_total_ttc=body.grand_total_ttc,
+    )
+
+
+@router.get("/payables/kpis", responses={404: {"model": ErrorResponse}})
+def payables_kpis(
+    tenant: PurchasesRead,
+    db: DbSession,
+    as_of: date | None = None,
+    lookback_days: Annotated[int | None, Query(ge=7, le=365)] = None,
+) -> PayablesKpisOut:
+    """Indicateurs des dettes fournisseurs au jour demandé (aujourd'hui par
+    défaut), fenêtre de mesure de 7 à 365 jours (90 par défaut)."""
+    body = kpis.payables_kpis(
+        db,
+        tenant.company_id,
+        as_of or utcnow().date(),
+        lookback_days if lookback_days is not None else kpis.DEFAULT_LOOKBACK_DAYS,
+    )
+    return PayablesKpisOut(
+        as_of=body.as_of.isoformat(),
+        lookback_days=body.lookback_days,
+        outstanding_ttc=body.outstanding_ttc,
+        overdue_ttc=body.overdue_ttc,
+        overdue_share_bp=body.overdue_share_bp,
+        dpo_days=body.dpo_days,
+        purchased_ttc=body.purchased_ttc,
     )

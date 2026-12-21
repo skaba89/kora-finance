@@ -60,10 +60,10 @@ def _export(
         ctx=ctx,
         account_id=account_id,
     )
-    return _file_response(exported)
+    return file_response(exported)
 
 
-def _file_response(exported: ExportFile) -> Response:
+def file_response(exported: ExportFile) -> Response:
     return Response(
         content=exported.content,
         media_type=exported.media_type,
@@ -184,7 +184,7 @@ def _advanced(
         file_format=file_format,
         ctx=ctx,
     )
-    return _file_response(exported)
+    return file_response(exported)
 
 
 _ADVANCED_MODULES: dict[AdvancedKind, Module] = {
@@ -211,6 +211,37 @@ def export_analytic(
     return _advanced(
         tenant, db, ctx, kind="analytique", resource_id=fiscal_year_id, file_format=file_format
     )
+
+
+@router.get("/analytic-axis", response_class=Response, responses=_FILE)
+def export_analytic_axis(
+    tenant: EntriesRead,
+    db: DbSession,
+    ctx: Ctx,
+    fiscal_year_id: uuid.UUID,
+    axis_id: uuid.UUID,
+    file_format: FileFormat,
+    date_from: date | None = None,
+    date_to: date | None = None,
+    value_id: Annotated[
+        list[uuid.UUID] | None, Query(max_length=200, description="Valeurs de l'axe ; toutes sinon")
+    ] = None,
+) -> Response:
+    """Marge par valeur d'un seul axe analytique (module Analytique requis)."""
+    require_enabled_module(db, tenant.company_id, Module.ANALYTICS)
+    exported = service.generate_axis_report(
+        db,
+        tenant.user,
+        tenant.company_id,
+        axis_id,
+        fiscal_year_id=fiscal_year_id,
+        date_from=date_from,
+        date_to=date_to,
+        value_ids=value_id or [],
+        file_format=file_format,
+        ctx=ctx,
+    )
+    return file_response(exported)
 
 
 @router.get(

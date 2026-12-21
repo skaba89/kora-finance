@@ -1,12 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompany, fillLine, registerAndLogin } from "./helpers";
+import { createCompany, fillLine, openCompanyMenu, registerAndLogin } from "./helpers";
 
 test("saisie d'une écriture équilibrée, validation numérotée puis contre-passation", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
   await registerAndLogin(page);
   const companyId = await createCompany(page, "Pharmacie de Matam SARL");
 
+  await openCompanyMenu(page);
   await page.getByRole("link", { name: "Écritures", exact: true }).click();
   await expect(page.getByText("Aucune écriture pour ces critères.")).toBeVisible();
   await page.getByRole("link", { name: "Nouvelle écriture" }).click();

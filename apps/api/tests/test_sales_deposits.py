@@ -156,7 +156,7 @@ def test_acompte_client_rest_inaffected(client: TestClient, make_company: MakeCo
     response = _acompte(deposits, tier, 500_000)
     assert response.status_code == 201, response.text
     body = response.json()
-    assert body["amount"] == 500_000
+    assert int(body["amount"]) == 500_000
     assert body["unallocated"] == 500_000
     assert body["allocations"] == []
     assert body["refunds"] == []
@@ -209,7 +209,7 @@ def test_trop_percu_sur_facture(client: TestClient, make_company: MakeCompany) -
     )
     assert response.status_code == 201, response.text
     body = response.json()
-    assert body["amount"] == 3_640_000
+    assert int(body["amount"]) == 3_640_000
     assert body["unallocated"] == 100_000
     assert sales.get(invoice_id).json()["payment_status"] == "paid"
     # Moins que la somme des affectations : refusé.
@@ -238,7 +238,7 @@ def test_affectation_ulterieure_idempotente(client: TestClient, make_company: Ma
     assert response.status_code == 200, response.text
     body = response.json()
     assert body["unallocated"] == 500_000
-    assert body["allocations"][0]["amount"] == 1_500_000
+    assert int(body["allocations"][0]["amount"]) == 1_500_000
     assert sales.get(invoice_id).json()["payment_status"] == "partial"
     # Répétition de la même demande : no-op idempotent (etat inchangé).
     encore = deposits.allocate(acompte["id"], [{"document_id": invoice_id, "amount": 1_500_000}])
@@ -313,7 +313,7 @@ def test_acompte_deux_factures_concurrentes_ne_depasse_jamais_le_disponible(
     # Un seul des appels hausse l'affectation à 1 000 000 (les suivants sont
     # des no-op idempotents 200 — l'invariant reste la somme ≤ disponible).
     etat = deposits.get(acompte["id"]).json()
-    assert sum(a["amount"] for a in etat["allocations"]) == 1_000_000
+    assert sum(int(a["amount"]) for a in etat["allocations"]) == 1_000_000
     assert etat["unallocated"] == 0
     assert all(code in (200, 422) for code in resultats)
 
@@ -330,7 +330,7 @@ def test_remboursement_acompte(client: TestClient, make_company: MakeCompany) ->
     )
     assert refund.status_code == 201, refund.text
     body = refund.json()
-    assert body["amount"] == 300_000
+    assert int(body["amount"]) == 300_000
     assert body["entry_id"] is None
     etat = deposits.get(acompte["id"]).json()
     assert etat["unallocated"] == 500_000

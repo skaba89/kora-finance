@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "schemas": [
+    {
+      "id": "kora.piece_extraction",
+      "version": 2,
+      "tenants": [
+        "kora-finance"
+      ],
+      "schema_sha256": "cd5cfa41c5c1aec7dd52b010a6c67b0f86a6d0f184d9e2a9854811e517ad0ac9",
+      "instructions_sha256": "ba9ce658c671d927cd5cbd621b7eca6ae3e5c374b2769985bccc35f8a23643e5",
+      "max_tokens": 1024
+    },
+    {
+      "id": "kora.statement_categories",
+      "version": 1,
+      "tenants": [
+        "kora-finance"
+      ],
+      "schema_sha256": "24a196d9ab834a6e31eb87c0583437186dc6c1ef221f1c7d505b106e1f47e13e",
+      "instructions_sha256": "c7e81e7eacef9eaebea143f43f8a4ca3a63d489551b049089e54f54949e246d2",
+      "max_tokens": 1024
+    },
+    {
+      "id": "kora.question_plan",
+      "version": 1,
+      "tenants": [
+        "kora-finance"
+      ],
+      "schema_sha256": "af9f40ad0970feac0b0e6620f50550a8e5ecfa3b93063bf0c2458db903ce3171",
+      "instructions_sha256": "f07de39d1275bc2c27be3ff77948b6ab3c235a57ed7455e019e0d48807eede6b",
+      "max_tokens": 1024
+    },
+    {
+      "id": "kora.review_commentary",
+      "version": 1,
+      "tenants": [
+        "kora-finance"
+      ],
+      "schema_sha256": "9b4f16610d2f2009b0ede0d07f81b567d4c5f46eaf0664251f645d220667fabb",
+      "instructions_sha256": "7d86177eba46cdd0f3c1f448b48b961613dda7afb618e820c16b6d71745b175f",
+      "max_tokens": 1024
+    },
+    {
+      "id": "kora.reminder_drafts",
+      "version": 1,
+      "tenants": [
+        "kora-finance"
+      ],
+      "schema_sha256": "ca789712632ccdcc95968451a9dd0f07fe0173c5f4f213d8f7151e8544fee93a",
+      "instructions_sha256": "31ca80c813d59a52c6e3b89af5d045ca2ec34e9191e18b310f140c993da5cb37",
+      "max_tokens": 1024
+    }
+  ]
+}

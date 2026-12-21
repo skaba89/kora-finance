@@ -11,6 +11,9 @@ from kora.models.common import created_at_column, uuid_pk
 
 
 class FixedAsset(Base):
+    """Immobilisation du dossier : coût d'acquisition, valeur résiduelle et nombre de périodes
+    d'amortissement (montants en unités mineures)."""
+
     __tablename__ = "fixed_assets"
 
     id: Mapped[uuid.UUID] = uuid_pk()

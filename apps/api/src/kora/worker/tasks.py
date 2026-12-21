@@ -18,6 +18,7 @@ from kora.email import outbox, sender
 from kora.email.sender import OutgoingEmail, SerializedEmail
 from kora.organization import invitations
 from kora.storage import objects
+from kora.tenancy.archive import bind_active_dossier
 from kora.worker import broker as _broker  # noqa: F401  (enregistre le broker)
 
 configure_logging(get_settings().log_level)
@@ -27,6 +28,11 @@ logger = logging.getLogger(__name__)
 _RETRIES = 8
 _MIN_BACKOFF_MS = 10_000
 _MAX_BACKOFF_MS = 30 * 60_000
+
+
+def _skip_archived(task: str, tenant_id: str) -> None:
+    """Dossier archivé entre la mise en file et l'exécution : rien n'est modifié."""
+    logger.info("dossier archivé, tâche ignorée", extra={"tache": task, "dossier": tenant_id})
 
 
 @dramatiq.actor(max_retries=0)
@@ -164,7 +170,9 @@ def send_sales_reminder(tenant_id: str, reminder_id: str) -> None:
 
     try:
         with get_sessionmaker()() as session:
-            bind_tenant(session, uuid.UUID(tenant_id))
+            if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+                _skip_archived("send_sales_reminder", tenant_id)
+                return
             email = reminders.prepare_email(session, uuid.UUID(reminder_id))
     except LookupError:
         # La relance a disparu (dossier supprimé) : aucun envoi, aucun réessai.
@@ -190,7 +198,9 @@ def send_sales_document_email(tenant_id: str, document_email_id: str) -> None:
 
     try:
         with get_sessionmaker()() as session:
-            bind_tenant(session, uuid.UUID(tenant_id))
+            if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+                _skip_archived("send_sales_document_email", tenant_id)
+                return
             email = document_emails.prepare_email(session, uuid.UUID(document_email_id))
     except LookupError:
         # L'envoi a disparu (dossier supprimé) : aucun envoi, aucun réessai.
@@ -233,7 +243,7 @@ def scan_automatic_reminders() -> None:
     from kora.models.identity import Company  # noqa: PLC0415
 
     with get_sessionmaker()() as session:
-        ids = list(session.execute(select(Company.id)).scalars())
+        ids = list(session.scalars(select(Company.id).where(Company.archived_at.is_(None))))
     for company_id in ids:
         run_reminder_policy.send(str(company_id))
     logger.info("balayage des relances automatiques enfilé", extra={"dossiers": len(ids)})
@@ -253,7 +263,9 @@ def run_reminder_policy(tenant_id: str, as_of_iso: str | None = None) -> None:
 
     as_of = date.fromisoformat(as_of_iso) if as_of_iso else utcnow().date()
     with get_sessionmaker()() as session:
-        bind_tenant(session, uuid.UUID(tenant_id))
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("run_reminder_policy", tenant_id)
+            return
         run = auto_reminders.run_policy(session, uuid.UUID(tenant_id), as_of)
     if not run.enabled:
         logger.info("politique de relance inactive", extra={"dossier": tenant_id})
@@ -274,13 +286,17 @@ def run_reminder_policy(tenant_id: str, as_of_iso: str | None = None) -> None:
             "a_jour": run.a_jour,
             "sans_email": run.sans_email,
             "doublons": run.doublons,
+            "messages_ia": run.messages_ia,
         },
     )
 
 
 @dramatiq.actor(max_retries=0)
 def scan_import_maintenance() -> None:
-    """Enfile la maintenance par dossier, sans accès aux imports hors RLS."""
+    """Enfile la maintenance par dossier, sans accès aux imports hors RLS.
+
+    Dossiers archivés compris : la purge de rétention des fichiers source temporaires
+    n'est pas une écriture métier."""
     from sqlalchemy import select  # noqa: PLC0415
 
     from kora.models.identity import Company  # noqa: PLC0415
@@ -320,8 +336,244 @@ def read_attachment(tenant_id: str, reading_id: str) -> None:
     """Lecture assistée d'une pièce (7A) par la passerelle IA DSIG. Aucun réessai
     automatique : un échec est enregistré avec son code et l'utilisateur relance.
     Le tenant est lié explicitement (tables sous RLS forcée)."""
-    from kora.ai import reading  # noqa: PLC0415  (même cycle d'import que les ventes)
+    from kora.ai import automation, reading  # noqa: PLC0415  (même cycle d'import)
 
     with get_sessionmaker()() as session:
-        bind_tenant(session, uuid.UUID(tenant_id))
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            # La lecture reste « en attente » : elle pourra être redemandée après réactivation.
+            _skip_archived("read_attachment", tenant_id)
+            return
         reading.perform(session, uuid.UUID(reading_id))
+        # 7F : proposition d'écriture enchaînée si le dossier l'a voulu.
+        automation.after_reading_succeeded(session, uuid.UUID(reading_id))
+
+
+@dramatiq.actor(max_retries=0, time_limit=15 * 60_000)
+def propose_from_attachment(tenant_id: str, proposal_id: str) -> None:
+    """Proposition d'écriture par l'IA (7B) à partir du texte reconnu d'une pièce.
+    Aucun réessai automatique (coût) : un échec est enregistré avec son code. Les
+    natures de dépense de la saisie guidée sont fournies ici, le paquet `kora.ai`
+    n'important rien de la comptabilité."""
+    from kora.accounting import guided  # noqa: PLC0415  (même cycle d'import que les ventes)
+    from kora.ai import drafting, proposals  # noqa: PLC0415
+
+    natures = [
+        drafting.NatureOption(n.code, n.label, n.vat_possible)
+        for n in guided.natures()
+        if n.sense == guided.Sense.CHARGE
+    ]
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("propose_from_attachment", tenant_id)
+            return
+        proposals.perform(session, uuid.UUID(proposal_id), natures)
+
+
+@dramatiq.actor(max_retries=0, time_limit=20 * 60_000)
+def categorize_statement(tenant_id: str, categorization_id: str) -> None:
+    """Catégorisation en lot d'un relevé par l'IA (7C). Aucun réessai automatique
+    (coût) : un échec est enregistré avec son code et la personne relance."""
+    from kora.ai import statement_categories  # noqa: PLC0415  (même cycle d'import)
+
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("categorize_statement", tenant_id)
+            return
+        statement_categories.perform(session, uuid.UUID(categorization_id))
+
+
+@dramatiq.actor(max_retries=0, time_limit=5 * 60_000)
+def answer_question(tenant_id: str, question_id: str) -> None:
+    """Question en langage naturel (7D) : plan par l'IA, chiffres calculés par Kora.
+    Aucun réessai automatique (coût) : un échec est enregistré, la personne repose
+    la question."""
+    from kora.accounting import ai_questions  # noqa: PLC0415  (même cycle d'import)
+
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("answer_question", tenant_id)
+            return
+        ai_questions.perform(session, uuid.UUID(question_id))
+
+
+@dramatiq.actor(max_retries=0, time_limit=20 * 60_000)
+def run_import_job(tenant_id: str, job_id: str) -> None:
+    """Précontrôle, confirmation ou validation en masse d'un import (lot L2).
+
+    Aucun réessai automatique : la tâche consigne son résultat ou son motif d'échec,
+    l'utilisateur relance. Limite de durée = `import_jobs.JOB_TIME_LIMIT_MS` ; une tâche
+    interrompue est déclarée perdue à la demande suivante (`STALE_AFTER`)."""
+    from kora.accounting import import_jobs  # noqa: PLC0415  (même cycle d'import que les ventes)
+
+    import_jobs.run_job(uuid.UUID(tenant_id), uuid.UUID(job_id))
+
+
+@dramatiq.actor(max_retries=0, time_limit=15 * 60_000)
+def run_export_job(tenant_id: str, job_id: str) -> None:
+    """Export comptable préparé en tâche de fond (L16a). Aucun réessai automatique :
+    la tâche consigne son fichier ou son motif d'échec, la personne relance. Limite de
+    durée = `exports.jobs.JOB_TIME_LIMIT_MS`."""
+    from kora.exports import jobs  # noqa: PLC0415  (même cycle d'import que les imports)
+
+    jobs.run_job(uuid.UUID(tenant_id), uuid.UUID(job_id))
+
+
+@dramatiq.actor(max_retries=0)
+def scan_export_purge() -> None:
+    """Enfile la purge des exports expirés par dossier (archivés compris : supprimer
+    un fichier temporaire n'est pas une écriture métier)."""
+    from sqlalchemy import select  # noqa: PLC0415
+
+    from kora.models.identity import Company  # noqa: PLC0415
+
+    with get_sessionmaker()() as session:
+        ids = list(session.scalars(select(Company.id)))
+    for company_id in ids:
+        try:
+            purge_exports.send(str(company_id))
+        except Exception:
+            logger.exception("mise en file de la purge des exports impossible")
+
+
+@dramatiq.actor(max_retries=0)
+def purge_exports(tenant_id: str) -> None:
+    """Un lot borné de fichiers d'export expirés ; la suite au prochain balayage."""
+    from kora.exports import jobs  # noqa: PLC0415
+
+    removed = jobs.purge_expired(uuid.UUID(tenant_id))
+    logger.info("exports expirés purgés", extra={"dossier": tenant_id, "nombre": removed})
+
+
+@dramatiq.actor(max_retries=0, time_limit=5 * 60_000)
+def comment_review(tenant_id: str, commentary_id: str) -> None:
+    """Revue commentée (7E) : l'IA commente les constats figés de la revue automatique.
+    Aucun réessai automatique (coût) : un échec est enregistré, la personne redemande."""
+    from kora.accounting import ai_review  # noqa: PLC0415  (même cycle d'import)
+
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("comment_review", tenant_id)
+            return
+        ai_review.perform(session, uuid.UUID(commentary_id))
+
+
+@dramatiq.actor(max_retries=0)
+def scan_ai_automations() -> None:
+    """Balayage périodique des automatismes IA planifiés (7F2) : une exécution par
+    dossier actif. Chaque exécution lie son tenant ; un dossier sans automatisme voulu
+    termine immédiatement, et chaque automatisme tourne au plus une fois par jour."""
+    from sqlalchemy import select  # noqa: PLC0415
+
+    from kora.models.identity import Company  # noqa: PLC0415
+
+    with get_sessionmaker()() as session:
+        ids = list(session.scalars(select(Company.id).where(Company.archived_at.is_(None))))
+    for company_id in ids:
+        run_ai_automations.send(str(company_id))
+
+
+@dramatiq.actor(max_retries=0, time_limit=10 * 60_000)
+def run_ai_automations(tenant_id: str) -> None:
+    """Revue commentée du lundi et messages de relance rédigés par l'IA, si le dossier
+    les a voulus. Aucun réessai automatique (coût)."""
+    from kora.accounting import ai_review  # noqa: PLC0415  (même cycle d'import)
+    from kora.models.common import utcnow  # noqa: PLC0415
+    from kora.sales import ai_reminders  # noqa: PLC0415
+
+    today = utcnow().date()
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("run_ai_automations", tenant_id)
+            return
+        ai_review.weekly(session, uuid.UUID(tenant_id), today)
+        ai_reminders.prepare(session, uuid.UUID(tenant_id), today)
+
+
+@dramatiq.actor(max_retries=0)
+def scan_agent_runs() -> None:
+    """Balayage de l'orchestrateur des agents (A03) : par dossier actif, enfile les
+    exécutions dues (en file, ou en cours avec un bail expiré). Sans effet tant que
+    KORA_AI_AGENTS_ENABLED n'est pas vrai. Un message perdu est retrouvé au tick
+    suivant ; un message doublé est sans effet (prise exclusive en base)."""
+    from sqlalchemy import select  # noqa: PLC0415
+
+    from kora.ai.agents import runs  # noqa: PLC0415
+    from kora.models.common import utcnow  # noqa: PLC0415
+    from kora.models.identity import Company  # noqa: PLC0415
+
+    if not get_settings().ai_agents_enabled:
+        return
+    now = utcnow()
+    with get_sessionmaker()() as session:
+        ids = list(session.scalars(select(Company.id).where(Company.archived_at.is_(None))))
+        due: list[tuple[uuid.UUID, uuid.UUID]] = []
+        for company_id in ids:
+            bind_tenant(session, company_id)
+            due.extend((company_id, run_id) for run_id in runs.due(session, company_id, now))
+            session.rollback()
+    for company_id, run_id in due:
+        run_agent.send(str(company_id), str(run_id))
+
+
+@dramatiq.actor(max_retries=0, time_limit=15 * 60_000)
+def run_agent(tenant_id: str, run_id: str) -> None:
+    """Une tentative d'exécution d'agent (A03). Les réessais sont gérés en base par
+    l'orchestrateur (délai, plafond, échéance), jamais par Dramatiq."""
+    from kora.ai.agents import executor  # noqa: PLC0415
+
+    if not get_settings().ai_agents_enabled:
+        return
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("run_agent", tenant_id)
+            return
+        executor.execute(session, uuid.UUID(tenant_id), uuid.UUID(run_id), executor.worker_id())
+
+
+@dramatiq.actor(max_retries=0)
+def scan_integrity_checks() -> None:
+    """Contrôle d'intégrité planifié (P2-08b) : le lundi, une exécution par dossier actif.
+    Désactivé tant que KORA_INTEGRITY_SCHEDULE_ENABLED n'est pas vrai."""
+    from sqlalchemy import select  # noqa: PLC0415
+
+    from kora.accounting import integrity  # noqa: PLC0415
+    from kora.models.common import utcnow  # noqa: PLC0415
+    from kora.models.identity import Company  # noqa: PLC0415
+
+    if not get_settings().integrity_schedule_enabled:
+        return
+    if utcnow().date().weekday() != integrity.SCHEDULED_WEEKDAY:
+        return
+    with get_sessionmaker()() as session:
+        ids = list(session.scalars(select(Company.id).where(Company.archived_at.is_(None))))
+    for company_id in ids:
+        try:
+            run_integrity_checks.send(str(company_id))
+        except Exception:
+            logger.exception("mise en file du contrôle d'intégrité impossible")
+
+
+@dramatiq.actor(max_retries=0, time_limit=10 * 60_000)
+def run_integrity_checks(tenant_id: str) -> None:
+    """Un passage planifié par exercice ouvert du dossier, au plus un par jour (unicité
+    en base). Lecture sous instantané, puis enregistrement du résultat."""
+    from kora.accounting import integrity  # noqa: PLC0415
+    from kora.db.snapshot import lecture_instantanee  # noqa: PLC0415
+    from kora.models.common import utcnow  # noqa: PLC0415
+
+    company_id = uuid.UUID(tenant_id)
+    today = utcnow().date()
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, company_id):
+            _skip_archived("run_integrity_checks", tenant_id)
+            return
+        recorded = 0
+        for fiscal_year in integrity.scheduled_years(session, company_id, today):
+            with lecture_instantanee(company_id) as snap:
+                results = integrity.check_integrity(snap, company_id, fiscal_year)
+            run = integrity.record_run(
+                session, company_id, fiscal_year, results, run_date=today, requested_by=None
+            )
+            recorded += run is not None
+        session.commit()
+    logger.info("contrôle d'intégrité planifié", extra={"dossier": tenant_id, "passages": recorded})

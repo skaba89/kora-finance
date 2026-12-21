@@ -6,7 +6,14 @@ ajout ni déduction. Code : `apps/api/src/kora/fiscal/` (`rules.py`, `payroll.py
 
 **Ce registre n'est pas une certification de conformité.** La validation d'un
 expert-comptable inscrit est recommandée avant tout usage pour des déclarations
-réelles. Le moteur n'est exposé par aucune route ni écran dans ce lot.
+réelles. L'écran dossier `simulation-fiscale` et les routes de simulation
+exposent une **simulation** (P09-C). P09-D ajoute le calendrier préparatoire
+(`/fiscal/calendar`), les dossiers (`/fiscal/preparations`) et le statut de
+revue humaine (`/fiscal/rule-reviews`) : aucune écriture comptable, aucun dépôt,
+aucune certification, aucun taux inventé. Seules les échéances explicitement
+relevées (ex. RTS art. 72) portent une date. La persistance de `validated_by`
+n'est pas livrée dans ce lot.
+
 
 ## Conventions de calcul
 

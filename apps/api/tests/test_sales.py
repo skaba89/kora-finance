@@ -184,9 +184,9 @@ def test_brouillon_jamais_numerote(client: TestClient, make_company: MakeCompany
     assert document["number"] is None
     assert document["issued_on"] is None
     # Les montants dérivent des lignes : HT 3 000 000, TVA 540 000, TTC 3 540 000.
-    assert document["total_ht"] == 3_000_000
-    assert document["total_tax"] == 540_000
-    assert document["total_ttc"] == 3_540_000
+    assert int(document["total_ht"]) == 3_000_000
+    assert int(document["total_tax"]) == 540_000
+    assert int(document["total_ttc"]) == 3_540_000
 
 
 def test_emission_numerote_et_fige_les_mentions(
@@ -338,7 +338,7 @@ def test_cycle_devis_conversion_facture(client: TestClient, make_company: MakeCo
     assert facture["status"] == "DRAFT"
     assert facture["number"] is None
     assert facture["origin_document_id"] == quote_id
-    assert facture["total_ht"] == 3_000_000
+    assert int(facture["total_ht"]) == 3_000_000
     assert sales.issue(facture["id"]).json()["document"]["number"] == 1
 
 
@@ -379,8 +379,8 @@ def test_avoir_partiel_sur_facture_emise(client: TestClient, make_company: MakeC
     body = sales.issue(avoir_id).json()
     assert body["document"]["doc_kind"] == "credit_note"
     assert body["document"]["number"] == 1  # séquence propre aux avoirs
-    assert body["document"]["total_ht"] == 600_000
-    assert body["document"]["total_tax"] == 108_000
+    assert int(body["document"]["total_ht"]) == 600_000
+    assert int(body["document"]["total_tax"]) == 108_000
     # La facture reste émise : l'avoir est partiel.
     assert sales.get(invoice_id).json()["status"] == "ISSUED"
 
@@ -464,8 +464,8 @@ def test_patch_brouillon_et_refus_apres_emission(
             ],
         },
     ).json()
-    assert patched["total_ht"] == 500_000
-    assert patched["total_tax"] == 90_000
+    assert int(patched["total_ht"]) == 500_000
+    assert int(patched["total_tax"]) == 90_000
     assert len(patched["lines"]) == 1
     sales.issue(document_id)
     assert sales.patch(document_id, {"notes": "x"}).status_code == 409
@@ -492,9 +492,9 @@ def test_calculs_arrondis_tabules(client: TestClient, make_company: MakeCompany)
         ],
     )
     document = sales.get(document_id).json()
-    assert document["total_ht"] == 5663
-    assert document["total_tax"] == 1019
-    assert document["total_ttc"] == 6682
+    assert int(document["total_ht"]) == 5663
+    assert int(document["total_tax"]) == 1019
+    assert int(document["total_ttc"]) == 6682
 
 
 def test_taux_ou_exoneration_exigee(client: TestClient, make_company: MakeCompany) -> None:

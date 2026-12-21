@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompany, postEntry, registerAndLogin } from "./helpers";
+import { createCompany, openCompanyMenu, postEntry, registerAndLogin } from "./helpers";
 
 test("balance générale et grand livre après deux écritures", async ({ page, isMobile }, testInfo) => {
   // Tableau sur grand écran, une fiche par compte ou mouvement sur téléphone.
@@ -24,6 +24,7 @@ test("balance générale et grand livre après deux écritures", async ({ page, 
     amount: "750000",
   });
 
+  await openCompanyMenu(page);
   await page.getByRole("link", { name: "Balance", exact: true }).click();
   await expect(page.getByText("Balance équilibrée")).toBeVisible();
   await page.getByRole("combobox", { name: "Densité du tableau" }).selectOption("compact");

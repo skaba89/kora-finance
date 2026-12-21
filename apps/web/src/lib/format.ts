@@ -13,8 +13,19 @@ export function currencyDecimals(currency: string): number {
     .maximumFractionDigits ?? 0;
 }
 
-/** Formate un montant exprimé en unités mineures (entier). */
-export function formatMoney(minorUnits: number | bigint, currency: string, locale: Locale = "fr") {
+/**
+ * Formate un montant exprimé en unités mineures : chaîne de chiffres de l'API (`Money`,
+ * `SignedMoney`), BigInt, ou entier sûr. Une chaîne qui n'est pas un entier est refusée
+ * (jamais de conversion approximative).
+ */
+export function formatMoney(
+  minorUnits: number | bigint | string,
+  currency: string,
+  locale: Locale = "fr",
+) {
+  if (typeof minorUnits === "string" && !/^-?(0|[1-9]\d*)$/.test(minorUnits)) {
+    throw new RangeError(`Montant invalide : ${JSON.stringify(minorUnits)}`);
+  }
   const decimals = currencyDecimals(currency);
   const value = typeof minorUnits === "bigint" ? minorUnits : BigInt(minorUnits);
   const sign = value < 0n ? "-" : "";

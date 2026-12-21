@@ -106,4 +106,23 @@ describe("bandeau de confirmation (flash)", () => {
     expect(screen.getByText("Profil mis à jour.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Fermer" })).not.toBeInTheDocument();
   });
+
+  it("ActionForm annonce l'erreur (role=alert) et y place le focus", async () => {
+    const action = vi.fn(async (): Promise<ActionState> => ({
+      status: "error",
+      message: "Identifiants incorrects.",
+      errors: ["Vérifiez votre e-mail."],
+    }));
+    render(<ActionForm action={action} submitLabel="Se connecter" pendingLabel="Envoi…" />);
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Se connecter" }));
+    });
+
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent("Identifiants incorrects.");
+    expect(alert).toHaveTextContent("Vérifiez votre e-mail.");
+    expect(alert).toHaveFocus();
+    expect(alert.closest("form")).toHaveAttribute("aria-describedby", alert.id);
+  });
 });

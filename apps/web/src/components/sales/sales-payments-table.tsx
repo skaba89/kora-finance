@@ -131,7 +131,7 @@ export function SalesPaymentsTable({
                         )
                         .map((document) => ({
                           value: document.id,
-                          label: `FAC-${document.number} — ${t.sales.outstandingLabel} ${formatMoney(document.outstanding_ttc ?? 0, document.currency)}`,
+                          label: `FAC-${document.number} — ${t.sales.outstandingLabel} ${formatMoney(document.outstanding_ttc ?? "0", document.currency)}`,
                         }))}
                     />
                     <Field

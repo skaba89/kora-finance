@@ -17,8 +17,11 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { ReadingAutoRefresh } from "@/components/attachments/reading-auto-refresh";
+import { CounterpartField } from "@/components/treasury/counterpart-field";
 import { StatementUploadForm } from "@/components/treasury/statement-upload-form";
 import {
+  applyStatementCategoryAction,
   createTreasuryAccountAction,
   deleteStatementAction,
   ignoreStatementLineAction,
@@ -26,9 +29,11 @@ import {
   matchStatementLineAction,
   recordTreasuryMovementAction,
   recordTreasuryTransferAction,
+  requestStatementCategorizationAction,
   restoreStatementLineAction,
   unmatchStatementLineAction,
 } from "@/lib/actions/treasury";
+import { api } from "@/lib/api/server";
 import {
   can,
   getActiveAccounts,
@@ -94,6 +99,15 @@ export default async function TreasuryPage({
       ? await getMatchCandidates(companyId, selectedStatement.id, selectedLine.id)
       : null;
   const treasuryGl = glAccounts.filter((account) => /^(52|57)/.test(account.number));
+  // Catégorisation par l'assistant IA (7C) : visible seulement si le module est actif.
+  const aiEnabled = capabilities.some((row) => row.module === "ai" && row.configured_status === "enabled");
+  const categorization = selectedStatement && aiEnabled
+    ? (await (await api()).GET(
+        "/api/v1/companies/{company_id}/treasury/statements/{statement_id}/ai-categorization",
+        { params: { path: { company_id: companyId, statement_id: selectedStatement.id } } },
+      )).data ?? null
+    : null;
+  const aiByLine = new Map((categorization?.lines ?? []).map((proposal) => [proposal.line_id, proposal]));
 
   return (
     <>
@@ -242,6 +256,33 @@ export default async function TreasuryPage({
                     {selectedStatement.line_count} {t.treasury.releves.linesCount.toLowerCase()}
                   </span>
                 </p>
+                {aiEnabled ? (
+                  <section className="bg-muted/30 space-y-2 rounded-md border p-3 text-sm" aria-labelledby="ai-categorization-title">
+                    <p id="ai-categorization-title" className="font-medium">{t.treasury.ai.title}</p>
+                    <p className="text-muted-foreground text-xs">{t.treasury.ai.notice} {t.treasury.ai.expert}</p>
+                    {categorization?.status === "pending" ? (
+                      <p role="status">
+                        {t.treasury.ai.pending}
+                        <ReadingAutoRefresh />
+                      </p>
+                    ) : null}
+                    {categorization?.status === "failed" ? (
+                      <p role="status">{interpolate(t.treasury.ai.failed, { code: categorization.error_code ?? "" })}</p>
+                    ) : null}
+                    {categorization?.status === "succeeded" ? (
+                      <p className="text-muted-foreground text-xs">{t.treasury.ai.otherAccount}</p>
+                    ) : null}
+                    {manage && (!categorization || categorization.status === "failed") ? (
+                      <InlineAction
+                        action={requestStatementCategorizationAction.bind(null, companyId, selectedStatement.id)}
+                        label={categorization ? t.treasury.ai.retry : t.treasury.ai.request}
+                        pendingLabel={t.common.pending}
+                        confirm={t.treasury.ai.confirmRequest}
+                        showSuccess
+                      />
+                    ) : null}
+                  </section>
+                ) : null}
                 <DataTable label={selectedStatement.filename}>
                   <TableHeader>
                     <TableRow>
@@ -266,6 +307,42 @@ export default async function TreasuryPage({
                               {t.treasury.releves.duplicate}
                             </Badge>
                           ) : null}
+                          {(() => {
+                            const proposal = line.status === "PENDING" ? aiByLine.get(line.id) : undefined;
+                            if (!proposal || proposal.applied_movement_id) return null;
+                            const account = proposal.account_number
+                              ? `${proposal.account_number} — ${proposal.account_label ?? ""}`
+                              : null;
+                            return (
+                              <div className="mt-1 space-y-1 text-xs">
+                                <p className="text-muted-foreground">
+                                  {account ? interpolate(t.treasury.ai.proposed, { account }) : t.treasury.ai.none}
+                                  {proposal.reason ? ` · ${proposal.reason}` : ""}
+                                </p>
+                                {proposal.checks.length > 0 ? (
+                                  <ul className="list-disc pl-4 text-amber-800 dark:text-amber-300">
+                                    {proposal.checks.map((check) => <li key={check.code}>{check.message}</li>)}
+                                  </ul>
+                                ) : null}
+                                {manage && proposal.account_id && account ? (
+                                  <InlineAction
+                                    action={applyStatementCategoryAction.bind(
+                                      null,
+                                      companyId,
+                                      selectedStatement.id,
+                                      line.id,
+                                      proposal.account_id,
+                                    )}
+                                    label={t.treasury.ai.apply}
+                                    pendingLabel={t.common.pending}
+                                    variant="secondary"
+                                    confirm={interpolate(t.treasury.ai.confirmApply, { account })}
+                                    showSuccess
+                                  />
+                                ) : null}
+                              </div>
+                            );
+                          })()}
                         </TableCell>
                         <TableCell className="hidden font-mono text-xs md:table-cell">
                           {line.reference}
@@ -571,16 +648,19 @@ export default async function TreasuryPage({
                     step="1"
                   />
                   <Field id="treasury-movement-date" label={t.treasury.movementDate} name="movement_date" type="date" required />
-                  <Field id="treasury-movement-label" label={t.treasury.label} name="label" required maxLength={200} />
-                  <SelectField
-                    label={t.treasury.counterpart}
-                    name="counterpart_account_id"
-                    required
-                    hint={t.treasury.counterpartHint}
-                    options={glAccounts.map((account) => ({
+                  <CounterpartField
+                    companyId={companyId}
+                    locale={locale}
+                    accounts={glAccounts.map((account) => ({
                       value: account.id,
                       label: `${account.number} — ${account.label}`,
                     }))}
+                    labels={{
+                      label: t.treasury.label,
+                      counterpart: t.treasury.counterpart,
+                      counterpartHint: t.treasury.counterpartHint,
+                      ...t.treasury.suggestions,
+                    }}
                   />
                   <Field id="treasury-movement-reference" label={t.treasury.reference} name="reference" maxLength={60} />
                 </ActionForm>

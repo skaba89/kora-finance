@@ -130,6 +130,11 @@ class Settings(BaseSettings):
     # en base) : un tick doublé ou manqué est sans effet.
     reminder_scan_interval_seconds: int = Field(default=3600, ge=60)
 
+    # --- Contrôle d'intégrité planifié (P2-08b) : chaque lundi, un passage par exercice
+    # ouvert de chaque dossier actif, conservé dans l'historique (lecture seule des
+    # écritures, aucune correction). Désactivé par défaut.
+    integrity_schedule_enabled: bool = False
+
     # --- Stockage des pièces justificatives (S3 compatible : Garage en local, fournisseur
     # S3 en production). Les objets sont chiffrés par l'application avant l'envoi.
     s3_endpoint_url: str
@@ -158,6 +163,41 @@ class Settings(BaseSettings):
     # Texte reconnu conservé au plus (caractères) : une pièce n'est pas un livre.
     ai_reading_max_chars: int = Field(default=20_000, ge=1000, le=200_000)
 
+    # --- Assistant IA, lot 7B : IA générative (API Claude d'Anthropic). Désactivée par
+    # défaut : aucun appel tant que KORA_AI_CLAUDE_ENABLED n'est pas vrai ET que le
+    # module « ai » n'est pas activé pour le dossier. Seul le texte déjà reconnu d'une
+    # pièce est envoyé (jamais l'image) ; Anthropic agit en sous-traitant. Le résultat
+    # n'est qu'une PROPOSITION : aucune écriture n'est créée ni modifiée sans clic humain.
+    ai_claude_enabled: bool = False
+    anthropic_api_key: SecretStr | None = None
+    ai_claude_model: str = "claude-opus-5-5"
+    ai_claude_effort: Literal["low", "medium", "high"] = "medium"
+    ai_claude_timeout_seconds: int = Field(default=120, ge=10, le=600)
+    # Plafonds de coût (compteurs Redis, refus 429 au-delà ; panne Redis = refus) :
+    # appels par dossier et par jour, par utilisateur et par heure.
+    ai_claude_requests_per_company_day: int = Field(default=100, ge=1, le=10_000)
+    ai_claude_requests_per_user_hour: int = Field(default=30, ge=1, le=1_000)
+
+    # --- Assistant IA, A02 : moteur des sorties structurées (lots 7B à 7F).
+    # « claude » : comportement historique, soumis à KORA_AI_CLAUDE_ENABLED.
+    # « dsig » : modèle local via la passerelle DSIG (POST /v1/structured), aucun appel
+    # externe ; clé dédiée au scope `structured`, distincte de la clé de lecture.
+    # « disabled » : coupe-circuit global, aucune génération quel que soit le dossier.
+    ai_structured_provider: Literal["disabled", "claude", "dsig"] = "claude"
+    ai_dsig_structured_key: SecretStr | None = None
+    ai_dsig_structured_max_tokens: int = Field(default=1024, ge=64, le=2048)
+    ai_dsig_structured_timeout_seconds: int = Field(default=120, ge=5, le=600)
+
+    # --- Assistant IA, A03 : orchestrateur durable des agents (exécutions en base, bail
+    # du worker, réessais bornés). Coupe-circuit global : tant que
+    # KORA_AI_AGENTS_ENABLED n'est pas vrai, aucune exécution n'est créée ni lancée,
+    # quel que soit le dossier (le module « ai » du dossier reste exigé en plus).
+    ai_agents_enabled: bool = False
+    ai_agents_lease_seconds: int = Field(default=120, ge=15, le=1_800)
+    ai_agents_backoff_base_seconds: int = Field(default=30, ge=1, le=3_600)
+    ai_agents_backoff_max_seconds: int = Field(default=900, ge=1, le=86_400)
+    ai_agents_deadline_seconds: int = Field(default=3_600, ge=60, le=86_400)
+
     @model_validator(mode="after")
     def _check_settings(self) -> Self:
         self.web_public_url = self.web_public_url.rstrip("/")
@@ -176,6 +216,13 @@ class Settings(BaseSettings):
                 )
             if self.is_production and not self.ai_gateway_url.startswith("https://"):
                 raise ValueError("KORA_AI_GATEWAY_URL doit être en https:// en production.")
+        if self.ai_claude_enabled:
+            key = self.anthropic_api_key.get_secret_value() if self.anthropic_api_key else ""
+            if len(key) < 20:
+                raise ValueError("KORA_AI_CLAUDE_ENABLED exige KORA_ANTHROPIC_API_KEY.")
+            if not self.ai_claude_model.strip():
+                raise ValueError("KORA_AI_CLAUDE_MODEL ne peut pas être vide.")
+        self._check_dsig_structured()
         if self.is_production:
             if self.email_backend == "smtp" and self.smtp_security == "none":
                 raise ValueError("KORA_SMTP_SECURITY=none est interdit en production.")
@@ -184,6 +231,23 @@ class Settings(BaseSettings):
             if not self.s3_endpoint_url.startswith("https://"):
                 raise ValueError("KORA_S3_ENDPOINT_URL doit être en https:// en production.")
         return self
+
+    def _check_dsig_structured(self) -> None:
+        """Mode dsig des sorties structurées : URL et clé dédiée exigées."""
+        if self.ai_structured_provider != "dsig":
+            return
+        if not self.ai_gateway_url.startswith(("https://", "http://")):
+            raise ValueError(
+                "KORA_AI_STRUCTURED_PROVIDER=dsig exige KORA_AI_GATEWAY_URL (http:// ou https://)."
+            )
+        key = self.ai_dsig_structured_key.get_secret_value() if self.ai_dsig_structured_key else ""
+        if len(key) < 32:
+            raise ValueError(
+                "KORA_AI_STRUCTURED_PROVIDER=dsig exige KORA_AI_DSIG_STRUCTURED_KEY "
+                "(32 caractères minimum)."
+            )
+        if self.is_production and not self.ai_gateway_url.startswith("https://"):
+            raise ValueError("KORA_AI_GATEWAY_URL doit être en https:// en production.")
 
     @property
     def is_production(self) -> bool:

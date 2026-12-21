@@ -213,7 +213,52 @@ def test_montants_toujours_des_chaines_de_chiffres_et_bornes() -> None:
 
 
 def test_texte_vide() -> None:
-    assert suggestions.suggest("") == {"dates": [], "amounts": []}
+    assert suggestions.suggest("") == {"dates": [], "amounts": [], "accounts": []}
+
+
+@pytest.mark.parametrize(
+    ("texte", "attendu"),
+    [
+        ("Facture client du 05/12/2026", ["41"]),
+        ("Facture fournisseur du 05/12/2026", ["40"]),
+        ("Règlement fournisseur", ["40"]),
+        ("Loyer mensuel du local", ["622"]),
+        ("Salaire et rémunération du personnel", ["66"]),
+        ("Virement bancaire reçu", ["52"]),
+        ("Retrait caisse en espèces", ["57"]),
+        ("TVA 18 %", ["443", "445"]),
+        ("Facture + TVA collectée", ["443", "445"]),
+        ("Aucun mot comptable ici", []),
+    ],
+)
+def test_comptes_par_mots_cles(texte: str, attendu: list[str]) -> None:
+    assert suggestions.extract_accounts(texte) == attendu
+
+
+def test_comptes_sur_facture_type_et_borne() -> None:
+    assert suggestions.extract_accounts(FACTURE) == ["443", "445"]
+    texte = " ".join(
+        [
+            "loyer",
+            "salaire",
+            "fournisseur",
+            "client",
+            "banque",
+            "caisse",
+            "TVA",
+            "facture",
+            "virement",
+        ]
+    )
+    codes = suggestions.extract_accounts(texte)
+    assert len(codes) == suggestions.MAX_ACCOUNTS
+    assert all(isinstance(c, str) and c.isdigit() for c in codes)
+
+
+def test_suggest_inclut_les_trois_cles() -> None:
+    result = suggestions.suggest(FACTURE)
+    assert set(result) == {"dates", "amounts", "accounts"}
+    assert result["accounts"] == ["443", "445"]
 
 
 # --- Règle de la phase 7 : l'IA propose, l'humain décide --------------------------
@@ -235,3 +280,15 @@ def test_le_paquet_ia_n_importe_rien_qui_ecrit_en_comptabilite() -> None:
                 names = [node.module]
             for name in names:
                 assert not name.startswith(interdits), f"{module.name} importe {name}"
+
+
+def test_comptes_suggeres_existent_dans_le_plan_syscohada_de_kora() -> None:
+    """Chaque préfixe proposé est un compte du plan préchargé : l'heuristique ne doit
+    pas contredire le référentiel (ex. 61 = Transports, le loyer relève de 622)."""
+    plan = (
+        Path(suggestions.__file__).parents[1] / "accounting" / "data" / "syscohada_revise_2017.csv"
+    ).read_text(encoding="utf-8")
+    numeros = {ligne.split(";", 1)[0] for ligne in plan.splitlines()[1:] if ligne}
+    for _, codes in suggestions._ACCOUNT_RULES:
+        for code in codes:
+            assert code in numeros, code

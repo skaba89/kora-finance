@@ -41,6 +41,7 @@ from kora.accounting.entries import (
     post_pending,
     reversal_id_of,
 )
+from kora.accounting.line_accounts import ht_by_account
 from kora.audit.service import record_event
 from kora.core.errors import BusinessRuleError, ConflictError, NotFoundError
 from kora.models.accounting import Account, TaxRate
@@ -185,6 +186,14 @@ def _document_entry_lines(
                     "définissez-le (Paramètres > Taxes) avant de comptabiliser."
                 )
         groupes[line.tax_rate_id] = (ht + line.line_ht, taxe + line.line_tax, rate)
+    # Multi-comptes : HT de chaque taux réparti par compte (ligne, sinon document).
+    ht_par_compte, comptes = ht_by_account(
+        lines,
+        expense,
+        lambda account_id, line_no: _resolve_given_account(
+            session, company_id, account_id, f"de charges de la ligne {line_no}"
+        ),
+    )
     deductible_by_rate: dict[uuid.UUID, Account] = {}
     for tax_rate_id, (_, _, rate) in groupes.items():
         if tax_rate_id is not None and rate is not None:
@@ -213,14 +222,19 @@ def _document_entry_lines(
         if ht <= 0 and taxe <= 0:
             continue
         if ht > 0:
-            entry_lines.append(
-                LineData(
-                    account_id=expense.id,
-                    debit=ht if is_invoice else 0,
-                    credit=0 if is_invoice else ht,
-                    label="Achats",
+            par_compte = ht_par_compte[tax_rate_id]
+            for account_id in sorted(par_compte, key=lambda a: comptes[a].number):
+                montant = par_compte[account_id]
+                if montant <= 0:
+                    continue
+                entry_lines.append(
+                    LineData(
+                        account_id=account_id,
+                        debit=montant if is_invoice else 0,
+                        credit=0 if is_invoice else montant,
+                        label="Achats",
+                    )
                 )
-            )
         if taxe > 0 and tax_rate_id is not None:
             deductible = deductible_by_rate[tax_rate_id]
             entry_lines.append(

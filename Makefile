@@ -26,7 +26,7 @@ API_NODEPS := $(COMPOSE) run --rm --no-deps -T api-tools
 WEB := $(COMPOSE) run --rm --no-deps web-tools
 
 .PHONY: help env up down logs ps seed seed-reset load \
-        api-lint api-typecheck api-test api-lock api-audit permissions-doc migrate \
+        api-lint api-typecheck api-test api-lock api-audit permissions-doc data-catalogue ai-dsig-registry migrate \
         web-install web-lint web-typecheck web-test web-build web-audit \
         contract e2e secrets-scan sbom check
 
@@ -79,7 +79,7 @@ api-typecheck: ## mypy strict
 	$(API) mypy
 
 api-test: ## Tests pytest (vraie base kora_test)
-	$(API) pytest --cov --cov-report=term-missing
+	$(API) pytest --cov --cov-report=term-missing --durations=25
 
 api-lock: ## Régénère uv.lock après modification de pyproject.toml
 	$(API) uv lock
@@ -93,6 +93,12 @@ storage-check: ## Vérifie le stockage S3 de la pile (écriture, lecture, chiffr
 permissions-doc: ## Régénère docs/PERMISSIONS.md depuis la matrice du code
 	$(API_NODEPS) python -c "from kora.tenancy.permissions import render_markdown; print(render_markdown(), end='')" > docs/PERMISSIONS.md
 
+data-catalogue: ## Régénère docs/CATALOGUE_DONNEES.md depuis les modèles
+	$(API_NODEPS) python -c "from kora.db.catalogue import render_markdown; print(render_markdown(), end='')" > docs/CATALOGUE_DONNEES.md
+
+ai-dsig-registry: ## Régénère docs/ai/REGISTRE_DSIG_STRUCTURED.json (empreintes pour la passerelle DSIG)
+	$(API_NODEPS) python -c "from kora.ai.dsig_manifest import render; print(render(), end='')" > docs/ai/REGISTRE_DSIG_STRUCTURED.json
+
 # --- Frontend
 web-install: ## npm ci
 	$(WEB) npm ci --no-audit
@@ -103,8 +109,8 @@ web-lint: ## ESLint
 web-typecheck: ## TypeScript strict
 	$(WEB) npm run typecheck
 
-web-test: ## Tests unitaires Vitest
-	$(WEB) npm test
+web-test: ## Tests unitaires Vitest + couverture (seuil de non-régression, F16)
+	$(WEB) npm run test:coverage
 
 web-build: ## Build de production Next.js
 	$(WEB) npm run build

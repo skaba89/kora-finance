@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode, useActionState, useEffect, useRef } from "react";
+import { type ReactNode, useActionState, useEffect, useId, useRef } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -42,6 +42,8 @@ export function ActionForm({
 }: Props) {
   const [state, formAction, pending] = useActionState(action, IDLE);
   const formRef = useRef<HTMLFormElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  const errorId = useId();
 
   // Hors du FlashProvider (pages publiques) : `hasFlash` est false et la
   // confirmation reste affichée en place, comme avant.
@@ -61,18 +63,35 @@ export function ActionForm({
     }
   }, [hasFlash, showFlash, state]);
 
+  // WCAG 3.3.1 : après une erreur serveur, placer le focus sur l'alerte.
+  useEffect(() => {
+    if (state.status === "error" && state.message) {
+      errorRef.current?.focus();
+    }
+  }, [state]);
+
+  const showError = state.status === "error" && Boolean(state.message);
+
   return (
     <form
       ref={formRef}
       action={formAction}
       className={cn("flex flex-col gap-4", className)}
+      aria-describedby={showError ? errorId : undefined}
       onSubmit={(event) => {
         if (confirm && !window.confirm(confirm)) event.preventDefault();
       }}
     >
       {children}
-      {state.status === "error" && state.message ? (
-        <Alert variant="destructive" role="alert">
+      {showError ? (
+        <Alert
+          ref={errorRef}
+          id={errorId}
+          variant="destructive"
+          role="alert"
+          tabIndex={-1}
+          className="outline-none focus-visible:ring-3 focus-visible:ring-destructive/40"
+        >
           <AlertDescription>
             <p>{state.message}</p>
             {state.errors && state.errors.length > 0 ? (

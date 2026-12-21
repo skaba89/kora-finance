@@ -8,7 +8,12 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy.orm import Session
 
+from kora.models.identity import User
+from kora.tenancy.module_admin import bind_module_client
+from kora.tenancy.module_config import set_module_override
+from kora.tenancy.modules import Module
 from kora.tenancy.permissions import ROLE_PERMISSIONS, Permission, render_markdown
 from kora.tenancy.roles import Role
 from tests.conftest import CompanyFixture, UserFixture
@@ -176,8 +181,39 @@ def _probe(permission: Permission, client: TestClient, s: Scenario, make_user: M
             client.get(f"{base}/purchases", headers=s.headers).status_code
         ),
         Permission.PURCHASES_MANAGE: lambda: _purchases_manage_probe(client, base, s),
+        Permission.PURCHASES_APPROVE: lambda: _purchases_approve_probe(client, base, s),
+        Permission.PAYROLL_READ: lambda: (
+            client.get(f"{base}/payroll/employees", headers=s.headers).status_code
+        ),
+        Permission.PAYROLL_MANAGE: lambda: (
+            client.post(
+                f"{base}/payroll/employees",
+                headers=s.headers,
+                json={
+                    "matricule": f"P-{uuid.uuid4().hex[:6]}",
+                    "full_name": "Sonde de matrice",
+                    "hired_on": "2026-01-01",
+                },
+            ).status_code
+        ),
+        Permission.FUNDING_SHARE: lambda: (
+            client.get(f"{base}/funding/links", headers=s.headers).status_code
+        ),
     }
     return calls[permission]()
+
+
+def _enable_payroll(db: Session, admin: UserFixture, company_id: uuid.UUID) -> None:
+    """P17 et L1 : modules désactivés par défaut. Actifs ici pour que la sonde mesure la
+    seule permission (un module inactif répond aussi 403)."""
+    db.get_one(User, admin.id).is_platform_admin = True
+    db.commit()
+    bind_module_client(db, admin.id, company_id)
+    for module in (Module.PAYROLL, Module.FUNDING):
+        set_module_override(
+            db, company_id, actor_id=admin.id, module=module, enabled=True, expected_revision=0
+        )
+    db.commit()
 
 
 def _sales_manage_probe(client: TestClient, base: str, s: Scenario) -> int:
@@ -239,6 +275,47 @@ def _purchases_manage_probe(client: TestClient, base: str, s: Scenario) -> int:
     ).status_code
 
 
+def _purchases_approve_probe(client: TestClient, base: str, s: Scenario) -> int:
+    """Sonde d'approbation d'un bon de commande soumis. Le rôle sondé prépare
+    lui-même le bon (fournisseur, brouillon, soumission) quand il en a le droit ;
+    sinon l'approbation vise un bon inexistant : la permission est contrôlée
+    avant toute lecture, donc un rôle non habilité reçoit 403 et non 404. Les
+    rôles habilités sont seuls approbateurs de leur dossier de test :
+    l'auto-validation tracée est alors permise (séparation des tâches)."""
+    order_id = str(uuid.uuid4())
+    fournisseur = client.post(
+        f"{base}/partners",
+        headers=s.headers,
+        json={"name": f"Fournisseur BC {uuid.uuid4().hex[:6]}", "is_supplier": True},
+    )
+    if fournisseur.status_code == 201:
+        created = client.post(
+            f"{base}/purchase-orders",
+            headers=s.headers,
+            json={
+                "partner_id": fournisseur.json()["id"],
+                "order_date": "2026-06-15",
+                "lines": [
+                    {
+                        "label": "Sonde de matrice",
+                        "quantity": 1000,
+                        "unit_price_ht": "100",
+                        "tax_exempt_reason": "Sonde hors champ de la TVA",
+                    }
+                ],
+            },
+        )
+        if created.status_code == 201:
+            submitted = client.post(
+                f"{base}/purchase-orders/{created.json()['id']}/submit", headers=s.headers
+            )
+            if submitted.status_code == 200:
+                order_id = created.json()["id"]
+    return client.post(
+        f"{base}/purchase-orders/{order_id}/approve", headers=s.headers, json={}
+    ).status_code
+
+
 def _close_probe(client: TestClient, base: str, s: Scenario) -> int:
     """Clôture d'un exercice vide (2030) dont le suivant (2031) existe."""
     for year in (2030, 2031):
@@ -273,9 +350,10 @@ TENANT_ROLES = [
 
 @pytest.mark.parametrize("role", TENANT_ROLES)
 def test_matrice_des_permissions(
-    role: Role, client: TestClient, make_user: MakeUser, make_company: MakeCompany
+    role: Role, client: TestClient, make_user: MakeUser, make_company: MakeCompany, db: Session
 ) -> None:
     scenario = _scenario(role, client, make_user, make_company)
+    _enable_payroll(db, make_user(), scenario.company_id)
     mismatches = []
     for permission in Permission:
         status_code = _probe(permission, client, scenario, make_user)

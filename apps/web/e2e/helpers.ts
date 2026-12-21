@@ -123,3 +123,25 @@ export async function postEntry(
   await page.getByRole("button", { name: "Enregistrer et valider" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toContainText(entry.label);
 }
+
+/**
+ * Ouvre le menu du dossier sur téléphone (fermé par défaut, refermé après chaque
+ * navigation) ; sans effet sur ordinateur, où la navigation reste affichée.
+ */
+export async function openCompanyMenu(page: Page) {
+  const nav = page.getByRole("navigation", { name: "Menu principal" });
+  const toggle = nav.getByRole("button", { name: /^(Ouvrir|Fermer) le menu$/ });
+  // Ordinateur (≥ 48rem, même seuil que globals.css) : menu toujours déplié.
+  // Décidé par la largeur de l'écran et non par `toggle.isVisible()`, qui n'attend
+  // pas : appelé avant le rendu de la navigation (Suspense), il renvoyait « masqué »
+  // sur téléphone et le menu restait fermé (échecs mobiles intermittents des
+  // 17-18 déc. 2026 : liens « Plan comptable », « Écritures », « Hors connexion »).
+  if ((page.viewportSize()?.width ?? 0) >= 768) return;
+  await expect(toggle).toBeVisible();
+  // Un appui avant l'hydratation de React est perdu (aria-expanded reste « false ») :
+  // réappuyer jusqu'à l'ouverture effective, puis vérifier qu'elle tient.
+  await expect(async () => {
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true", { timeout: 1000 });
+  }).toPass({ timeout: 15000 });
+}

@@ -8,6 +8,7 @@ import json
 import os
 import secrets
 import subprocess
+from urllib.parse import urlsplit
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -70,7 +71,28 @@ def check(files: list[str]) -> None:
             )
     if set(services["migrate"]["environment"]) != {"KORA_DATABASE_MIGRATION_URL"}:
         raise SystemExit("Le service migrate doit recevoir seulement son URL dédiée.")
+    check_shared_network_names(json.loads(result.stdout))
     print("Séparation runtime/migration vérifiée : " + ", ".join(files))
+
+
+def check_shared_network_names(config: dict) -> None:
+    """Un service relié à un réseau externe (partagé avec d'autres projets) ne doit pas
+    joindre un service de la pile par son nom Compose générique : sur ce réseau, le même
+    nom peut résoudre le conteneur d'un autre projet (incident du 14 déc. 2026, pile de
+    démonstration : identifiants de connexion envoyés à l'API d'un autre projet)."""
+    networks = config.get("networks", {})
+    external = {name for name, spec in networks.items() if (spec or {}).get("external")}
+    services = config["services"]
+    for name, spec in services.items():
+        if not external.intersection(spec.get("networks") or {}):
+            continue
+        for key, value in (spec.get("environment") or {}).items():
+            host = urlsplit(value).hostname if isinstance(value, str) and "://" in value else None
+            if host in services:
+                raise SystemExit(
+                    f"Service {name} (réseau partagé) : {key} vise le nom générique « {host} » ; "
+                    "utiliser un alias propre à la pile."
+                )
 
 
 if __name__ == "__main__":

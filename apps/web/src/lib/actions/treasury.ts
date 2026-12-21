@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 
+import type { components } from "@/lib/api/schema";
 import { api } from "@/lib/api/server";
 import { actionDictionary, failure, field } from "@/lib/actions/support";
 import { interpolate } from "@/lib/i18n/interpolate";
@@ -76,6 +77,29 @@ export async function recordTreasuryMovementAction(
   const t = await actionDictionary();
   refresh();
   return { status: "success", message: t.common.saved };
+}
+
+export type CounterpartSuggestion = components["schemas"]["CounterpartSuggestionOut"];
+export type CounterpartSuggestions =
+  | { status: "ok"; items: CounterpartSuggestion[] }
+  | { status: "error" };
+
+/**
+ * Comptes de contrepartie déjà choisis pour des mouvements au libellé proche (L5b).
+ * Lecture seule : rien n'est appliqué, la personne choisit.
+ */
+export async function suggestCounterpartsAction(
+  companyId: string,
+  label: string,
+  kind: string,
+): Promise<CounterpartSuggestions> {
+  const trimmed = label.trim().slice(0, 200);
+  if (!trimmed || !MOVEMENTS.includes(kind as MovementKind)) return { status: "ok", items: [] };
+  const { data } = await (await api()).GET(
+    "/api/v1/companies/{company_id}/treasury/counterpart-suggestions",
+    { params: { path: { company_id: companyId }, query: { label: trimmed, kind: kind as MovementKind } } },
+  );
+  return data ? { status: "ok", items: data.items } : { status: "error" };
 }
 
 /** Virement interne : deux comptes financiers du dossier, une seule écriture. */
@@ -215,4 +239,45 @@ export async function deleteStatementAction(
   if (!response.ok) return failure(error);
   refresh();
   return { status: "success", message: (await actionDictionary()).treasury.releves.deleted };
+}
+
+/** Catégorisation du relevé par l'assistant IA (7C) : le serveur décide si elle est permise. */
+export async function requestStatementCategorizationAction(
+  companyId: string,
+  statementId: string,
+  _: ActionState,
+): Promise<ActionState> {
+  const t = await actionDictionary();
+  const { error, response } = await (await api()).POST(
+    "/api/v1/companies/{company_id}/treasury/statements/{statement_id}/ai-categorization",
+    { params: { path: { company_id: companyId, statement_id: statementId } } },
+  );
+  if (response.status === 503) return { status: "error", message: t.treasury.ai.unavailable };
+  if (!response.ok) return failure(error);
+  refresh();
+  return { status: "success", message: t.treasury.ai.requested };
+}
+
+/**
+ * Applique, pour UNE ligne, la contrepartie confirmée : l'API enregistre le mouvement
+ * (écriture validée) puis rapproche la ligne. Une seule application par ligne.
+ */
+export async function applyStatementCategoryAction(
+  companyId: string,
+  statementId: string,
+  lineId: string,
+  accountId: string,
+  _: ActionState,
+): Promise<ActionState> {
+  const t = await actionDictionary();
+  const { error, response } = await (await api()).POST(
+    "/api/v1/companies/{company_id}/treasury/statements/{statement_id}/lines/{line_id}/ai-apply",
+    {
+      params: { path: { company_id: companyId, statement_id: statementId, line_id: lineId } },
+      body: { counterpart_account_id: accountId },
+    },
+  );
+  if (!response.ok) return failure(error);
+  refresh();
+  return { status: "success", message: t.treasury.ai.applied };
 }

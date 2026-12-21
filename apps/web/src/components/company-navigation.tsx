@@ -3,12 +3,12 @@
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { flushSync } from "react-dom";
-import { ArrowLeftRight, BookOpen, Split, Building2, CalendarDays, ChartColumn, ChevronDown, ClipboardList, FileText, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Receipt, Search, ShieldCheck, ShoppingCart, Users, Wallet, WifiOff, X, Package, PiggyBank } from "lucide-react";
+import { ArrowLeftRight, BookOpen, Split, Building2, CalendarDays, ChartColumn, ChevronDown, ClipboardList, FileText, LayoutDashboard, Menu, PanelLeftClose, PanelLeftOpen, Receipt, Search, ShieldCheck, ShoppingCart, Users, Wallet, WifiOff, X, Package, PiggyBank, IdCard, Landmark, ListChecks, MessageCircleQuestion } from "lucide-react";
 
 import { NavLink } from "@/components/nav-link";
 import { filterNavigation, type NavigationGroup } from "@/lib/company-navigation";
 
-const icons = { dashboard: LayoutDashboard, sales: Receipt, purchases: ShoppingCart, partners: Users, treasury: Wallet, forecast: ChartColumn, guided: FileText, entries: ClipboardList, balance: ChartColumn, ledger: BookOpen, lettering: ArrowLeftRight, statements: ChartColumn, company: Building2, calendar: CalendarDays, taxes: Receipt, audit: ShieldCheck, offline: WifiOff, switch: ArrowLeftRight, budgets: PiggyBank, assets: Package, analytics: Split };
+const icons = { dashboard: LayoutDashboard, sales: Receipt, purchases: ShoppingCart, partners: Users, treasury: Wallet, forecast: ChartColumn, guided: FileText, entries: ClipboardList, balance: ChartColumn, ledger: BookOpen, lettering: ArrowLeftRight, statements: ChartColumn, company: Building2, calendar: CalendarDays, taxes: Receipt, audit: ShieldCheck, offline: WifiOff, switch: ArrowLeftRight, budgets: PiggyBank, assets: Package, analytics: Split, payroll: IdCard, funding: Landmark, review: ListChecks, assistant: MessageCircleQuestion };
 
 const subscribe = () => () => {};
 
@@ -17,7 +17,10 @@ type Labels = { mainMenu: string; searchModules: string; noModules: string; expa
 export function CompanyNavigation({ groups, labels, header }: { groups: NavigationGroup[]; labels: Labels; header: React.ReactNode }) {
   const [query, setQuery] = useState("");
   const [compact, setCompact] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(true);
+  // Téléphone : menu fermé par défaut et refermé après chaque navigation, sinon
+  // ~1 600 px de navigation précèdent le contenu de chaque page (recette P14 du
+  // 13 déc. 2026, 360 px). Sans effet au-dessus de 48rem (globals.css).
+  const [mobileOpen, setMobileOpen] = useState(false);
   const [collapsedGroups, setCollapsedGroups] = useState<string[]>([]);
   const menuId = useId();
   const input = useRef<HTMLInputElement>(null);
@@ -69,7 +72,7 @@ export function CompanyNavigation({ groups, labels, header }: { groups: Navigati
             <div id={groupId} className={`flex flex-col gap-1 ${expanded ? "" : "hidden"}`}>
             {group.items.map(item => {
               const Icon = icons[item.icon as keyof typeof icons] ?? FileText;
-              return <NavLink key={item.href} href={item.href} exact={item.exact} title={item.label} onNavigate={() => setQuery("")}><Icon aria-hidden className="size-4 shrink-0" /><span className="company-navigation-label">{item.label}</span></NavLink>;
+              return <NavLink key={item.href} href={item.href} exact={item.exact} title={item.label} onNavigate={() => { setQuery(""); setMobileOpen(false); }}><Icon aria-hidden className="size-4 shrink-0" /><span className="company-navigation-label">{item.label}</span></NavLink>;
             })}
             </div>
           </div>

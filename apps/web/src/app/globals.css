@@ -211,13 +211,17 @@
   }
 }
 
-/* Identité de l'espace connecté, sans modifier les couleurs sémantiques. */
+/* Identité de l'espace connecté, sans modifier les couleurs sémantiques.
+   --kfg-gold / --kfg-navy : accents décoratifs uniquement (jamais du texte porteur
+   d'information, jamais seuls pour signaler un état). */
 .kfg-workspace {
   --primary: #0b2a55;
   --primary-foreground: #ffffff;
   --accent: #e7eef9;
   --accent-foreground: #0b2a55;
   --ring: #526e98;
+  --kfg-gold: #b18a3d;
+  --kfg-navy: #0b2a55;
 }
 .dark .kfg-workspace {
   --primary: #b7ccef;
@@ -225,4 +229,20 @@
   --accent: #294467;
   --accent-foreground: #f0f5ff;
   --ring: #e5c27b;
+  --kfg-gold: #e5c27b;
+  --kfg-navy: #14243d;
+}
+
+/* Lot 13A — finitions premium : liseré de marque, monogramme, accents de titre. */
+.kfg-topbar {
+  border-top: 3px solid var(--kfg-navy, #0b2a55);
+  box-shadow: inset 0 1px 0 var(--kfg-gold, #b18a3d);
+}
+.kfg-monogram {
+  background: linear-gradient(145deg, #0b2a55 0%, #12386f 60%, #0b2a55 100%);
+  color: #e5c27b;
+  box-shadow: inset 0 0 0 1px rgb(229 194 123 / 45%);
+}
+.kfg-title-accent {
+  background: linear-gradient(90deg, var(--kfg-gold, #b18a3d), transparent);
 }

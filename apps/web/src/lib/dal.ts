@@ -296,6 +296,42 @@ export async function getTrialBalance(
   );
 }
 
+/** Revue automatique du dossier (L5a) : constats déterministes, en lecture seule. */
+export async function getCompanyReview(companyId: string, query: PeriodQuery) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/review", {
+      params: { path: { company_id: companyId }, query },
+    }),
+  );
+}
+
+/** Contrôle d'intégrité des données d'un exercice (P2-08), en lecture seule. */
+export async function getCompanyIntegrity(companyId: string, fiscalYearId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/integrity", {
+      params: { path: { company_id: companyId }, query: { fiscal_year_id: fiscalYearId } },
+    }),
+  );
+}
+
+/** Derniers passages conservés du contrôle d'intégrité de l'exercice (P2-08b). */
+export async function getIntegrityRuns(companyId: string, fiscalYearId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/integrity/runs", {
+      params: { path: { company_id: companyId }, query: { fiscal_year_id: fiscalYearId } },
+    }),
+  );
+}
+
+/** Dernier commentaire de l'IA sur la revue de cette période exacte (7E), ou null. */
+export async function getReviewCommentary(companyId: string, query: PeriodQuery) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/ai/review-commentaries/latest", {
+      params: { path: { company_id: companyId }, query },
+    }),
+  );
+}
+
 export async function getLedger(
   companyId: string,
   query: PeriodQuery & { account_id: string; limit: number; offset: number },
@@ -400,8 +436,36 @@ export async function getCashflowVsActual(companyId: string, snapshotId: string)
 
 export type Company = Awaited<ReturnType<typeof getCompany>>;
 
+/**
+ * Ce que l'écran propose. Un dossier archivé est en lecture seule (l'API refuse toute
+ * écriture) : seules les permissions de consultation restent utiles.
+ */
 export function can(company: Company, permission: string): boolean {
+  if (company.company.archived_at !== null && !permission.endsWith(":read")) return false;
   return company.permissions.includes(permission);
+}
+
+/** Administre le dossier, même archivé : archivage, consommation, retrait d'accès. */
+export function administers(company: Company): boolean {
+  return company.permissions.includes("company:update");
+}
+
+/** Consommation commerciale (réservée aux administrateurs du dossier). */
+export async function getCompanyUsage(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/commercial-usage", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
+
+/** Consommation commerciale du cabinet (réservée à ses administrateurs). */
+export async function getFirmUsage(firmId: string) {
+  return read(
+    (await api()).GET("/api/v1/firms/{firm_id}/commercial-usage", {
+      params: { path: { firm_id: firmId } },
+    }),
+  );
 }
 
 /** Règlements clients du dossier (Phase 4C), filtrables et paginés. */
@@ -417,6 +481,51 @@ export async function getPurchaseDocuments(
   return read(
     (await api()).GET("/api/v1/companies/{company_id}/purchases", {
       params: { path: { company_id: companyId }, query },
+    }),
+  );
+}
+/** Bons de commande fournisseurs (L03), filtrables et paginés. */
+export async function getPurchaseOrders(
+  companyId: string,
+  query: {
+    status?: "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED" | "CANCELLED";
+    partner_id?: string;
+    q?: string;
+    limit: number;
+    offset: number;
+  },
+) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/purchase-orders", {
+      params: { path: { company_id: companyId }, query },
+    }),
+  );
+}
+/** Budgets de charges (V07) vus par les achats (L04) : réalisé, engagé des bons
+ * approuvés, en attente des bons soumis, disponible. */
+export async function getPurchaseBudgetCommitments(companyId: string, fiscalYearId?: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/purchase-budget-commitments", {
+      params: {
+        path: { company_id: companyId },
+        query: fiscalYearId ? { fiscal_year_id: fiscalYearId } : {},
+      },
+    }),
+  );
+}
+/** Règles d'approbation datées des bons de commande (version en vigueur + historique). */
+export async function getPurchaseApprovalRules(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/purchase-approval-rules", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
+/** Détail d'un bon de commande : lignes, décision et factures issues. */
+export async function getPurchaseOrder(companyId: string, orderId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/purchase-orders/{order_id}", {
+      params: { path: { company_id: companyId, order_id: orderId } },
     }),
   );
 }
@@ -536,6 +645,59 @@ export async function getSalesReminders(
 export async function getSalesReminderPolicy(companyId: string) {
   return read(
     (await api()).GET("/api/v1/companies/{company_id}/reminders/policy", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
+
+/** Assistant de migration : profils de correspondance et traces des migrations. */
+export async function getImportProfiles(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/accounting-import-assistant/profiles", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
+
+export async function getImportMappingRuns(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/accounting-import-assistant/runs", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
+
+/** Déclenchements automatiques de l'assistant IA du dossier (7F). */
+export async function getAiAutomation(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/ai/automation", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
+
+/** Messages de relance préparés par l'IA, à relire avant de relancer (7F2). */
+export async function getAiReminderDrafts(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/ai/reminder-drafts", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
+
+/** Exports préparés en tâche de fond par la personne connectée (L16b), récents d'abord. */
+export async function getExportJobs(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/export-jobs", {
+      params: { path: { company_id: companyId }, query: { limit: 50 } },
+    }),
+  );
+}
+
+/** Dernières questions IA de la personne connectée dans le dossier (7D). */
+export async function getAiQuestions(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/ai/questions", {
       params: { path: { company_id: companyId } },
     }),
   );

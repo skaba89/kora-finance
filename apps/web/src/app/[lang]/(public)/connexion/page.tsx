@@ -123,12 +123,18 @@ export default async function LoginPage(props: PageProps<"/[lang]/connexion">) {
             <Suspense fallback={<div className="bg-muted h-48 animate-pulse rounded-xl" />}>
               <LoginForm searchParams={props.searchParams} />
             </Suspense>
-            <Link href="/mot-de-passe-oublie" className="w-fit text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:underline">
+            <Link
+              href="/mot-de-passe-oublie"
+              className="w-fit rounded-sm text-sm font-medium text-primary underline-offset-4 hover:underline focus-visible:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
               {t.auth.forgotLink}
             </Link>
             <p className="text-muted-foreground text-sm">
               {t.auth.noAccount}{" "}
-              <Link href="/inscription" className="font-medium text-foreground underline underline-offset-4">
+              <Link
+                href="/inscription"
+                className="rounded-sm font-medium text-foreground underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
                 {t.auth.registerLink}
               </Link>
             </p>
@@ -140,7 +146,7 @@ export default async function LoginPage(props: PageProps<"/[lang]/connexion">) {
             href="https://dsig-consulting.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-semibold text-primary underline underline-offset-4"
+            className="rounded-sm font-semibold text-primary underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             DSIG Consulting
           </a>

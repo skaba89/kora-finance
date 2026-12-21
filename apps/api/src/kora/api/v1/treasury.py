@@ -5,10 +5,12 @@ import uuid
 from datetime import date
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Query, Request, status
+from fastapi import APIRouter, Query, Request, Response, status
 from pydantic import BaseModel, Field
 
 from kora.accounting.entries import Actor
+from kora.ai import automation
+from kora.ai import statement_categories as categories_service
 from kora.api.v1.common import (
     TENANT_ERRORS,
     WRITE_ERRORS,
@@ -21,10 +23,13 @@ from kora.api.v1.common import (
 from kora.auth.deps import Ctx, DbSession
 from kora.core.config import get_settings
 from kora.core.errors import ErrorResponse
+from kora.models.ai import AiStatementCategorization
 from kora.models.treasury import BankStatement, StatementLineStatus
 from kora.tenancy.deps import TenantContext, TreasuryManage, TreasuryRead
-from kora.treasury import reconciliation, service, statements
+from kora.treasury import ai_apply, reconciliation, service, statements, suggestions
 from kora.treasury.service import AccountData, MovementData, TransferData
+from kora.worker import tasks
+from kora.worker.enqueue import enqueue
 
 router = APIRouter(prefix="/companies/{company_id}", tags=["trésorerie"])
 
@@ -297,6 +302,52 @@ def list_movements(
     )
 
 
+class CounterpartSuggestionOut(BaseModel):
+    account_id: uuid.UUID
+    account_number: str
+    account_label: str
+    uses: int = Field(description="Mouvements passés semblables qui ont utilisé ce compte.")
+    similarity: int = Field(ge=0, le=100, description="Meilleure ressemblance, en pourcentage.")
+    example_label: str
+    example_date: date
+
+
+class CounterpartSuggestionsOut(BaseModel):
+    items: list[CounterpartSuggestionOut]
+    min_similarity: int
+    history_limit: int
+
+
+@router.get("/treasury/counterpart-suggestions", responses=TENANT_ERRORS)
+def counterpart_suggestions(
+    tenant: TreasuryRead,
+    db: DbSession,
+    label: Annotated[str, Query(min_length=1, max_length=200)],
+    kind: Annotated[MOVEMENT_KINDS, Query()],
+) -> CounterpartSuggestionsOut:
+    """Comptes de contrepartie utilisés par les mouvements passés au libellé proche (L5b).
+
+    Proposition déterministe et expliquée, jamais appliquée : la saisie reste un choix
+    explicite de la personne. Lecture seule."""
+    found = suggestions.suggest_counterparts(db, tenant.company_id, label, kind)
+    return CounterpartSuggestionsOut(
+        items=[
+            CounterpartSuggestionOut(
+                account_id=s.account_id,
+                account_number=s.account_number,
+                account_label=s.account_label,
+                uses=s.uses,
+                similarity=s.similarity,
+                example_label=s.example_label,
+                example_date=s.example_date,
+            )
+            for s in found
+        ],
+        min_similarity=suggestions.MIN_SIMILARITY,
+        history_limit=suggestions.HISTORY_LIMIT,
+    )
+
+
 @router.post(
     "/treasury/accounts/{account_id}/movements",
     status_code=status.HTTP_201_CREATED,
@@ -425,7 +476,16 @@ async def import_statement(
         filename or "releve",
         content,
     )
-    return _statement_out(statement, account_id)
+    result = _statement_out(statement, account_id)
+    # 7F : catégorisation en lot automatique si le dossier l'a voulu (au mieux).
+    automation.after_statement_imported(
+        db,
+        company_id=tenant.company_id,
+        user_id=tenant.user.id,
+        ip_address=ctx.ip_address,
+        statement_id=statement.id,
+    )
+    return result
 
 
 @router.get(
@@ -621,6 +681,132 @@ def unmatch_statement_line(
     """Retire le rapprochement d'une ligne : elle repasse en attente, le mouvement
     redevient disponible."""
     line = reconciliation.unmatch_line(db, _actor(tenant, ctx), statement_id, line_id)
+    return StatementLineSet(id=line.id, status=line.status)
+
+
+# --- Catégorisation en lot par l'assistant IA (7C)
+
+
+class CategoryCheck(BaseModel):
+    code: str
+    message: str
+
+
+class LineCategoryOut(BaseModel):
+    """Contrepartie proposée pour une ligne : à confirmer, jamais appliquée seule."""
+
+    line_id: uuid.UUID
+    line_no: int
+    account_id: uuid.UUID | None
+    account_number: str | None
+    account_label: str | None
+    confidence: Literal["high", "medium", "low"]
+    reason: str
+    checks: list[CategoryCheck]
+    applied_movement_id: uuid.UUID | None
+
+
+class CategorizationOut(BaseModel):
+    statement_id: uuid.UUID
+    status: Literal["pending", "succeeded", "failed"]
+    lines: list[LineCategoryOut]
+    lines_sent: int | None
+    error_code: str | None
+    model: str | None
+    created_at: str
+    completed_at: str | None
+
+    @classmethod
+    def of(cls, row: AiStatementCategorization) -> "CategorizationOut":
+        lines = sorted(
+            (
+                LineCategoryOut.model_validate({"line_id": line_id, **value})
+                for line_id, value in (row.proposals or {}).items()
+            ),
+            key=lambda line: line.line_no,
+        )
+        return cls(
+            statement_id=row.statement_id,
+            status=row.status,
+            lines=lines,
+            lines_sent=row.lines_sent,
+            error_code=row.error_code,
+            model=row.model,
+            created_at=row.created_at.isoformat(),
+            completed_at=row.completed_at.isoformat() if row.completed_at else None,
+        )
+
+
+_CATEGORIZATION_ERRORS: dict[int | str, dict[str, Any]] = {
+    **WRITE_ERRORS,
+    200: {"model": CategorizationOut, "description": "Catégorisation déjà faite ou en cours"},
+    429: {"model": ErrorResponse},
+    503: {"model": ErrorResponse},
+}
+
+
+@router.post(
+    "/treasury/statements/{statement_id}/ai-categorization",
+    status_code=status.HTTP_202_ACCEPTED,
+    responses=_CATEGORIZATION_ERRORS,
+)
+def request_categorization(
+    statement_id: uuid.UUID,
+    tenant: TreasuryManage,
+    db: DbSession,
+    ctx: Ctx,
+    response: Response,
+) -> CategorizationOut:
+    """Demande à l'assistant IA une contrepartie pour chaque ligne en attente du relevé
+    (tâche de fond). Rien n'est enregistré en comptabilité."""
+    requested = categories_service.request(
+        db,
+        company_id=tenant.company_id,
+        user_id=tenant.user.id,
+        ip_address=ctx.ip_address,
+        statement_id=statement_id,
+    )
+    if requested.enqueue:
+        enqueue(
+            tasks.categorize_statement,
+            str(tenant.company_id),
+            str(requested.categorization.id),
+        )
+    else:
+        response.status_code = status.HTTP_200_OK
+    return CategorizationOut.of(requested.categorization)
+
+
+@router.get("/treasury/statements/{statement_id}/ai-categorization", responses=TENANT_ERRORS)
+def get_categorization(
+    statement_id: uuid.UUID, tenant: TreasuryRead, db: DbSession
+) -> CategorizationOut:
+    return CategorizationOut.of(categories_service.get(db, tenant.company_id, statement_id))
+
+
+class CategoryApply(RequestBody):
+    counterpart_account_id: uuid.UUID = Field(
+        description="Compte confirmé par la personne : la proposition ou un autre."
+    )
+
+
+@router.post(
+    "/treasury/statements/{statement_id}/lines/{line_id}/ai-apply",
+    responses={**WRITE_ERRORS, 422: TENANT_ERRORS[404]},
+)
+def apply_categorization(
+    statement_id: uuid.UUID,
+    line_id: uuid.UUID,
+    body: CategoryApply,
+    tenant: TreasuryManage,
+    db: DbSession,
+    ctx: Ctx,
+) -> StatementLineSet:
+    """Enregistre le mouvement de la ligne avec la contrepartie **confirmée** (écriture
+    validée) puis rapproche la ligne. Une seule application par ligne."""
+    line = ai_apply.apply_line(
+        db, _actor(tenant, ctx), statement_id, line_id, body.counterpart_account_id
+    )
     return StatementLineSet(id=line.id, status=line.status)
 
 

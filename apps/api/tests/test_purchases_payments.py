@@ -103,10 +103,10 @@ def test_montant_recalcule_somme_des_affectations(
     )
     assert reponse.status_code == 201, reponse.text
     payment = reponse.json()
-    assert payment["amount"] == 4_000
+    assert int(payment["amount"]) == 4_000
     assert payment["entry_id"] is None
     facture = purchases.get(invoice_id).json()
-    assert facture["outstanding_ttc"] == facture["total_ttc"] - 4_000
+    assert int(facture["outstanding_ttc"]) == int(facture["total_ttc"]) - 4_000
     assert facture["payment_status"] == "partial"
 
 
@@ -152,7 +152,7 @@ def test_reglements_concurrents_sans_excedent(
     assert resultats.count("201") == 10, sorted(resultats)
     assert resultats.count("422") == 10, sorted(resultats)
     facture = purchases.get(petite).json()
-    assert facture["outstanding_ttc"] == 0
+    assert int(facture["outstanding_ttc"]) == 0
     assert facture["payment_status"] == "paid"
 
 
@@ -166,7 +166,7 @@ def test_excedent_refuse_et_avoir_partiel_reduit_le_solde(
     tva_id = _creer_tva(client, company)
     invoice_id = _facture_emise(purchases, tva_id)
     facture = purchases.get(invoice_id).json()
-    ttc = facture["total_ttc"]
+    ttc = int(facture["total_ttc"])
     excedent = _decaissement(client, company, invoice_id, ttc + 1)
     assert excedent.status_code == 422, excedent.text
     # Avoir partiel : la moitié du TTC, sans annuler la facture.
@@ -188,7 +188,7 @@ def test_excedent_refuse_et_avoir_partiel_reduit_le_solde(
     assert avoir.status_code == 201, avoir.text
     assert purchases.issue(avoir.json()["id"]).status_code == 200
     facture = purchases.get(invoice_id).json()
-    assert facture["outstanding_ttc"] == ttc - ttc // 2, "l'avoir partiel réduit le solde"
+    assert int(facture["outstanding_ttc"]) == ttc - ttc // 2, "l'avoir partiel réduit le solde"
     # Le solde réduite accepte maintenant un décaissement inférieur au nouveau solde.
     reponse = _decaissement(client, company, invoice_id, facture["outstanding_ttc"])
     assert reponse.status_code == 201, reponse.text
@@ -261,7 +261,7 @@ def test_payables_aging_buckets(client: TestClient, make_company: MakeCompany) -
     ).json()
     assert aging["buckets"]["not_due"]["count"] == 1
     assert aging["buckets"]["d31_60"]["count"] == 1, aging["buckets"]
-    total_attendu = (
-        purchases.get(non_echue).json()["total_ttc"] + purchases.get(echue).json()["total_ttc"]
+    total_attendu = int(purchases.get(non_echue).json()["total_ttc"]) + int(
+        purchases.get(echue).json()["total_ttc"]
     )
-    assert aging["grand_total_ttc"] == total_attendu
+    assert int(aging["grand_total_ttc"]) == total_attendu

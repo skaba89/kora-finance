@@ -1,6 +1,7 @@
 """Fixtures partagées. Les tests s'exécutent contre un vrai PostgreSQL et un vrai Redis
 (base `kora_test`), jamais contre des simulacres de base de données."""
 
+import functools
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -11,12 +12,14 @@ from alembic import command
 from alembic.config import Config
 from dramatiq import Worker
 from dramatiq.brokers.stub import StubBroker
+from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine
 from sqlalchemy.orm import Session
 
 from kora.auth import service as auth_service
 from kora.core.config import Environment, get_migration_settings, get_settings
+from kora.core.logging import configure_logging
 from kora.core.redis import get_redis
 from kora.db.session import get_sessionmaker
 from kora.email.sender import OUTBOX, OutgoingEmail
@@ -147,12 +150,30 @@ def make_user(db: Session) -> Callable[..., UserFixture]:
     return factory
 
 
+@functools.cache
+def _shared_app(cors_origins: tuple[str, ...], is_production: bool, log_level: str) -> FastAPI:
+    """Application construite une fois par combinaison des réglages qu'elle fige.
+
+    FastAPI met ~0,5 s à construire les ~280 routes ; refaire `create_app()` à chaque
+    test représentait une part majeure des 46 min de la suite. Seuls les réglages lus
+    par `create_app()` (CORS, production, niveau de log) figent l'application ; s'ils
+    changent, une autre instance est construite.
+    """
+    del cors_origins, is_production, log_level  # clés du cache uniquement
+    return create_app()
+
+
 @pytest.fixture
 def client() -> Iterator[TestClient]:
-    app = create_app()
-    with TestClient(app) as test_client:
-        yield test_client
+    settings = get_settings()
+    configure_logging(settings.log_level)  # comme create_app() le faisait à chaque test
+    app = _shared_app(tuple(settings.cors_origins), settings.is_production, settings.log_level)
     app.dependency_overrides.clear()
+    try:
+        with TestClient(app) as test_client:
+            yield test_client
+    finally:
+        app.dependency_overrides.clear()
 
 
 @dataclass

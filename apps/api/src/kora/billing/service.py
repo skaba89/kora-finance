@@ -28,6 +28,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from kora.audit.service import record_event
+from kora.billing.renewal_overlap import has_overlapping_period
 from kora.core.errors import BusinessRuleError, ConflictError, ForbiddenError, NotFoundError
 from kora.db.tenant import current_tenant
 from kora.models.billing import (
@@ -202,7 +203,11 @@ def create_invoice(
         raise BusinessRuleError("Durée de période entre 1 et 36 mois.")
     if data.due_date < data.issue_date:
         raise BusinessRuleError("L'échéance ne peut précéder la date d'émission.")
-    if session.scalar(select(Company.id).where(Company.id == data.company_id)) is None:
+    # Verrou dossier : sérialise les émissions concurrentes et le contrôle de chevauchement.
+    company = session.scalars(
+        select(Company).where(Company.id == data.company_id).with_for_update()
+    ).one_or_none()
+    if company is None:
         raise NotFoundError("Dossier introuvable.")
     if (data.offer_code is None) != (data.offer_version is None):
         raise BusinessRuleError("Offre : code et version vont ensemble.")
@@ -210,6 +215,19 @@ def create_invoice(
         offer = session.get(CommercialOfferVersion, (data.offer_code, data.offer_version))
         if offer is None:
             raise BusinessRuleError("Version d'offre inconnue.")
+    period_end = add_months(data.period_start, data.period_months)
+    active = session.scalars(
+        select(SubscriptionInvoice).where(
+            SubscriptionInvoice.company_id == data.company_id,
+            SubscriptionInvoice.cancelled_at.is_(None),
+        )
+    ).all()
+    if has_overlapping_period(
+        data.period_start,
+        period_end,
+        ((row.period_start, row.period_end) for row in active),
+    ):
+        raise ConflictError("Cette période chevauche une facture d'abonnement active.")
     vat = vat_for(data.amount_ht, data.vat_rate_bp)
     year = data.issue_date.year
     number = f"KF-{year}-{_next_number(session, 'INV', year):06d}"
@@ -221,7 +239,7 @@ def create_invoice(
         label=label,
         period_start=data.period_start,
         period_months=data.period_months,
-        period_end=add_months(data.period_start, data.period_months),
+        period_end=period_end,
         issue_date=data.issue_date,
         due_date=data.due_date,
         currency="GNF",

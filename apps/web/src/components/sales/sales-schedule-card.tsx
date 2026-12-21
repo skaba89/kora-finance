@@ -30,7 +30,7 @@ export function SalesScheduleCard({
   manage: boolean;
 }) {
   const solvables = documents.items.filter(
-    (d) => d.doc_kind === "invoice" && d.status === "ISSUED" && (d.outstanding_ttc ?? 0) > 0,
+    (d) => d.doc_kind === "invoice" && d.status === "ISSUED" && BigInt(d.outstanding_ttc ?? "0") > 0n,
   );
   const labels: Record<string, string> = {
     settled: t.sales.scheduleSettled,
@@ -97,7 +97,7 @@ export function SalesScheduleCard({
                 { value: "", label: t.sales.schedulePick },
                 ...solvables.map((d) => ({
                   value: d.id,
-                  label: `FAC-${d.number} — ${formatMoney(d.outstanding_ttc ?? 0, d.currency)}`,
+                  label: `FAC-${d.number} — ${formatMoney(d.outstanding_ttc ?? "0", d.currency)}`,
                 })),
               ]}
             />

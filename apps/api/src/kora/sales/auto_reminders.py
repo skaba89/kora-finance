@@ -20,7 +20,12 @@ Règles portées par le service :
   une panne de la file n'annule pas la relance enregistrée (renvoi possible
   depuis l'historique) ;
 - aucune écriture comptable (garde-fou testé, comme en 4A/4B/4C/4D/4D-bis) :
-  une relance est un acte commercial documenté, pas un fait financier.
+  une relance est un acte commercial documenté, pas un fait financier ;
+- message rédigé par l'IA (7F3, option `ai_message`, désactivée par défaut) : le
+  paragraphe personnalisé de chaque relance due est rédigé par l'IA juste avant sa
+  création (`sales/ai_reminders.for_automatic`) — sans chiffre ni menace, contrôlé par
+  Kora, qui écrit lui-même montant, numéro et échéance — et part sans relecture. Sans
+  message utilisable, la relance part avec le texte fixe ; l'audit dit lequel.
 """
 
 import uuid
@@ -33,7 +38,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from kora.accounting.entries import Actor
+from kora.ai import provider
 from kora.audit.service import record_event
+from kora.core.config import get_settings
 from kora.core.errors import BusinessRuleError
 from kora.models.sales import (
     DocStatus,
@@ -42,7 +49,7 @@ from kora.models.sales import (
     SalesReminder,
     SalesReminderPolicy,
 )
-from kora.sales import payments, reminders
+from kora.sales import ai_reminders, payments, reminders
 from kora.tenancy.module_config import effective_modules, require_enabled_module
 from kora.tenancy.modules import Module, ModuleStatus
 
@@ -60,6 +67,7 @@ class PolicyData:
 
     enabled: bool
     offsets_days: list[int]
+    ai_message: bool = False
 
 
 @dataclass
@@ -73,6 +81,7 @@ class PolicyRun:
     a_jour: int = 0  # candidats déjà au niveau cible (rien à faire)
     sans_email: int = 0  # tiers sans adresse email (fiche à compléter)
     doublons: int = 0  # relance déjà faite aujourd'hui (unicité 4D)
+    messages_ia: int = 0  # relances créées avec le message rédigé par l'IA (7F3)
 
 
 def validate_offsets(values: list[int]) -> list[int]:
@@ -114,6 +123,13 @@ def upsert_policy(session: Session, actor: Actor, data: PolicyData) -> SalesRemi
     anodin, le journal d'audit le porte."""
     if data.enabled:
         require_enabled_module(session, actor.company_id, Module.SALES)
+    if data.ai_message:
+        require_enabled_module(session, actor.company_id, Module.AI)
+        if not provider.enabled(get_settings()):
+            raise BusinessRuleError(
+                "La rédaction par l'IA n'est pas disponible sur ce serveur : les "
+                "relances automatiques gardent le texte standard."
+            )
     offsets = validate_offsets(data.offsets_days)
     policy = session.execute(
         select(SalesReminderPolicy)
@@ -132,12 +148,16 @@ def upsert_policy(session: Session, actor: Actor, data: PolicyData) -> SalesRemi
     else:
         policy.enabled = data.enabled
         policy.offsets_days = offsets
+    # Les demandes à l'IA sont comptées au nom de la dernière personne à avoir
+    # enregistré la politique avec l'option active.
+    policy.ai_message = data.ai_message
+    policy.ai_message_user_id = actor.user_id if data.ai_message else None
     record_event(
         session,
         action="sales_reminder_policy.updated",
         entity_type="sales_reminder_policy",
         entity_id=policy.id,
-        payload={"active": data.enabled, "échéancier": offsets},
+        payload={"active": data.enabled, "échéancier": offsets, "message_ia": data.ai_message},
         actor_user_id=actor.user_id,
         ip_address=actor.ctx.ip_address,
     )
@@ -163,8 +183,19 @@ def run_policy(session: Session, company_id: uuid.UUID, as_of: date) -> PolicyRu
     if policy is None or not policy.enabled:
         return PolicyRun(enabled=False)
     offsets = [int(v) for v in policy.offsets_days]
+    ai_message, ai_user_id = policy.ai_message, policy.ai_message_user_id
     candidates = reminders.overdue_invoices(session, company_id, as_of)
     run = PolicyRun(enabled=True)
+    # Factures déjà relancées ce jour (manuellement ou par un balayage précédent) :
+    # écartées avant la rédaction, sinon chaque balayage redemanderait un message.
+    reminded_today = set(
+        session.execute(
+            select(SalesReminder.document_id).where(
+                SalesReminder.tenant_id == company_id, SalesReminder.reminded_on == as_of
+            )
+        ).scalars()
+    )
+    due: list[reminders.OverdueInvoice] = []
     for candidate in candidates:
         cible = target_level(offsets, candidate.days_late)
         if candidate.reminders_count >= cible:
@@ -173,12 +204,31 @@ def run_policy(session: Session, company_id: uuid.UUID, as_of: date) -> PolicyRu
         if not candidate.partner_email or not candidate.partner_email.strip():
             run.sans_email += 1
             continue
-        created = _cree_relance(session, company_id, candidate, as_of, candidate.partner_email)
+        if candidate.document.id in reminded_today:
+            run.doublons += 1
+            continue
+        due.append(candidate)
+    # Messages rédigés AVANT tout verrou : l'appel à l'IA peut durer, la transaction
+    # est terminée par `for_automatic` et chaque facture est relue sous verrou ensuite.
+    messages = (
+        ai_reminders.for_automatic(session, company_id, ai_user_id, due) if ai_message else {}
+    )
+    for candidate in due:
+        created = _cree_relance(
+            session,
+            company_id,
+            candidate,
+            as_of,
+            str(candidate.partner_email),
+            messages=messages,
+        )
         if created is None:
             run.doublons += 1
             continue
-        run.created.append(created)
+        reminder_id, with_ai = created
+        run.created.append(reminder_id)
         run.factures.append(candidate.document.number)
+        run.messages_ia += with_ai
     session.commit()
     return run
 
@@ -189,13 +239,16 @@ def _cree_relance(
     candidate: reminders.OverdueInvoice,
     as_of: date,
     email_to: str,
-) -> uuid.UUID | None:
+    *,
+    messages: dict[tuple[uuid.UUID, int], str],
+) -> tuple[uuid.UUID, bool] | None:
     """Crée UNE relance automatique sous verrou FOR UPDATE de la facture, avec
     re-contrôles à l'instant du verrou (statut, échéance, solde, email) —
     l'état peut avoir changé entre le balayage et le verrou (annulation,
     règlement reçu). Point de sauvegarde : un doublon du jour (course perdue
     contre une relance manuelle ou un balayage concurrent) est abandonné sans
-    toucher aux autres. Renvoie l'id de la relance ou None (doublon)."""
+    toucher aux autres. Le message IA n'est joint que s'il a été rédigé pour le niveau
+    compté sous verrou. Renvoie (id de la relance, message IA joint) ou None (doublon)."""
     invoice = session.execute(
         select(SalesDocument)
         .where(
@@ -227,6 +280,7 @@ def _cree_relance(
         )
         + 1
     )
+    note = messages.get((invoice.id, niveau))
     reminder = SalesReminder(
         id=uuid.uuid4(),
         tenant_id=company_id,
@@ -236,7 +290,7 @@ def _cree_relance(
         reminded_on=as_of,
         channel=ReminderChannel.EMAIL.value,
         email_to=email_to.strip(),
-        note=None,
+        note=note,
         created_by_user_id=None,  # origine système : le planificateur
     )
     # Point de sauvegarde : relance + audit partagent le même sort local. La
@@ -259,10 +313,11 @@ def _cree_relance(
                     "canal": ReminderChannel.EMAIL.value,
                     "jours_retard": (as_of - (invoice.due_on or as_of)).days,
                     "origine": "automatique",
+                    "message": "ia" if note else "standard",
                 },
                 actor_user_id=None,
                 ip_address=None,
             )
     except IntegrityError:
         return None
-    return reminder.id
+    return reminder.id, note is not None

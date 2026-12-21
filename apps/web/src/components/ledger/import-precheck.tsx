@@ -7,8 +7,9 @@ import { Button } from "@/components/ui/button";
 import { ImportCancelSection } from "@/components/ledger/import-cancel-section";
 import { ImportConfirmSection } from "@/components/ledger/import-confirm-section";
 import { ImportIssuesView } from "@/components/ledger/import-issues-view";
-import type { ImportCancelState, ImportConfirmState, ImportIssuesPage, ImportState } from "@/lib/actions/imports";
+import type { ImportCancelState, ImportIssuesPage, ImportJobStart, ImportReportRead, ImportState } from "@/lib/actions/imports";
 import { formatDateTime, formatMoney } from "@/lib/format";
+import { failureMessage, type JobRead, resultAmount, resultCount, waitForJob } from "@/lib/import-jobs";
 import type { Locale } from "@/lib/i18n/config";
 import type { fr } from "@/lib/i18n/fr";
 import type { components } from "@/lib/api/schema";
@@ -18,16 +19,33 @@ type ReportOut = components["schemas"]["ImportReportOut"];
 type ConfirmationOut = components["schemas"]["ImportConfirmationOut"];
 type CancellationOut = components["schemas"]["ImportCancellationOut"];
 
-export function ImportPrecheck({ action, loadMore, confirm, cancel, companyId, labels: t, locale }: {
+/**
+ * Import standard (lot L2) : le précontrôle, la confirmation et la validation en masse
+ * tournent dans le worker ; le navigateur relit l'état de la tâche jusqu'à sa fin.
+ */
+export function ImportPrecheck({ action, readJob, readReport, startJob, loadMore, cancel, companyId, canPost, labels: t, locale }: {
   action: (state: ImportState, data: FormData) => Promise<ImportState>;
+  readJob: (batchId: string, jobId: string) => Promise<JobRead>;
+  readReport: (batchId: string) => Promise<ImportReportRead>;
+  startJob: (batchId: string, kind: "confirm" | "post") => Promise<ImportJobStart>;
   loadMore: (batchId: string, offset: number) => Promise<ImportIssuesPage>;
-  confirm: (batchId: string) => Promise<ImportConfirmState>;
   cancel: (batchId: string) => Promise<ImportCancelState>;
   companyId: string;
+  canPost: boolean;
   labels: typeof fr.imports;
   locale: Locale;
 }) {
-  const [state, submit, pending] = useActionState(action, { status: "idle" });
+  const precheck = async (previous: ImportState, data: FormData): Promise<ImportState> => {
+    const started = await action(previous, data);
+    if (started.status !== "started") return started;
+    const done = await waitForJob(() => readJob(started.batchId, started.jobId));
+    if (done.status === "error") return done;
+    if (done.job.status === "failed") return { status: "error", message: failureMessage(done.job, t.jobFailed) };
+    const read = await readReport(started.batchId);
+    if (read.status === "error") return read;
+    return { status: "success", report: read.report, expiresAt: started.expiresAt, batchId: started.batchId };
+  };
+  const [state, submit, pending] = useActionState(precheck, { status: "idle" });
   const report = !pending && state.status === "success" ? state.report : null;
   const batchId = !pending && state.status === "success" ? state.batchId : null;
   const [extra, setExtra] = useState<IssueOut[]>([]);
@@ -38,6 +56,9 @@ export function ImportPrecheck({ action, loadMore, confirm, cancel, companyId, l
   const [cancellation, setCancellation] = useState<CancellationOut | null>(null);
   const [cancelError, setCancelError] = useState<string | null>(null);
   const [cancelling, startCancel] = useTransition();
+  const [posted, setPosted] = useState<number | null>(null);
+  const [postError, setPostError] = useState<string | null>(null);
+  const [posting, startPosting] = useTransition();
 
   // Ajustement de state pendant le rendu (pattern React) : un nouveau rapport
   // de précontrôle repart d'une page vierge, sans effet ni rendu supplémentaire.
@@ -49,7 +70,19 @@ export function ImportPrecheck({ action, loadMore, confirm, cancel, companyId, l
     setConfirmError(null);
     setCancellation(null);
     setCancelError(null);
+    setPosted(null);
+    setPostError(null);
   }
+
+  /** Lance une tâche et attend sa fin ; renvoie la tâche réussie ou un message. */
+  const runJob = async (id: string, kind: "confirm" | "post") => {
+    const started = await startJob(id, kind);
+    if (started.status === "error") return started;
+    const done = await waitForJob(() => readJob(id, started.job.id));
+    if (done.status === "error") return done;
+    if (done.job.status === "failed") return { status: "error" as const, message: failureMessage(done.job, t.jobFailed) };
+    return done;
+  };
 
   const shown = report ? [...report.issues, ...extra] : [];
   const remaining = report ? report.issue_count - shown.length : 0;
@@ -66,12 +99,33 @@ export function ImportPrecheck({ action, loadMore, confirm, cancel, companyId, l
   const confirmNow = () => {
     if (!batchId) return;
     startConfirm(async () => {
-      const result = await confirm(batchId);
+      setConfirmError(null);
+      const result = await runJob(batchId, "confirm");
       if (result.status === "error") {
         setConfirmError(result.message);
         return;
       }
-      if (result.status === "success") setConfirmation(result.confirmation);
+      const { job } = result;
+      setConfirmation({
+        confirmed_at: job.finished_at ?? job.created_at,
+        entries: resultCount(job, "entries"),
+        lines: resultCount(job, "lines"),
+        debit: resultAmount(job, "debit"),
+        credit: resultAmount(job, "credit"),
+      });
+    });
+  };
+
+  const postAll = () => {
+    if (!batchId || !window.confirm(t.postConfirm)) return;
+    startPosting(async () => {
+      setPostError(null);
+      const result = await runJob(batchId, "post");
+      if (result.status === "error") {
+        setPostError(result.message);
+        return;
+      }
+      setPosted(resultCount(result.job, "entries"));
     });
   };
 
@@ -102,6 +156,7 @@ export function ImportPrecheck({ action, loadMore, confirm, cancel, companyId, l
           event.currentTarget.setCustomValidity(file && file.size > 10 * 1024 * 1024 ? t.tooLarge : "");
         }} /></label>
         <Button type="submit" className="min-h-11" disabled={pending}>{pending ? t.pending : t.check}</Button>
+        {pending && <p role="status" className="text-sm text-muted-foreground">{t.jobRunning}</p>}
       </fieldset>
     </form>
     {!pending && state.status === "error" && <p role="alert" className="rounded-lg border border-destructive p-3 text-sm">{state.message}</p>}
@@ -128,6 +183,17 @@ export function ImportPrecheck({ action, loadMore, confirm, cancel, companyId, l
         labels={t}
         locale={locale}
       />}
+      {confirming && <p role="status" className="text-sm text-muted-foreground">{t.jobRunning}</p>}
+      {canPost && confirmation !== null && cancellation === null && <div className="space-y-3 rounded-lg border bg-background p-3" data-import-post>
+        {posted !== null ? (
+          <p role="status" aria-live="polite" className="font-semibold">{t.postedTitle} {posted}</p>
+        ) : <>
+          <p className="text-sm text-muted-foreground">{t.postHint}</p>
+          {postError !== null && <p role="alert" className="rounded-lg border border-destructive p-3 text-sm">{postError}</p>}
+          <Button type="button" className="min-h-11" disabled={posting} onClick={postAll}>{posting ? t.postPending : t.postAll}</Button>
+          {posting && <p role="status" className="text-sm text-muted-foreground">{t.jobRunning}</p>}
+        </>}
+      </div>}
       <ImportCancelSection
         cancellation={cancellation}
         error={cancelError}

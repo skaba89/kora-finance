@@ -14,10 +14,21 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Query, Response, status
 from pydantic import BaseModel, EmailStr, Field, model_validator
+from sqlalchemy.orm import Session
 
 from kora.accounting.entries import Actor
-from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Limit, Offset, RequestBody
+from kora.ai import provider as ai_provider
+from kora.api.v1.common import (
+    TENANT_ERRORS,
+    WRITE_ERRORS,
+    Limit,
+    Money,
+    Offset,
+    RequestBody,
+    SignedMoney,
+)
 from kora.auth.deps import Ctx, DbSession
+from kora.core.config import get_settings
 from kora.core.errors import ErrorResponse
 from kora.exports import service as export_service
 from kora.models.common import utcnow
@@ -43,6 +54,8 @@ from kora.sales import (
 )
 from kora.sales.service import DocumentData, LineData
 from kora.tenancy.deps import EntriesPost, SalesManage, SalesRead, TenantContext
+from kora.tenancy.module_config import effective_modules
+from kora.tenancy.modules import Module, ModuleStatus
 from kora.worker.enqueue import enqueue_best_effort
 from kora.worker.tasks import send_sales_document_email, send_sales_reminder
 
@@ -63,24 +76,27 @@ class LineIn(BaseModel):
     # Quantité en millièmes : 2,5 heures = 2500 (jamais de flottant).
     quantity: Annotated[int, Field(gt=0)]
     # Prix unitaire HT en unités mineures de la devise du dossier.
-    unit_price_ht: Annotated[int, Field(ge=0)]
+    unit_price_ht: Annotated[Money, Field(ge=0)]
     discount_bp: Annotated[int, Field(default=0, ge=0, le=10_000)]
     tax_rate_id: uuid.UUID | None = None
     tax_exempt_reason: Annotated[str | None, Field(max_length=200)] = None
+    # Compte de produits (classe 7) propre à la ligne ; absent = compte du document.
+    account_id: uuid.UUID | None = None
 
 
 class LineOut(BaseModel):
     line_no: int
     label: str
     quantity: int
-    unit_price_ht: int
+    unit_price_ht: Money
     discount_bp: int
     tax_rate_id: uuid.UUID | None
     tax_bp_snapshot: int | None
     tax_exempt_reason: str | None
-    line_ht: int
-    line_tax: int
-    line_ttc: int
+    account_id: uuid.UUID | None
+    line_ht: Money
+    line_tax: Money
+    line_ttc: Money
 
 
 class DocumentOut(BaseModel):
@@ -93,16 +109,16 @@ class DocumentOut(BaseModel):
     valid_until: str | None
     partner_id: uuid.UUID
     currency: str
-    total_ht: int
-    total_tax: int
-    total_ttc: int
+    total_ht: Money
+    total_tax: Money
+    total_ttc: Money
     notes: str | None
     origin_document_id: uuid.UUID | None
     reverses_document_id: uuid.UUID | None
     created_at: str
     # Solde restant dû et statut de paiement (4C) : remplis uniquement pour une
     # facture émise ; None ailleurs (brouillon, devis, avoir, facture annulée).
-    outstanding_ttc: int | None = None
+    outstanding_ttc: SignedMoney | None = None
     payment_status: PaymentStatusParam | None = None
     # Nombre de relances déjà envoyées (4D) : rempli uniquement pour une facture
     # émise dans les routes de lecture (calcul en lecture, jamais stocké).
@@ -196,6 +212,7 @@ def _data(body: DocumentCreate) -> DocumentData:
                 discount_bp=line.discount_bp,
                 tax_rate_id=line.tax_rate_id,
                 tax_exempt_reason=line.tax_exempt_reason,
+                account_id=line.account_id,
             )
             for line in body.lines
         ),
@@ -217,6 +234,7 @@ def _line_out(line: SalesDocumentLine) -> LineOut:
         tax_rate_id=line.tax_rate_id,
         tax_bp_snapshot=line.tax_bp_snapshot,
         tax_exempt_reason=line.tax_exempt_reason,
+        account_id=line.account_id,
         line_ht=line.line_ht,
         line_tax=line.line_tax,
         line_ttc=line.line_ttc,
@@ -344,6 +362,7 @@ def update_document(
                 discount_bp=line.discount_bp,
                 tax_rate_id=line.tax_rate_id,
                 tax_exempt_reason=line.tax_exempt_reason,
+                account_id=line.account_id,
             )
             for line in body.lines
         )
@@ -462,7 +481,7 @@ def export_document_pdf(
 
 class AllocationIn(BaseModel):
     document_id: uuid.UUID
-    amount: Annotated[int, Field(gt=0)]
+    amount: Annotated[Money, Field(gt=0)]
 
 
 class PaymentIn(RequestBody):
@@ -477,7 +496,7 @@ class PaymentIn(RequestBody):
     allocations: Annotated[list[AllocationIn], Field(default=[], max_length=50)]
     reference: Annotated[str | None, Field(max_length=100)] = None
     notes: Annotated[str | None, Field(max_length=2000)] = None
-    amount: Annotated[int | None, Field(gt=0)] = None
+    amount: Annotated[Money | None, Field(gt=0)] = None
     partner_id: uuid.UUID | None = None
 
 
@@ -488,7 +507,7 @@ class RefundIn(RequestBody):
 
     refunded_on: date
     method: PaymentMethodParam
-    amount: Annotated[int, Field(gt=0)]
+    amount: Annotated[Money, Field(gt=0)]
     reference: Annotated[str | None, Field(max_length=100)] = None
     notes: Annotated[str | None, Field(max_length=2000)] = None
 
@@ -503,7 +522,7 @@ class AllocationTargetsIn(RequestBody):
 
 class AllocationOut(BaseModel):
     document_id: uuid.UUID
-    amount: int
+    amount: Money
     # Écriture qui couvre cette affectation (règlement posté ou transfert
     # d'acompte) : NULL tant que non couverte (lot B-3).
     entry_id: uuid.UUID | None = None
@@ -518,7 +537,7 @@ class RefundOut(BaseModel):
     method: PaymentMethodParam
     reference: str | None
     notes: str | None
-    amount: int
+    amount: Money
     currency: str
     entry_id: uuid.UUID | None = None
     created_at: str
@@ -530,7 +549,7 @@ class PaymentOut(BaseModel):
     method: PaymentMethodParam
     reference: str | None
     notes: str | None
-    amount: int
+    amount: Money
     currency: str
     partner_id: uuid.UUID
     fiscal_year_id: uuid.UUID
@@ -551,7 +570,7 @@ class PaymentsOut(BaseModel):
 
 class AgingBucketOut(BaseModel):
     count: int
-    total_ttc: int
+    total_ttc: Money
 
 
 class AgingOut(BaseModel):
@@ -559,7 +578,7 @@ class AgingOut(BaseModel):
 
     as_of: str
     buckets: dict[str, AgingBucketOut]
-    grand_total_ttc: int
+    grand_total_ttc: Money
 
 
 def _payment_data(body: PaymentIn) -> payments.PaymentData:
@@ -907,8 +926,8 @@ class OverdueItemOut(BaseModel):
     partner_name: str
     partner_email: str | None
     currency: str
-    total_ttc: int
-    outstanding_ttc: int
+    total_ttc: Money
+    outstanding_ttc: SignedMoney
     due_on: str
     days_late: int
     reminders_count: int
@@ -1036,6 +1055,13 @@ class ReminderPolicyOut(BaseModel):
 
     enabled: bool
     offsets_days: list[int]
+    ai_message: bool = Field(
+        description="Chaque relance automatique porte un message rédigé par l'IA (7F3)."
+    )
+    ai_available: bool = Field(
+        description="L'option peut être activée : module « Assistant IA » actif pour le "
+        "dossier et IA générative ouverte sur le serveur."
+    )
     updated_at: str | None
 
 
@@ -1046,18 +1072,31 @@ class ReminderPolicyIn(BaseModel):
 
     enabled: bool
     offsets_days: Annotated[list[int], Field(max_length=6)]
+    ai_message: bool = Field(
+        default=False,
+        description="Joindre à chaque relance automatique un message rédigé par l'IA, "
+        "sans chiffre ni menace, envoyé sans relecture (texte standard en cas d'échec).",
+    )
 
 
-def _policy_out(policy: SalesReminderPolicy | None) -> ReminderPolicyOut:
+def _policy_out(
+    db: Session, company_id: uuid.UUID, policy: SalesReminderPolicy | None
+) -> ReminderPolicyOut:
+    ai_module = effective_modules(db, company_id)[Module.AI]
+    ai_available = ai_module == ModuleStatus.ENABLED and ai_provider.enabled(get_settings())
     if policy is None:
         return ReminderPolicyOut(
             enabled=False,
             offsets_days=list(auto_reminders.DEFAULT_OFFSETS_DAYS),
+            ai_message=False,
+            ai_available=ai_available,
             updated_at=None,
         )
     return ReminderPolicyOut(
         enabled=policy.enabled,
         offsets_days=[int(v) for v in policy.offsets_days],
+        ai_message=policy.ai_message,
+        ai_available=ai_available,
         updated_at=policy.updated_at.isoformat(),
     )
 
@@ -1066,7 +1105,7 @@ def _policy_out(policy: SalesReminderPolicy | None) -> ReminderPolicyOut:
 def get_reminder_policy(tenant: SalesRead, db: DbSession) -> ReminderPolicyOut:
     """Politique de relance automatique du dossier (défauts d'affichage si
     jamais paramétrée : relances automatiques désactivées)."""
-    return _policy_out(auto_reminders.get_policy(db, tenant.company_id))
+    return _policy_out(db, tenant.company_id, auto_reminders.get_policy(db, tenant.company_id))
 
 
 @router.put("/reminders/policy", responses=WRITE_ERRORS)
@@ -1080,9 +1119,11 @@ def put_reminder_policy(
     policy = auto_reminders.upsert_policy(
         db,
         _actor(tenant, ctx),
-        auto_reminders.PolicyData(enabled=body.enabled, offsets_days=body.offsets_days),
+        auto_reminders.PolicyData(
+            enabled=body.enabled, offsets_days=body.offsets_days, ai_message=body.ai_message
+        ),
     )
-    return _policy_out(policy)
+    return _policy_out(db, tenant.company_id, policy)
 
 
 # --- Envoi d'un document de vente par email avec son PDF (4D-bis) ------------
@@ -1192,7 +1233,7 @@ class ScheduleLineBody(RequestBody):
     strictement positif), note facultative."""
 
     expected_on: date
-    expected_amount: Annotated[int, Field(gt=0)]
+    expected_amount: Annotated[Money, Field(gt=0)]
     note: Annotated[str | None, Field(max_length=500)] = None
 
 
@@ -1206,7 +1247,7 @@ class SchedulePutIn(RequestBody):
 class ScheduleLineOut(BaseModel):
     line_no: int
     expected_on: str
-    expected_amount: int
+    expected_amount: Money
     note: str | None
     status: Literal["settled", "late", "upcoming"]
 
@@ -1215,9 +1256,9 @@ class ScheduleOut(BaseModel):
     document_id: uuid.UUID
     document_number: int | None
     currency: str
-    total_ttc: int
-    paid_ttc: int
-    outstanding_ttc: int
+    total_ttc: Money
+    paid_ttc: Money
+    outstanding_ttc: SignedMoney
     planned_total: int
     planned_remaining: int
     lines: list[ScheduleLineOut]
@@ -1226,7 +1267,7 @@ class ScheduleOut(BaseModel):
 class TopDebtorOut(BaseModel):
     partner_id: uuid.UUID
     partner_name: str
-    outstanding_ttc: int
+    outstanding_ttc: SignedMoney
     max_days_late: int
 
 
@@ -1237,13 +1278,13 @@ class KpisOut(BaseModel):
 
     as_of: str
     lookback_days: int
-    outstanding_ttc: int
-    overdue_ttc: int
+    outstanding_ttc: SignedMoney
+    overdue_ttc: Money
     overdue_share_bp: int
     weighted_days_late: int
     dso_days: int
-    billed_ttc: int
-    collected_ttc: int
+    billed_ttc: Money
+    collected_ttc: Money
     recovery_rate_bp: int
     top_debtors: list[TopDebtorOut]
 
@@ -1310,9 +1351,9 @@ class ScheduleSummaryOut(BaseModel):
     partner_id: uuid.UUID
     partner_name: str
     currency: str
-    total_ttc: int
-    paid_ttc: int
-    outstanding_ttc: int
+    total_ttc: Money
+    paid_ttc: Money
+    outstanding_ttc: SignedMoney
     planned_total: int
     planned_remaining: int
     lines: list[ScheduleLineOut]

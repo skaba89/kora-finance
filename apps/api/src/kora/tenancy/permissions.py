@@ -41,6 +41,10 @@ class Permission(StrEnum):
     SALES_MANAGE = "sales:manage"
     PURCHASES_READ = "purchases:read"
     PURCHASES_MANAGE = "purchases:manage"
+    PURCHASES_APPROVE = "purchases:approve"
+    PAYROLL_READ = "payroll:read"
+    PAYROLL_MANAGE = "payroll:manage"
+    FUNDING_SHARE = "funding:share"
 
 
 DESCRIPTIONS: dict[Permission, str] = {
@@ -78,6 +82,19 @@ DESCRIPTIONS: dict[Permission, str] = {
     Permission.PURCHASES_MANAGE: (
         "Créer, émettre (numérotation définitive), annuler et payer factures et avoirs fournisseurs"
     ),
+    Permission.PURCHASES_APPROVE: (
+        "Approuver ou refuser les bons de commande fournisseurs soumis (circuit de validation)"
+    ),
+    Permission.PAYROLL_READ: (
+        "Consulter le registre des salariés et la paie en simulation (données sensibles)"
+    ),
+    Permission.PAYROLL_MANAGE: (
+        "Gérer salariés et contrats, préparer, arrêter et annuler les lots de paie simulés"
+    ),
+    Permission.FUNDING_SHARE: (
+        "Générer un dossier de financement et partager, avec un tiers, des liens de "
+        "consultation expirables et révocables"
+    ),
 }
 
 _READ = frozenset(
@@ -106,6 +123,9 @@ _ACCOUNTING = _READ | {
     Permission.PARTNERS_MANAGE,
     Permission.SALES_MANAGE,
     Permission.PURCHASES_MANAGE,
+    # Salaires : données sensibles, jamais accordées au lecteur (absentes de _READ).
+    Permission.PAYROLL_READ,
+    Permission.PAYROLL_MANAGE,
 }
 _FULL = frozenset(Permission)
 

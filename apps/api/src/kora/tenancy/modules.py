@@ -30,6 +30,7 @@ class Module(StrEnum):
     AI = "ai"
     MAKITIPLUS = "makitiplus"
     PAYMENTS = "payments"
+    PAYROLL = "payroll"
 
 
 @dataclass(frozen=True)
@@ -58,13 +59,21 @@ CATALOG: Mapping[Module, ModuleDefinition] = MappingProxyType(
         Module.ASSETS: ModuleDefinition(True, frozenset({Module.ACCOUNTING})),
         # V08c : livré, désactivé par défaut (décision explicite, comme ASSETS).
         Module.ANALYTICS: ModuleDefinition(True, frozenset({Module.ACCOUNTING})),
-        Module.BUDGETS: ModuleDefinition(False, frozenset({Module.ANALYTICS})),
+        # P08-C : livré pour le catalogue de dimensions (projet/département/site),
+        # désactivé par défaut (D3) ; le suivi par compte reste hors module.
+        Module.BUDGETS: ModuleDefinition(True, frozenset({Module.ANALYTICS})),
         Module.TAX_REPORTING: ModuleDefinition(False, frozenset({Module.ACCOUNTING})),
         Module.FIRM: ModuleDefinition(False),
-        Module.FUNDING: ModuleDefinition(False, frozenset({Module.ACCOUNTING})),
-        Module.AI: ModuleDefinition(False),
+        # Phase 6 : paquet figé et liens de consultation signés, révocables et
+        # expirables ; livré, désactivé par défaut (données transmises à un tiers).
+        Module.FUNDING: ModuleDefinition(True, frozenset({Module.ACCOUNTING})),
+        # Lot 7B : propositions d'écriture par l'IA générative (Claude) ; livré,
+        # désactivé par défaut (texte des pièces transmis à un sous-traitant).
+        Module.AI: ModuleDefinition(True, frozenset({Module.ACCOUNTING})),
         Module.MAKITIPLUS: ModuleDefinition(False, frozenset({Module.SALES})),
         Module.PAYMENTS: ModuleDefinition(False, frozenset({Module.TREASURY})),
+        # P17 : registre et paie en SIMULATION uniquement ; désactivé par défaut.
+        Module.PAYROLL: ModuleDefinition(True, frozenset({Module.ACCOUNTING})),
     }
 )
 

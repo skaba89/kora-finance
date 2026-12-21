@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ListChecks, Split, TriangleAlert } from "lucide-react";
 
+import { AnalyticsTabs } from "@/components/analytics/analytics-tabs";
 import { ActionForm } from "@/components/forms/action-form";
 import { Field } from "@/components/forms/field";
 import { KpiCard } from "@/components/kpi-card";
@@ -16,6 +17,8 @@ import { formatDate, formatMoney } from "@/lib/format";
 import { getDictionary } from "@/lib/i18n/server";
 import { pickFiscalYear } from "@/lib/periods";
 
+import { AxesView } from "./axes-view";
+
 const PAGE = 50;
 
 export default async function AnalyticsPage({ params, searchParams }: PageProps<"/[lang]/dossiers/[companyId]/analytique">) {
@@ -29,6 +32,8 @@ export default async function AnalyticsPage({ params, searchParams }: PageProps<
   const years = await getFiscalYears(companyId);
   const year = pickFiscalYear(years, typeof query.exercice === "string" ? query.exercice : undefined, new Date().toISOString().slice(0, 10));
   if (!year) return <><PageHeader title={title} /><p>{tr("Aucun exercice disponible.", "No fiscal year available.")}</p></>;
+
+  if (query.vue === "axes") return <AxesView company={company} years={years} year={year} query={query} locale={locale} title={title} />;
 
   const pendingOnly = query.filtre === "a-ventiler";
   const offset = Math.max(0, Number.parseInt(typeof query.debut === "string" ? query.debut : "0", 10) || 0);
@@ -62,6 +67,7 @@ export default async function AnalyticsPage({ params, searchParams }: PageProps<
         title={title}
         subtitle={tr("Ventilation des charges et produits validés par centre, sans modification du grand livre", "Allocation of posted expenses and income to cost centres, with no change to the general ledger")}
       />
+      <AnalyticsTabs base={base} yearId={year.id} current="centres" english={english} />
       <form className="mb-4 flex flex-wrap items-end gap-3" method="get">
         <label className="grid gap-1 text-sm">
           {tr("Exercice", "Fiscal year")}

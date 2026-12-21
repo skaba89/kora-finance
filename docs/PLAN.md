@@ -42,7 +42,7 @@ Découpage (2026-10-24) :
 - **2g1** Pièces justificatives (stockage S3 chiffré). ✅
 - **2g2** Saisie guidée pour non-comptables (« j'ai payé une facture », « j'ai reçu un paiement »). ✅
 - **2g3a** ✅ Saisie hors connexion (libre et guidée) avec synchronisation en brouillons.
-- **2g3b** Photos de pièces justificatives prises hors connexion.
+- **2g3b** Photos de pièces justificatives prises hors connexion — livrée en PR (L3, 2026-12-15) : chiffrées sur l'appareil, jointes au brouillon à la synchronisation.
 - **2h** ✅ Tableau de bord (indicateurs, trésorerie par compte, évolution mensuelle, raccourcis) et accueil direct (2026-10-27).
 
 Ordre validé le 2026-10-27 : tableau de bord, puis phases 3 → 8 dans l'ordre.
@@ -391,21 +391,77 @@ Le rapport donne les totaux exacts en chaînes, le nombre total d'anomalies et
 les 200 premières seulement. Les options du fichier sont persistées au dépôt.
 Aucune écriture comptable n'est créée ; l'assistant frontend reste à livrer.
 
-**5D2c4 — Interface de précontrôle.** Depuis le journal des écritures des
+**5D2c4 — Interface de précontrôle.** ✅ Depuis le journal des écritures des
 dossiers GNF, dépôt CSV/Excel/FEC et précontrôle via Server Action authentifiée,
-rapport des totaux exacts, anomalies bornées et expiration du dépôt. Le parcours
-est distinct de toute génération d'écriture, qui reste à livrer.
+rapport des totaux exacts, anomalies bornées et expiration du dépôt.
+
+**IMP-2 — Confirmation → brouillons.** ✅ `POST …/accounting-imports/{id}/confirm`
+crée des écritures **DRAFT** uniquement (jamais validées ni numérotées
+automatiquement), avec traçabilité batch ↔ écritures, idempotence 409 et
+recontrôle du catalogue sous verrou. UI : panneau de confirmation après
+précontrôle vert.
+
+**IMP-3 — Annulation.** ✅ `POST …/cancel` : dépôt non confirmé effacé ;
+batch confirmé = suppression des seuls brouillons encore DRAFT ; écriture
+validée → 409 (contre-passation obligatoire).
+
+**IMP-4 — Isolation inter-dossiers.** ✅ Même fichier (SHA identique) dans deux
+dossiers : parcours propriétaire intact, voisin systématiquement en 404.
+
+**Reste phase 5.** Import massif asynchrone (objectif 100 000 lignes sans
+timeout), validation humaine optionnelle en masse, et photos de pièces hors
+connexion (2g3b). Les lots 5A–5D2c2 ci-dessus décrivent l'historique des
+incréments ; leur texte « reste à livrer » est caduc une fois le lot suivant
+livré.
 
 ## Phase 6 — Dossier de financement
 Pack généré en un clic, lien signé, révocable et expirable, journal des consultations.
 - Un lien révoqué renvoie 410 et ne donne plus accès à aucun document.
+
+**État (2026-12-11).** Pack / instantané / ratios **internes** (`funding_*`)
+présents côté API. **Absent** : routes HTTP de partage, lien signé révocable,
+expiration et journal des consultations. Le rôle `PARTENAIRE_FINANCIER` reste
+préparé sans permission dossier de financement opérationnelle.
 
 ## Phase 7 — Assistant IA
 Catégorisation avec apprentissage, agent d'audit et verdict de signabilité, questions en
 langage naturel via des métriques paramétrées (jamais de SQL libre).
 - Aucun chemin de code ne crée d'écriture depuis l'IA sans confirmation humaine (testé).
 
+**État (2026-12-11).** ✅ **7A** API lecture assistée (passerelle DSIG) + ✅ **7A-2**
+panneau UI sur les pièces (`reading-panel`). Désactivée par défaut
+(`KORA_AI_READING_ENABLED`) ; suggestions (dates, montants) jamais appliquées
+à la comptabilité. **Reste** : catégorisation, agent d'audit, Q&A métriques.
+
+**État (2026-12-16).** ✅ **7B** proposition d'écriture par l'IA générative (Claude,
+texte reconnu seulement) : contrôles déterministes, application par une personne
+au seul brouillon de la pièce, désactivée par défaut (`KORA_AI_CLAUDE_ENABLED` +
+module « Assistant IA »), plafonds de coût. ✅ **7C** catégorisation en lot des
+relevés (liste fermée de comptes, application ligne par ligne par une personne :
+mouvement validé puis rapprochement, une seule fois). ✅ **7D** questions en langage
+naturel : l'IA choisit un indicateur d'un catalogue fermé sans voir aucun montant,
+Kora calcule sur les écritures validées. ✅ **7E** (2026-12-17) revue commentée :
+l'IA reçoit les seuls constats de la revue L5a (code de règle, gravité, nombre), les
+hiérarchise et propose une démarche de vérification ; tout texte contenant un chiffre
+est refusé, rien n'est corrigé automatiquement. Les quatre tâches IA choisies sont
+livrées, toutes désactivées par défaut. ✅ **7F1** déclenchements automatiques par dossier (pièce déposée →
+lecture puis proposition ; relevé importé → catégorisation), désactivés par défaut.
+✅ **7F2** déclenchements planifiés : revue commentée chaque lundi, messages de relance
+rédigés chaque jour pour les factures échues (sans chiffre ni donnée client transmise à
+l'IA, champs remplis par Kora), relus puis envoyés par une personne via la relance 4D.
+✅ **7F3** relances automatiques rédigées par l'IA : option `ai_message` de la politique
+de relance (B2), désactivée par défaut, exigeant le module « Assistant IA » et une IA
+ouverte sur le serveur. Chaque relance due part sans relecture avec le paragraphe de
+l'IA (sans chiffre ni menace, refusés par Kora ; montant, numéro et échéance écrits par
+Kora) ; tout échec (IA en panne, message refusé, plafond, personne disparue) laisse
+partir le texte standard ; l'audit indique `message` = `ia` ou `standard`.
+
 ## Phase 8 — Espace cabinet et abonnements
 Tableau de bord de portefeuille, affectation des collaborateurs, plans et limites,
 période d'essai, paiement Mobile Money et carte, webhooks idempotents.
 - 10 rejeux du même webhook = 1 seul débit.
+
+**État (2026-12-11).** ✅ Écrans cabinet / membres / affectations ; ✅ cycle
+offres-licences-quotas (observation) ; ✅ facturation abonnements manuelle (C02 :
+reçus, impayés, MRR). **Absent** : paiement en ligne MoMo/carte, webhooks
+idempotents, portefeuille cabinet avancé.

@@ -190,9 +190,9 @@ def test_comptabilisation_avoir_ecriture_inverse(
     ).json()["id"]
     body = sales.issue(credit_note_id).json()
     assert body["document"]["status"] == "ISSUED", body
-    avoir_ht = body["document"]["total_ht"]
-    avoir_tva = body["document"]["total_tax"]
-    avoir_ttc = body["document"]["total_ttc"]
+    avoir_ht = int(body["document"]["total_ht"])
+    avoir_tva = int(body["document"]["total_tax"])
+    avoir_ttc = int(body["document"]["total_ttc"])
     response = api.post_document(credit_note_id)
     assert response.status_code == 200, response.text
     entry_id = response.json()["entry_id"]

@@ -14,7 +14,7 @@ export function moduleNavigationAllowed(path: string, capabilities: readonly Cap
 }
 
 /** Modules livrés désactivés par défaut : visibles seulement si le serveur les déclare actifs. */
-const OPT_IN_MODULES: Record<string, Capability["module"]> = { immobilisations: "assets", analytique: "analytics" };
+const OPT_IN_MODULES: Record<string, Capability["module"]> = { immobilisations: "assets", analytique: "analytics", paie: "payroll", financement: "funding", assistant: "ai" };
 
 function optInAllowed(path: string, capabilities?: readonly Capability[]): boolean {
   const required = OPT_IN_MODULES[path];
@@ -37,8 +37,11 @@ export function companyNavigation(base: string, t: Labels, allowed: (permission:
     ] },
     { label: t.steering, items: [
       item("budgets", t.budgets, "budgets", "entries:read"),
+      item("calendrier-fiscal", t.fiscalCalendar, "calendar", "taxes:read"),
       item("immobilisations", t.fixedAssets, "assets", "entries:read"),
       item("analytique", t.analytics, "analytics", "entries:read"),
+      item("paie", t.payroll, "payroll", "payroll:read"),
+      item("simulation-fiscale", t.fiscalSimulation, "taxes", "taxes:read"),
     ] },
     { label: t.treasury, items: [
       item("tresorerie", t.treasury, "treasury", "treasury:read", true),
@@ -53,6 +56,9 @@ export function companyNavigation(base: string, t: Labels, allowed: (permission:
     ] },
     { label: t.statements, items: [
       item("etats-financiers", t.statements, "statements", "entries:read"),
+      item("financement", t.funding, "funding", "funding:share"),
+      item("revue", t.review, "review", "entries:read"),
+      item("assistant", t.assistant, "assistant", "entries:read"),
     ] },
     { label: t.settings, items: [
       item("parametres/entreprise", t.company, "company", "company:read"),
@@ -61,6 +67,7 @@ export function companyNavigation(base: string, t: Labels, allowed: (permission:
       item("parametres/journaux", t.journals, "entries", "entries:read"),
       item("parametres/taxes", t.taxes, "taxes", "taxes:read"),
       item("parametres/utilisateurs", t.members, "partners", "members:read"),
+      item("parametres/abonnement", t.commercialUsage, "company", "company:administer"),
     ] },
     { label: t.security, items: [
       item("journal-audit", t.audit, "audit", "audit:read"),

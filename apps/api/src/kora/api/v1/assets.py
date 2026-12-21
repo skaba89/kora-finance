@@ -4,20 +4,29 @@ Le module « assets » doit être actif pour le dossier (désactivé par défaut
 activé par l'administration plateforme). Aucune écriture comptable n'est
 générée : l'échéancier est un calcul linéaire en périodes complètes, sans
 prorata temporis — méthode à valider par un expert-comptable guinéen.
+
+P18 : proposition de cession (preview + trace d'audit) — jamais auto-postée.
 """
 
 import uuid
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
 from kora.accounting.asset_creation import AssetInput, create_asset
+from kora.accounting.asset_disposal import DisposalKind, DisposalProposal
+from kora.accounting.asset_disposal_service import (
+    DisposalRequest,
+    preview_disposal,
+    record_disposal_proposal,
+)
 from kora.accounting.asset_service import list_assets, read_asset_schedule
 from kora.accounting.asset_summary import summarize_assets
-from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Money, RequestBody
+from kora.accounting.limits import MAX_LINE_AMOUNT
+from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Money, RequestBody, SignedMoney
 from kora.auth.deps import DbSession
 from kora.models.assets import FixedAsset
 from kora.tenancy.deps import EntriesRead, EntriesWrite
@@ -158,3 +167,104 @@ def create_fixed_asset(
     )
     db.commit()
     return FixedAssetCreated(id=asset_id)
+
+
+class DisposalLineOut(BaseModel):
+    role: str
+    label: str
+    suggested_accounts: list[str]
+    debit: Money
+    credit: Money
+    note: str
+
+
+class DisposalProposalOut(BaseModel):
+    asset: FixedAssetOut
+    disposed_on: date
+    kind: Literal["current", "hao"]
+    proceeds: Money
+    completed_periods: int
+    accumulated_depreciation: Money
+    carrying_amount: Money
+    result_amount: SignedMoney  # produit - VNA (positif = plus-value candidate)
+    lines: list[DisposalLineOut]
+    warnings: list[str]
+    posting_disabled: bool
+    recorded: bool = False
+
+
+class DisposalIn(RequestBody):
+    disposed_on: date
+    proceeds: Money = Field(ge=0, le=MAX_LINE_AMOUNT)
+    completed_periods: int = Field(ge=0, le=1200)
+    kind: Literal["current", "hao"] = "current"
+    note: Annotated[str | None, Field(max_length=500)] = None
+
+    def request(self) -> DisposalRequest:
+        return DisposalRequest(
+            disposed_on=self.disposed_on,
+            proceeds=self.proceeds,
+            completed_periods=self.completed_periods,
+            kind=DisposalKind(self.kind),
+            note=self.note,
+        )
+
+
+def _proposal_out(
+    asset: object,
+    disposed_on: date,
+    proposal: DisposalProposal,
+    *,
+    recorded: bool,
+) -> DisposalProposalOut:
+    return DisposalProposalOut(
+        asset=_out(asset),
+        disposed_on=disposed_on,
+        kind=proposal.kind.value,
+        proceeds=proposal.proceeds,
+        completed_periods=proposal.completed_periods,
+        accumulated_depreciation=proposal.accumulated_depreciation,
+        carrying_amount=proposal.carrying_amount,
+        result_amount=proposal.result_amount,
+        lines=[
+            DisposalLineOut(
+                role=line.role.value,
+                label=line.label,
+                suggested_accounts=list(line.suggested_accounts),
+                debit=line.debit,
+                credit=line.credit,
+                note=line.note,
+            )
+            for line in proposal.lines
+        ],
+        warnings=list(proposal.warnings),
+        posting_disabled=proposal.posting_disabled,
+        recorded=recorded,
+    )
+
+
+@router.post("/{asset_id}/disposal-preview", responses=WRITE_ERRORS)
+def disposal_preview(
+    tenant: EntriesRead, db: DbSession, asset_id: uuid.UUID, body: DisposalIn
+) -> DisposalProposalOut:
+    """Aperçu de cession : montants et lignes proposées, sans persistance."""
+    require_enabled_module(db, tenant.company_id, Module.ASSETS)
+    asset, proposal = preview_disposal(db, tenant.user, tenant.company_id, asset_id, body.request())
+    return _proposal_out(asset, body.disposed_on, proposal, recorded=False)
+
+
+@router.post(
+    "/{asset_id}/disposal-proposals",
+    status_code=status.HTTP_201_CREATED,
+    responses=WRITE_ERRORS,
+)
+def create_disposal_proposal(
+    tenant: EntriesWrite, db: DbSession, asset_id: uuid.UUID, body: DisposalIn
+) -> DisposalProposalOut:
+    """Enregistre la proposition dans l'audit ; aucune écriture comptable."""
+    require_enabled_module(db, tenant.company_id, Module.ASSETS)
+    asset, proposal = record_disposal_proposal(
+        db, tenant.user, tenant.company_id, asset_id, body.request()
+    )
+    db.commit()
+    return _proposal_out(asset, body.disposed_on, proposal, recorded=True)

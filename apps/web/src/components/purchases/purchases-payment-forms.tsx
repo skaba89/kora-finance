@@ -57,11 +57,11 @@ export function PurchasesPaymentFormCard({
                     (document) =>
                       document.doc_kind === "supplier_invoice" &&
                       document.status === "ISSUED" &&
-                      (document.outstanding_ttc ?? 0) > 0,
+                      BigInt(document.outstanding_ttc ?? "0") > 0n,
                   )
                   .map((document) => ({
                     value: document.id,
-                    label: `FACH-${document.number} — ${t.purchases.outstandingLabel} ${formatMoney(document.outstanding_ttc ?? 0, document.currency)}`,
+                    label: `FACH-${document.number} — ${t.purchases.outstandingLabel} ${formatMoney(document.outstanding_ttc ?? "0", document.currency)}`,
                   })),
               ]}
             />

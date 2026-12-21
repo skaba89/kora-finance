@@ -26,8 +26,10 @@ import {
   getPayablesAging,
   getPurchaseDocuments,
   getPurchasePayments,
+  getActiveAccounts,
   getTaxRates,
 } from "@/lib/dal";
+import { lineAccountOptions } from "@/lib/document-lines";
 import { getDictionary } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -77,6 +79,8 @@ export default async function PurchasesPage({
   // La comptabilisation est un acte comptable : permission entries:post.
   const canPost = can(company, "entries:post");
   const rateOptions = activeRateOptions(taxRates);
+  // Imputation par ligne : charges (6) ou immobilisations (2), lues seulement pour qui crée.
+  const accountOptions = canCreate ? lineAccountOptions(await getActiveAccounts(companyId), ["6", "2"]) : [];
   const base = `/dossiers/${companyId}/achats`;
   const range = tableRange(documents.total, offset, documents.items.length, size);
   const pageHref = (target: number) => `${base}?${new URLSearchParams({ ...(kindParam ? { kind: kindParam } : {}), ...(statusParam ? { statut: statusParam } : {}), taille: String(size), densite: density, page: String(target) })}#documents-achats`;
@@ -87,6 +91,7 @@ export default async function PurchasesPage({
       <p className="text-muted-foreground -mt-4 mb-4 text-xs">{t.purchases.noPostingNotice}</p>
       <nav aria-label={t.purchases.title} className="mb-5 flex flex-wrap gap-2 rounded-xl border bg-card p-2">
         {[{ id: "documents-achats", label: t.purchases.listTitle }, { id: "decaissements", label: t.purchases.paymentsTitle }, { id: "echeancier", label: t.purchases.agingTitle }].map(({ id, label }) => <a key={id} href={`#${id}`} className="hover:bg-accent text-primary inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium">{label}</a>)}
+        <Link href={`${base}/commandes`} className="hover:bg-accent text-primary inline-flex min-h-11 items-center rounded-lg px-3 text-sm font-medium">{t.purchaseOrders.navLink}</Link>
       </nav>
 
       <PurchasesFilters t={t} kindParam={kindParam} statusParam={statusParam} size={size} density={density} resetHref={base} />
@@ -153,6 +158,7 @@ export default async function PurchasesPage({
           companyId={companyId}
           partners={partners}
           rateOptions={rateOptions}
+          accountOptions={accountOptions}
           t={t}
         />
       )}

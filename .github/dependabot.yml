@@ -39,6 +39,14 @@ updates:
       # et bloque la génération CycloneDX (npm ls ELSPROBLEMS).
       - dependency-name: "eslint"
         versions: [">=10"]
+      # #539 : openapi-typescript 7.13.0 déclare TypeScript ^5.x.
+      # Le passage isolé à TypeScript 7 provoque ERESOLVE (npm ci).
+      # Reporter les montées MAJEURES automatisées ; réviser ensemble TypeScript,
+      # openapi-typescript et eslint-config-next dans une PR dédiée.
+      # Les mises à jour mineures/correctives et les contrôles SCA restent actifs.
+      # Une alerte sécurité exige une revue immédiate, même si une migration majeure est nécessaire.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /

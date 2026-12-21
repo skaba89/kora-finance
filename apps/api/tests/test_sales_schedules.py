@@ -111,8 +111,8 @@ def test_put_pose_le_plan_et_le_get_le_statue(
     body = response.json()
     assert [ligne["line_no"] for ligne in body["lines"]] == [1, 2]
     assert body["planned_total"] == TTC
-    assert body["outstanding_ttc"] == TTC
-    assert body["paid_ttc"] == 0
+    assert int(body["outstanding_ttc"]) == TTC
+    assert int(body["paid_ttc"]) == 0
     assert all(ligne["status"] == "upcoming" for ligne in body["lines"])
     assert body["lines"][0]["note"] == "Livraison"
     assert body["lines"][1]["note"] is None
@@ -152,7 +152,7 @@ def test_reglements_couvent_les_tranches_dans_lordre(
     reponse = _reglement(client, company, invoice_id, 2_000_000)
     assert reponse.status_code == 201, reponse.text
     body = echeanciers.get(invoice_id).json()
-    assert body["paid_ttc"] == 2_000_000
+    assert int(body["paid_ttc"]) == 2_000_000
     assert body["lines"][0]["status"] == "settled"  # cumul encaissé ≥ cumul attendu
     assert body["lines"][1]["status"] == "upcoming"  # date future, non couverte
 
@@ -166,7 +166,7 @@ def test_reglements_couvent_les_tranches_dans_lordre(
     liste = echeanciers.list().json()
     plan = next(p for p in liste["items"] if p["document_id"] == autre)
     assert plan["lines"][0]["status"] == "late"
-    assert plan["outstanding_ttc"] == TTC
+    assert int(plan["outstanding_ttc"]) == TTC
     # La même liste à un as_of futur : la tranche non couverte reste en retard,
     # celle du jour futur reste à venir.
     liste_futur = echeanciers.list(as_of=(jour + FUTUR).isoformat()).json()
@@ -344,5 +344,5 @@ def test_course_reglement_et_echeancier_meme_verrou(
     assert resultats["reglement"] == 201, resultats
     assert resultats["plan"] in (200, 422), resultats
     body = echeanciers.get(invoice_id).json()
-    assert body["outstanding_ttc"] >= 0
+    assert int(body["outstanding_ttc"]) >= 0
     assert body["planned_total"] <= TTC or resultats["plan"] == 422

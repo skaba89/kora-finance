@@ -43,7 +43,7 @@ export function SalesAgingCard({
         </div>
       </CardHeader>
       <CardContent>
-        {aging.grand_total_ttc === 0 ? (
+        {aging.grand_total_ttc === "0" ? (
           <p className="text-muted-foreground text-sm">{t.sales.agingEmpty}</p>
         ) : (
           <Table>

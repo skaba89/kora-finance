@@ -5,45 +5,8 @@ import { refresh } from "next/cache";
 import { api } from "@/lib/api/server";
 import { actionDictionary, failure, field } from "@/lib/actions/support";
 import type { ActionState } from "./state";
-
-type LineBody = {
-  label: string;
-  quantity: number;
-  unit_price_ht: number;
-  discount_bp: number;
-  tax_rate_id?: string;
-  tax_exempt_reason?: string;
-};
-
-/** Lit jusqu'à trois lignes du formulaire de création (quantités en unités,
- * converties en millièmes pour l'API : jamais de flottant). */
-function parseLines(formData: FormData): LineBody[] {
-  const lines: LineBody[] = [];
-  for (let slot = 1; slot <= 3; slot += 1) {
-    const label = field(formData, `label_${slot}`);
-    if (!label) continue;
-    const units = Number(field(formData, `qty_${slot}`) || "0");
-    const price = Number(field(formData, `price_${slot}`) || "0");
-    if (!Number.isFinite(units) || units <= 0 || !Number.isFinite(price) || price < 0) continue;
-    const discountPercent = Number(field(formData, `discount_${slot}`) || "0");
-    const line: LineBody = {
-      label,
-      quantity: Math.round(units * 1000),
-      unit_price_ht: Math.round(price),
-      discount_bp: Math.max(0, Math.min(10000, Math.round(discountPercent * 100))),
-    };
-    const mode = field(formData, `tax_mode_${slot}`);
-    if (mode === "rate") {
-      const rate = field(formData, `tax_rate_${slot}`);
-      if (rate) line.tax_rate_id = rate;
-      else line.tax_exempt_reason = "Taux manquant : à compléter";
-    } else {
-      line.tax_exempt_reason = field(formData, `tax_reason_${slot}`) || "Exonéré";
-    }
-    lines.push(line);
-  }
-  return lines;
-}
+import { integerAmountInput } from "@/lib/amounts";
+import { parseDocumentLines } from "@/lib/document-lines";
 
 /** Crée un brouillon d'achat (facture ou avoir fournisseur) : jamais numéroté à
  * la création. Le numéro imprimé par le fournisseur est conservé dans
@@ -57,7 +20,12 @@ export async function createPurchaseDocumentAction(
   if (kind !== "supplier_invoice" && kind !== "supplier_credit_note") {
     return { status: "error", message: "Type de document inconnu." };
   }
-  const lines = parseLines(formData);
+  const parsed = parseDocumentLines((name) => field(formData, name));
+  if (!parsed.ok) {
+    const t = await actionDictionary();
+    return { status: "error", message: t.purchases.lineInvalid.replace("{line}", String(parsed.slot)) };
+  }
+  const lines = parsed.lines;
   if (lines.length === 0) {
     const t = await actionDictionary();
     return { status: "error", message: t.purchases.lineRequired };
@@ -70,7 +38,8 @@ export async function createPurchaseDocumentAction(
       body: {
         doc_kind: kind,
         partner_id: partnerId,
-        lines,
+        // Montants entiers transmis en chaîne de chiffres (type Money de l'API).
+        lines: lines.map((line) => ({ ...line, unit_price_ht: String(line.unit_price_ht) })),
         due_on: field(formData, "due_on") || undefined,
         reference: field(formData, "reference") || undefined,
         notes: field(formData, "notes") || undefined,
@@ -144,7 +113,7 @@ export async function createPurchasePaymentAction(
   formData: FormData,
 ): Promise<ActionState> {
   const documentId = field(formData, "document_id");
-  const amount = Number(field(formData, "amount") || "0");
+  const amount = integerAmountInput(field(formData, "amount"));
   const method = field(formData, "method") || "BANK_TRANSFER";
   if (!documentId || !Number.isFinite(amount) || amount <= 0) {
     const t = await actionDictionary();
@@ -163,7 +132,7 @@ export async function createPurchasePaymentAction(
           | "CHECK"
           | "CARD"
           | "OTHER",
-        allocations: [{ document_id: documentId, amount: Math.round(amount) }],
+        allocations: [{ document_id: documentId, amount: String(amount) }],
         reference: field(formData, "reference") || undefined,
         notes: field(formData, "notes") || undefined,
       },
@@ -239,7 +208,7 @@ export async function createAdvanceAction(
 ): Promise<ActionState> {
   const t = await actionDictionary();
   const partnerId = field(formData, "partner_id");
-  const amount = Number(field(formData, "amount") || "0");
+  const amount = integerAmountInput(field(formData, "amount"));
   if (!partnerId || !Number.isFinite(amount) || amount <= 0) {
     return { status: "error", message: t.purchases.advanceAmountRequired };
   }
@@ -257,7 +226,7 @@ export async function createAdvanceAction(
           | "CARD"
           | "OTHER",
         allocations: [],
-        amount: Math.round(amount),
+        amount: String(amount),
         partner_id: partnerId,
         reference: field(formData, "reference") || undefined,
         notes: field(formData, "notes") || undefined,
@@ -280,7 +249,7 @@ export async function allocatePurchasePaymentAction(
 ): Promise<ActionState> {
   const t = await actionDictionary();
   const documentId = field(formData, "document_id");
-  const target = Number(field(formData, "target") || "0");
+  const target = integerAmountInput(field(formData, "target"));
   if (!documentId || !Number.isFinite(target) || target <= 0) {
     return { status: "error", message: t.purchases.allocationTargetRequired };
   }
@@ -288,7 +257,7 @@ export async function allocatePurchasePaymentAction(
     "/api/v1/companies/{company_id}/purchase-payments/{payment_id}/allocations",
     {
       params: { path: { company_id: companyId, payment_id: paymentId } },
-      body: { allocations: [{ document_id: documentId, amount: Math.round(target) }] },
+      body: { allocations: [{ document_id: documentId, amount: String(target) }] },
     },
   );
   if (!response.ok) return failure(error);
@@ -305,7 +274,7 @@ export async function refundPurchasePaymentAction(
   formData: FormData,
 ): Promise<ActionState> {
   const t = await actionDictionary();
-  const amount = Number(field(formData, "amount") || "0");
+  const amount = integerAmountInput(field(formData, "amount"));
   if (!Number.isFinite(amount) || amount <= 0) {
     return { status: "error", message: t.purchases.refundAmountRequired };
   }
@@ -322,7 +291,7 @@ export async function refundPurchasePaymentAction(
           | "CHECK"
           | "CARD"
           | "OTHER",
-        amount: Math.round(amount),
+        amount: String(amount),
         reference: field(formData, "reference") || undefined,
         notes: field(formData, "notes") || undefined,
       },

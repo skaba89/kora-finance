@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import { DataTable } from "@/components/data-table";
 
 import { ActionForm } from "@/components/forms/action-form";
@@ -15,7 +16,7 @@ import {
   resendInvitationAction,
   revokeInvitationAction,
 } from "@/lib/actions/companies";
-import { can, getCompany, getCurrentUser, getInvitations, getMembers } from "@/lib/dal";
+import { administers, can, getCompany, getCurrentUser, getInvitations, getMembers } from "@/lib/dal";
 import { formatDate } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { getDictionary } from "@/lib/i18n/server";
@@ -31,14 +32,19 @@ export default async function MembersPage({
   params,
 }: PageProps<"/[lang]/dossiers/[companyId]/parametres/utilisateurs">) {
   const { companyId } = await params;
-  const [{ t, locale }, company, members, invitations, me] = await Promise.all([
+  // Sans droit de lecture des membres (lecteur), « introuvable » plutôt qu'un 403 de l'API
+  // affiché comme une erreur : même règle que les autres écrans réservés.
+  const company = await getCompany(companyId);
+  if (!can(company, "members:read")) notFound();
+  const [{ t, locale }, members, invitations, me] = await Promise.all([
     getDictionary(),
-    getCompany(companyId),
     getMembers(companyId),
     getInvitations(companyId),
     getCurrentUser(),
   ]);
   const manage = can(company, "members:manage");
+  // Retirer un accès reste possible sur un dossier archivé ; en donner un, non.
+  const withdraw = manage || (administers(company) && company.permissions.includes("members:manage"));
   const roleOptions = COMPANY_ROLES.map((role) => ({ value: role, label: t.roles[role] }));
 
   return (
@@ -50,7 +56,7 @@ export default async function MembersPage({
             <TableHead>{t.members.name}</TableHead>
             <TableHead className="hidden sm:table-cell">{t.members.email}</TableHead>
             <TableHead>{t.members.role}</TableHead>
-            {manage ? <TableHead>{t.common.actions}</TableHead> : null}
+            {withdraw ? <TableHead>{t.common.actions}</TableHead> : null}
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -82,7 +88,7 @@ export default async function MembersPage({
                   t.roles[member.role]
                 )}
               </TableCell>
-              {manage ? (
+              {withdraw ? (
                 <TableCell>
                   <InlineAction
                     action={removeMemberAction.bind(null, companyId, member.id)}
@@ -111,7 +117,7 @@ export default async function MembersPage({
                 <TableHead>{t.members.email}</TableHead>
                 <TableHead>{t.members.role}</TableHead>
                 <TableHead className="hidden sm:table-cell">{t.members.expiresOn}</TableHead>
-                {manage ? <TableHead>{t.common.actions}</TableHead> : null}
+                {withdraw ? <TableHead>{t.common.actions}</TableHead> : null}
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -133,15 +139,17 @@ export default async function MembersPage({
                   <TableCell className="hidden sm:table-cell">
                     {formatDate(invitation.expires_at.slice(0, 10), locale)}
                   </TableCell>
-                  {manage ? (
+                  {withdraw ? (
                     <TableCell>
                       <div className="flex flex-wrap gap-2">
-                        <InlineAction
-                          action={resendInvitationAction.bind(null, companyId, invitation.id)}
-                          label={t.members.resend}
-                          pendingLabel={t.common.pending}
-                          showSuccess
-                        />
+                        {manage ? (
+                          <InlineAction
+                            action={resendInvitationAction.bind(null, companyId, invitation.id)}
+                            label={t.members.resend}
+                            pendingLabel={t.common.pending}
+                            showSuccess
+                          />
+                        ) : null}
                         <InlineAction
                           action={revokeInvitationAction.bind(null, companyId, invitation.id)}
                           label={t.members.revoke}

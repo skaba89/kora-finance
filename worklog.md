@@ -3,6 +3,900 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-21 — A03a : orchestrateur durable des agents IA (socle)
+
+- Migration 0072 : `ai_agent_runs` (état persistant d'une exécution, sous RLS forcée ;
+  le rôle applicatif lit, crée et fait avancer, jamais ne supprime) et
+  `ai_agent_run_events` (journal des transitions en ajout seul, identifiant croissant
+  pour un ordre exact). Contraintes en base : états valides, bail présent si et
+  seulement si RUNNING, date de fin si et seulement si terminal, tentatives, étapes et
+  appels bornés.
+- `ai/agents/runs.py` : création idempotente (unicité dossier + agent + version +
+  objet), prise exclusive (`FOR UPDATE SKIP LOCKED` + bail daté), battement, reprise
+  après expiration du bail (l'ancien titulaire perd la main), réessai différé
+  (exponentiel plafonné, gigue 50–100 %), lettre morte, échéance, budgets décomptés
+  avant consommation, annulation, fin de revue humaine.
+- `ai/agents/executor.py` : registre fermé (aucun agent inscrit), dossier revérifié à
+  chaque prise (module « ai » inactif → exécution annulée), issue consignée ; erreurs
+  transitoires réessayées, refus définitifs et budget épuisé en FAILED.
+- Worker : `scan_agent_runs` (tick du planificateur) et `run_agent` ; coupe-circuit
+  `KORA_AI_AGENTS_ENABLED`, faux par défaut (compose et env.example).
+- Défaut trouvé par les tests : l'ordre du journal départagé par UUID était aléatoire
+  dans une même transaction ; remplacé par un identifiant IDENTITY.
+- Tests : `tests/test_a03_orchestrateur.py` (17 cas), garde-fous transverses (migrations,
+  RLS, isolation, catalogue, registre) : 842 tests verts en local ; ruff et mypy verts.
+- Reste (A03b) : catalogue fermé d'outils (schéma, permission, effet, plafond de lignes,
+  délai, idempotence), file d'exception, revue humaine branchée sur les routes métier,
+  tests d'injection ; puis A04 (premier agent : pièces et précomptabilisation).
+
+## 2026-12-21 — 7F3 : relances automatiques rédigées par l'IA
+
+- Demande de l'utilisateur : relances automatiques entièrement faites par un modèle, sans
+  clic. Option `ai_message` de la politique de relance (migration 0071, avec
+  `ai_message_user_id` = personne qui l'active, au nom de qui les plafonds de coût sont
+  comptés ; SET NULL si le compte disparaît). Désactivée par défaut ; l'activer exige le
+  module « Assistant IA » (403) et `provider.enabled` (422). L'API renvoie
+  `ai_available` pour l'écran.
+- `sales/ai_reminders.for_automatic()` : avant tout verrou, réutilise les messages déjà
+  préparés (7F2) et demande les manquants en un appel (même consigne, même schéma, même
+  registre DSIG inchangé) ; `run_policy` joint le message au champ `note` si le niveau
+  compté sous verrou correspond. Échec quelconque → texte standard, la relance part
+  quand même. Factures déjà relancées le jour même écartées avant la rédaction (sinon
+  chaque balayage horaire rappelait l'IA — trouvé par les tests).
+- `ai/reminder_drafting.py` : refus des menaces (pénalité, huissier, tribunal, mise en
+  demeure, intérêts de retard…), insensible aux accents et majuscules, pour tous les
+  messages.
+- Écran : case « Rédiger le message de chaque relance avec l'IA, envoyé sans relecture »
+  dans la carte Relances automatiques (FR/EN), grisée avec explication si indisponible.
+- Tests : `tests/test_sales_reminders_auto_ia.py` (19 cas) ; 58 tests relances/IA verts
+  en local, ruff, mypy, ESLint, TypeScript et Vitest verts.
+- Reste pour l'utiliser réellement : choisir le moteur (`KORA_AI_STRUCTURED_PROVIDER`).
+  En `dsig`, la passerelle Contabo doit offrir `/v1/structured` (absente de la version
+  déployée 79c05ff) et une clé Kora avec ce droit ; en `claude`, clé API payante.
+
+## 2026-12-21 — A02 : moteur des sorties structurées (DSIG local ou Claude)
+
+- `kora/ai/provider.py` : point d'entrée unique des lots 7B à 7F, même signature et mêmes
+  codes d'erreur que `claude.structured()`. `KORA_AI_STRUCTURED_PROVIDER` = `claude`
+  (défaut, inchangé), `dsig` (modèle local, aucun appel externe) ou `disabled`
+  (coupe-circuit global). Les gardes `ai_claude_enabled` passent par `provider.enabled`
+  et `provider.ready`.
+- `kora/ai/dsig_structured.py` : client de `POST /v1/structured` (PR DSIG #203, brouillon) :
+  clé dédiée `KORA_AI_DSIG_STRUCTURED_KEY`, schémas fermés, aucune redirection suivie,
+  texte trop long refusé (`too_long`, jamais coupé), réponse revalidée par Pydantic,
+  un seul réessai sur 429 court, disjoncteur (3 pannes → 60 s), plafond de 1 024 jetons.
+- `docs/ai/REGISTRE_DSIG_STRUCTURED.json` (`make ai-dsig-registry`) : empreintes des 5
+  schémas et consignes à faire enregistrer par l'opérateur DSIG ; un test bloque toute
+  modification de schéma ou de consigne sans nouvelle version.
+- Tests : `tests/test_ai_dsig_structured.py` (42 cas, passerelle simulée par un serveur
+  HTTP local). Reste : fusion de la PR DSIG, qualification d'un modèle (A11), essai réel
+  sur pile isolée ; rien n'est activé.
+
+## 2026-12-19 — F05d : marge commerciale et BFR dans le pilotage
+
+- Nouvelle route en lecture `GET /financial-statements/indicators` (`entries:read`) :
+  ventes de marchandises (TA), marge commerciale (XA = TA − RA − RB), chiffre d'affaires
+  (XB), actif circulant (BK), passif circulant (DP) et BFR = BK − DP, en chaînes `Money`.
+  Exercice courant seul sous instantané REPEATABLE READ (pas de N-1) : lecture légère.
+- Aucun regroupement propre au pilotage : les valeurs sont celles du bilan et du compte de
+  résultat déjà livrés (test d'égalité avec `/financial-statements`). Les affectations des
+  comptes aux postes restent **à valider par un expert-comptable guinéen**.
+- Pilotage : indicateurs « Marge commerciale » (part des ventes de marchandises, au pour
+  mille tronqué ; avertissement si négative) et « Besoin en fonds de roulement » (ressource
+  si négatif) ; comptes non affectés signalés ; lien vers les états financiers.
+- Tests : `tests/test_f05d_indicateurs_pilotage.py` (3 cas), `steering.test.ts` (22/22,
+  dont un montant au-delà de 2^53), E2E `pilotage-marge-bfr.spec.ts`.
+- F05 (cockpit DAF) complet : budgets, engagements, DSO, DPO, marge, BFR.
+
+## 2026-12-19 — P2-08c : catalogue des données et dictionnaire des KPI
+
+- `kora/db/catalogue.py` génère `docs/CATALOGUE_DONNEES.md` depuis les modèles (98
+  tables : domaine, isolation RLS ou plateforme, description, colonnes, types, clés
+  étrangères) ; `make data-catalogue` ; `tests/test_catalogue_donnees.py` exige une
+  description pour chaque table et un catalogue committé à jour.
+- 30 modèles sans docstring décrits (aucun changement de comportement).
+- Le catalogue a révélé que `IntegrityRun` (#525) manquait au registre
+  `kora/db/models.py` lu par Alembic : ajouté (migrations et garde-fous verts).
+- `docs/DICTIONNAIRE_KPI.md` : chaque indicateur (tableau de bord, pilotage, recouvrement,
+  états, qualité, catalogue des questions IA) avec formule, source, route, permission et
+  statut de validation (expert-comptable ou signal de pilotage) ; permissions vérifiées
+  dans le code.
+
+## 2026-12-19 — L02 : imputation multi-comptes des ventes et des achats
+
+- Migration 0070 (réversible, ajout seul) : `account_id` facultatif sur
+  `sales_document_lines` et `purchase_document_lines`, clé étrangère composite
+  `(tenant_id, account_id)` vers `accounts` (même dossier imposé par la base).
+- Validation à la saisie (`accounting/line_accounts.py`) : compte du dossier, actif, sans
+  sous-compte ; classe 7 pour une vente, classe 6 ou 2 pour un achat. Le compte suit la
+  ligne (brouillon seulement, figé à l'émission) et passe du devis à la facture.
+- Comptabilisation : le HT de chaque taux est réparti par compte ; une ligne sans compte
+  suit le compte choisi à la comptabilisation, sinon 701 / 601. Tiers et TVA inchangés,
+  écriture équilibrée, avoir inversé. Documents existants comptabilisés comme avant.
+- API rétrocompatible : `account_id` facultatif en entrée et renvoyé sur chaque ligne.
+- Web : sélecteur « Compte d'imputation » par ligne (comptes imputables de la bonne classe)
+  dans les formulaires de vente et d'achat.
+- Tests : `tests/test_l02_imputation_multi_comptes.py` (7 cas), vitest
+  `document-lines.test.ts`, E2E « facture à deux comptes de produits ».
+- Règle d'usage courant, **à valider par un expert-comptable guinéen** (classes admises,
+  immobilisation directe en classe 2 depuis une facture d'achat).
+
+## 2026-12-18 — F05c : dettes fournisseurs (DPO) dans le pilotage
+
+- Nouvel indicateur « Dettes fournisseurs (DPO) » du panneau Pilotage, placé après le
+  recouvrement, lu sur `GET /payables/kpis` (F05b). Lecteurs des achats, module Achats
+  actif, et seulement s'il y a une dette ou un achat sur la fenêtre de 90 jours.
+- Montants reçus en chaînes : aucun garde-fou de précision nécessaire (contrairement au
+  DSO, R-13-4). Ton « avertissement » dès qu'une facture fournisseur est échue, sans seuil
+  de criticité inventé ; lien vers l'échéancier fournisseurs.
+- Tests : 4 cas unitaires (`steering.test.ts`, 17/17), dont un montant au-delà de 2^53 ;
+  E2E « une facture fournisseur enregistrée apparaît dans les dettes du pilotage ».
+- Reste F05 : marge et BFR (regroupements « à valider par un expert-comptable guinéen »).
+
+## 2026-12-18 — F05b : indicateurs des dettes fournisseurs et DPO (API)
+
+- Nouvelle route en lecture `GET /payables/kpis` (`purchases:read`) : encours fournisseurs,
+  part échue, DPO en jours d'achats, acheté sur la fenêtre (7 à 365 jours, 90 par défaut).
+- Même formule que le DSO (B-4) : `encours × N ÷ acheté(N)`, borné à N, entière, arrondie
+  au plus proche ; soldes calculés comme l'échéancier fournisseurs (même encours).
+- Montants en chaînes (`Money`) dès l'origine : la nouvelle route ne reproduit pas
+  l'écart R-13-4 des routes `/receivables/kpis` et `/payables/aging` (inchangées).
+- Le DPO mesure un délai observé, sans qualifier sa conformité aux délais légaux ou
+  contractuels (à valider par un expert-comptable guinéen).
+- Tests : `tests/test_purchases_kpis.py` (5 cas) ; contrat OpenAPI en ajout seul.
+- Reste F05 : afficher le DPO dans le pilotage (après #514), marge et BFR.
+
+## 2026-12-18 — F05a : recouvrement clients dans le pilotage du tableau de bord
+
+- Nouvel indicateur « Recouvrement (DSO) » du panneau Pilotage, lu sur la route existante
+  `GET /receivables/kpis` (B-4) : DSO, encours, part échue. Aucune nouvelle route, aucun
+  calcul de montant côté web (formatage seulement).
+- Visible pour les lecteurs des ventes, module Ventes actif, et seulement s'il y a un
+  encours ou une facturation sur la fenêtre de 90 jours. Ton « avertissement » dès qu'une
+  facture est échue, « conforme » sinon : aucun seuil de criticité inventé.
+- R-13-4 : cette route renvoie encore les montants en nombres JSON ; au-delà de 2^53
+  l'indicateur est masqué plutôt qu'affiché faux.
+- Tests : 4 cas unitaires (`steering.test.ts`, 13/13) ; E2E « une facture émise apparaît
+  dans le recouvrement du pilotage » (`ventes.spec.ts`).
+- Reste F05 : DPO (pas de calcul côté achats), marge et BFR (regroupements de comptes
+  « à valider par un expert-comptable guinéen »).
+
+## 2026-12-18 — F16 : couverture des tests unitaires web mesurée en CI
+
+- `@vitest/coverage-v8` 5.1.2 (même version que Vitest, dépôt officiel `vitest-dev/vitest`),
+  épinglé ; `make web-test` lance désormais `vitest run --coverage`.
+- Périmètre : tout `src/`, fichiers non testés compris ; hors tests, outillage de test,
+  `schema.ts` généré et déclarations.
+- **Mesure réelle** (308 tests) : lignes 21,80 %, instructions 22,04 %, fonctions
+  23,85 %, branches 18,76 %. Par dossier (lignes) : `components` 35,0 %, `lib` 27,9 %,
+  `app` 0 % et `proxy.ts` 0 % (pages et composants serveur async, que Vitest ne sait pas
+  rendre, exercés uniquement par l'E2E).
+- Seuils de **non-régression** juste sous la mesure (21/22/23/18) : ils interdisent la
+  baisse, ils ne qualifient pas la couverture de suffisante.
+- Reste : relever la couverture de `lib/` (actions, DAL) et décider d'une mesure de la
+  couverture E2E.
+
+## 2026-12-17 — L16b : écran des exports préparés en tâche de fond
+
+- `ExportLinks` : à côté des liens PDF/Excel inchangés, un formulaire « Préparer en
+  arrière-plan » (format au choix) pour les cinq exports comptables du worker, et un lien
+  vers « Exports préparés ». Les exports immédiats restent disponibles.
+- Page `/dossiers/{id}/exports-prepares` : historique de la personne connectée, états
+  (en attente, en cours, terminé, échoué avec motif, expiré), taille, lignes, date
+  d'expiration ; actualisation automatique toutes les 5 s tant qu'une préparation est
+  active ; mise en page en fiches, lisible sur téléphone.
+- Route BFF `exports-prepares/{tâche}/fichier` : relais en flux, identifiant validé ;
+  l'API seule décide de l'accès (demandeur, non expiré).
+- Vérifié : `export-jobs.test.ts` 6/6, `tsc`, eslint. E2E `exports.spec.ts` complété
+  (préparation, suivi jusqu'à « Terminé », téléchargement, identifiants invalides),
+  exécuté en CI.
+
+## 2026-12-17 — L16a : exports comptables préparés en tâche de fond (API et worker)
+
+Les exports synchrones (KF-13) restent inchangés. On peut désormais demander la balance,
+le grand livre, les écritures, les états financiers ou le TFT en tâche de fond, sur le
+modèle des tâches d'import L2.
+
+- Table `export_jobs` (migration 0068) : RLS forcée ; `kora_app` lit, insère et ne
+  met à jour que l'état et le résultat (ni suppression, ni changement de nature, de
+  paramètres ou de demandeur) ; cohérence des états imposée par une contrainte CHECK.
+- `POST /companies/{id}/export-jobs` (202) : droits `entries:read`, période validée,
+  **quota d'exports KF-13 consommé à la demande** ; au plus 3 préparations actives par
+  personne ; une tâche bloquée plus de 30 min est déclarée perdue.
+- Worker `run_export_job` : droits relus à l'exécution, **même code** que l'export
+  synchrone (`service.render_core`, instantané KF-05), fichier chiffré AES-256-GCM sous
+  `exports/<dossier>/<tâche>`, audit `export.generated` (mode `tache_de_fond`).
+- Liste, état et téléchargement réservés à la personne qui a demandé l'export (404
+  sinon) ; téléchargement tracé (`export.downloaded`) ; fichier conservé 24 h, puis
+  purgé par le planificateur (`scan_export_purge`, état `expired`).
+- Tests : `test_l16_exports_asynchrones.py`, 9/9 (contenu identique au synchrone,
+  chiffrement, échec métier, accès réservé, droits relus, limite et tâche perdue,
+  quota partagé, purge, protections de la base). Migration aller-retour et
+  `alembic check` sans écart.
+- Reste L16b : écran web (demande, suivi, téléchargement par le BFF).
+
+## 2026-12-17 — L08 : engagements d'achats dans le cockpit
+
+Le panneau « Pilotage » montrait déjà les budgets au rythme de l'exercice (V07d) et les
+dépassements du mois (L13b). Il ignorait les bons de commande : un budget pouvait sembler
+conforme au grand livre alors que des bons approuvés le consommaient déjà.
+
+- Nouvel indicateur `engagements` (`lib/steering.ts`), lu sur l'API L04 existante
+  `/purchase-budget-commitments` de l'exercice, seulement avec `purchases:read`. Aucun
+  changement d'API ni de schéma.
+- Niveau par budget calculé par l'API (réalisé + engagé, seuil de la règle d'approbation
+  en vigueur) ; le web compte les budgets dépassés et au-delà du seuil, et additionne
+  l'engagé et l'en-attente en BigInt.
+- Indicateur masqué quand aucun bon n'est engagé ni soumis (il répéterait celui des
+  budgets) ; lien vers `achats/budgets`.
+- Vérifié : `steering.test.ts` 9/9 (dont 4 nouveaux), `tsc` et eslint OK. E2E
+  `budgets-achats.spec.ts` complété (cockpit en danger après un bon approuvé hors budget),
+  exécuté en CI.
+
+## 2026-12-17 — 7F2 : revue commentée du lundi et relances rédigées par l'IA
+
+- Deux déclenchements planifiés de plus dans `ai_automation_settings` (migration 0067),
+  **désactivés par défaut**, exécutés par le planificateur horaire
+  (`scan_ai_automations` → `run_ai_automations` par dossier). Une exécution par jour
+  au plus (`*_ran_on` réservé sous verrou de ligne, quel qu'en soit le résultat), au nom
+  de la **dernière personne qui a enregistré les réglages**, ignorée si elle n'est plus
+  membre du dossier, si le module est retiré ou si l'IA générative est coupée.
+- Revue du lundi (`accounting/ai_review.weekly`) : même demande qu'un clic 7E, du début
+  de l'exercice à aujourd'hui ; aucune demande (donc aucun coût) sans constat.
+- Relances rédigées (`sales/ai_reminders.py`, `ai/reminder_drafting.py` pur) : **un seul
+  appel** pour toutes les factures échues relançables par email (50 au plus) qui n'ont
+  pas encore de message à leur prochain niveau. L'IA ne reçoit qu'une référence locale,
+  le niveau et l'ancienneté du retard en mots — ni client, ni numéro, ni montant, ni
+  date. Texte sans chiffre, champs permis `{client}`, `{facture}`, `{echeance}` remplis
+  par Kora ; message invalide écarté seul, référence inconnue ou répétée = réponse
+  entière refusée. Table `ai_reminder_drafts` (un message par facture et par niveau,
+  RLS forcée, SELECT/INSERT seulement), audit `ai_reminder_drafts.prepared`.
+- **Rien n'est envoyé** : carte « Messages de relance préparés par l'IA » dans Ventes ›
+  Recouvrement (module actif), message modifiable puis « Relancer avec ce message »
+  = relance 4D habituelle (note de la relance). Lecture `GET /ai/reminder-drafts`
+  (`sales:read`).
+- Web : quatre cases dans les automatismes de la page Assistant.
+- Vérifié : migration 0067 montée/descendue/remontée, `alembic check`, ruff, mypy
+  (518 fichiers), 23 tests 7F (11 nouveaux), contrat régénéré, typecheck et eslint web.
+- À valider : ton des relances par un utilisateur du recouvrement ; la référence
+  affichée suit la convention FAC-année-numéro du PDF.
+
+## 2026-12-17 — 7F1 : déclenchements automatiques de l'assistant IA
+
+- Demande : que l'IA prépare d'elle-même les tâches les plus fréquentes. Choix de
+  l'utilisateur : pièce déposée → brouillon, relevé importé → catégorisé (ce lot),
+  revue commentée hebdomadaire et relances rédigées (lot 7F2).
+- `kora/ai/automation.py` : réglages par dossier (`ai_automation_settings`, migration
+  0066, RLS forcée, sans DELETE), **tout désactivé par défaut** ; activer exige
+  `company:update` et le module « Assistant IA » ; contrôle de révision (409) ; audit
+  `ai_automation.updated` (avant/après).
+- Déclencheurs « au mieux », après la transaction métier : dépôt d'une pièce → lecture
+  (7A) ; lecture réussie (worker) → proposition d'écriture (7B) ; import d'un relevé →
+  catégorisation en lot (7C). Chacun fait **la même demande qu'un clic** (mêmes
+  contrôles, plafonds imputés à la personne qui a déposé ou importé) et laisse une trace
+  `ai_automation.triggered` ; service coupé, module retiré, plafond atteint ou file
+  injoignable : journalisé, le dépôt ou l'import aboutit quand même. Rien n'est validé
+  ni appliqué en comptabilité.
+- Routes `GET/PUT /ai/automation` ; web : bloc « Automatismes de l'assistant » sur la
+  page Assistant (lecture seule sans `company:update`, avertissement si un service est
+  coupé).
+- Vérifié : migration 0066 montée/descendue/remontée, `alembic check`, ruff, mypy,
+  12 tests 7F ; typecheck et eslint web.
+- Reste : 7F2 (revue commentée hebdomadaire, relances rédigées par l'IA).
+
+## 2026-12-17 — 7E : revue commentée du dossier
+
+- Principe : l'IA **commente** la revue automatique L5a sans voir la comptabilité.
+  Claude reçoit la période, les seuils et, pour chaque constat, le code de règle, la
+  gravité et le nombre — ni écriture, ni libellé, ni tiers, ni montant. Il renvoie une
+  synthèse et, par constat, une explication et une démarche de vérification, du plus
+  prioritaire au moins prioritaire.
+- Contrôles (`kora/ai/review_commentary.py`, pur) : règle absente de la revue ou
+  répétée refusée ; **tout chiffre dans le texte refusé** (les nombres affichés viennent
+  de Kora) ; textes tronqués. Les descriptions de règles envoyées à l'IA sont vérifiées
+  identiques à `review.Rule` par un test.
+- Service `kora/accounting/ai_review.py` : revue recalculée sous instantané à la
+  demande, **constats figés** dans la ligne, demande auditée (codes des constats et
+  période), plafonds communs 7B/7C/7D, une seule demande en cours par période (la
+  seconde ne consomme pas le plafond), demande perdue après 10 min remplaçable ;
+  période sans constat refusée (422). Table `ai_review_commentaries` (migration 0065,
+  RLS forcée, clé étrangère composite vers l'exercice, sans DELETE pour `kora_app`).
+  Routes `POST /ai/review-commentaries`, `GET /ai/review-commentaries/latest`
+  (`entries:read`) ; commentaire partagé par les membres du dossier.
+- Web : bloc « Commentaire de l'assistant IA » sur la page Revue automatique (si le
+  module IA est actif et qu'il y a des constats) : demande, état, synthèse, points
+  commentés avec le nombre calculé par Kora et lien vers le constat ; avertissement si
+  la revue a changé depuis le commentaire.
+- Reste : recette avec une vraie clé Anthropic (non configurée), activation décidée par
+  l'utilisateur ; les quatre tâches IA choisies (7B à 7E) sont livrées.
+
+## 2026-12-16 — 7D : questions en langage naturel sur les chiffres du dossier
+
+- Principe : **l'IA ne calcule rien et ne voit aucun montant**. Claude reçoit la
+  question, la date du jour, les exercices et le plan de comptes (numéros, libellés) ;
+  il renvoie un **plan** : un indicateur d'un catalogue fermé (trésorerie, chiffre
+  d'affaires, produits, charges, résultat provisoire, créances clients, dettes
+  fournisseurs, solde ou mouvements d'un compte/groupe), deux dates et, au besoin, un
+  préfixe de compte. Aucune requête SQL n'est construite à partir de la réponse.
+- API : `kora/ai/questions.py` (pur : catalogue, consignes, contrôle du plan —
+  hors catalogue, date illisible, période inversée, préfixe absent/non numérique ou
+  inconnu du plan) ; `kora/accounting/ai_questions.py` (hors `kora.ai`) : demande
+  auditée (l'audit ne garde que la longueur de la question), plafonds communs 7B/7C,
+  calcul par `reports.trial_balance` sur les écritures validées, mêmes regroupements
+  que le tableau de bord ; période ramenée à l'exercice et « avant inventaire »
+  signalés ; réponse enregistrée avec la date de calcul. Table `ai_questions`
+  (migration 0064, RLS forcée, sans DELETE pour `kora_app`). Routes
+  `POST/GET /ai/questions`, `GET /ai/questions/{id}` (`entries:read`) ; historique
+  propre à chaque personne ; question sans réponse après 10 min présentée « perdue ».
+- Web : page « Questions IA » (navigation visible seulement si le module IA est actif),
+  formulaire, historique, chiffres et principaux comptes, points d'attention.
+- Vérifié : migration 0064 montée/descendue/remontée, `alembic check`, ruff, mypy,
+  28 tests 7D (valeurs identiques au test du tableau de bord, aucun montant dans le
+  prompt, plans refusés sans calcul, isolation, historique, plafond) ; typecheck,
+  eslint, vitest web.
+- Reste : 7E (revue commentée).
+
+## 2026-12-16 — 7C : catégorisation en lot des relevés par l'IA générative (Claude)
+
+- Suite de 7B (même moteur, mêmes garde-fous) : « relevés catégorisés en lot ».
+- API : `kora/ai/categorizing.py` (pur : schéma, consignes, contrôles — compte hors
+  liste fermée, charge pour une entrée / produit pour une sortie, écart avec
+  l'historique L5b, confiance faible ; une réponse pour une ligne inconnue ou en
+  double est ignorée) ; `kora/ai/statement_categories.py` (demande auditée, au plus
+  150 lignes **en attente** par appel, liste fermée = comptes d'imputation actifs des
+  classes 1, 4, 6, 7, indice L5b par ligne, délai 300 s, aucune transaction ouverte
+  pendant l'appel) ; table `ai_statement_categorizations` (migration 0063, RLS forcée,
+  cascade avec le relevé, sans DELETE pour `kora_app`) ; plafonds communs avec 7B.
+- Application **ligne par ligne** (`kora/treasury/ai_apply.py`, hors `kora.ai`) : la
+  personne confirme la contrepartie ; Kora enregistre le mouvement (écriture validée,
+  contrôles existants) puis rapproche la ligne. Marque `applied_movement_id` posée
+  sous verrou dans la transaction du mouvement : une ligne n'est jamais appliquée deux
+  fois. Type déduit : entrée → dépôt, sortie vers 631 → frais, autre sortie → retrait
+  (à valider par un expert-comptable guinéen). `record_movement` accepte un
+  identifiant de mouvement choisi par l'appelant (paramètre optionnel).
+- Web : bloc « Catégorisation par l'assistant IA » dans le relevé (module actif),
+  proposition et points à vérifier sous chaque ligne en attente, bouton
+  « Enregistrer et rapprocher » avec confirmation ; autre compte = formulaire existant.
+- Vérifié : migration 0063 montée/descendue/remontée, `alembic check`, ruff, mypy,
+  13 tests 7C, suites IA, trésorerie, isolation, permissions, garde-fous ; typecheck
+  et eslint web.
+- Reste : 7D (livré ensuite), 7E (revue commentée).
+
+## 2026-12-16 — 7B : proposition d'écriture par l'IA générative à partir d'une pièce (DSIG + Claude)
+
+- Demande : « que l'IA fonctionne pour automatiser certaines tâches ». Arbitrage
+  utilisateur : moteur « passerelle DSIG (OCR local) + API Claude », quatre tâches
+  (pièce → brouillon, relevés catégorisés en lot, questions en langage naturel, revue
+  commentée) livrées en lots ; **7B = pièce → brouillon**. Principe : l'IA prépare,
+  une personne valide ; aucune écriture sans un clic humain.
+- API : `kora/ai/claude.py` (SDK officiel `anthropic==2.16.0`, sortie structurée
+  Pydantic, repli serveur en cas de refus `fallbacks: "default"`, erreurs → codes
+  stables, ni clé ni contenu journalisés) ; `kora/ai/drafting.py` (schéma, consignes,
+  **contrôles déterministes** : total absent du texte reconnu, HT + TVA ≠ TTC, nature
+  hors liste fermée, TVA sur une nature sans TVA, date impossible, confiance faible) ;
+  `kora/ai/proposals.py` (demande auditée sans contenu, worker sans transaction
+  ouverte pendant l'appel, jetons consommés enregistrés) ; table `ai_proposals`
+  (migration 0062, RLS forcée, sans DELETE pour `kora_app`).
+- Application : `kora/accounting/ai_apply.py`, **hors** du paquet `kora.ai` (garde-fou
+  AST inchangé) : part des champs **soumis par la personne**, reconstruit l'écriture
+  par la saisie guidée (TVA du dossier), remplace le **brouillon** de l'écriture de
+  la pièce (écriture validée refusée), une seule fois ; l'audit `ai_proposal.applied`
+  liste les champs corrigés par rapport à la proposition.
+- Garde-fous : `KORA_AI_CLAUDE_ENABLED=false` par défaut (503 sans appel), module
+  « Assistant IA » **livré mais désactivé** par dossier (403), lecture 7A préalable
+  (409), plafonds Redis fail-closed par dossier/jour (100) et utilisateur/heure (30)
+  → 429 ; seul le texte reconnu part chez Anthropic, jamais l'image.
+- Web : panneau « Proposition d'écriture (assistant IA) » sous une lecture réussie
+  (si le module est actif) : points à vérifier, formulaire pré-rempli et modifiable,
+  confirmation avant remplacement du brouillon. FR/EN.
+- Compose : passage explicite des réglages `KORA_AI_CLAUDE_*` / `KORA_ANTHROPIC_API_KEY`
+  (défaut désactivé), documentés commentés dans `deploy/vps/env.example`.
+- Dépendances : `uv.lock` régénéré ; il était en retard sur ses propres épingles
+  (boto3 1.43.126 au lieu de 1.44.23, stubs) car des PR Dependabot ont changé
+  `pyproject.toml` sans le verrou — l'image (`uv sync --frozen`) embarquait donc
+  l'ancienne version. Corrigé ici.
+- Vérifié : migration 0062 montée/descendue/remontée, `alembic check` propre, ruff,
+  mypy, 43 tests 7B (parcours complet, plafonds, contrôles, application, client
+  Claude), suites IA existantes, typecheck et eslint web.
+- Reste : aucune clé configurée (à fournir hors conversation) ; activation en
+  production = décision explicite ; correspondances à valider par un expert-comptable
+  guinéen ; lots 7C (relevés en lot), 7D (questions sur métriques paramétrées), 7E
+  (revue commentée de L5a).
+
+## 2026-12-16 — L04 : engagements des bons sur les budgets de charges (V07) et règles d'approbation datées (PR #499)
+
+- Constat (audit FINAL99, suite de F-05) : les bons de commande (L03) étaient approuvés
+  sans référence budgétaire ni seuil de montant ; un dirigeant seul pouvait tout valider.
+- Décision de l'utilisateur : **une seule notion de budget**. La première version
+  (table `purchase_budgets` séparée) est abandonnée avant fusion ; les bons engagent les
+  budgets de charges existants de V07 (`expense_budgets` : un compte par exercice,
+  révisions motivées).
+- Migration **0061** : `purchase_approval_rules` (versions datées : seuil de double
+  validation TTC, seuil d'alerte budgétaire), RLS forcée, versions **jamais modifiées**
+  (déclencheur, suppression admise seulement par la cascade du dossier) ;
+  `purchase_orders.budget_id` → `expense_budgets` (clé étrangère composite, budget et bon
+  du même exercice, nouvelle contrainte unique `(tenant_id, fiscal_year_id, id)`) et
+  `over_budget` (contrainte : approuvé, budget présent, justification écrite) ;
+  déclencheur des bons étendu (budget figé après soumission, dépassement figé avec la
+  décision). Montée, descente et remontée vérifiées, `alembic check` propre.
+- Service `purchases/budgets.py` : réalisé = écritures validées de l'exercice sur le
+  compte (comme V07) ; **engagé** = bons approuvés, HT diminué du HT de leurs factures
+  émises **et comptabilisées** (déjà dans le réalisé : jamais comptées deux fois) ;
+  en attente = bons soumis ; disponible = budget − réalisé − engagé. Approbation au-delà
+  exigeant un commentaire (audit `depassement_budget`) ; sérialisation de deux
+  approbations sur le même budget par **verrou consultatif de transaction**
+  (`kora_app` n'a pas le droit UPDATE sur `expense_budgets`, donc pas de `FOR UPDATE` ;
+  droit non élargi). Au-delà du seuil de double validation, auto-validation refusée même
+  sans autre approbateur ; une règle ne prend pas effet dans le passé. Aucune écriture.
+- Routes : `GET /purchase-budget-commitments` (`purchases:read`),
+  `GET|POST /purchase-approval-rules` (écriture `purchases:approve`) ;
+  `GET /budget-actuals` (V07) gagne `committed` et `available`.
+- Écrans : `/achats/budgets` devient « Engagements budgétaires » (lecture : budget,
+  réalisé, engagé, en attente, disponible, état ; création et révision renvoyées à
+  `/budgets`) + règles ; budget de charges au choix sur le formulaire de bon ;
+  `/budgets` affiche « Engagé (bons de commande) » et « Disponible après engagements » ;
+  FR/EN.
+- Tests : `test_l04_budgets.py` (7 : engagement, alerte, dépassement justifié, annulation
+  qui libère, révision V07, facture comptabilisée qui passe de l'engagé au réalisé,
+  **deux approbations simultanées** dont une seule passe sans justification, exercice du
+  budget, seuil de double validation, règles figées, contraintes de la base) ;
+  permissions, garde-fous, isolation, RLS et migrations (138) et tests budgets V07 (48)
+  verts en local ; vitest 302 ; E2E `budgets-achats.spec.ts` vérifié par la CI.
+- Reste : circuit d'approbation à plusieurs niveaux ; engagement HT, extinction à la
+  comptabilisation (y compris facture imputée sur un autre compte que celui du budget),
+  seuil TTC et alerte par défaut (80 %) à valider par un expert-comptable guinéen.
+
+## 2026-12-16 — L03 : bons de commande fournisseurs et circuit d'approbation (API + écrans, PR #498)
+
+- Constat (audit FINAL99, F-05) : les achats commençaient à la facture ; aucun bon de
+  commande ni validation préalable.
+- Migration **0060** : `purchase_orders` + `purchase_order_lines` (tenant, RLS forcée),
+  `purchase_documents.purchase_order_id` (facture seulement), compteur BC dans
+  `document_sequences`. Déclencheurs : bon soumis figé (contenu, numéro, auteur), transitions
+  admises seulement (soumis → approuvé/refusé/annulé, approuvé → annulé), décision figée,
+  suppression réservée aux brouillons, lignes figées hors brouillon.
+- Service `purchases/orders.py` et routes `/purchase-orders` : brouillon modifiable →
+  soumission (numéro BC-année-00001) → approbation (`purchases:approve`, dirigeant et
+  administrateur de cabinet) ou refus motivé (définitif) → annulation motivée. Séparation
+  des tâches : l'auteur de la soumission n'approuve pas tant qu'une autre personne
+  habilitée existe ; seul approbateur, il peut le faire (`self_approved`, audit
+  `auto_validation`). Un bon approuvé devient une facture fournisseur en brouillon
+  rattachée ; un bon entièrement facturé n'en produit plus ; annulation refusée tant
+  qu'une facture issue du bon vit. Aucune écriture comptable.
+- Tests : `test_l03_bons_de_commande.py` (cycle et séparation des tâches, auto-validation,
+  refus, brouillon puis contenu figé, refus de la base, permissions et isolation,
+  fournisseur et dates) ; matrice des permissions et contrat régénérés.
+- Écrans (L03b) : `/achats/commandes` (liste filtrable par statut et recherche, paginée côté
+  serveur, création d'un brouillon sur le modèle des lignes d'achat) et
+  `/achats/commandes/{id}` (lignes et totaux formatés en BigInt, circuit de validation avec
+  avertissement d'auto-validation, factures issues, actions selon statut et droits :
+  soumettre, supprimer, approuver avec commentaire, refuser ou annuler avec motif, créer la
+  facture). Lien depuis la navigation interne des achats ; FR/EN ; E2E
+  `bons-de-commande.spec.ts` (non exécuté localement faute de mémoire : vérifié par la CI).
+- Reste : seuils d'approbation par montant et engagements budgétaires (L04),
+  à valider par un expert-comptable guinéen.
+
+## 2026-12-16 — L5b : catégorisation des mouvements de trésorerie, sans modèle de langage
+
+- Constat : à chaque mouvement de trésorerie, la personne choisit le compte de contrepartie
+  à la main, même pour une opération qu'elle a déjà saisie dix fois (loyer, frais bancaires…).
+- Service `treasury/suggestions.py` : libellés pliés (minuscules, sans accents, mots d'au
+  moins trois lettres, nombres et mots outils écartés), ressemblance de Jaccard en
+  pourcentage entier (seuil 50), sur les 1 000 derniers mouvements du dossier **dans le même
+  sens** (entrée pour un dépôt, sortie pour un retrait ou des frais), virements exclus ;
+  comptes désactivés ou devenus regroupements écartés ; classement déterministe (usages,
+  ressemblance, récence, numéro) ; trois propositions au plus, chacune expliquée (nombre de
+  mouvements semblables, exemple et date).
+- Route `GET /companies/{id}/treasury/counterpart-suggestions?label=&kind=` (lecture
+  trésorerie, aucune écriture) ; contrat régénéré.
+- Écran trésorerie : composant client `CounterpartField` (libellé + contrepartie) ; après
+  400 ms sans frappe, une Server Action demande les propositions ; « Utiliser » sélectionne
+  le compte dans la liste, que la personne peut encore changer. Rien n'est appliqué sans clic ;
+  erreur réseau affichée, saisie manuelle toujours possible.
+- Tests : `test_l5b_categorisation.py` (pliage, classement et exemple, sens, seuil,
+  compte désactivé, isolation, lecteur autorisé, paramètres), E2E `categorisation.spec.ts`.
+- À valider par un expert-comptable guinéen : un même libellé peut appeler des contreparties
+  différentes ; la proposition reste un rappel de l'historique, pas une règle comptable.
+
+## 2026-12-15 — L5a : revue automatique du dossier, sans modèle de langage (PR #496)
+
+- `accounting/review.py` + `GET /companies/{id}/review` (`entries:read`, période d'un
+  exercice, instantané REPEATABLE READ). Le service est en lecture seule : aucune écriture,
+  aucun audit, rien n'est modifié.
+- 7 règles déterministes, toutes « à valider par un expert-comptable guinéen » :
+  - doublons probables (même journal et même montant, avec même date et même libellé, ou
+    même référence ; écritures contre-passées écartées) ;
+  - caisse (57) créditrice ;
+  - fournisseurs (40 hors 409) débiteurs ;
+  - clients (41 hors 419) créditeurs ;
+  - brouillons de plus de 30 jours ;
+  - écritures validées sans pièce (hors à-nouveaux et clôture) ;
+  - montants supérieurs à 10 fois la médiane du journal (journaux d'au moins 20 écritures).
+
+  Les réglages sont renvoyés à l'écran. Au plus 20 éléments sont cités par constat ; le
+  compte est exact.
+- Règle « compte d'attente » écartée : le plan SYSCOHADA chargé n'en désigne aucun (471 =
+  débiteurs et créditeurs divers). Ce point est à définir avec l'expert.
+- Écran `/dossiers/{id}/revue` (FR/EN), menu « États financiers » : résumé par gravité,
+  explication de chaque règle, liens vers l'écriture ou le grand livre du compte. Il porte
+  la mention « sans intelligence artificielle générative ».
+- Tests : `test_l5_revue.py` (5 tests : dossier vide, doublons et contre-passation, soldes
+  anormaux et date de fin, brouillons, pièces et montants atypiques, lecture seule, droits
+  et isolation), isolation inter-tenant automatique de la nouvelle route ; E2E `revue.spec.ts`.
+
+## 2026-12-15 — L3 : photos de pièces prises hors connexion (2g3b, PR #495 fusionnée)
+
+- Saisie hors connexion : bloc « Photos de la pièce (facultatif) » ; jusqu'à 5 photos ou PDF
+  par saisie, photos réduites dans le navigateur (2000 px, JPEG) avant d'être rangées.
+- IndexedDB passe en version 2 : magasin `photos` (description et contenu chiffrés à part en
+  AES-GCM, clé non exportable de l'utilisateur, identifiants liés au chiffré). La mise à niveau
+  conserve les données de la version 1.
+- Synchronisation : saisies d'abord (brouillons), puis photos des saisies devenues brouillons,
+  envoyées par la Server Action `syncOfflinePhotoAction` sur la route des pièces existante.
+  Aucun changement d'API. Le serveur relit le type réel et ignore un second envoi du même
+  fichier, donc un renvoi après une coupure ne crée pas de doublon. Photo envoyée : effacée de
+  l'appareil. Photo refusée : gardée avec le motif jusqu'à ce que la personne la retire. Rien
+  n'est validé hors connexion.
+- Bandeau et déconnexion : les photos non envoyées sont signalées ; la suppression d'une
+  saisie, la purge à la déconnexion et la rétention de 7 jours tiennent compte des photos.
+- Vérifié : tsc, eslint, 295 tests vitest (règles des photos, chiffrement binaire) ; E2E
+  `hors-connexion.spec.ts` (3 tests, dont le nouveau) et `pieces.spec.ts`, 4/4 sur ordinateur
+  et mobile en exécution séquentielle. En parallèle, sur un poste chargé, l'inscription a
+  dépassé son délai de 5 s : contention locale, sans lien avec ce lot ; la CI fait foi.
+- Reste : recette visuelle sur un vrai téléphone (appareil photo) ; mise à niveau v1 → v2
+  vérifiée par relecture du code seulement.
+
+## 2026-12-15 — L1b/L1c : écrans du dossier de financement et page publique `/partage` (PR #492)
+
+- Écran `/dossiers/{id}/financement` (FR/EN) : visible seulement si le module `funding` est actif
+  **et** la permission `funding:share` accordée (menu « États financiers », sinon 404). Génération
+  (exercice, arrêté facultatif), documents relayés en flux par une route BFF (`no-store`),
+  création de lien (destinataire, 1 à 90 jours) avec adresse affichée **une seule fois** et
+  bouton de copie, tableau des liens (état, expiration, nombre et date des consultations),
+  révocation confirmée, détail des consultations (`?lien=`).
+- Page publique `/partage` : le jeton est dans le **fragment** (`/partage#jeton=…`), jamais envoyé
+  au serveur dans l'URL ; lu par le navigateur puis transmis dans le corps d'une Server Action ;
+  téléchargements par formulaire POST (`/partage/telecharger`). Ajoutée aux pages à jeton du proxy
+  (`Referrer-Policy: no-referrer`), `noindex`. Lien incomplet → message explicite.
+- Tests : `lib/funding.test.ts` (fragment, bornes, états), navigation (module + permission),
+  E2E `financement.spec.ts` (désactivé par défaut → activation plateforme → génération →
+  partage → consultation sans compte → compteur et détail → révocation → lien refusé).
+- Reste : recette visuelle ; revue du contenu de la synthèse par un expert-comptable guinéen.
+
+## 2026-12-15 — L2 : imports en tâche de fond et validation en masse (API + écran, PR #493 fusionnée)
+
+- Constat : l'import acceptait déjà 100 000 lignes, mais précontrôle et confirmation
+  tournaient dans la requête HTTP (délai dépassé sur un gros fichier) ; aucune validation
+  en masse des brouillons importés.
+- Migration **0059** `accounting_import_jobs` (tenant, RLS forcée) : création et évolution
+  d'état seulement (ni suppression, ni changement de nature, de batch ou de demandeur) ;
+  une seule tâche active par import (index unique partiel) ; purge/annulation du batch par
+  CASCADE.
+- Routes : `POST …/{batch}/jobs` (précontrôle ou confirmation, `entries:write`),
+  `POST …/{batch}/post-job` (validation en masse, `entries:post`), `GET …/jobs[/{id}]`.
+  Worker `run_import_job` (sans réessai, 20 min) : **mêmes services** que les routes
+  synchrones, droits revérifiés à l'exécution ; dossier archivé ou compte désactivé →
+  échec motivé ; tâche bloquée au-delà de 30 min déclarée perdue à la demande suivante ;
+  file injoignable → tâche close en échec (503).
+- Validation en masse : tout ou rien, ordre chronologique (date, référence), mêmes contrôles
+  que la validation unitaire, audit `entry.posted` par écriture + `import.posted`.
+- Les routes synchrones existantes restent inchangées (compatibilité de l'écran actuel).
+- Vérifié : ruff, mypy strict, 6 tests L2 (parcours complet, tout ou rien, tâche unique et
+  perdue, motif d'échec, droits/isolation, droits PostgreSQL), tests d'import, migrations,
+  garde-fous, worker. Contrat OpenAPI/TS régénéré (3 chemins ajoutés, aucun retiré).
+- Écran d'import standard (L2b) : dépôt puis précontrôle en tâche de fond, confirmation en
+  tâche de fond, suivi par relecture de l'état toutes les secondes (25 min au plus, message
+  « traitement en cours »), puis bouton « Valider toutes les écritures de l'import » (rôles
+  `entries:post`, confirmation explicite). Motif d'échec et exemples affichés. L'assistant de
+  correspondance garde la confirmation synchrone (inchangé).
+- Tests web : `lib/import-jobs.test.ts` (suivi, délai, erreurs, montants en chaînes) ;
+  E2E `imports.spec.ts` étendu (validation en masse).
+- Reste : recette visuelle ; mesure de durée sur un fichier réel de 100 000 lignes (hors
+  production).
+
+## 2026-12-14 (soir) — L1a : dossier de financement partageable, API (PR Draft, fusion après le 21)
+
+- Gel produit respecté : branche `feat/l1-dossier-financement-partage`, PR **Draft**, fusion
+  seulement après la démonstration du 21 décembre ; la démo et le GO restent sur `7667d75`.
+- Migration **0058** : `funding_packs`, `funding_pack_documents`, `funding_share_accesses`
+  (tenant, RLS forcée, lecture/insertion seules) et `funding_share_links` (plateforme, empreinte
+  du jeton seule, révocation par UPDATE des deux colonnes de révocation, aucune suppression).
+  Clés étrangères composites `(tenant_id, …)` : aucun objet ne peut pointer vers un autre dossier.
+- Module `funding` livré mais **désactivé par défaut** ; permission `funding:share` réservée au
+  dirigeant et à l'administrateur de cabinet.
+- Un paquet fige 4 documents lus sous un même instantané (synthèse PDF, états financiers PDF,
+  TFT PDF, balance Excel), chiffrés dans le stockage, empreinte vérifiée à chaque lecture ;
+  quota d'exports KF-13 ; audit `funding.pack_created/link_created/link_revoked`.
+- Liens : 1 à 90 jours (30 par défaut), 50 actifs au plus par dossier, jeton affiché une fois.
+  Consultation publique `POST /funding-shares/consult|download` (jeton dans le corps, débit
+  limité) ; lien inconnu, expiré, révoqué ou module coupé → même réponse 400 ; chaque accès
+  journalisé (IP, navigateur) et visible du dirigeant.
+- Vérifié : ruff, mypy strict, 705 tests (migrations aller-retour, isolation tenants,
+  garde-fous) + matrice des permissions et 7 tests L1. Contrat OpenAPI/TS et `PERMISSIONS.md`
+  régénérés.
+- Reste : L1b écrans (dossier + page publique `/partage`), L1c E2E. Le contenu de la synthèse
+  reste à valider par un expert-comptable guinéen.
+
+## 2026-12-14 (fin d'après-midi) — Audit de maturité, démo sur `7667d75`, second incident VPS
+
+- Audit consolidé : `docs/AUDIT_MATURITE_20261214.md`. Score recalculé sous preuves **88** (87,7 ;
+  était 87) : UX +1, finance avancée +1, industrialisation +1, infrastructure +1, commercialisation +3.
+  Palier 90 non atteint (infrastructure 73, conformité 70, commercialisation 75).
+- Démo mise à jour sur `7667d75fd7ca` (images construites hors serveur, sauvegarde préalable,
+  aucune migration) ; 3 profils, graphiques et garde lecteur vérifiés.
+- Incident 14:58–15:03 UTC : mémoire du VPS épuisée par des conteneurs de test d'autres agents ;
+  production et démo injoignables ~5 min ; piles `korawt-p05/p07/p11` arrêtées avec accord
+  (volumes conservés). À 16:25 UTC, swap de nouveau plein (conteneur tiers, non touché).
+
+## 2026-12-14 — Lecture IA : comptes suggérés alignés sur le plan SYSCOHADA de Kora
+
+Recette de la lecture assistée sur la démonstration : une facture de loyer suggérait **61**
+(« Transports » dans `syscohada_revise_2017.csv`) alors que la saisie guidée impute le loyer en
+**622** ; toute facture, même fournisseur, suggérait **41** (clients). Corrigé : loyer → 622,
+« facture » seule ne suggère plus de compte. Nouveau test : chaque préfixe suggéré existe dans le
+plan préchargé. Toujours de simples suggestions, à valider par un expert-comptable guinéen.
+
+## 2026-12-14 — Lignes de documents (ventes, achats) : aucune perte ni arrondi silencieux
+
+Les deux formulaires de création partageaient un analyseur `Number()` + `Math.round` : une
+ligne nommée sans quantité ou avec une valeur illisible était **ignorée sans message**, un prix
+« 12.7 » arrondi à 13, « 1e6 » accepté, la quantité calculée en flottant. Nouveau module pur
+`lib/document-lines.ts` (quantité en millièmes, prix entier, remise en points de base via
+`parseAmount`/`safeIntegerAmount`) : une ligne invalide est refusée avec son numéro
+(`lineInvalid` FR/EN). Contrat d'API inchangé ; le typage entier des montants ventes/achats
+(R-13-4) reste un lot de contrat distinct. Vitest 270/270 (13 nouveaux), ESLint et tsc OK.
+## 2026-12-14 — Proxy commun : l'API n'est plus adressée par un nom générique
+
+`deploy/vps/compose.proxy-externe.yml` laissait le web appeler `http://api:8000` alors qu'il
+rejoint le réseau partagé `edge` : ce nom peut y désigner l'API d'un autre projet (cas réel sur
+la démonstration). La production n'était protégée que par une surcharge locale non versionnée
+(`compose.kora-prod.yml`). Correctif : alias `kora-api-interne` sur le réseau interne ;
+`check-runtime-db-separation.py` refuse désormais tout nom de service générique dans les URL
+d'un service relié à un réseau externe (échec vérifié sur l'ancienne configuration).
+
+## 2026-12-14 — Démonstration publique sur demo.kora-finance.com
+
+Pile `kora-demo` du VPS passée de `120cbbd` à la release `a3d7fea` (sauvegarde puis migrations
+0036 → 0055), exposée par le proxy commun avec `noindex`. Comptes fictifs : mot de passe aléatoire
+hors dépôt, 2FA réinitialisée (accord utilisateur). Incident de résolution `api` sur le réseau
+`edge` corrigé. Détail : `docs/DEMO_20261221_QUALIFICATION.md`.
+
+## 2026-12-14 — Domaine kora-finance.com en production ; Docker du poste réparé
+
+- DNS LWS basculé par l'utilisateur ; proxy commun, certificat Let's Encrypt, `KORA_DOMAIN`,
+  redirections 301 (www, ancienne adresse sslip). Contrôles et sonde OK. Détail :
+  `docs/QUALIFICATION_PRODUCTION_20261203.md`.
+- Poste : après compactage manuel, `docker_data.vhdx` était resté attaché à Windows (moteur
+  Docker bloqué au démarrage) ; détaché par `Dismount-VHD` (administrateur), images et volumes
+  intacts, 40 Go libres.
+
+## 2026-12-13 (nuit, suite) — Supervision KF-12 active, rotation `kora_app`, disque du poste
+
+- Timers `kora-freshness` / `kora-probe` installés ; échec 203/EXEC dû aux modes Git des scripts →
+  #457 (fusionnée, CI 9/9) ; production réalignée sur `0a3e51b`, preflight 0 anomalie.
+- Mot de passe `kora_app` changé sans affichage ; services sains.
+- Poste : `fstrim` dans la VM Docker puis compactage de `docker_data.vhdx` (46 → 13,8 Go) :
+  39 Go libres sur C:.
+
+## 2026-12-13 (nuit) — Déploiement production `a3d7fea` (GO utilisateur)
+
+- `deploy.sh` sur le VPS : sauvegarde pré-migration vérifiée, migrations jusqu'à 0055, bascule
+  `healthy`, retour arrière disponible vers `8b57026073f5`. `/health/ready` public : 200.
+- Supervision : `kora-freshness.timer` et `kora-probe.timer` jamais installés (seul
+  `kora-backup.timer` est actif) — installation à autoriser séparément.
+- Incident : URL de connexion `kora_app` affichée dans une sortie locale de session ; rotation
+  du mot de passe recommandée. Détail : `docs/QUALIFICATION_PRODUCTION_20261203.md`.
+- Poste : cache de build Docker purgé (21,4 Go) mais le disque virtuel `docker_data.vhdx` (46 Go)
+  doit être compacté avec les droits administrateur pour rendre l'espace à Windows.
+
+## 2026-12-13 (soir) — Lot UI Premium 13A fusionné ; poste de développement saturé
+
+- Analyse visuelle de 10 écrans réels (pile démo `main` `001dcd2`, 1440 px) : rupture d'identité KFG
+  après connexion, carte isolée dans la grille du dirigeant, montants qui passent à la ligne,
+  tableau de bord trop long, formulaires secondaires toujours ouverts. Détail et suite 13B–13E :
+  `docs/STYLE_UI.md` §10, lot 13A.
+- #454 (lot 13A, présentation uniquement) : CI 9/9, rendu vérifié sur les captures E2E de la CI,
+  fusionnée avec l'accord de l'utilisateur (« merger les PR si tout est vert »).
+- `main` `001dcd2` : CI 9/9, job API 50 min (budget 70 min).
+- Incident poste : disque C: plein (629 Mo libres) → plantages de Docker Desktop et échec de
+  `npm ci`. `node_modules` supprimés dans 6 worktrees de lots fusionnés (régénérables) : 4,4 Go
+  libres. Libération d'espace supplémentaire à faire par l'utilisateur.
+- Toujours en attente : autorisation explicite de déploiement (#448 et migrations 0054–0057),
+  décision expert-comptable sur le chèque de 195 M GNF du jeu démo (4011 ou 409).
+
+## 2026-12-13 (après-midi) — Recette D02, D06–D10 sur pile démo locale
+
+- Docker Desktop relancé après sa panne mémoire ; pile `kora-wt-integ` (jeu fictif Djouma) redémarrée seule.
+- `scripts/recette-demo-plateforme.py` : 36/36 PASS (D06 import et rapprochement, D07 prévisions,
+  D08 rejeu idempotent, D09 modules et dépendances, D10 MFA admin avec
+  `KORA_PLATFORM_ADMIN_REQUIRE_MFA=true`). Détails : `docs/PROGRAMME_EXCELLENCE_99.md` §0.4.
+- D02 : captures FR/EN à 360, 768 et 1440 px, aucun débordement horizontal.
+- Constat : le premier login TOTP juste après l'activation est refusé, car le même pas de 30 s
+  vient d'être consommé (anti-rejeu voulu, `auth/mfa.py`).
+- D11–D17 ne sont définis dans aucun document du dépôt : à définir avant de les exécuter.
+- Aucun déploiement ; données de démonstration non modifiées (chèque 195 M GNF en 4011 : décision en attente).
+
+## 2026-12-13 — Sprint final : G0 actualisé, intégration #443/#444, précision monétaire, sondes, recette
+
+Référence `f3f7a89` (CI 48997372089 verte). #443 et #444 conflictuelles (worklog + contrat) et
+parentées sur `0056` : `0054` rechaînée sur `0057`, contrat régénéré (sur-ensemble strict vérifié).
+L'utilisateur a fusionné #448, #446 puis #443 (`main` `dac1dc5`, tête `0054`, CI 9/9) ; #444 rechaînée
+`0055 → 0054`, tête unique `0055`. #446 : refus des simulations fiscales hors GNF, montants exacts
+au-delà de 2^53, saisies ventes/achats non arrondies, test d'activation de licence sans faux vert.
+#448 : `/health/ready` répondait 307 vers `/connexion` en production (proxy commun) ; le web relaie
+désormais les sondes. #449 : job API annulé à 45 min sans échec ;
+budget porté à 70 min (fusionnée) ; `--durations` montre qu'aucun test n'est lent (max 7,2 s, 2 179
+tests en 33 min 54 s) : la croissance de la suite seule explique le dépassement. #450 : menu mobile fermé par défaut (contenu à
+y = 1 765 px à 360 px) ; fusionnée avec 7 E2E mobiles en échec, `main` rouge, correctif en cours. Recette API locale 23/23 (D01, D03, D04, D05, D10 hors MFA admin), captures
+réelles dans `docs/captures/recette-20261213/`. Reste : D02, D06–D09, D11–D17 ; MFA admin et preuves
+VPS (accès non autorisé dans la session) ; scénario 4011 du jeu démo à arbitrer avec un expert-comptable.
+Score maintenu à 87/100 (détails : `docs/PROGRAMME_EXCELLENCE_99.md` §0).
+
+## 2026-12-12 — P05-C périmètres commerciaux, quota de dossiers et archivage
+
+Migration `0055` (chaînée après `0054`) : abonnement de périmètre (cabinet ou entreprise), rattachements et
+historique en ajout seul. Le quota de dossiers est contrôlé dans la transaction de
+création, de rattachement et de réactivation, sous verrou de l'abonnement. Mode par
+défaut inchangé (`observe`) : un dépassement est tracé, jamais bloqué ; le blocage
+commercial attend une validation DSIG. Archivage d'un dossier : lecture seule par garde
+centrale, réversible, aucune donnée supprimée ; la purge de rétention des imports
+continue. Console plateforme, vue client et vue cabinet FR/EN. Offre fictive
+`recette-quotas` ajoutée au seed de recette. Reste : décision DSIG sur le blocage.
+
+## 2026-12-12 — P07-C ventilation analytique multi-axes
+
+Migration `0054` (chaînée après `0057`) : valeurs d'axe, modèles de répartition, ventilations versionnées en
+ajout seul (RLS FORCE, ni UPDATE ni DELETE pour `kora_app`). Chaque axe répartit la
+totalité de la ligne validée (classes 6 et 7) ; un déclencheur différé vérifie la somme
+et le signe des parts. Exercice clôturé : ventilation refusée. Rapport de marge par axe
+rapproché du grand livre, export Excel / PDF, vue « Par axe » FR/EN. Le grand livre et la
+ventilation par centre ne changent pas. Reste : budgets par dimension (P08-C) ;
+périmètre « classes 6 et 7, hors classe 8 » à valider par un expert-comptable guinéen.
+
+## 2026-12-12 — P11 assistant de migration comptable
+
+Migration `0057` : profils de correspondance et trace des migrations (RLS FORCE). Export
+CSV ou XLSX quelconque → lecture proposée, correspondance des colonnes, comptes et
+journaux, simulation (anomalies, doublons, totaux source et cible rapprochés), puis dépôt
+dans le circuit d'import existant : brouillons seulement, annulation possible. Balance
+d'ouverture prise en charge. Aucun format propriétaire annoncé : voir
+`docs/MIGRATION_COMPTABLE.md` pour les fichiers réels à fournir.
+
+## 2026-12-12 — P17 registre des salariés et paie en simulation
+
+Migration `0056` (parente `0053`, à rechaîner si une autre migration est fusionnée avant).
+Module `payroll` désactivé par défaut, permissions `payroll:read|manage` refusées au lecteur.
+Salariés, contrats sans chevauchement, lots mensuels brouillon → arrêté immuable → annulé,
+bulletins et journal marqués SIMULATION, aperçu d'écriture sans création. `hide_parameters`
+activé sur le moteur SQL. À valider par un expert-comptable guinéen : primes incluses dans le
+brut, absence de prorata, plancher CNSS, comptes suggérés. Reste : portail salarié, congés.
+
+## 2026-12-11 — Vague 2 Excellence 99 (parallèle)
+
+Campagnes lancées sans migration : P13 suggestions comptes (seul openapi),
+P14 WCAG parcours critiques, P06 relances SaaS UI (APIs existantes), inventaire
+skips E2E. `0054` non attribuée. Suivi : `docs/PROGRAMME_EXCELLENCE_99.md`.
+
+## 2026-12-11 — Inventaire skips E2E
+
+Scan `apps/web/e2e/` : 3 sites desktop-only (`administration-licences` beforeEach,
+`demande-demo` suivi admin, `facturation-abonnements`) + 1 skip conditionnel vague
+d’activation licences ; 0 `test.fixme` / `describe.skip`. Livrable
+`docs/E2E_SKIPS.md` (fichier → motif → impact DEMO → action). Programme §5 item
+skips coché ; D01–D10 et score global inchangés. Docs only, aucun correctif
+runtime (vague licences = seed/isolation, pas bug de sélecteur trivial).
+
+## 2026-12-11 — P06-C relances SaaS préparation
+
+Préparation manuelle de relance sur l'admin facturation pour les factures
+`OVERDUE` : panneau modal FR/EN (texte avec dossier, n° facture, échéance, reste
+dû via `formatMoney`), actions copier + `mailto:` — aucun SMTP automatique, aucun
+paiement en ligne (D5). Zéro endpoint / OpenAPI / Alembic. Vitest montants exacts
++ E2E admin desktop-only. Reste : portail client, ARR/churn, envoi tracé éventuel.
+
+## 2026-12-11 — P13 suggestions comptes lecture
+
+Lecture assistée des pièces : clé `accounts` (préfixes SYSCOHADA candidats) via
+heuristiques déterministes FR→comptes usuels (loyer→61, salaire→66, client/facture→41,
+fournisseur→40, banque→52, caisse→57, TVA→443/445). Suggestions **jamais appliquées** ;
+passerelle toujours désactivée par défaut. Schéma `ReadingSuggestions` + openapi +
+`schema.ts` ; panneau `reading-panel` FR/EN avec rappel « à vérifier / non appliqué ».
+Affectations à valider par un expert-comptable guinéen. Aucune migration. Tests
+unitaires purs + assertions HTTP lecture adaptées. Contrat régénéré hors Docker.
+
+## 2026-12-11 — P14 WCAG parcours critiques
+
+Branche `cursor/p14-wcag-critical-db87`. Frontend only : formulaires auth
+(`Field`/`PasswordField`/`ActionForm` — `aria-invalid`, `aria-describedby`,
+`role="alert"` focusable, `aria-pressed` sur le toggle), connexion/2FA
+(focus visible, région MFA), cockpit (régions nommées, focus visible KPI /
+raccourcis). Helper `lib/a11y.ts`. Vitest ciblés + E2E
+`wcag-parcours-critiques.spec.ts` (desktop). Note
+`docs/WCAG_PARCOURS_CRITIQUES.md` (écarts restants, pas de score inventé).
+Ligne P14 dans `docs/PROGRAMME_EXCELLENCE_99.md`. Aucune API / OpenAPI /
+Alembic. Hold merge.
+
+## 2026-12-11 — P08-C catalogue dimensions budgétaires
+
+Migration `0053` `budget_dimensions` (nature projet/département/site, code
+normalisé, libellé, `is_active`, RLS FORCE, INSERT/SELECT). Service + routes
+`/budgets/dimensions` (module `BUDGETS` livré désactivé par défaut, D3 ;
+dépendance analytique). Aucune colonne sur `expense_budgets`. Tests HTTP
+isolation + lecteur 403 + non-régression budget par compte. Reste : rattachement
+aux lignes budgétaires, scénarios, import (non cadrés dans le code).
+
+## 2026-12-11 — P18 cession immobilisations (tranche preview)
+
+Sans migration : calcul VNA / produit / écart, preview HTTP
+`…/disposal-preview` et enregistrement audit `asset.disposal_proposed`
+(`…/disposal-proposals`) — **jamais d'écriture auto-postée**. Comptes
+654/754 vs 81/82 indicatifs. UI proposition sur la fiche immobilisation.
+Note expert `docs/NOTE_EXPERT_CESSIONS_IMMOBILISATIONS.md`. Tests purs +
+HTTP. Contrat OpenAPI régénéré. Suite : statut « cédée » / table
+(`0054` réservé) après validation expert.
+
+## 2026-12-11 — P09-D calendrier fiscal & dossiers préparatoires
+
+Branche `cursor/p09d-fiscal-calendar-prep-db87` (depuis `main`, PR séparée de
+#433). Moteurs purs `fiscal/calendar.py`, `preparation.py`, extension
+`review.py` (statuts de revue). API GET `…/fiscal/calendar|preparations|rule-reviews`
+(`taxes:read`, mode `preparation`, disclaimer, zéro écriture). UI
+`/calendrier-fiscal` (Pilotage). Échéance RTS = 15 du mois suivant (art. 72) ;
+TVA/VF sans date inventée. Pas de migration (pas de persistance `validated_by`).
+Tests purs + HTTP + vitest nav + E2E minimal. Contrat régénéré hors Docker.
+
+## 2026-12-11 — P07-C persistance axes analytiques
+
+Migration `0052` `analytic_axes` (code normalisé, libellé, `is_active`, RLS FORCE,
+INSERT/SELECT runtime). Service `analytic_axes` + routes `/analytics/axes` (module
+analytics, `entries:read`/`entries:write`), `normalize_axis_code` à la création.
+UI liste/création sur `/analytique`. Pas de ventilation par axe (pas de double
+comptage). Tests HTTP isolation + lecteur 403. Contrat OpenAPI régénéré hors
+Docker (uv + Node 24). Pytest non exécuté ici (pas de Docker/Postgres).
+
+## 2026-12-11 — P10-B : cockpits financiers par profil
+
+Branche `cursor/p10b-cockpit-profiles-db87`. Sélecteur pur `lib/cockpit.ts` :
+profils dirigeant (PME_DIRIGEANT / CABINET_ADMIN), comptable (PME_COMPTABLE /
+CABINET_COLLABORATEUR), lecteur (PME_LECTEUR) ; KPI issus uniquement de
+`getDashboard` ; blocs filtrés par permissions (`entries:read` / `entries:write`).
+Bandeau FR/EN + grille KPI sur le tableau de bord dossier. Vitest sélecteur +
+bandeau ; E2E minimal lecteur sans saisie. Aucune migration ni changement API.
+Suite : CI, recette visuelle multi-rôles.
+
+## 2026-12-11 — P09-C : interface de simulation fiscale
+
+Routes GET `/api/v1/companies/{id}/fiscal/rules` et `/fiscal/simulate/*`
+(bulletin, TVA, IS, IMF) en lecture seule, permission `taxes:read`, toujours
+étiquetées `mode=simulation`. Écran dossier FR/EN `simulation-fiscale` :
+sources, dates d'effet, statut documentaire ; jamais « certifié ». Aucune
+migration. Tests API `test_p09c_fiscal_simulation_api.py`, Vitest pastille de
+statut, E2E minimal. Pas de taux inventé.
+
+## 2026-12-11 — P05-C : usage dossiers actifs (lecture)
+
+Service `dossier_quota` : comptage COMPANY/FIRM, projection via
+`permits_creation` + `remaining_capacity`, lecture plateforme combinée
+dossiers/collaborateurs. Route `GET …/quota-usage` (observe, aucun refus).
+Écran licences : consommation affichée. Pas de migration, pas d'enforcement.
+Reste : brancher le refus à la création de dossier (mode enforce), archivage
+des dossiers, périmètre commercial multi-dossiers licencié au cabinet.
+
+## 2026-12-11 — Alignement PLAN/CLAUDE après audit
+
+Suite à `AUDIT_SUIVI_20261211.md` : phases 5 (IMP-2/3/4), 7 (7A+7A-2) et
+état partiel des phases 6/8 mis à jour dans `CLAUDE.md` et `docs/PLAN.md`.
+Aucun changement applicatif. Prochaine action ops : qualification DEMO D01–D10
+et preuves PROD-1 (opérateur).
+
+## 2026-12-11 — Audit consolidé
+
+Référence `main` `c490ab6`, CI run 48763232984 (9/9 verts). Rapport
+`AUDIT_SUIVI_20261211.md` : GO DEMO conditionnel ; NO-GO pilote clients et
+commercialisation générale. Risques P0 : PROD-1, MFA admin effectif, PRA réel,
+revue expert ONECCA. Maturité documentaire figée 93/100 (30 nov.) non recalculée.
+Aucun déploiement ni accès VPS.
+
 ## 2026-11-22 — Modularité M5a : administration plateforme
 
 PR #159 fusionnée (`c0849da`), CI #371 verte. Écran FR/EN de gestion des

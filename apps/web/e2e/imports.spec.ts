@@ -81,6 +81,37 @@ test("confirmation d'un import : brouillons créés dans le journal, jamais vali
   await expect(page.getByText("Aucune écriture pour ces critères.")).toBeVisible();
 });
 
+test("validation en masse d'un import confirmé, en tâche de fond (L2)", async ({ page }) => {
+  test.setTimeout(120_000);
+  await registerAndLogin(page);
+  const companyId = await createCompany(page, "Import validé en masse Guinée");
+  await page.goto(`/dossiers/${companyId}/ecritures/importer`);
+  const header = "journal;ecriture;date;compte;libelle;debit;credit\n";
+  // Fichier volontairement non trié : la numérotation suit les dates.
+  const lignes =
+    "VT;AC-2026-202;2026-03-20;571;Vente crédit;3000000;0\n" +
+    "VT;AC-2026-202;2026-03-20;411;Vente crédit;0;3000000\n" +
+    "VT;AC-2026-201;2026-03-15;571;Vente comptant;1500000;0\n" +
+    "VT;AC-2026-201;2026-03-15;701;Vente comptant;0;1500000\n";
+  await page.getByLabel("Fichier comptable (10 Mio maximum)").setInputFiles({ name: "masse.csv", mimeType: "text/csv", buffer: Buffer.from(header + lignes) });
+  await page.getByRole("button", { name: "Déposer et précontrôler" }).click();
+  await expect(page.getByRole("heading", { name: "Précontrôle réussi — aucune écriture créée" })).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Comptabiliser en brouillons" }).click();
+  await expect(page.getByRole("heading", { name: "Import comptabilisé en brouillons" })).toBeVisible({ timeout: 30_000 });
+
+  const postAll = page.getByRole("button", { name: "Valider toutes les écritures de l’import" });
+  const accept = page.waitForEvent("dialog").then(dialog => dialog.accept());
+  await postAll.click();
+  await accept;
+  await expect(page.getByRole("status").filter({ hasText: "Écritures validées et numérotées : 2" })).toBeVisible({ timeout: 30_000 });
+
+  await page.goto(`/dossiers/${companyId}/ecritures?statut=DRAFT`);
+  await expect(page.getByText("Aucune écriture pour ces critères.")).toBeVisible();
+  await page.goto(`/dossiers/${companyId}/ecritures?statut=POSTED`);
+  await expect(page.getByText("Vente comptant").filter({ visible: true })).toHaveCount(1);
+  await expect(page.getByText("Vente crédit").filter({ visible: true })).toHaveCount(1);
+});
+
 test("annulation d'un batch confirmé : brouillons supprimés puis reprise du même fichier", async ({ page }) => {
   test.setTimeout(120_000);
   await registerAndLogin(page);

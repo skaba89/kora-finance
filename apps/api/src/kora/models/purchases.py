@@ -33,6 +33,7 @@ from sqlalchemy import (
     BigInteger,
     CheckConstraint,
     Date,
+    DateTime,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -116,6 +117,8 @@ class PurchaseDocument(Base):
     # Écriture validée qui porte le document en comptabilité : NULL tant que le
     # comptable n'a pas comptabilisé — jamais automatique (acte explicite).
     entry_id: Mapped[uuid.UUID | None]
+    # Bon de commande approuvé dont la facture est issue (L03) ; NULL sinon.
+    purchase_order_id: Mapped[uuid.UUID | None]
     created_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     issued_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = created_at_column()
@@ -171,6 +174,16 @@ class PurchaseDocument(Base):
             ["journal_entries.tenant_id", "journal_entries.id"],
             ondelete="RESTRICT",
         ),
+        ForeignKeyConstraint(
+            ["tenant_id", "purchase_order_id"],
+            ["purchase_orders.tenant_id", "purchase_orders.id"],
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "purchase_order_id IS NULL OR doc_kind = 'supplier_invoice'",
+            name="order_only_on_invoice",
+        ),
+        Index("ix_purchase_documents_tenant_order", "tenant_id", "purchase_order_id"),
         Index("ix_purchase_documents_tenant_kind", "tenant_id", "doc_kind"),
         Index("ix_purchase_documents_tenant_status", "tenant_id", "status"),
         Index("ix_purchase_documents_tenant_partner", "tenant_id", "partner_id"),
@@ -219,8 +232,14 @@ class PurchaseDocumentLine(Base):
     line_ttc: Mapped[int] = mapped_column(BigInteger, server_default="0")
     # L'exonération est une décision documentée (article du CGI guinéen…).
     tax_exempt_reason: Mapped[str | None] = mapped_column(String(200))
+    # Compte d'imputation propre à la ligne (multi-comptes, L02) ; NULL = compte choisi à la
+    # comptabilisation, sinon compte par défaut. Clé composite : même dossier que la ligne.
+    account_id: Mapped[uuid.UUID | None]
 
     __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "account_id"], ["accounts.tenant_id", "accounts.id"], ondelete="RESTRICT"
+        ),
         UniqueConstraint("tenant_id", "document_id", "line_no"),
         CheckConstraint(f"line_no BETWEEN 1 AND {MAX_LINES_PER_DOCUMENT}", name="line_no_range"),
         CheckConstraint("quantity > 0", name="quantity_positive"),
@@ -430,4 +449,232 @@ class PurchaseRefund(Base):
         ),
         Index("ix_purchase_refunds_tenant_payment", "tenant_id", "payment_id"),
         Index("ix_purchase_refunds_tenant_date", "tenant_id", "refunded_on"),
+    )
+
+
+class PurchaseOrderStatus(StrEnum):
+    """Cycle d'un bon de commande (L03) : brouillon libre → soumis (numéroté) →
+    approuvé ou refusé ; un bon soumis ou approuvé peut être annulé (motif)."""
+
+    DRAFT = "DRAFT"
+    SUBMITTED = "SUBMITTED"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    CANCELLED = "CANCELLED"
+
+
+PURCHASE_ORDER_SEQUENCE_KIND = "purchase_order"
+
+
+class PurchaseApprovalRule(Base):
+    """Règles d'approbation des bons de commande (L04), datées et versionnées :
+    une nouvelle version s'ajoute, aucune n'est modifiée ni supprimée (déclencheur,
+    migration 0061). La version qui fait foi est la plus récente dont la date
+    d'effet précède ou égale la date du bon.
+
+    - `dual_approval_threshold_ttc` : au-delà (inclus), l'auto-validation est
+      refusée, même si aucune autre personne habilitée n'existe ;
+    - `budget_alert_bp` : seuil d'alerte de consommation d'un budget (8000 = 80 %).
+
+    Valeurs à valider par un expert-comptable guinéen."""
+
+    __tablename__ = "purchase_approval_rules"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"), index=True
+    )
+    effective_from: Mapped[date] = mapped_column(Date)
+    dual_approval_threshold_ttc: Mapped[int | None] = mapped_column(BigInteger)
+    budget_alert_bp: Mapped[int] = mapped_column(Integer)
+    currency: Mapped[str] = mapped_column(String(3), server_default="GNF")
+    note: Mapped[str | None] = mapped_column(Text)
+    created_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = created_at_column()
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "effective_from"),
+        CheckConstraint(
+            "dual_approval_threshold_ttc IS NULL OR dual_approval_threshold_ttc > 0",
+            name="threshold_positive",
+        ),
+        CheckConstraint("budget_alert_bp BETWEEN 1 AND 10000", name="alert_bp_range"),
+        CheckConstraint("length(trim(currency)) = 3", name="currency_iso4217"),
+        CheckConstraint("note IS NULL OR length(trim(note)) > 0", name="note_not_blank"),
+    )
+
+
+class PurchaseOrder(Base):
+    """Bon de commande fournisseur (L03) : engagement d'achat soumis à approbation,
+    avant toute facture. Il n'écrit jamais en comptabilité ; une fois approuvé, il
+    devient une ou plusieurs factures fournisseurs en brouillon (rattachées par
+    `purchase_documents.purchase_order_id`). Le numéro (BC) est attribué à la
+    soumission par le compteur verrouillé partagé avec les ventes et les achats.
+    Les montants dérivent des lignes, recalculés par le service à chaque mutation."""
+
+    __tablename__ = "purchase_orders"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"), index=True
+    )
+    fiscal_year_id: Mapped[uuid.UUID]
+    status: Mapped[str] = mapped_column(String(16), server_default=PurchaseOrderStatus.DRAFT.value)
+    number: Mapped[int | None] = mapped_column(Integer)
+    partner_id: Mapped[uuid.UUID]
+    order_date: Mapped[date] = mapped_column(Date)
+    expected_on: Mapped[date | None] = mapped_column(Date)
+    reference: Mapped[str | None] = mapped_column(String(100))
+    notes: Mapped[str | None] = mapped_column(Text)
+    currency: Mapped[str] = mapped_column(String(3), server_default="GNF")
+    total_ht: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    total_tax: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    total_ttc: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    created_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    submitted_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    submitted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    decided_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Motif obligatoire d'un refus ; commentaire facultatif d'une approbation.
+    decision_comment: Mapped[str | None] = mapped_column(Text)
+    # Approbation par la personne qui a soumis, admise seulement quand aucune autre
+    # personne du dossier ne peut approuver ; tracée ici et dans l'audit.
+    self_approved: Mapped[bool] = mapped_column(server_default=text("false"))
+    cancelled_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancel_reason: Mapped[str | None] = mapped_column(Text)
+    # Budget de charges (V07, `expense_budgets`) engagé par le bon (L04), du même
+    # exercice (clé étrangère composite).
+    budget_id: Mapped[uuid.UUID | None]
+    # Approuvé au-delà du budget disponible : justification obligatoire.
+    over_budget: Mapped[bool] = mapped_column(server_default=text("false"))
+    created_at: Mapped[datetime] = created_at_column()
+    updated_at: Mapped[datetime] = updated_at_column()
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        CheckConstraint(
+            "NOT over_budget OR (status IN ('APPROVED', 'CANCELLED')"
+            " AND budget_id IS NOT NULL"
+            " AND length(trim(coalesce(decision_comment, ''))) > 0)",
+            name="over_budget_justified",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "fiscal_year_id", "budget_id"],
+            [
+                "expense_budgets.tenant_id",
+                "expense_budgets.fiscal_year_id",
+                "expense_budgets.id",
+            ],
+            ondelete="RESTRICT",
+        ),
+        Index("ix_purchase_orders_tenant_budget", "tenant_id", "budget_id"),
+        CheckConstraint(
+            "status IN ('DRAFT', 'SUBMITTED', 'APPROVED', 'REJECTED', 'CANCELLED')",
+            name="status_valid",
+        ),
+        CheckConstraint(
+            "(status = 'DRAFT' AND number IS NULL AND submitted_at IS NULL)"
+            " OR (status <> 'DRAFT' AND number IS NOT NULL AND submitted_at IS NOT NULL"
+            " AND submitted_by_user_id IS NOT NULL)",
+            name="number_follows_submission",
+        ),
+        CheckConstraint(
+            "status NOT IN ('APPROVED', 'REJECTED')"
+            " OR (decided_at IS NOT NULL AND decided_by_user_id IS NOT NULL)",
+            name="decision_recorded",
+        ),
+        CheckConstraint(
+            "status <> 'REJECTED' OR length(trim(coalesce(decision_comment, ''))) > 0",
+            name="rejection_reason_required",
+        ),
+        CheckConstraint(
+            "(status = 'CANCELLED') = (cancelled_at IS NOT NULL)"
+            " AND (status <> 'CANCELLED' OR (cancelled_by_user_id IS NOT NULL"
+            " AND length(trim(coalesce(cancel_reason, ''))) > 0))",
+            name="cancellation_recorded",
+        ),
+        CheckConstraint(
+            "NOT self_approved OR status IN ('APPROVED', 'CANCELLED')",
+            name="self_approval_only_when_approved",
+        ),
+        CheckConstraint(
+            "total_ht >= 0 AND total_tax >= 0 AND total_ttc >= 0", name="totals_non_negative"
+        ),
+        CheckConstraint("length(trim(currency)) = 3", name="currency_iso4217"),
+        CheckConstraint("notes IS NULL OR length(trim(notes)) > 0", name="notes_not_blank"),
+        CheckConstraint(
+            "reference IS NULL OR length(trim(reference)) > 0", name="reference_not_blank"
+        ),
+        CheckConstraint(
+            "expected_on IS NULL OR expected_on >= order_date", name="expected_after_order"
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "fiscal_year_id"],
+            ["fiscal_years.tenant_id", "fiscal_years.id"],
+            ondelete="CASCADE",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "partner_id"],
+            ["partners.tenant_id", "partners.id"],
+            ondelete="RESTRICT",
+        ),
+        Index("ix_purchase_orders_tenant_status", "tenant_id", "status"),
+        Index("ix_purchase_orders_tenant_partner", "tenant_id", "partner_id"),
+        Index("ix_purchase_orders_tenant_date", "tenant_id", "order_date"),
+        Index(
+            "uq_purchase_orders_number",
+            "tenant_id",
+            "fiscal_year_id",
+            "number",
+            unique=True,
+            postgresql_where=text("number IS NOT NULL"),
+        ),
+    )
+
+
+class PurchaseOrderLine(Base):
+    """Ligne d'un bon de commande : mêmes règles de calcul qu'une facture
+    fournisseur (quantité en millièmes, prix HT en unités mineures, remise en
+    points de base, taux de TVA daté ou motif d'exonération). Modifiable seulement
+    tant que le bon est en brouillon (déclencheur, migration 0060)."""
+
+    __tablename__ = "purchase_order_lines"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"), index=True
+    )
+    order_id: Mapped[uuid.UUID]
+    line_no: Mapped[int] = mapped_column(SmallInteger)
+    label: Mapped[str] = mapped_column(String(200))
+    quantity: Mapped[int] = mapped_column(BigInteger)
+    unit_price_ht: Mapped[int] = mapped_column(BigInteger)
+    discount_bp: Mapped[int] = mapped_column(Integer, server_default="0")
+    tax_rate_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("tax_rates.id", ondelete="RESTRICT")
+    )
+    tax_bp_snapshot: Mapped[int | None]
+    line_ht: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    line_tax: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    line_ttc: Mapped[int] = mapped_column(BigInteger, server_default="0")
+    tax_exempt_reason: Mapped[str | None] = mapped_column(String(200))
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "order_id", "line_no"),
+        CheckConstraint(f"line_no BETWEEN 1 AND {MAX_LINES_PER_DOCUMENT}", name="line_no_range"),
+        CheckConstraint("quantity > 0", name="quantity_positive"),
+        CheckConstraint("unit_price_ht >= 0", name="unit_price_non_negative"),
+        CheckConstraint("discount_bp BETWEEN 0 AND 10000", name="discount_bp_range"),
+        CheckConstraint("length(trim(label)) > 0", name="label_not_blank"),
+        CheckConstraint(
+            "tax_exempt_reason IS NULL OR length(trim(tax_exempt_reason)) > 0",
+            name="tax_exempt_reason_not_blank",
+        ),
+        ForeignKeyConstraint(
+            ["tenant_id", "order_id"],
+            ["purchase_orders.tenant_id", "purchase_orders.id"],
+            ondelete="CASCADE",
+        ),
+        Index("ix_purchase_order_lines_tenant_order", "tenant_id", "order_id"),
     )

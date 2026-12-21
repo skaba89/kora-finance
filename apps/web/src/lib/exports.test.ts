@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { agingExportHref, depreciationExportHref, exportHref, exportPath, exportQuery, isExportKind, previsionsExportHref } from "./exports";
+import { agingExportHref, axisExportHref, depreciationExportHref, exportHref, exportPath, exportQuery, isExportKind, payrollJournalExportHref, payslipExportHref, previsionsExportHref } from "./exports";
 
 const FY = "0b7c4c4e-8a6e-4f0e-9a51-3f6f1f2d9c11";
 
@@ -106,5 +106,41 @@ describe("export analytique (V08c)", () => {
     expect(isExportKind("analytique")).toBe(true);
     expect(exportQuery("analytique", params)).toEqual({ format: "pdf", fiscal_year_id: FY });
     expect(exportQuery("analytique", new URLSearchParams({ format: "pdf" }))).toBeNull();
+  });
+});
+
+describe("export de la marge par axe (P07-C)", () => {
+  const href = (valueIds: string[]) =>
+    axisExportHref("c1", "xlsx", { fiscalYearId: FY, axisId: FY, dateFrom: "2026-01-01", dateTo: "2026-03-31", valueIds });
+
+  it("transmet un seul axe, la période et les valeurs filtrées", () => {
+    const params = new URL(href([FY]), "https://kora.test").searchParams;
+    expect(isExportKind("analytique-axe")).toBe(true);
+    expect(exportQuery("analytique-axe", params)).toEqual({
+      format: "xlsx", fiscal_year_id: FY, axis_id: FY, date_from: "2026-01-01", date_to: "2026-03-31", value_id: [FY],
+    });
+    expect(exportQuery("analytique-axe", new URL(href([]), "https://kora.test").searchParams)).not.toHaveProperty("value_id");
+  });
+
+  it("refuse un axe absent ou une valeur illisible, sans élargir le filtre", () => {
+    expect(exportQuery("analytique-axe", new URLSearchParams({ format: "pdf", exercice: FY }))).toBeNull();
+    expect(exportQuery("analytique-axe", new URL(href([FY, "x"]), "https://kora.test").searchParams)).toBeNull();
+  });
+});
+
+describe("documents de paie simulée (P17)", () => {
+  const ID = "22222222-2222-4222-8222-222222222222";
+  it("bulletin : PDF seulement, identifiant en chemin", () => {
+    const params = new URL(payslipExportHref("c1", ID), "https://kora.test").searchParams;
+    expect(exportQuery("bulletin-paie", params)).toEqual({ format: "pdf" });
+    expect(exportPath("bulletin-paie", "c1", params)).toEqual({ company_id: "c1", slip_id: ID });
+    expect(exportQuery("bulletin-paie", new URLSearchParams({ format: "xlsx", bulletin: ID }))).toBeNull();
+    expect(exportQuery("bulletin-paie", new URLSearchParams({ format: "pdf", bulletin: "../x" }))).toBeNull();
+  });
+  it("journal : PDF ou Excel d'un lot", () => {
+    const params = new URL(payrollJournalExportHref("c1", "xlsx", ID), "https://kora.test").searchParams;
+    expect(exportQuery("journal-paie", params)).toEqual({ format: "xlsx" });
+    expect(exportPath("journal-paie", "c1", params)).toEqual({ company_id: "c1", run_id: ID });
+    expect(exportQuery("journal-paie", new URLSearchParams({ format: "pdf" }))).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 
-import { createCompany, fillLine, registerAndLogin } from "./helpers";
+import { createCompany, fillLine, openCompanyMenu, registerAndLogin } from "./helpers";
 
 // Service worker, IndexedDB chiffrée et WebCrypto exigent un contexte sécurisé : la pile
 // E2E est servie en http://web:3000, que Chromium traite ici comme sécurisée (HTTPS en
@@ -40,6 +40,7 @@ test("saisie sans réseau, synchronisation en brouillons, correction d'un refus 
 }) => {
   await registerAndLogin(page);
   const companyId = await createCompany(page, "Épicerie de Kaloum SARL");
+  await openCompanyMenu(page);
   await page.getByRole("link", { name: "Hors connexion", exact: true }).click();
   await prepareDevice(page, companyId);
 
@@ -162,4 +163,53 @@ test("la déconnexion prévient des saisies non synchronisées puis efface l'app
   await expect(page).toHaveURL(/\/connexion\?deconnecte=1/);
   await page.goto("/hors-connexion/saisie");
   await expect(page.getByRole("alert").filter({ hasText: "Aucun dossier n'est prêt sur cet appareil" })).toBeVisible();
+});
+
+test("photos de pièces prises sans réseau, jointes au brouillon à la synchronisation (2g3b)", async ({ page, context }) => {
+  await registerAndLogin(page);
+  const companyId = await createCompany(page, "Quincaillerie de Matoto SARL");
+  await prepareDevice(page, companyId);
+
+  await goOffline(context, page);
+  await page.getByLabel("Date").fill("2026-06-11");
+  await page.getByLabel("Libellé", { exact: true }).fill("Carburant du groupe électrogène");
+  await fillLine(page, 1, "601", "Débit", "450 000");
+  await fillLine(page, 2, "571", "Crédit", "450 000");
+  // Deux pièces : un PDF valide et un faux JPEG (le serveur lit le contenu et le refusera).
+  const pdf = Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
+  await page.getByLabel("Prendre ou choisir une photo").setInputFiles([
+    { name: "Facture carburant.pdf", mimeType: "application/pdf", buffer: pdf },
+    { name: "faux-recu.jpg", mimeType: "image/jpeg", buffer: Buffer.from("pas une image") },
+  ]);
+  const selected = page.getByRole("list", { name: "Photos jointes à cette saisie" });
+  await expect(selected.getByRole("listitem")).toHaveCount(2);
+  await page.getByRole("button", { name: "Enregistrer sur l'appareil" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "2 photo(s) enregistrée(s) avec la saisie" })).toBeVisible();
+  const item = queued(page, "Carburant du groupe électrogène");
+  await expect(item).toContainText("En attente");
+  await expect(item.getByText("photo en attente d'envoi")).toHaveCount(2);
+
+  // Retour du réseau : le brouillon est créé, puis ses pièces envoyées.
+  await context.setOffline(false);
+  await page.goto(`/dossiers/${companyId}/hors-connexion`);
+  await expect(item).toContainText("Brouillon créé");
+  // La pièce valide a quitté l'appareil ; le faux JPEG reste, refusé avec son motif.
+  await expect(item.getByText("Facture carburant.pdf")).toHaveCount(0);
+  await expect(item.getByText("faux-recu.jpg")).toBeVisible();
+  await expect(item.getByText("photo refusée")).toBeVisible();
+  await expect(item.getByRole("alert")).toContainText("Format non accepté");
+
+  // La pièce figure sur le brouillon, une seule fois malgré les synchronisations répétées.
+  await page.goto(`/dossiers/${companyId}/hors-connexion`);
+  await item.getByRole("link", { name: "Ouvrir le brouillon" }).click();
+  const section = page.getByRole("region", { name: "Pièces justificatives" });
+  await expect(section.getByRole("listitem").filter({ hasText: "Facture carburant.pdf" })).toHaveCount(1);
+  await expect(section.getByRole("listitem")).toHaveCount(1);
+
+  // La personne retire la photo refusée : plus rien ne reste sur l'appareil.
+  await page.goto(`/dossiers/${companyId}/hors-connexion`);
+  const removal = page.waitForEvent("dialog").then((dialog) => dialog.accept());
+  await item.getByRole("button", { name: "Retirer" }).click();
+  await removal;
+  await expect(item.getByText("faux-recu.jpg")).toHaveCount(0);
 });

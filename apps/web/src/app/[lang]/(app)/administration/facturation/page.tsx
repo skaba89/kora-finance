@@ -6,6 +6,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PlatformMfaNotice } from "@/components/admin/platform-mfa-notice";
+import { PrepareBillingReminder } from "@/components/billing/prepare-reminder";
 import { ActionForm } from "@/components/forms/action-form";
 import { KpiCard } from "@/components/kpi-card";
 import { PageHeader, PageSkeleton } from "@/components/page-header";
@@ -173,8 +174,18 @@ async function Billing({ searchParams }: { searchParams: Query }) {
                       <div><dt className="text-muted-foreground inline">{label("Reste dû", "Remaining")} : </dt><dd className="inline font-medium tabular-nums">{money(invoice.remaining)}</dd></div>
                     </dl>
                     {invoice.cancel_reason ? <p className="rounded-md bg-muted p-3">{label("Motif d'annulation", "Cancellation reason")} : {invoice.cancel_reason}</p> : null}
-                    <p className="flex flex-wrap gap-4">
+                    <p className="flex flex-wrap items-center gap-4">
                       <a className="underline" href={`/administration/facturation/factures/${invoice.id}/pdf`}>{label("Facture PDF", "Invoice PDF")}</a>
+                      {invoice.status === "OVERDUE" ? (
+                        <PrepareBillingReminder
+                          companyName={invoice.company_name}
+                          invoiceNumber={invoice.number}
+                          dueDate={invoice.due_date}
+                          remaining={invoice.remaining}
+                          currency={invoice.currency}
+                          locale={locale}
+                        />
+                      ) : null}
                     </p>
                     {invoice.paid_amount !== "0" ? <InvoicePayments invoiceId={invoice.id} locale={locale} /> : null}
                     {open ? (

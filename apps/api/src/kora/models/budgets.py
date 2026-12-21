@@ -5,12 +5,14 @@ from datetime import datetime
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     ForeignKey,
     ForeignKeyConstraint,
     Integer,
     String,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.orm import Mapped, mapped_column
@@ -19,7 +21,30 @@ from kora.db.base import Base
 from kora.models.common import created_at_column, uuid_pk
 
 
+class BudgetDimension(Base):
+    """Valeur de dimension budgétaire (catalogue) ; non liée aux expense_budgets."""
+
+    __tablename__ = "budget_dimensions"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="RESTRICT"))
+    kind: Mapped[str] = mapped_column(String(32))
+    code: Mapped[str] = mapped_column(String(64))
+    label: Mapped[str] = mapped_column(String(200))
+    is_active: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "kind", "code"),
+        UniqueConstraint("tenant_id", "id"),
+        CheckConstraint("kind IN ('project', 'department', 'site')", name="kind_known"),
+        CheckConstraint("length(trim(code)) > 0", name="code_present"),
+        CheckConstraint("length(trim(label)) > 0", name="label_present"),
+    )
+
+
 class ExpenseBudget(Base):
+    """Budget de charges d'un compte pour un exercice (montant en unités mineures)."""
+
     __tablename__ = "expense_budgets"
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -31,6 +56,8 @@ class ExpenseBudget(Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "fiscal_year_id", "account_id"),
         UniqueConstraint("tenant_id", "id"),
+        # L04 : cible de la clé étrangère des bons de commande (même exercice).
+        UniqueConstraint("tenant_id", "fiscal_year_id", "id"),
         ForeignKeyConstraint(
             ["tenant_id", "fiscal_year_id"],
             ["fiscal_years.tenant_id", "fiscal_years.id"],

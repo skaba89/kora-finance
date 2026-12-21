@@ -90,7 +90,7 @@ export function PurchasesDocumentsTable({
                   {(t.purchases.paymentStatus as Record<string, string>)[
                     document.payment_status
                   ]}{" "}
-                  {formatMoney(document.outstanding_ttc ?? 0, document.currency)}
+                  {formatMoney(document.outstanding_ttc ?? "0", document.currency)}
                 </Badge>
               ) : (
                 "—"

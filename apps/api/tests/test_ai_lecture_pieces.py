@@ -127,7 +127,12 @@ def test_lecture_complete_texte_et_suggestions(
     assert reading["status"] == "succeeded"
     assert reading["text"] == OCR_TEXT
     assert reading["confidence_pct"] == 88
-    assert reading["suggestions"] == {"dates": ["2026-12-05"], "amounts": ["1475000"]}
+    assert reading["suggestions"] == {
+        "dates": ["2026-12-05"],
+        "amounts": ["1475000"],
+        # « Facture » seule ne dit pas achat ou vente : aucun compte suggéré.
+        "accounts": [],
+    }
     assert reading["error_code"] is None
     assert reading["completed_at"] is not None
     # La passerelle a reçu le contenu déchiffré exact, avec son type réel.

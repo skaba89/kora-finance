@@ -4,6 +4,7 @@ from dataclasses import dataclass
 
 from kora.tenancy.commercial_scope import CommercialScope
 from kora.tenancy.quota_policy import QuotaPolicy, permits_creation
+from kora.tenancy.scope_guard import remaining_capacity
 
 
 @dataclass(frozen=True, slots=True)
@@ -22,14 +23,14 @@ class ScopeUsage:
     collaborators: Usage
 
 
-def _usage(used: int, limit: int | None) -> Usage:
-    permits_next = permits_creation(used=used, limit=limit)
+def usage_of(used: int, limit: int | None) -> Usage:
+    """Agrège plafond, capacité restante et autorisation de création pure."""
     return Usage(
         used=used,
         limit=limit,
-        remaining=None if limit is None else max(limit - used, 0),
+        remaining=remaining_capacity(used, limit),
         exceeded=limit is not None and used > limit,
-        permits_next=permits_next,
+        permits_next=permits_creation(used=used, limit=limit),
     )
 
 
@@ -43,6 +44,6 @@ def summarize_scope_usage(
     """Consommations fournies par un appelant autorisé, sans accès aux dossiers."""
     return ScopeUsage(
         scope=scope,
-        dossiers=_usage(active_dossiers, policy.active_dossiers),
-        collaborators=_usage(collaborators, policy.collaborators),
+        dossiers=usage_of(active_dossiers, policy.active_dossiers),
+        collaborators=usage_of(collaborators, policy.collaborators),
     )

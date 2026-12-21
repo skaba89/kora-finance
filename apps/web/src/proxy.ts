@@ -21,13 +21,16 @@ import {
  *    l'URL visible reste sans préfixe.
  */
 
-/** Pages ouvertes depuis un lien reçu par email (jeton dans l'URL). */
-const TOKEN_PAGES = ["/reinitialisation-mot-de-passe", "/verification-email", "/invitation"];
+/**
+ * Pages ouvertes depuis un lien porteur d'un jeton (dans l'URL, ou dans le fragment
+ * pour `/partage`, dossier de financement consulté par un tiers sans compte).
+ */
+const TOKEN_PAGES = ["/reinitialisation-mot-de-passe", "/verification-email", "/invitation", "/partage"];
 
 /** Pages réservées aux visiteurs non connectés (redirigent vers les dossiers sinon). */
 const GUEST_ONLY = ["/connexion", "/inscription", "/mot-de-passe-oublie"];
-/** Pages accessibles avec ou sans session. */
-const PUBLIC = ["/hors-connexion", "/connexion/verification", ...TOKEN_PAGES];
+/** Pages accessibles avec ou sans session. `/health` : sondes de santé relayées (KF-12). */
+const PUBLIC = ["/hors-connexion", "/connexion/verification", "/health", ...TOKEN_PAGES];
 
 type Tokens = { access_token: string; refresh_token: string; expires_in: number };
 

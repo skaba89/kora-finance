@@ -11,8 +11,23 @@
 #   	header Strict-Transport-Security "max-age=31536000"
 #   	reverse_proxy kora-web:3000
 #   }
+#
+# Sondes de santé (KF-12) : dans ce mode, `/health/live` et `/health/ready` arrivent au
+# serveur web, qui relaie le statut de l'API (ok | erreur, sans détail) : la sonde
+# externe probe.sh fonctionne sans route supplémentaire dans le proxy commun.
+#
+# Sur le réseau partagé « edge », un nom de service générique (« api ») peut désigner le
+# conteneur d'un AUTRE projet : le serveur web lui enverrait alors les identifiants saisis
+# à la connexion. Le web appelle donc l'API par un alias propre à Kora, déclaré sur le
+# réseau interne de la pile seulement (vérifié par scripts/check-runtime-db-separation.py).
 services:
+  api:
+    networks:
+      default:
+        aliases: [kora-api-interne]
   web:
+    environment:
+      KORA_API_INTERNAL_URL: http://kora-api-interne:8000
     networks:
       default: {}
       edge:

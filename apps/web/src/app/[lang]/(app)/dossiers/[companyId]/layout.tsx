@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { CompanyNavigation } from "@/components/company-navigation";
@@ -5,7 +6,7 @@ import { CompanySwitcher } from "@/components/company-switcher";
 import { companyNavigation } from "@/lib/company-navigation";
 import { PageSkeleton } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
-import { can, getCompany, getCompanies, getModuleCapabilities } from "@/lib/dal";
+import { administers, can, getCompany, getCompanies, getModuleCapabilities } from "@/lib/dal";
 import { getDictionary } from "@/lib/i18n/server";
 
 type Params = LayoutProps<"/[lang]/dossiers/[companyId]">["params"];
@@ -16,7 +17,8 @@ async function CompanyNav({ params }: { params: Params }) {
     getDictionary(), getCompany(companyId), getModuleCapabilities(companyId),
   ]);
   const base = `/dossiers/${companyId}`;
-  const groups = companyNavigation(base, t.nav, permission => can(company, permission), capabilities);
+  const groups = companyNavigation(base, t.nav, permission =>
+    permission === "company:administer" ? administers(company) : can(company, permission), capabilities);
   return (
     <CompanyNavigation groups={groups} labels={t.nav} header={
       <div className="flex min-h-11 min-w-0 items-center gap-2 px-1 md:mb-3 md:block md:min-h-0 md:px-3">
@@ -24,8 +26,28 @@ async function CompanyNav({ params }: { params: Params }) {
         <Badge variant="secondary" className="md:mt-1">
           {t.roles[company.role]}
         </Badge>
+        {company.company.archived_at ? (
+          <Badge variant="outline" className="md:mt-1 md:ml-1">{t.archive.badge}</Badge>
+        ) : null}
       </div>
     } />
+  );
+}
+
+/** Rappel permanent : toutes les pages d'un dossier archivé sont en lecture seule. */
+async function ArchivedBanner({ params }: { params: Params }) {
+  const { companyId } = await params;
+  const [{ t }, company] = await Promise.all([getDictionary(), getCompany(companyId)]);
+  if (!company.company.archived_at) return null;
+  return (
+    <div role="note" className="mb-4 rounded-lg border border-amber-500/60 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:bg-amber-950/40 dark:text-amber-100">
+      {t.archive.banner}{" "}
+      {administers(company) ? (
+        <Link href={`/dossiers/${companyId}/parametres/entreprise`} className="font-medium underline underline-offset-4">
+          {t.archive.bannerLink}
+        </Link>
+      ) : null}
+    </div>
   );
 }
 
@@ -52,6 +74,9 @@ export default function CompanyLayout({ children, params }: LayoutProps<"/[lang]
             <CompanySwitcherSlot params={params} />
           </Suspense>
         </div>
+        <Suspense fallback={null}>
+          <ArchivedBanner params={params} />
+        </Suspense>
         <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
       </main>
     </div>

@@ -36,6 +36,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from kora.accounting.entries import Actor, _fiscal_year_for, reversal_id_of
+from kora.accounting.limits import MAX_LINE_AMOUNT, amounts_exceeding
+from kora.accounting.line_accounts import PURCHASE_CLASSES, check_line_account
 from kora.audit.service import record_event
 from kora.core.errors import BusinessRuleError, ConflictError, NotFoundError
 from kora.models.accounting import TaxRate
@@ -75,6 +77,9 @@ class LineData:
     discount_bp: int = 0
     tax_rate_id: uuid.UUID | None = None
     tax_exempt_reason: str | None = None
+    # Compte de charges ou d'immobilisation propre à la ligne (multi-comptes) ;
+    # None = compte du document.
+    account_id: uuid.UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -87,6 +92,9 @@ class DocumentData:
     reference: str | None = None
     origin_document_id: uuid.UUID | None = None
     reverses_document_id: uuid.UUID | None = None
+    # Bon de commande approuvé d'origine (L03) : fourni par purchases.orders,
+    # jamais par l'API des factures.
+    purchase_order_id: uuid.UUID | None = None
 
 
 def _clean(value: str | None) -> str | None:
@@ -216,6 +224,13 @@ def _write_lines(
             tax_rate_id=data.tax_rate_id,
             tax_bp_snapshot=tax_bp,
             tax_exempt_reason=_clean(data.tax_exempt_reason),
+            account_id=(
+                check_line_account(
+                    session, company_id, data.account_id, classes=PURCHASE_CLASSES, line_no=index
+                ).id
+                if data.account_id is not None
+                else None
+            ),
         )
         session.add(line)
         lines.append(line)
@@ -241,6 +256,21 @@ def _recalcule_montants(lines: list[PurchaseDocumentLine], document: PurchaseDoc
     document.total_ht = total_ht
     document.total_tax = total_tax
     document.total_ttc = total_ht + total_tax
+    _check_amounts(lines, document.total_ttc)
+
+
+def _check_amounts(lines: list[PurchaseDocumentLine], total_ttc: int) -> None:
+    """Refuse un document dont une ligne ou le total dépasse le plafond comptable."""
+    for index, line in enumerate(lines, start=1):
+        if amounts_exceeding({"ttc": line.line_ttc}):
+            raise BusinessRuleError(
+                f"Le montant de la ligne {index} dépasse le plafond admis "
+                f"({MAX_LINE_AMOUNT} unités) : vérifiez la quantité et le prix."
+            )
+    if amounts_exceeding({"total": total_ttc}):
+        raise BusinessRuleError(
+            f"Le total TTC du document dépasse le plafond admis ({MAX_LINE_AMOUNT} unités)."
+        )
 
 
 def _issuer(company: Company) -> dict[str, str | None]:
@@ -432,6 +462,7 @@ def create_document(session: Session, actor: Actor, data: DocumentData) -> Purch
         reference=_clean(data.reference),
         origin_document_id=data.origin_document_id,
         reverses_document_id=data.reverses_document_id,
+        purchase_order_id=data.purchase_order_id,
         created_by_user_id=actor.user_id,
     )
     session.add(document)
@@ -444,7 +475,12 @@ def create_document(session: Session, actor: Actor, data: DocumentData) -> Purch
         action="purchase_document.created",
         entity_type="purchase_document",
         entity_id=document.id,
-        payload={"type": doc_kind.value, "tier": partner.name, "total_ttc": document.total_ttc},
+        payload={
+            "type": doc_kind.value,
+            "tier": partner.name,
+            "total_ttc": document.total_ttc,
+            **({"bon_de_commande": str(data.purchase_order_id)} if data.purchase_order_id else {}),
+        },
         actor_user_id=actor.user_id,
         ip_address=actor.ctx.ip_address,
     )

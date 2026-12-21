@@ -16,21 +16,30 @@ const TONES: Record<Tone, string> = {
 export function SteeringPanel({ items, english }: { items: SteeringItem[]; english: boolean }) {
   if (items.length === 0) return null;
   const titles: Record<SteeringItem["id"], string> = english
-    ? { budgets: "Budgets on track", analytique: "Allocated lines", immobilisations: "Fixed assets" }
-    : { budgets: "Budgets conformes", analytique: "Lignes ventilées", immobilisations: "Immobilisations" };
+    ? { budgets: "Budgets on track", engagements: "Budgets within commitments", recouvrement: "Collection (DSO)", fournisseurs: "Supplier payables (DPO)", marge: "Commercial margin", bfr: "Working capital need", analytique: "Allocated lines", immobilisations: "Fixed assets" }
+    : { budgets: "Budgets conformes", engagements: "Budgets sous le seuil d'engagement", recouvrement: "Recouvrement (DSO)", fournisseurs: "Dettes fournisseurs (DPO)", marge: "Marge commerciale", bfr: "Besoin en fonds de roulement", analytique: "Lignes ventilées", immobilisations: "Immobilisations" };
+  const heading = english ? "Steering" : "Pilotage";
   return (
-    <Card>
+    <Card role="region" aria-labelledby="steering-title" data-cockpit-block="steering">
       <CardHeader>
-        <CardTitle className="text-base">{english ? "Steering" : "Pilotage"}</CardTitle>
+        <CardTitle id="steering-title" className="text-base">
+          {heading}
+        </CardTitle>
         <p className="text-muted-foreground text-sm">
-          {english ? "Budgets, cost accounting and fixed assets for the current fiscal year." : "Budgets, comptabilité analytique et immobilisations de l'exercice en cours."}
+          {english ? "Budgets, purchase commitments, customer collection, supplier payables, commercial margin, working capital need, cost accounting and fixed assets for the current fiscal year. Margin and working capital need come from the SYSCOHADA statement lines (account mapping to be validated by a Guinean chartered accountant)." : "Budgets, engagements d'achats, recouvrement clients, dettes fournisseurs, marge commerciale, besoin en fonds de roulement, comptabilité analytique et immobilisations de l'exercice en cours. Marge et BFR viennent des postes SYSCOHADA des états (affectation des comptes à valider par un expert-comptable guinéen)."}
         </p>
       </CardHeader>
       <CardContent>
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {items.map(item => (
             <li key={item.id} data-steering={item.id} data-tone={item.tone}>
-              <Link href={item.href} className={cn("hover:bg-accent flex h-full flex-col gap-1 rounded-lg border p-3", TONES[item.tone])}>
+              <Link
+                href={item.href}
+                className={cn(
+                  "hover:bg-accent flex h-full flex-col gap-1 rounded-lg border p-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  TONES[item.tone],
+                )}
+              >
                 <span className="text-muted-foreground flex items-center justify-between text-sm">
                   {titles[item.id]}
                   <ArrowUpRight aria-hidden className="size-4" />

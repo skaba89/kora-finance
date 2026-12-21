@@ -19,13 +19,13 @@ Journal daté des sessions : `worklog.md`. Le lire en début de session.
 |---|---|---|
 | 0 | Fondations du dépôt : monorepo, Docker, CI, harnais de tests | ✅ livrée (2026-10-23) |
 | 1 | Socle : auth, multi-tenant + RLS, RBAC, organisation, plan comptable, taxes, audit chaîné, PWA | ✅ livrée (2026-10-23) ; 1g emails ✅ (2026-10-24) — reste listé dans `worklog.md` |
-| 2 | Comptabilité générale + états financiers | ✅ livrée — 2a saisie, 2b balance/grand livre, 2c lettrage, 2d clôture, 2e bilan et CR, 2f exports, 2g1 pièces, 2g2 saisie guidée, 2g3a hors connexion, 2h tableau de bord (2026-10-27) ; 2e-bis TFT en méthode directe ✅ (2026-11-11) ; reste 2g3b photos de pièces hors connexion (`docs/PLAN.md`) |
+| 2 | Comptabilité générale + états financiers | ✅ livrée — 2a saisie, 2b balance/grand livre, 2c lettrage, 2d clôture, 2e bilan et CR, 2f exports, 2g1 pièces, 2g2 saisie guidée, 2g3a hors connexion, 2h tableau de bord (2026-10-27) ; 2e-bis TFT en méthode directe ✅ (2026-11-11) ; 2g3b photos de pièces hors connexion (L3, PR Draft, 2026-12-15) |
 | 3 | Trésorerie, Mobile Money, rapprochement | ✅ livrée — 3A comptes financiers ✅ (2026-11-11), 3B import relevés OFX/CSV ✅ (2026-11-11), 3E prévisionnel 30/60/90 ✅ (2026-11-12), 3C rapprochement assisté ✅ (2026-11-12), 3D import Mobile Money étiqueté ✅ (2026-11-13) |
-| 4 | Ventes et achats | ✅ livrée — 4A référentiel tiers ✅ (2026-11-13), 4B devis/factures/avoirs sans trou ✅ (2026-11-14), 4B-bis PDF conforme ✅ (2026-11-15), 4C règlements/lettrage/balance âgée ✅ (2026-11-17), 4D relances ✅ (2026-11-17), 4E comptabilisation des ventes ✅ (2026-11-18), 4F achats/décaissements/échéancier/comptabilisation ✅ (2026-11-18), 4D-bis envoi email du document avec PDF ✅ (2026-11-18), B2 relances automatiques configurables ✅ (2026-11-19), B3 acomptes clients/avances fournisseurs/trop-perçus/remboursements/affectation ultérieure ✅ (2026-11-19), B4 échéanciers clients/export de la balance âgée/indicateurs de recouvrement et DSO ✅ (2026-11-20) ; reste imputation multi-comptes, WhatsApp (compte Business requis) (`docs/PLAN.md`) |
-| 5 | Import et migration | En cours — 5A CSV, 5B FEC, 5C Excel, 5D1 contrôle métier, 5D2a catalogue tenant, 5D2b staging et maintenance, 5D2c1 précontrôle et 5D2c2 quotas intégrés ; 5D2c3 API fusionnée, 5D2c4 interface de précontrôle en validation |
-| 6 | Dossier de financement partageable | — |
-| 7 | Assistant IA | En cours — 7A lecture assistée des pièces par la passerelle IA DSIG (API, désactivée par défaut, suggestions jamais appliquées) en revue ; 7A-2 écran à venir |
-| 8 | Espace cabinet et abonnements | — |
+| 4 | Ventes et achats | ✅ livrée — 4A référentiel tiers ✅ (2026-11-13), 4B devis/factures/avoirs sans trou ✅ (2026-11-14), 4B-bis PDF conforme ✅ (2026-11-15), 4C règlements/lettrage/balance âgée ✅ (2026-11-17), 4D relances ✅ (2026-11-17), 4E comptabilisation des ventes ✅ (2026-11-18), 4F achats/décaissements/échéancier/comptabilisation ✅ (2026-11-18), 4D-bis envoi email du document avec PDF ✅ (2026-11-18), B2 relances automatiques configurables ✅ (2026-11-19), B3 acomptes clients/avances fournisseurs/trop-perçus/remboursements/affectation ultérieure ✅ (2026-11-19), B4 échéanciers clients/export de la balance âgée/indicateurs de recouvrement et DSO ✅ (2026-11-20) ; L03 bons de commande + circuit d'approbation (API, migration 0060, permission `purchases:approve`, écrans `/achats/commandes`, PR #498 fusionnée) ; L04 engagements des bons sur les budgets de charges V07 et règles d'approbation datées (migration 0061, écran `/achats/budgets`, engagé affiché dans `/budgets`, PR #499) ; L02 imputation multi-comptes par ligne de vente et d'achat (migration 0070) ; reste WhatsApp (compte Business requis) (`docs/PLAN.md`) |
+| 5 | Import et migration | ✅ livrée jusqu'aux brouillons — 5A–5D2c4 précontrôle CSV/FEC/XLSX + staging chiffré + quotas + API/UI ; IMP-2 confirmation → brouillons DRAFT (jamais validés auto) ; IMP-3 annulation ; IMP-4 isolation inter-dossiers ; L2 précontrôle, confirmation et validation en masse en tâche de fond + suivi à l'écran (migration 0059, PR #493 fusionnée) ; reste mesure réelle sur 100 000 lignes (`docs/PLAN.md`) |
+| 6 | Dossier de financement partageable | En cours — L1a API fusionnée (PR #491) : paquet figé chiffré (migration 0058), liens expirables/révocables (empreinte seule), journal des consultations, module `funding` désactivé par défaut ; L1b écran du dossier + page publique `/partage` (jeton dans le fragment) et E2E fusionnés (PR #492) ; reste recette visuelle et revue expert-comptable de la synthèse |
+| 7 | Assistant IA | ✅ 7A + 7A-2 livrés — lecture assistée des pièces (passerelle DSIG, API + panneau UI, **désactivée par défaut**, suggestions jamais appliquées) ; L5a revue automatique du dossier : 7 contrôles déterministes en lecture seule, sans modèle de langage (PR #496 fusionnée) ; L5b catégorisation des mouvements de trésorerie par l'historique du dossier, sans modèle de langage (PR #497 fusionnée) ; 7B proposition d'écriture par Claude à partir du texte reconnu (contrôles déterministes, application humaine au seul brouillon via `accounting/ai_apply.py`, `KORA_AI_CLAUDE_ENABLED` + module « Assistant IA » désactivés par défaut, plafonds de coût) ; 7C catégorisation en lot des relevés par Claude (liste fermée de comptes, application ligne par ligne = mouvement validé + rapprochement via `treasury/ai_apply.py`, une seule fois) ; 7D questions en langage naturel (Claude choisit un indicateur d'un catalogue fermé sans voir aucun montant, Kora calcule via `accounting/ai_questions.py`) ; 7E revue commentée (Claude hiérarchise et commente les constats L5a — codes de règle, gravité, nombre seulement — sans aucun chiffre dans son texte, via `accounting/ai_review.py`) ; 7F1 déclenchements automatiques par dossier, désactivés par défaut (`ai/automation.py` : pièce déposée → lecture puis proposition, relevé importé → catégorisation) ; 7F2 déclenchements planifiés (revue commentée du lundi, messages de relance rédigés sans chiffre via `sales/ai_reminders.py`, jamais envoyés sans clic) ; 7F3 relances automatiques rédigées par l'IA (option `ai_message` de la politique B2, désactivée par défaut, migration 0071 : message sans chiffre ni menace joint sans relecture, texte standard en cas d'échec, audit `message` = `ia`/`standard`) ; A02 moteur des sorties structurées au choix (`KORA_AI_STRUCTURED_PROVIDER` : claude par défaut, dsig = modèle local via `POST /v1/structured`, disabled = coupe-circuit), `ai/provider.py` + `ai/dsig_structured.py`, registre d'empreintes `docs/ai/REGISTRE_DSIG_STRUCTURED.json` ; A03a orchestrateur durable des agents (`ai/agents/` : exécutions en base sous RLS, bail du worker, réessais bornés, lettre morte, budgets, journal en ajout seul, migration 0072 ; registre d'agents vide et `KORA_AI_AGENTS_ENABLED` faux par défaut) |
+| 8 | Espace cabinet et abonnements | Partiel — écrans cabinet/affectations ; licences/offres/quotas (observation) ; facturation abonnements manuelle (C02) ; **PSP, webhooks et paiement en ligne absents** |
 
 Durcissement production livré du 2026-11-09 au 2026-11-11 (KF-03 verrou d'exercice,
 KF-05 instantanés REPEATABLE READ, KF-07 verrou de société, KF-09 bucket de sauvegarde
@@ -46,8 +46,11 @@ M3b expose les routes HTTP d'administration et de lecture tenant. M4a applique
 la restriction aux nouveaux calculs et exports prévisionnels, en conservant
 les instantanés historiques et le RBAC existant.
 M5a (PR #159 fusionnée, CI verte) livre l'écran d'administration des modules
-FR/EN réservé à la plateforme ; la recette métier reste à confirmer. Le lot
-M6 (offres et licences) doit rester distinct des choix administratifs et du RBAC.
+FR/EN réservé à la plateforme ; la recette métier reste à confirmer. Le cycle
+M6 offres/licences (persistance, activation, suspension, renouvellement, UI)
+et C02 facturation manuelle sont livrés sans PSP ; les quotas restent en mode
+observation par défaut (`docs/DECISIONS_PRODUIT_20261207.md`). M6 doit rester
+distinct des choix administratifs de modules et du RBAC.
 
 ## Architecture
 
@@ -78,6 +81,7 @@ Profils : `tools` (api-tools, web-tools), `e2e` (Playwright).
 ```
 core/        config, erreurs {detail, code, errors}, crypto (Fernet), rate limit, IP client
 db/          base, session, tenant.py (contexte RLS réappliqué à chaque transaction)
+             catalogue.py (catalogue des données généré : docs/CATALOGUE_DONNEES.md)
 models/      identity (plateforme, sans RLS), organization, accounting, audit (tables tenant, RLS)
 auth/        mots de passe argon2id, JWT, refresh tokens rotatifs, 2FA TOTP,
              recovery.py (mot de passe oublié, vérification d'adresse)
@@ -145,6 +149,7 @@ make api-test     # pytest contre une vraie base kora_test
 make web-test     # vitest
 make e2e          # Playwright (desktop + mobile) contre la pile démarrée
 make contract     # échoue si openapi.json / schema.ts ne sont pas à jour
+make data-catalogue  # régénère docs/CATALOGUE_DONNEES.md (vérifié par un test)
 make storage-check  # écrit/relit/supprime un objet chiffré dans le S3 configuré (voir README)
 # Production (sur le serveur) : deploy/vps/deploy.sh, backup.sh, restore.sh — docs/DEPLOIEMENT.md
 ./scripts/check-contract.sh --write   # régénère le contrat après un changement d'API
@@ -304,23 +309,14 @@ report du résultat sans affectation · réouverture d'un exercice clôturé · 
 aux postes du bilan et du compte de résultat** (`accounting/data/etats_affectations_2017.csv`,
 colonne `note`) · présentation des états · comptes 13 non affectés présentés en CJ · méthode du tableau des flux de
 trésorerie · taux de TVA et autres taxes en vigueur, format de déclaration · mentions
-légales obligatoires des factures · durée de conservation des pièces · ajout d'une pièce à une écriture d'un exercice clôturé (autorisé aujourd'hui) · **regroupements du tableau de bord** (`accounting/dashboard.py` : trésorerie 52/53/55/57, chiffre d'affaires 70, résultat provisoire classes 6 à 8) · **correspondances de la saisie guidée** (`accounting/data/saisie_guidee_v1.csv`, comptes 4431/4452 pour la TVA, journaux par opération, virement interne sans compte 585) · pertinence de
+légales obligatoires des factures · durée de conservation des pièces · ajout d'une pièce à une écriture d'un exercice clôturé (autorisé aujourd'hui) · **marge commerciale et BFR du pilotage** (postes XA et BK − DP des états, F05d) · **regroupements du tableau de bord** (`accounting/dashboard.py` : trésorerie 52/53/55/57, chiffre d'affaires 70, résultat provisoire classes 6 à 8) · **correspondances de la saisie guidée** (`accounting/data/saisie_guidee_v1.csv`, comptes 4431/4452 pour la TVA, journaux par opération, virement interne sans compte 585) · **engagements et approbation des bons** (`purchases/budgets.py` : engagé HT sur les budgets de charges V07, extinction de l'engagement à la comptabilisation de la facture même imputée sur un autre compte, seuil de double validation TTC, alerte par défaut 80 %) · **imputation multi-comptes** (`accounting/line_accounts.py` : produits classe 7, charges classe 6 ou immobilisations classe 2 depuis une ligne de facture, sans sous-compte) · pertinence de
 l'import FEC (format français) pour les cabinets guinéens.
 
 Le portail plateforme M5b ajoute un accueil FR/EN et le total réel des dossiers ;
 aucune donnée comptable ni indicateur commercial fictif (`docs/MODULARITE.md`).
 
-M6a1 introduit les versions d'offres commerciales sans attribution de droits,
-prix ni mutation de configuration ; voir `docs/MODULARITE.md`.
-
-M6a2 définit les périodes de licence et leurs états commerciaux, sans effet
-sur les permissions ; persistance et audit à livrer dans M6b.
-
-M6b1 prépare le stockage global des offres (0028), en lecture seule pour le
-runtime, sans attribution ni changement des permissions.
-
-M6b2a prépare les périodes de licence (0029), RLS forcée, non-chevauchement
-et lecture seule du runtime jusqu'au service audité.
-
-M6b2b ouvre uniquement l’ajout des offres versionnées via un service plateforme
-avec audit atomique (0030) ; attribution et droits inchangés.
+M6a–M6c et C02 : offres versionnées, licences (activation, suspension,
+renouvellement), quotas en observation, facturation manuelle et écrans
+d'administration — sans coupure des données à l'expiration (D2) et sans PSP.
+Détail : `docs/MODULARITE.md`, `docs/FACTURATION_ABONNEMENTS.md`.
+Audit consolidé du 11 décembre 2026 : `AUDIT_SUIVI_20261211.md`.

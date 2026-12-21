@@ -430,9 +430,16 @@ def create_account(session: Session, actor: Actor, data: AccountData) -> Financi
 
 
 def record_movement(
-    session: Session, actor: Actor, account_id: uuid.UUID, data: MovementData
+    session: Session,
+    actor: Actor,
+    account_id: uuid.UUID,
+    data: MovementData,
+    *,
+    movement_id: uuid.UUID | None = None,
 ) -> FinancialMovement:
-    """Dépôt, retrait ou frais bancaires : une écriture validée + une trace immuable."""
+    """Dépôt, retrait ou frais bancaires : une écriture validée + une trace immuable.
+    `movement_id` : identifiant choisi par l'appelant (trace posée dans la même
+    transaction, ex. application d'une proposition IA)."""
     require_enabled_module(session, actor.company_id, Module.TREASURY)
     # Verrou du compte : les mouvements concurrents sur le même compte se sérialisent.
     account = _account(session, actor.company_id, account_id, lock=True)
@@ -463,7 +470,7 @@ def record_movement(
         MovementDirection.DEBIT.value if data.kind == "DEPOT" else MovementDirection.CREDIT.value
     )
     movement = FinancialMovement(
-        id=uuid.uuid4(),
+        id=movement_id or uuid.uuid4(),
         tenant_id=actor.company_id,
         financial_account_id=account.id,
         kind=data.kind,

@@ -139,7 +139,12 @@ export default async function CashflowPage({
               outflow: t.cashflow.chartOutflow,
               week: t.cashflow.chartWeek,
               table: t.cashflow.chartTable,
-              independentScales: t.cashflow.independentScales,
+              balanceTitle: t.cashflow.chartBalanceTitle,
+              flowsTitle: t.cashflow.chartFlowsTitle,
+              lowest: t.cashflow.chartLowest,
+              status: t.cashflow.chartStatus,
+              flat: t.cashflow.chartFlat,
+              noFlows: t.cashflow.chartNoFlows,
             }}
           />
         </CardContent>

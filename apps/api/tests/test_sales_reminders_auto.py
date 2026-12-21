@@ -87,7 +87,13 @@ def test_defauts_effectifs_sans_reglage(client: TestClient, make_company: MakeCo
     (désactivée, échéancier suggéré) — jamais appliqués sans PUT explicite."""
     company = _dossier(make_company)
     body = Policies(client, company).get().json()
-    assert body == {"enabled": False, "offsets_days": [1, 7, 15], "updated_at": None}
+    assert body == {
+        "enabled": False,
+        "offsets_days": [1, 7, 15],
+        "ai_message": False,
+        "ai_available": False,
+        "updated_at": None,
+    }
 
 
 def test_put_cree_la_politique_get_la_renvoie_audit(

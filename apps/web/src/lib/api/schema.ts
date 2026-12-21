@@ -323,6 +323,143 @@ export interface paths {
         patch: operations["update_company_api_v1_companies__company_id__patch"];
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/accounting-import-assistant/profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Import Profiles */
+        get: operations["list_import_profiles_api_v1_companies__company_id__accounting_import_assistant_profiles_get"];
+        put?: never;
+        /** Create Import Profile */
+        post: operations["create_import_profile_api_v1_companies__company_id__accounting_import_assistant_profiles_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/accounting-import-assistant/profiles/{profile_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Update Import Profile */
+        put: operations["update_import_profile_api_v1_companies__company_id__accounting_import_assistant_profiles__profile_id__put"];
+        post?: never;
+        /** Delete Import Profile */
+        delete: operations["delete_import_profile_api_v1_companies__company_id__accounting_import_assistant_profiles__profile_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/accounting-import-assistant/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Import Mapping Runs
+         * @description Migrations récentes du dossier, conservées après la purge des fichiers.
+         */
+        get: operations["list_import_mapping_runs_api_v1_companies__company_id__accounting_import_assistant_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/accounting-import-assistant/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Import Source
+         * @description Dépose le fichier d'origine, chiffré, pour 24 heures. Aucune écriture n'est créée.
+         */
+        post: operations["upload_import_source_api_v1_companies__company_id__accounting_import_assistant_sources_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/accounting-import-assistant/sources/{source_id}/inspection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inspect Import Source
+         * @description Propose une lecture du fichier, à confirmer ou à corriger par l'utilisateur.
+         */
+        post: operations["inspect_import_source_api_v1_companies__company_id__accounting_import_assistant_sources__source_id__inspection_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/accounting-import-assistant/sources/{source_id}/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stage Import Mapping
+         * @description Refait la simulation et, si elle est sans anomalie, dépose sa sortie. Le batch rendu
+         *     se précontrôle, se confirme en brouillons et s'annule comme tout import.
+         */
+        post: operations["stage_import_mapping_api_v1_companies__company_id__accounting_import_assistant_sources__source_id__mapping_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/accounting-import-assistant/sources/{source_id}/simulation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Simulate Import Source
+         * @description Anomalies, doublons et rapprochement des totaux, sans rien enregistrer.
+         */
+        post: operations["simulate_import_source_api_v1_companies__company_id__accounting_import_assistant_sources__source_id__simulation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/accounting-imports": {
         parameters: {
             query?: never;
@@ -379,6 +516,66 @@ export interface paths {
          *     automatiquement. Un second appel est refusé (aucune duplication).
          */
         post: operations["confirm_accounting_import_api_v1_companies__company_id__accounting_imports__batch_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/accounting-imports/{batch_id}/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Accounting Import Jobs */
+        get: operations["list_accounting_import_jobs_api_v1_companies__company_id__accounting_imports__batch_id__jobs_get"];
+        put?: never;
+        /**
+         * Start Accounting Import Job
+         * @description Lance le précontrôle ou la confirmation en tâche de fond (gros fichiers) : mêmes
+         *     contrôles que les routes synchrones, une seule tâche active par import (409).
+         */
+        post: operations["start_accounting_import_job_api_v1_companies__company_id__accounting_imports__batch_id__jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/accounting-imports/{batch_id}/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Accounting Import Job */
+        get: operations["read_accounting_import_job_api_v1_companies__company_id__accounting_imports__batch_id__jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/accounting-imports/{batch_id}/post-job": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Accounting Import Post Job
+         * @description Validation en masse des brouillons d'un import confirmé, en tâche de fond : tout
+         *     ou rien, ordre chronologique, réservée aux rôles autorisés à valider.
+         */
+        post: operations["start_accounting_import_post_job_api_v1_companies__company_id__accounting_imports__batch_id__post_job_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -442,6 +639,266 @@ export interface paths {
         head?: never;
         /** Update Account */
         patch: operations["update_account_api_v1_companies__company_id__accounts__account_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/ai/automation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Automation
+         * @description Déclenchements automatiques du dossier et services disponibles.
+         */
+        get: operations["get_automation_api_v1_companies__company_id__ai_automation_get"];
+        /**
+         * Update Automation
+         * @description Active ou désactive les déclenchements automatiques (audité). Activer exige le
+         *     module « Assistant IA » du dossier. Les déclenchements planifiés agissent au nom de
+         *     la personne qui enregistre ces réglages.
+         */
+        put: operations["update_automation_api_v1_companies__company_id__ai_automation_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/ai/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Questions
+         * @description Vingt dernières questions de la personne connectée dans ce dossier.
+         */
+        get: operations["list_questions_api_v1_companies__company_id__ai_questions_get"];
+        put?: never;
+        /**
+         * Ask Question
+         * @description Pose une question sur les chiffres du dossier (tâche de fond). L'IA choisit un
+         *     indicateur ; Kora calcule la réponse sur les écritures validées.
+         */
+        post: operations["ask_question_api_v1_companies__company_id__ai_questions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/ai/questions/{question_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Question */
+        get: operations["get_question_api_v1_companies__company_id__ai_questions__question_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/ai/reminder-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Reminder Drafts
+         * @description Messages de relance préparés par l'IA pour les factures encore échues, à relire
+         *     avant de créer la relance. Rien n'est envoyé sans une personne.
+         */
+        get: operations["list_reminder_drafts_api_v1_companies__company_id__ai_reminder_drafts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/ai/review-commentaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Review Commentary
+         * @description Demande à l'IA de commenter la revue automatique de la période (tâche de fond).
+         *     Seuls les codes de règle, leur gravité et leur nombre lui sont transmis.
+         */
+        post: operations["request_review_commentary_api_v1_companies__company_id__ai_review_commentaries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/ai/review-commentaries/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest Review Commentary
+         * @description Dernier commentaire demandé pour cette période exacte, ou null.
+         */
+        get: operations["latest_review_commentary_api_v1_companies__company_id__ai_review_commentaries_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/analytics/axes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Analytic Axes
+         * @description Catalogue des axes (identité) ; sans ventilation ni cumul de montants.
+         */
+        get: operations["list_analytic_axes_api_v1_companies__company_id__analytics_axes_get"];
+        put?: never;
+        /**
+         * Create Analytic Axis
+         * @description Ajoute un axe (code normalisé unique dans le dossier) ; audité.
+         */
+        post: operations["create_analytic_axis_api_v1_companies__company_id__analytics_axes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/analytics/axes/{axis_id}/lines/{line_id}/allocation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Axis Allocation
+         * @description Ventilation courante et historique des versions d'une ligne sur l'axe.
+         */
+        get: operations["get_axis_allocation_api_v1_companies__company_id__analytics_axes__axis_id__lines__line_id__allocation_get"];
+        put?: never;
+        /**
+         * Allocate Line On Axis
+         * @description Ventilation initiale d'une ligne validée (montant conservé exactement) ; auditée.
+         */
+        post: operations["allocate_line_on_axis_api_v1_companies__company_id__analytics_axes__axis_id__lines__line_id__allocation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/analytics/axes/{axis_id}/lines/{line_id}/allocation/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Correct Line On Axis
+         * @description Nouvelle version motivée ; 409 si une autre correction est intervenue.
+         */
+        post: operations["correct_line_on_axis_api_v1_companies__company_id__analytics_axes__axis_id__lines__line_id__allocation_corrections_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/analytics/axes/{axis_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Axis Report
+         * @description Produits, charges et marge par valeur de l'axe, rapprochés du grand livre.
+         */
+        get: operations["get_axis_report_api_v1_companies__company_id__analytics_axes__axis_id__report_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/analytics/axes/{axis_id}/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Axis Templates */
+        get: operations["list_axis_templates_api_v1_companies__company_id__analytics_axes__axis_id__templates_get"];
+        put?: never;
+        /**
+         * Create Axis Template
+         * @description Ajoute un modèle de ventilation (nom unique dans l'axe) ; audité.
+         */
+        post: operations["create_axis_template_api_v1_companies__company_id__analytics_axes__axis_id__templates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/analytics/axes/{axis_id}/values": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Axis Values */
+        get: operations["list_axis_values_api_v1_companies__company_id__analytics_axes__axis_id__values_get"];
+        put?: never;
+        /**
+         * Create Axis Value
+         * @description Ajoute une valeur (code normalisé, unique dans l'axe) ; audité.
+         */
+        post: operations["create_axis_value_api_v1_companies__company_id__analytics_axes__axis_id__values_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/companies/{company_id}/analytics/centers": {
@@ -546,6 +1003,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Archive Company
+         * @description Passe le dossier en lecture seule ; aucune donnée n'est supprimée.
+         */
+        post: operations["archive_company_api_v1_companies__company_id__archive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/attachments/{attachment_id}": {
         parameters: {
             query?: never;
@@ -558,6 +1035,49 @@ export interface paths {
         post?: never;
         /** Remove Attachment */
         delete: operations["remove_attachment_api_v1_companies__company_id__attachments__attachment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/attachments/{attachment_id}/ai-proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Proposal */
+        get: operations["get_proposal_api_v1_companies__company_id__attachments__attachment_id__ai_proposal_get"];
+        put?: never;
+        /**
+         * Request Proposal
+         * @description Demande à l'assistant IA une proposition d'écriture à partir du texte reconnu de
+         *     la pièce (tâche de fond). Rien n'est enregistré en comptabilité.
+         */
+        post: operations["request_proposal_api_v1_companies__company_id__attachments__attachment_id__ai_proposal_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/attachments/{attachment_id}/ai-proposal/apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Proposal
+         * @description Remplace le brouillon de l'écriture de la pièce par les champs **confirmés par
+         *     l'utilisateur** (pré-remplis par la proposition). Écriture validée : refusée.
+         */
+        post: operations["apply_proposal_api_v1_companies__company_id__attachments__attachment_id__ai_proposal_apply_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -693,6 +1213,30 @@ export interface paths {
          * @description Crée un budget annuel de charges sans écriture comptable.
          */
         post: operations["create_expense_budget_api_v1_companies__company_id__budgets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/budgets/dimensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Budget Dimensions
+         * @description Catalogue des dimensions (projet / département / site) ; hors budgets par compte.
+         */
+        get: operations["list_budget_dimensions_api_v1_companies__company_id__budgets_dimensions_get"];
+        put?: never;
+        /**
+         * Create Budget Dimension
+         * @description Ajoute une dimension budgétaire (code normalisé unique par nature) ; audité.
+         */
+        post: operations["create_budget_dimension_api_v1_companies__company_id__budgets_dimensions_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -891,6 +1435,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/commercial-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Commercial Usage
+         * @description Consommation commerciale, pour les administrateurs du dossier.
+         */
+        get: operations["company_commercial_usage_api_v1_companies__company_id__commercial_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/dashboard": {
         parameters: {
             query?: never;
@@ -1011,6 +1575,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/export-jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Export Jobs
+         * @description Préparations demandées par la personne connectée, les plus récentes en tête.
+         */
+        get: operations["list_export_jobs_api_v1_companies__company_id__export_jobs_get"];
+        put?: never;
+        /**
+         * Create Export Job
+         * @description Met en file la préparation d'un export (balance, grand livre, écritures, états, TFT).
+         */
+        post: operations["create_export_job_api_v1_companies__company_id__export_jobs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/export-jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Export Job */
+        get: operations["get_export_job_api_v1_companies__company_id__export_jobs__job_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/export-jobs/{job_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Export Job
+         * @description Fichier préparé, tant qu'il n'a pas expiré ; chaque téléchargement est tracé.
+         */
+        get: operations["download_export_job_api_v1_companies__company_id__export_jobs__job_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/exports/analytic": {
         parameters: {
             query?: never;
@@ -1023,6 +1648,26 @@ export interface paths {
          * @description Totaux par centre analytique de l'exercice (module Analytique requis).
          */
         get: operations["export_analytic_api_v1_companies__company_id__exports_analytic_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/exports/analytic-axis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Analytic Axis
+         * @description Marge par valeur d'un seul axe analytique (module Analytique requis).
+         */
+        get: operations["export_analytic_axis_api_v1_companies__company_id__exports_analytic_axis_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1182,6 +1827,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/financial-statements/indicators": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Financial Indicators
+         * @description Marge commerciale et BFR d'un exercice, sur les écritures validées. Exercice courant
+         *     seul (pas de comparaison N-1) : lecture légère, adaptée au tableau de bord.
+         */
+        get: operations["financial_indicators_api_v1_companies__company_id__financial_statements_indicators_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/fiscal-years": {
         parameters: {
             query?: never;
@@ -1280,6 +1946,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/fiscal/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Fiscal Calendar
+         * @description Calendrier préparatoire du mois : échéances sourcées uniquement.
+         */
+        get: operations["get_fiscal_calendar_api_v1_companies__company_id__fiscal_calendar_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fiscal/preparations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Fiscal Preparations
+         * @description Dossiers préparatoires : règles requises et blocages d'émission.
+         */
+        get: operations["list_fiscal_preparations_api_v1_companies__company_id__fiscal_preparations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fiscal/rule-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Fiscal Rule Reviews
+         * @description Statut de revue humaine (lecture) : source ≠ validation métier.
+         */
+        get: operations["list_fiscal_rule_reviews_api_v1_companies__company_id__fiscal_rule_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fiscal/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Fiscal Rules
+         * @description Catalogue des règles en vigueur à la date, sans calcul ni écriture.
+         */
+        get: operations["list_fiscal_rules_api_v1_companies__company_id__fiscal_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fiscal/simulate/corporate-tax": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Simulate Corporate Tax
+         * @description Impôt sur les sociétés simulé.
+         */
+        get: operations["simulate_corporate_tax_api_v1_companies__company_id__fiscal_simulate_corporate_tax_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fiscal/simulate/minimum-tax": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Simulate Minimum Tax
+         * @description Impôt minimum forfaitaire simulé (moyennes et grandes entreprises).
+         */
+        get: operations["simulate_minimum_tax_api_v1_companies__company_id__fiscal_simulate_minimum_tax_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fiscal/simulate/payslip": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Simulate Payslip
+         * @description Bulletin mensuel simulé (CNSS secondaire ⇒ toujours simulation).
+         */
+        get: operations["simulate_payslip_api_v1_companies__company_id__fiscal_simulate_payslip_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fiscal/simulate/vat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Simulate Vat
+         * @description TVA simulée sur une base HT.
+         */
+        get: operations["simulate_vat_api_v1_companies__company_id__fiscal_simulate_vat_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/fixed-assets": {
         parameters: {
             query?: never;
@@ -1324,6 +2150,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/fixed-assets/{asset_id}/disposal-preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disposal Preview
+         * @description Aperçu de cession : montants et lignes proposées, sans persistance.
+         */
+        post: operations["disposal_preview_api_v1_companies__company_id__fixed_assets__asset_id__disposal_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/fixed-assets/{asset_id}/disposal-proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Disposal Proposal
+         * @description Enregistre la proposition dans l'audit ; aucune écriture comptable.
+         */
+        post: operations["create_disposal_proposal_api_v1_companies__company_id__fixed_assets__asset_id__disposal_proposals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/fixed-assets/{asset_id}/schedule": {
         parameters: {
             query?: never;
@@ -1338,6 +2204,112 @@ export interface paths {
         get: operations["fixed_asset_schedule_api_v1_companies__company_id__fixed_assets__asset_id__schedule_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/funding/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Links */
+        get: operations["list_links_api_v1_companies__company_id__funding_links_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/funding/links/{link_id}/accesses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Accesses */
+        get: operations["list_accesses_api_v1_companies__company_id__funding_links__link_id__accesses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/funding/links/{link_id}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Revoke Link */
+        post: operations["revoke_link_api_v1_companies__company_id__funding_links__link_id__revoke_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/funding/packs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Packs */
+        get: operations["list_packs_api_v1_companies__company_id__funding_packs_get"];
+        put?: never;
+        /**
+         * Create Pack
+         * @description Génère et fige les quatre documents (même instantané) ; quota d'exports KF-13.
+         */
+        post: operations["create_pack_api_v1_companies__company_id__funding_packs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/funding/packs/{pack_id}/documents/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read Document */
+        get: operations["read_document_api_v1_companies__company_id__funding_packs__pack_id__documents__kind__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/funding/packs/{pack_id}/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Link */
+        post: operations["create_link_api_v1_companies__company_id__funding_packs__pack_id__links_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1389,6 +2361,55 @@ export interface paths {
         put?: never;
         /** Preview Guided Entry */
         post: operations["preview_guided_entry_api_v1_companies__company_id__guided_entries_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/integrity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Integrity
+         * @description Revérifie sur les données stockées les invariants comptables de l'exercice
+         *     (équilibre, montants des lignes, dates, numérotation, balance, lettrage). Rien n'est
+         *     modifié ; une anomalie signale un défaut à analyser, jamais une correction à faire
+         *     automatiquement.
+         */
+        get: operations["company_integrity_api_v1_companies__company_id__integrity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/integrity/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Integrity History
+         * @description Derniers passages conservés du contrôle d'intégrité de l'exercice (manuels et
+         *     planifiés), du plus récent au plus ancien.
+         */
+        get: operations["integrity_history_api_v1_companies__company_id__integrity_runs_get"];
+        put?: never;
+        /**
+         * Integrity Run Now
+         * @description Exécute le contrôle maintenant et conserve le résultat dans l'historique. Ne
+         *     modifie aucune écriture. Réservé aux rôles qui valident les écritures.
+         */
+        post: operations["integrity_run_now_api_v1_companies__company_id__integrity_runs_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1702,6 +2723,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/payables/kpis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Payables Kpis
+         * @description Indicateurs des dettes fournisseurs au jour demandé (aujourd'hui par
+         *     défaut), fenêtre de mesure de 7 à 365 jours (90 par défaut).
+         */
+        get: operations["payables_kpis_api_v1_companies__company_id__payables_kpis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/payment-refunds/{refund_id}": {
         parameters: {
             query?: never;
@@ -1884,6 +2926,486 @@ export interface paths {
          *     trésorerie) reste explicite (`entries:post`).
          */
         post: operations["create_payment_refund_api_v1_companies__company_id__payments__payment_id__refund_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/employees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Employees
+         * @description Registre trié par matricule, avec le contrat le plus récent.
+         */
+        get: operations["list_employees_api_v1_companies__company_id__payroll_employees_get"];
+        put?: never;
+        /** Create Employee */
+        post: operations["create_employee_api_v1_companies__company_id__payroll_employees_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/employees/{employee_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Employee */
+        get: operations["get_employee_api_v1_companies__company_id__payroll_employees__employee_id__get"];
+        /**
+         * Update Employee
+         * @description Met à jour la fiche ; le matricule n'est pas modifiable, ni le salaire (avenant).
+         */
+        put: operations["update_employee_api_v1_companies__company_id__payroll_employees__employee_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/employees/{employee_id}/contracts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Contract
+         * @description Nouveau contrat ou avenant ; aucun chevauchement pour un même salarié.
+         */
+        post: operations["create_contract_api_v1_companies__company_id__payroll_employees__employee_id__contracts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/employees/{employee_id}/contracts/{contract_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** End Contract */
+        put: operations["end_contract_api_v1_companies__company_id__payroll_employees__employee_id__contracts__contract_id__end_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/payslips/{slip_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Payslip */
+        get: operations["get_payslip_api_v1_companies__company_id__payroll_payslips__slip_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/payslips/{slip_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Payslip
+         * @description Bulletin PDF simulé ; quota et audit communs aux exports.
+         */
+        get: operations["export_payslip_api_v1_companies__company_id__payroll_payslips__slip_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/payslips/{slip_id}/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Item
+         * @description Ajoute un élément variable en montant et recalcule le bulletin (brouillon).
+         */
+        post: operations["add_item_api_v1_companies__company_id__payroll_payslips__slip_id__items_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/payslips/{slip_id}/items/{item_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Item */
+        delete: operations["remove_item_api_v1_companies__company_id__payroll_payslips__slip_id__items__item_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Runs */
+        get: operations["list_runs_api_v1_companies__company_id__payroll_runs_get"];
+        put?: never;
+        /**
+         * Create Run
+         * @description Crée le brouillon du mois depuis les contrats actifs ; un seul lot non annulé.
+         */
+        post: operations["create_run_api_v1_companies__company_id__payroll_runs_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_api_v1_companies__company_id__payroll_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Run
+         * @description Annulation motivée : le lot reste consultable, le mois redevient disponible.
+         */
+        post: operations["cancel_run_api_v1_companies__company_id__payroll_runs__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs/{run_id}/entry-proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Entry Proposal
+         * @description Aperçu équilibré de l'écriture de paie ; rien n'est enregistré.
+         */
+        get: operations["entry_proposal_api_v1_companies__company_id__payroll_runs__run_id__entry_proposal_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs/{run_id}/finalize": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finalize Run
+         * @description Arrête le lot : bulletins et éléments deviennent immuables.
+         */
+        post: operations["finalize_run_api_v1_companies__company_id__payroll_runs__run_id__finalize_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs/{run_id}/journal/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Journal
+         * @description Journal de paie simulé du lot, en Excel ou PDF.
+         */
+        get: operations["export_journal_api_v1_companies__company_id__payroll_runs__run_id__journal_export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs/{run_id}/payslips": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Payslips */
+        get: operations["list_payslips_api_v1_companies__company_id__payroll_runs__run_id__payslips_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/payroll/runs/{run_id}/recalculate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Recalculate Run
+         * @description Réaligne un brouillon sur le registre ; les éléments variables sont conservés.
+         */
+        post: operations["recalculate_run_api_v1_companies__company_id__payroll_runs__run_id__recalculate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/purchase-approval-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Rules
+         * @description Versions datées des règles d'approbation, la plus récente en premier.
+         */
+        get: operations["list_rules_api_v1_companies__company_id__purchase_approval_rules_get"];
+        put?: never;
+        /** Add Rule */
+        post: operations["add_rule_api_v1_companies__company_id__purchase_approval_rules_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/purchase-budget-commitments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Commitments
+         * @description Budgets de charges avec réalisé, engagé et en attente des bons de commande.
+         */
+        get: operations["list_commitments_api_v1_companies__company_id__purchase_budget_commitments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/purchase-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Orders
+         * @description Bons de commande du dossier, du plus récent au plus ancien.
+         */
+        get: operations["list_orders_api_v1_companies__company_id__purchase_orders_get"];
+        put?: never;
+        /** Create Order */
+        post: operations["create_order_api_v1_companies__company_id__purchase_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/purchase-orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Order */
+        get: operations["get_order_api_v1_companies__company_id__purchase_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        /** Delete Order */
+        delete: operations["delete_order_api_v1_companies__company_id__purchase_orders__order_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Order */
+        patch: operations["update_order_api_v1_companies__company_id__purchase_orders__order_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/purchase-orders/{order_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Approve Order */
+        post: operations["approve_order_api_v1_companies__company_id__purchase_orders__order_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/purchase-orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Order */
+        post: operations["cancel_order_api_v1_companies__company_id__purchase_orders__order_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/purchase-orders/{order_id}/invoice": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invoice Order
+         * @description Facture fournisseur en brouillon reprenant les lignes du bon approuvé.
+         */
+        post: operations["invoice_order_api_v1_companies__company_id__purchase_orders__order_id__invoice_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/purchase-orders/{order_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reject Order */
+        post: operations["reject_order_api_v1_companies__company_id__purchase_orders__order_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/purchase-orders/{order_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Submit Order
+         * @description Soumission à l'approbation : numéro BC définitif, contenu figé.
+         */
+        post: operations["submit_order_api_v1_companies__company_id__purchase_orders__order_id__submit_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2187,6 +3709,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/reactivation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reactivate Company
+         * @description Rend le dossier modifiable ; 409 `quota_dossiers` si le plafond est opposable.
+         */
+        post: operations["reactivate_company_api_v1_companies__company_id__reactivation_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/receivables/aging": {
         parameters: {
             query?: never;
@@ -2364,6 +3906,28 @@ export interface paths {
          *     file injoignable) : journalisé, la relance reste inchangée.
          */
         post: operations["resend_reminder_api_v1_companies__company_id__reminders__reminder_id__resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Company Review
+         * @description Contrôles déterministes sur la période (exercice entier par défaut) : doublons
+         *     probables, soldes anormaux, brouillons anciens, pièces manquantes, montants atypiques.
+         *     Rien n'est modifié ; chaque constat est un point à vérifier par une personne.
+         */
+        get: operations["company_review_api_v1_companies__company_id__review_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2752,6 +4316,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/treasury/counterpart-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Counterpart Suggestions
+         * @description Comptes de contrepartie utilisés par les mouvements passés au libellé proche (L5b).
+         *
+         *     Proposition déterministe et expliquée, jamais appliquée : la saisie reste un choix
+         *     explicite de la personne. Lecture seule.
+         */
+        get: operations["counterpart_suggestions_api_v1_companies__company_id__treasury_counterpart_suggestions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/treasury/statements/{statement_id}": {
         parameters: {
             query?: never;
@@ -2772,6 +4359,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/treasury/statements/{statement_id}/ai-categorization": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Categorization */
+        get: operations["get_categorization_api_v1_companies__company_id__treasury_statements__statement_id__ai_categorization_get"];
+        put?: never;
+        /**
+         * Request Categorization
+         * @description Demande à l'assistant IA une contrepartie pour chaque ligne en attente du relevé
+         *     (tâche de fond). Rien n'est enregistré en comptabilité.
+         */
+        post: operations["request_categorization_api_v1_companies__company_id__treasury_statements__statement_id__ai_categorization_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/treasury/statements/{statement_id}/lines": {
         parameters: {
             query?: never;
@@ -2786,6 +4395,27 @@ export interface paths {
         get: operations["list_statement_lines_api_v1_companies__company_id__treasury_statements__statement_id__lines_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/treasury/statements/{statement_id}/lines/{line_id}/ai-apply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply Categorization
+         * @description Enregistre le mouvement de la ligne avec la contrepartie **confirmée** (écriture
+         *     validée) puis rapproche la ligne. Une seule application par ligne.
+         */
+        post: operations["apply_categorization_api_v1_companies__company_id__treasury_statements__statement_id__lines__line_id__ai_apply_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3011,6 +4641,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/firms/{firm_id}/commercial-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Firm Commercial Usage
+         * @description Consommation commerciale du cabinet, pour ses administrateurs.
+         */
+        get: operations["firm_commercial_usage_api_v1_firms__firm_id__commercial_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/firms/{firm_id}/members": {
         parameters: {
             query?: never;
@@ -3057,6 +4707,43 @@ export interface paths {
         get: operations["list_firm_portfolio_api_v1_firms__firm_id__portfolio_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/funding-shares/consult": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Consult
+         * @description Consultation par le tiers : chaque ouverture est journalisée pour le dossier.
+         */
+        post: operations["consult_api_v1_funding_shares_consult_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/funding-shares/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Download */
+        post: operations["download_api_v1_funding_shares_download_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3248,6 +4935,215 @@ export interface paths {
         /** Billing Receipt Pdf */
         get: operations["billing_receipt_pdf_api_v1_platform_billing_payments__payment_id__pdf_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/commercial-holders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platform Commercial Holders
+         * @description Cabinets ou entreprises pouvant porter un abonnement (100 au plus).
+         */
+        get: operations["platform_commercial_holders_api_v1_platform_commercial_holders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/commercial-offers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platform Commercial Offers
+         * @description Versions d'offre publiées et leurs plafonds (null = illimité).
+         */
+        get: operations["platform_commercial_offers_api_v1_platform_commercial_offers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/commercial-scopes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Platform Commercial Scopes */
+        get: operations["platform_commercial_scopes_api_v1_platform_commercial_scopes_get"];
+        put?: never;
+        /**
+         * Platform Open Scope
+         * @description Ouvre un abonnement de périmètre ; aucun dossier n'est rattaché d'office.
+         */
+        post: operations["platform_open_scope_api_v1_platform_commercial_scopes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/commercial-scopes/{scope_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Platform Commercial Scope */
+        get: operations["platform_commercial_scope_api_v1_platform_commercial_scopes__scope_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/commercial-scopes/{scope_id}/candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platform Scope Candidates
+         * @description Dossiers sans périmètre pouvant être rattachés (100 au plus).
+         */
+        get: operations["platform_scope_candidates_api_v1_platform_commercial_scopes__scope_id__candidates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/commercial-scopes/{scope_id}/closure": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Platform Close Scope
+         * @description Clôt l'abonnement et détache ses dossiers, dont les données restent intactes.
+         */
+        post: operations["platform_close_scope_api_v1_platform_commercial_scopes__scope_id__closure_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/commercial-scopes/{scope_id}/dossiers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Platform Attach Dossier */
+        post: operations["platform_attach_dossier_api_v1_platform_commercial_scopes__scope_id__dossiers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/commercial-scopes/{scope_id}/dossiers/{dossier_id}/detachment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Platform Detach Dossier */
+        post: operations["platform_detach_dossier_api_v1_platform_commercial_scopes__scope_id__dossiers__dossier_id__detachment_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/commercial-scopes/{scope_id}/end-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Platform Scope End Date */
+        put: operations["platform_scope_end_date_api_v1_platform_commercial_scopes__scope_id__end_date_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/commercial-scopes/{scope_id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platform Scope Events
+         * @description Historique du périmètre (qui, quand, motif), du plus récent au plus ancien.
+         */
+        get: operations["platform_scope_events_api_v1_platform_commercial_scopes__scope_id__events_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/commercial-scopes/{scope_id}/offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Platform Scope Offer
+         * @description Change l'offre, même si la consommation dépasse (`dossiers.exceeded` alerte).
+         */
+        put: operations["platform_scope_offer_api_v1_platform_commercial_scopes__scope_id__offer_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -3454,6 +5350,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/module-clients/{client_id}/quota-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platform Client Quota Usage
+         * @description P05-C : consommation dossiers actifs et collaborateurs (lecture seule).
+         */
+        get: operations["platform_client_quota_usage_api_v1_platform_module_clients__client_id__quota_usage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health/live": {
         parameters: {
             query?: never;
@@ -3578,8 +5494,11 @@ export interface components {
         AgingBucketOut: {
             /** Count */
             count: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
         };
         /**
          * AgingOut
@@ -3592,8 +5511,11 @@ export interface components {
             buckets: {
                 [key: string]: components["schemas"]["AgingBucketOut"];
             };
-            /** Grand Total Ttc */
-            grand_total_ttc: number;
+            /**
+             * Grand Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            grand_total_ttc: string;
         };
         /** AllocableLineOut */
         AllocableLineOut: {
@@ -3654,8 +5576,11 @@ export interface components {
         };
         /** AllocationIn */
         AllocationIn: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /**
              * Document Id
              * Format: uuid
@@ -3700,6 +5625,101 @@ export interface components {
             /** Weight */
             weight: number;
         };
+        /** AmountFormatOut */
+        AmountFormatOut: {
+            /**
+             * Decimal Separator
+             * @enum {string}
+             */
+            decimal_separator: "none" | "," | ".";
+            /**
+             * Thousands Separator
+             * @enum {string}
+             */
+            thousands_separator: "none" | "space" | "." | "," | "'";
+        };
+        /** AmountOut */
+        AmountOut: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: number;
+        };
+        /** AmountSimulationOut */
+        AmountSimulationOut: {
+            /** Disclaimer */
+            disclaimer: string;
+            /**
+             * Input Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            input_amount: string;
+            /**
+             * Mode
+             * @default simulation
+             * @constant
+             */
+            mode: "simulation";
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /**
+             * Result
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            result: string;
+            /** Rule Code */
+            rule_code: string;
+            /**
+             * Rule Status
+             * @enum {string}
+             */
+            rule_status: "sourced_official" | "sourced_secondary" | "unverified";
+            /** Simulation */
+            simulation: boolean;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+        };
+        /** AnalyticAxisCreate */
+        AnalyticAxisCreate: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
+        /** AnalyticAxisCreated */
+        AnalyticAxisCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** AnalyticAxisOut */
+        AnalyticAxisOut: {
+            /** Code */
+            code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Label */
+            label: string;
+        };
+        /** AnalyticAxisPage */
+        AnalyticAxisPage: {
+            /** Items */
+            items: components["schemas"]["AnalyticAxisOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
         /** AnalyticCenterCreate */
         AnalyticCenterCreate: {
             /** Code */
@@ -3735,6 +5755,69 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
+        };
+        /** AnswerDetail */
+        AnswerDetail: {
+            /**
+             * Amount
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            amount: string;
+            /** Label */
+            label: string;
+            /** Number */
+            number: string;
+        };
+        /** AnswerOut */
+        AnswerOut: {
+            /** Account Prefix */
+            account_prefix: string | null;
+            /** Accounts Count */
+            accounts_count: number;
+            /** Checks */
+            checks: string[];
+            /** Credit */
+            credit: string | null;
+            /** Currency */
+            currency: string;
+            /**
+             * Date From
+             * @description Début de période ; null pour un solde à une date
+             */
+            date_from: string | null;
+            /** Date To */
+            date_to: string;
+            /** Debit */
+            debit: string | null;
+            /**
+             * Details
+             * @description Principaux comptes (10 au plus)
+             */
+            details: components["schemas"]["AnswerDetail"][];
+            /** Fiscal Year End */
+            fiscal_year_end: string;
+            /** Fiscal Year Start */
+            fiscal_year_start: string;
+            metric: components["schemas"]["Metric"];
+            /** Understood As */
+            understood_as: string;
+            /**
+             * Value
+             * @description Valeur calculée par Kora, unités mineures
+             */
+            value: string;
+        };
+        /** ArchiveStateOut */
+        ArchiveStateOut: {
+            /** Archive Reason */
+            archive_reason: string | null;
+            /** Archived At */
+            archived_at: string | null;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
         };
         /** AssetLineOut */
         AssetLineOut: {
@@ -3887,6 +5970,33 @@ export interface components {
             /** Treasury Scope */
             treasury_scope: string;
         };
+        /** AttachIn */
+        AttachIn: {
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Reason */
+            reason: string;
+        };
+        /** AttachedDossierOut */
+        AttachedDossierOut: {
+            /** Archived At */
+            archived_at: string | null;
+            /**
+             * Attached At
+             * Format: date-time
+             */
+            attached_at: string;
+            /**
+             * Company Id
+             * Format: uuid
+             */
+            company_id: string;
+            /** Legal Name */
+            legal_name: string;
+        };
         /** AttachmentOut */
         AttachmentOut: {
             content_type: components["schemas"]["AttachmentType"];
@@ -3964,6 +6074,243 @@ export interface components {
         AutoLetteringOut: {
             /** Created */
             created: number;
+        };
+        /** AutomationAvailability */
+        AutomationAvailability: {
+            /**
+             * Claude Service
+             * @description IA générative (Claude) activée sur le service
+             */
+            claude_service: boolean;
+            /**
+             * Module Enabled
+             * @description Module « Assistant IA » actif pour ce dossier
+             */
+            module_enabled: boolean;
+            /**
+             * Reading Service
+             * @description Lecture des pièces (passerelle DSIG) activée
+             */
+            reading_service: boolean;
+        };
+        /** AutomationIn */
+        AutomationIn: {
+            /** Categorize Statements */
+            categorize_statements: boolean;
+            /** Draft From Attachment */
+            draft_from_attachment: boolean;
+            /** Expected Revision */
+            expected_revision: number;
+            /**
+             * Reminder Drafts
+             * @default false
+             */
+            reminder_drafts: boolean;
+            /**
+             * Weekly Review
+             * @default false
+             */
+            weekly_review: boolean;
+        };
+        /** AutomationOut */
+        AutomationOut: {
+            availability: components["schemas"]["AutomationAvailability"];
+            /**
+             * Categorize Statements
+             * @description Relevé importé : catégorisation automatique
+             */
+            categorize_statements: boolean;
+            /**
+             * Draft From Attachment
+             * @description Pièce déposée : lecture puis proposition d'écriture automatiques
+             */
+            draft_from_attachment: boolean;
+            /**
+             * Reminder Drafts
+             * @description Chaque jour : message de relance rédigé pour les factures échues
+             */
+            reminder_drafts: boolean;
+            /** Revision */
+            revision: number;
+            /**
+             * Weekly Review
+             * @description Chaque lundi : revue commentée de l'exercice
+             */
+            weekly_review: boolean;
+        };
+        /** AxisAllocationHistory */
+        AxisAllocationHistory: {
+            /**
+             * Axis Id
+             * Format: uuid
+             */
+            axis_id: string;
+            /** Current Version */
+            current_version: number;
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Versions */
+            versions: components["schemas"]["AxisVersionOut"][];
+        };
+        /**
+         * AxisAllocationRequest
+         * @description Poids saisis OU modèle de l'axe, jamais les deux.
+         */
+        AxisAllocationRequest: {
+            /** Template Id */
+            template_id?: string | null;
+            /** Weights */
+            weights?: components["schemas"]["AxisWeight"][] | null;
+        };
+        /** AxisCorrectionRequest */
+        AxisCorrectionRequest: {
+            /** Expected Version */
+            expected_version: number;
+            /** Reason */
+            reason: string;
+            /** Template Id */
+            template_id?: string | null;
+            /** Weights */
+            weights?: components["schemas"]["AxisWeight"][] | null;
+        };
+        /** AxisReportOut */
+        AxisReportOut: {
+            /** Axis Code */
+            axis_code: string;
+            /**
+             * Axis Id
+             * Format: uuid
+             */
+            axis_id: string;
+            /** Axis Label */
+            axis_label: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            ledger: components["schemas"]["MarginOut"];
+            other_values: components["schemas"]["MarginOut"] | null;
+            /** Reconciled */
+            reconciled: boolean;
+            /** Rows */
+            rows: components["schemas"]["ValueMarginOut"][];
+            total: components["schemas"]["MarginOut"];
+            unallocated: components["schemas"]["MarginOut"];
+        };
+        /** AxisResourceCreated */
+        AxisResourceCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** AxisShareOut */
+        AxisShareOut: {
+            /**
+             * Amount
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            amount: string;
+            /**
+             * Value Id
+             * Format: uuid
+             */
+            value_id: string;
+            /** Weight */
+            weight: number;
+        };
+        /** AxisTemplateCreate */
+        AxisTemplateCreate: {
+            /** Name */
+            name: string;
+            /** Weights */
+            weights: components["schemas"]["AxisWeight"][];
+        };
+        /** AxisTemplateOut */
+        AxisTemplateOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Weights */
+            weights: components["schemas"]["AxisWeightOut"][];
+        };
+        /** AxisTemplatePage */
+        AxisTemplatePage: {
+            /** Items */
+            items: components["schemas"]["AxisTemplateOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+        };
+        /** AxisValueCreate */
+        AxisValueCreate: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
+        /** AxisValueOut */
+        AxisValueOut: {
+            /** Code */
+            code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+        };
+        /** AxisVersionOut */
+        AxisVersionOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Reason */
+            reason: string | null;
+            /** Shares */
+            shares: components["schemas"]["AxisShareOut"][];
+            /** Template Id */
+            template_id: string | null;
+            /** Version */
+            version: number;
+        };
+        /** AxisWeight */
+        AxisWeight: {
+            /**
+             * Value Id
+             * Format: uuid
+             */
+            value_id: string;
+            /** Weight */
+            weight: number;
+        };
+        /** AxisWeightOut */
+        AxisWeightOut: {
+            /**
+             * Value Id
+             * Format: uuid
+             */
+            value_id: string;
+            /** Weight */
+            weight: number;
         };
         /** BalanceRowOut */
         BalanceRowOut: {
@@ -4135,6 +6482,13 @@ export interface components {
             /** Overdue Count */
             overdue_count: number;
         };
+        /** BracketOut */
+        BracketOut: {
+            /** Rate Bp */
+            rate_bp: number;
+            /** Upper */
+            upper: number | null;
+        };
         /** BudgetActualOut */
         BudgetActualOut: {
             /**
@@ -4148,6 +6502,11 @@ export interface components {
              */
             actual: string;
             /**
+             * Available
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            available: string;
+            /**
              * Budget
              * @description Montant entier en unités mineures, sous forme de chaîne
              */
@@ -4157,6 +6516,11 @@ export interface components {
              * Format: uuid
              */
             budget_id: string;
+            /**
+             * Committed
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            committed: string;
             /** Exceeded */
             exceeded: boolean;
             /** Number */
@@ -4180,6 +6544,67 @@ export interface components {
             remaining: string;
             /** Revision */
             revision: number;
+        };
+        /** BudgetCommitmentOut */
+        BudgetCommitmentOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Label */
+            account_label: string;
+            /** Account Number */
+            account_number: string;
+            /**
+             * Actual
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            actual: string;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
+            /**
+             * Available
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            available: string;
+            /**
+             * Budget Id
+             * Format: uuid
+             */
+            budget_id: string;
+            /**
+             * Committed
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            committed: string;
+            /** Consumption Bp */
+            consumption_bp: number | null;
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "ok" | "alert" | "exceeded";
+            /**
+             * Pending
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            pending: string;
+        };
+        /** BudgetCommitmentsOut */
+        BudgetCommitmentsOut: {
+            /** Budget Alert Bp */
+            budget_alert_bp: number;
+            /** Items */
+            items: components["schemas"]["BudgetCommitmentOut"][];
         };
         /** BudgetCreate */
         BudgetCreate: {
@@ -4206,6 +6631,51 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** BudgetDimensionCreate */
+        BudgetDimensionCreate: {
+            /** Code */
+            code: string;
+            kind: components["schemas"]["BudgetDimensionKind"];
+            /** Label */
+            label: string;
+        };
+        /** BudgetDimensionCreated */
+        BudgetDimensionCreated: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
+         * BudgetDimensionKind
+         * @enum {string}
+         */
+        BudgetDimensionKind: "project" | "department" | "site";
+        /** BudgetDimensionOut */
+        BudgetDimensionOut: {
+            /** Code */
+            code: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            kind: components["schemas"]["BudgetDimensionKind"];
+            /** Label */
+            label: string;
+        };
+        /** BudgetDimensionPage */
+        BudgetDimensionPage: {
+            /** Items */
+            items: components["schemas"]["BudgetDimensionOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
         };
         /** BudgetMonthOut */
         BudgetMonthOut: {
@@ -4277,6 +6747,42 @@ export interface components {
             /** Revision */
             revision: number;
         };
+        /** CalendarObligationOut */
+        CalendarObligationOut: {
+            /** Code */
+            code: string;
+            /** Deadline Sourced */
+            deadline_sourced: boolean;
+            /** Due Date */
+            due_date: string | null;
+            /** Label */
+            label: string;
+            /** Legal Basis */
+            legal_basis: string;
+            /** Notes */
+            notes: string;
+            /**
+             * Period End
+             * Format: date
+             */
+            period_end: string;
+            /**
+             * Period Start
+             * Format: date
+             */
+            period_start: string;
+            /**
+             * Preparation Only
+             * @default true
+             */
+            preparation_only: boolean;
+            /** Rule Codes */
+            rule_codes: string[];
+            /** Source Article */
+            source_article: string;
+            /** Source Url */
+            source_url: string;
+        };
         /** CancellationIn */
         CancellationIn: {
             /** Reason */
@@ -4334,6 +6840,47 @@ export interface components {
              */
             variation: string;
         };
+        /** CategorizationOut */
+        CategorizationOut: {
+            /** Completed At */
+            completed_at: string | null;
+            /** Created At */
+            created_at: string;
+            /** Error Code */
+            error_code: string | null;
+            /** Lines */
+            lines: components["schemas"]["LineCategoryOut"][];
+            /** Lines Sent */
+            lines_sent: number | null;
+            /** Model */
+            model: string | null;
+            /**
+             * Statement Id
+             * Format: uuid
+             */
+            statement_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "succeeded" | "failed";
+        };
+        /** CategoryApply */
+        CategoryApply: {
+            /**
+             * Counterpart Account Id
+             * Format: uuid
+             * @description Compte confirmé par la personne : la proposition ou un autre.
+             */
+            counterpart_account_id: string;
+        };
+        /** CategoryCheck */
+        CategoryCheck: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
         /** CenterTotalOut */
         CenterTotalOut: {
             /**
@@ -4358,6 +6905,11 @@ export interface components {
             /** New Password */
             new_password: string;
         };
+        /**
+         * Check
+         * @enum {string}
+         */
+        Check: "balanced_entries" | "line_amounts" | "entry_dates" | "numbering" | "trial_balance" | "lettering";
         /** ClosingCheckOut */
         ClosingCheckOut: {
             /**
@@ -4409,6 +6961,59 @@ export interface components {
             /** Used */
             used: number;
         };
+        /**
+         * ColumnRef
+         * @description Colonne désignée par sa position **et** son en-tête : un profil appliqué à un
+         *     fichier dont les colonnes ont bougé est refusé au lieu de lire la mauvaise colonne.
+         */
+        ColumnRef: {
+            /** Header */
+            header: string;
+            /** Index */
+            index: number;
+        };
+        /** CommentaryItemOut */
+        CommentaryItemOut: {
+            /** Action */
+            action: string;
+            /** Comment */
+            comment: string;
+            rule: components["schemas"]["Rule"];
+        };
+        /** CommentaryOut */
+        CommentaryOut: {
+            /**
+             * Items
+             * @description Du plus prioritaire au moins prioritaire
+             */
+            items: components["schemas"]["CommentaryItemOut"][];
+            /** Summary */
+            summary: string;
+        };
+        /** CommentedFindingOut */
+        CommentedFindingOut: {
+            /** Count */
+            count: number;
+            rule: components["schemas"]["Rule"];
+            severity: components["schemas"]["Severity"];
+        };
+        /** CommercialQuotaUsageOut */
+        CommercialQuotaUsageOut: {
+            collaborators: components["schemas"]["QuotaDimensionOut"];
+            dossiers: components["schemas"]["QuotaDimensionOut"];
+            /** Licensed */
+            licensed: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "off" | "observe" | "enforce";
+            /**
+             * Scope Kind
+             * @enum {string}
+             */
+            scope_kind: "company" | "firm";
+        };
         /** CompanyAccess */
         CompanyAccess: {
             company: components["schemas"]["CompanyOut"];
@@ -4449,6 +7054,8 @@ export interface components {
         CompanyOut: {
             /** Address */
             address: string | null;
+            /** Archived At */
+            archived_at: string | null;
             /** City */
             city: string | null;
             /**
@@ -4495,6 +7102,56 @@ export interface components {
             rccm?: string | null;
             /** Trade Name */
             trade_name?: string | null;
+        };
+        /** CompanyUsageOut */
+        CompanyUsageOut: {
+            collaborators: components["schemas"]["UsageOut"];
+            /** Licensed */
+            licensed: boolean;
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "off" | "observe" | "enforce";
+            scope: components["schemas"]["ScopeConsumptionOut"] | null;
+        };
+        /** CounterpartSuggestionOut */
+        CounterpartSuggestionOut: {
+            /**
+             * Account Id
+             * Format: uuid
+             */
+            account_id: string;
+            /** Account Label */
+            account_label: string;
+            /** Account Number */
+            account_number: string;
+            /**
+             * Example Date
+             * Format: date
+             */
+            example_date: string;
+            /** Example Label */
+            example_label: string;
+            /**
+             * Similarity
+             * @description Meilleure ressemblance, en pourcentage.
+             */
+            similarity: number;
+            /**
+             * Uses
+             * @description Mouvements passés semblables qui ont utilisé ce compte.
+             */
+            uses: number;
+        };
+        /** CounterpartSuggestionsOut */
+        CounterpartSuggestionsOut: {
+            /** History Limit */
+            history_limit: number;
+            /** Items */
+            items: components["schemas"]["CounterpartSuggestionOut"][];
+            /** Min Similarity */
+            min_similarity: number;
         };
         /** DailyProjectionOut */
         DailyProjectionOut: {
@@ -4699,6 +7356,97 @@ export interface components {
              */
             status: "NEW" | "CONTACTED" | "QUALIFIED" | "CLOSED";
         };
+        /** DisposalIn */
+        DisposalIn: {
+            /** Completed Periods */
+            completed_periods: number;
+            /**
+             * Disposed On
+             * Format: date
+             */
+            disposed_on: string;
+            /**
+             * Kind
+             * @default current
+             * @enum {string}
+             */
+            kind: "current" | "hao";
+            /** Note */
+            note?: string | null;
+            /**
+             * Proceeds
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            proceeds: string;
+        };
+        /** DisposalLineOut */
+        DisposalLineOut: {
+            /**
+             * Credit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            credit: string;
+            /**
+             * Debit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            debit: string;
+            /** Label */
+            label: string;
+            /** Note */
+            note: string;
+            /** Role */
+            role: string;
+            /** Suggested Accounts */
+            suggested_accounts: string[];
+        };
+        /** DisposalProposalOut */
+        DisposalProposalOut: {
+            /**
+             * Accumulated Depreciation
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            accumulated_depreciation: string;
+            asset: components["schemas"]["FixedAssetOut"];
+            /**
+             * Carrying Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            carrying_amount: string;
+            /** Completed Periods */
+            completed_periods: number;
+            /**
+             * Disposed On
+             * Format: date
+             */
+            disposed_on: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "current" | "hao";
+            /** Lines */
+            lines: components["schemas"]["DisposalLineOut"][];
+            /** Posting Disabled */
+            posting_disabled: boolean;
+            /**
+             * Proceeds
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            proceeds: string;
+            /**
+             * Recorded
+             * @default false
+             */
+            recorded: boolean;
+            /**
+             * Result Amount
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            result_amount: string;
+            /** Warnings */
+            warnings: string[];
+        };
         /** DocumentCreate */
         DocumentCreate: {
             /**
@@ -4759,7 +7507,7 @@ export interface components {
             /** Origin Document Id */
             origin_document_id: string | null;
             /** Outstanding Ttc */
-            outstanding_ttc?: number | null;
+            outstanding_ttc?: string | null;
             /**
              * Partner Id
              * Format: uuid
@@ -4780,12 +7528,21 @@ export interface components {
              * @enum {string}
              */
             status: "DRAFT" | "SENT" | "ACCEPTED" | "REJECTED" | "ISSUED" | "CANCELLED";
-            /** Total Ht */
-            total_ht: number;
-            /** Total Tax */
-            total_tax: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ht: string;
+            /**
+             * Total Tax
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_tax: string;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
             /** Valid Until */
             valid_until: string | null;
         };
@@ -4890,7 +7647,7 @@ export interface components {
             /** Origin Document Id */
             origin_document_id: string | null;
             /** Outstanding Ttc */
-            outstanding_ttc?: number | null;
+            outstanding_ttc?: string | null;
             /**
              * Partner Id
              * Format: uuid
@@ -4907,12 +7664,21 @@ export interface components {
              * @enum {string}
              */
             status: "DRAFT" | "SENT" | "ACCEPTED" | "REJECTED" | "ISSUED" | "CANCELLED";
-            /** Total Ht */
-            total_ht: number;
-            /** Total Tax */
-            total_tax: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ht: string;
+            /**
+             * Total Tax
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_tax: string;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
             /** Valid Until */
             valid_until: string | null;
         };
@@ -4961,6 +7727,16 @@ export interface components {
             lines: components["schemas"]["kora__api__v1__ledger__LineIn"][];
             /** Reference */
             reference?: string | null;
+        };
+        /** EntryDifferenceOut */
+        EntryDifferenceOut: {
+            /**
+             * Difference
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            difference: string;
+            /** Row */
+            row: number;
         };
         /** EntryIn */
         EntryIn: {
@@ -5119,6 +7895,95 @@ export interface components {
              */
             net_treasury: string;
         };
+        /** ExportJobCreate */
+        ExportJobCreate: {
+            /** Account Id */
+            account_id?: string | null;
+            /** Date From */
+            date_from?: string | null;
+            /** Date To */
+            date_to?: string | null;
+            /**
+             * File Format
+             * @enum {string}
+             */
+            file_format: "pdf" | "xlsx";
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "balance" | "grand-livre" | "ecritures" | "etats-financiers" | "tft";
+        };
+        /**
+         * ExportJobOut
+         * @description État d'une préparation : paramètres, résultat (nom, taille, lignes) ou motif.
+         */
+        ExportJobOut: {
+            /** Account Id */
+            account_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Error Detail */
+            error_detail: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * File Format
+             * @enum {string}
+             */
+            file_format: "pdf" | "xlsx";
+            /** Filename */
+            filename: string | null;
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "balance" | "grand-livre" | "ecritures" | "etats-financiers" | "tft";
+            /** Rows */
+            rows: number | null;
+            /**
+             * Size Bytes
+             * @description Taille du fichier en octets
+             */
+            size_bytes: number | null;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "succeeded" | "failed" | "expired";
+        };
         /** FiguresOut */
         FiguresOut: {
             /**
@@ -5202,6 +8067,55 @@ export interface components {
         FinancialAccountsOut: {
             /** Items */
             items: components["schemas"]["FinancialAccountOut"][];
+        };
+        /**
+         * FinancialIndicatorsOut
+         * @description Indicateurs du pilotage (F05d) lus sur les postes SYSCOHADA des états financiers :
+         *     aucun regroupement propre au pilotage. Affectations des comptes aux postes : à valider
+         *     par un expert-comptable guinéen (référentiel `etats_affectations_2017.csv`).
+         */
+        FinancialIndicatorsOut: {
+            /**
+             * Commercial Margin
+             * @description Marge commerciale (poste XA = TA - RA - RB)
+             */
+            commercial_margin: string;
+            /**
+             * Complete
+             * @description Tous les comptes mouvementés sont affectés à un poste
+             */
+            complete: boolean;
+            /**
+             * Current Assets
+             * @description Total actif circulant (poste BK)
+             */
+            current_assets: string;
+            /**
+             * Current Liabilities
+             * @description Total passif circulant (poste DP)
+             */
+            current_liabilities: string;
+            period: components["schemas"]["PeriodRef"];
+            /**
+             * Reference
+             * @description Version du référentiel d'affectation des comptes
+             */
+            reference: string;
+            /**
+             * Revenue
+             * @description Chiffre d'affaires (poste XB)
+             */
+            revenue: string;
+            /**
+             * Sales Of Goods
+             * @description Ventes de marchandises (poste TA)
+             */
+            sales_of_goods: string;
+            /**
+             * Working Capital Need
+             * @description Besoin en fonds de roulement = BK - DP (négatif : ressource)
+             */
+            working_capital_need: string;
         };
         /** FinancialMovementCreate */
         FinancialMovementCreate: {
@@ -5402,6 +8316,8 @@ export interface components {
          * @description Fiche synthétique d'un dossier client, sans donnée financière.
          */
         FirmPortfolioCompany: {
+            /** Archived At */
+            archived_at: string | null;
             /** City */
             city: string | null;
             /** Currency */
@@ -5415,6 +8331,126 @@ export interface components {
             legal_name: string;
             /** Trade Name */
             trade_name: string | null;
+        };
+        /** FirmUsageOut */
+        FirmUsageOut: {
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "off" | "observe" | "enforce";
+            scope: components["schemas"]["ScopeConsumptionOut"] | null;
+        };
+        /** FiscalCalendarOut */
+        FiscalCalendarOut: {
+            /** Disclaimer */
+            disclaimer: string;
+            /**
+             * Mode
+             * @default preparation
+             * @constant
+             */
+            mode: "preparation";
+            /** Month */
+            month: number;
+            /** Obligations */
+            obligations: components["schemas"]["CalendarObligationOut"][];
+            /** Year */
+            year: number;
+        };
+        /** FiscalPreparationsOut */
+        FiscalPreparationsOut: {
+            /** Disclaimer */
+            disclaimer: string;
+            /**
+             * Mode
+             * @default preparation
+             * @constant
+             */
+            mode: "preparation";
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /** Packs */
+            packs: components["schemas"]["PreparationPackOut"][];
+        };
+        /** FiscalRuleOut */
+        FiscalRuleOut: {
+            /** Amounts */
+            amounts: components["schemas"]["AmountOut"][];
+            /** Brackets */
+            brackets: components["schemas"]["BracketOut"][];
+            /** Code */
+            code: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Effective To */
+            effective_to: string | null;
+            /** Label */
+            label: string;
+            /** Notes */
+            notes: string;
+            /** Rate Bp */
+            rate_bp: number | null;
+            /** Reviewed For Emission */
+            reviewed_for_emission: boolean;
+            /** Sources */
+            sources: components["schemas"]["SourceOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sourced_official" | "sourced_secondary" | "unverified";
+            /** Usable In Simulation */
+            usable_in_simulation: boolean;
+            /** Validated By */
+            validated_by: string | null;
+        };
+        /** FiscalRuleReviewsOut */
+        FiscalRuleReviewsOut: {
+            /** Disclaimer */
+            disclaimer: string;
+            /**
+             * Mode
+             * @default preparation
+             * @constant
+             */
+            mode: "preparation";
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /**
+             * Persistence Note
+             * @default Aucune validation humaine n'est persistée dans ce lot : validated_by reste lu depuis le registre versionné (non pré-rempli).
+             */
+            persistence_note: string;
+            /** Reviews */
+            reviews: components["schemas"]["RuleReviewOut"][];
+        };
+        /** FiscalRulesOut */
+        FiscalRulesOut: {
+            /** Disclaimer */
+            disclaimer: string;
+            /**
+             * Mode
+             * @default simulation
+             * @constant
+             */
+            mode: "simulation";
+            /**
+             * On
+             * Format: date
+             */
+            on: string;
+            /** Rules */
+            rules: components["schemas"]["FiscalRuleOut"][];
         };
         /** FiscalYearIn */
         FiscalYearIn: {
@@ -5597,6 +8633,191 @@ export interface components {
              */
             email: string;
         };
+        /** FundingAccessOut */
+        FundingAccessOut: {
+            /**
+             * Accessed At
+             * Format: date-time
+             */
+            accessed_at: string;
+            document_kind: components["schemas"]["FundingDocumentKind"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ip Address */
+            ip_address: string | null;
+            /** User Agent */
+            user_agent: string | null;
+        };
+        /**
+         * FundingDocumentKind
+         * @enum {string}
+         */
+        FundingDocumentKind: "synthese" | "etats-financiers" | "tft" | "balance";
+        /** FundingDocumentOut */
+        FundingDocumentOut: {
+            /** Filename */
+            filename: string;
+            kind: components["schemas"]["FundingDocumentKind"];
+            /** Media Type */
+            media_type: string;
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+        };
+        /** FundingLinkCreate */
+        FundingLinkCreate: {
+            /**
+             * Expires In Days
+             * @default 30
+             */
+            expires_in_days: number;
+            /** Recipient */
+            recipient: string;
+        };
+        /** FundingLinkCreatedOut */
+        FundingLinkCreatedOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Pack Id
+             * Format: uuid
+             */
+            pack_id: string;
+            /** Recipient */
+            recipient: string;
+            /** Revoked At */
+            revoked_at: string | null;
+            /** Token */
+            token: string;
+        };
+        /** FundingLinkOut */
+        FundingLinkOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Pack Id
+             * Format: uuid
+             */
+            pack_id: string;
+            /** Recipient */
+            recipient: string;
+            /** Revoked At */
+            revoked_at: string | null;
+        };
+        /** FundingLinkSummaryOut */
+        FundingLinkSummaryOut: {
+            /** Access Count */
+            access_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Access At */
+            last_access_at: string | null;
+            /**
+             * Pack Id
+             * Format: uuid
+             */
+            pack_id: string;
+            /** Recipient */
+            recipient: string;
+            /** Revoked At */
+            revoked_at: string | null;
+        };
+        /** FundingPackCreate */
+        FundingPackCreate: {
+            /** Date To */
+            date_to?: string | null;
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+        };
+        /** FundingPackOut */
+        FundingPackOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Documents */
+            documents: components["schemas"]["FundingDocumentOut"][];
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** FundingShareDownloadRequest */
+        FundingShareDownloadRequest: {
+            kind: components["schemas"]["FundingDocumentKind"];
+            /** Token */
+            token: string;
+        };
+        /** FundingShareRequest */
+        FundingShareRequest: {
+            /** Token */
+            token: string;
+        };
         /** GuidedCreate */
         GuidedCreate: {
             /**
@@ -5777,6 +8998,57 @@ export interface components {
             row: number;
         };
         /**
+         * ImportJobOut
+         * @description État d'une tâche de fond : des comptes ou un motif, jamais le contenu du fichier.
+         */
+        ImportJobOut: {
+            /**
+             * Batch Id
+             * Format: uuid
+             */
+            batch_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error Detail */
+            error_detail: string | null;
+            /** Error Samples */
+            error_samples: string[];
+            /** Finished At */
+            finished_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "precheck" | "confirm" | "post";
+            /** Result */
+            result: {
+                [key: string]: number | boolean | string;
+            } | null;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "succeeded" | "failed";
+        };
+        /** ImportJobRequest */
+        ImportJobRequest: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "precheck" | "confirm";
+        };
+        /**
          * ImportPrecheckPage
          * @description Rapport persisté : synthèse complète et page d'anomalies relue depuis la base.
          */
@@ -5835,6 +9107,135 @@ export interface components {
             rows: number;
             /** Valid */
             valid: boolean;
+        };
+        /** InspectionOut */
+        InspectionOut: {
+            /** Columns */
+            columns: components["schemas"]["SourceColumnOut"][];
+            /** Delimiter */
+            delimiter: (";" | "," | "\t" | "|") | null;
+            /** Delimiter Certain */
+            delimiter_certain: boolean;
+            /** Encoding */
+            encoding: ("utf-8" | "cp1252" | "cp850" | "utf-16") | null;
+            /** Encoding Certain */
+            encoding_certain: boolean;
+            /** Header Row */
+            header_row: number;
+            /** Proposed Columns */
+            proposed_columns: {
+                [key: string]: number;
+            };
+            /** Rows */
+            rows: number;
+            /** Sheet */
+            sheet: number;
+            /** Sheets */
+            sheets: string[];
+        };
+        /**
+         * InspectionRequest
+         * @description Tout champ omis est détecté ; tout champ fourni est respecté.
+         */
+        InspectionRequest: {
+            /** Delimiter */
+            delimiter?: (";" | "," | "\t" | "|") | null;
+            /** Encoding */
+            encoding?: ("utf-8" | "cp1252" | "cp850" | "utf-16") | null;
+            /** Header Row */
+            header_row?: number | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "journal" | "opening_balance";
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
+        };
+        /** IntegrityCheckOut */
+        IntegrityCheckOut: {
+            check: components["schemas"]["Check"];
+            /** Count */
+            count: number;
+            /** Limit */
+            limit: number;
+            /** Ok */
+            ok: boolean;
+            /** Samples */
+            samples: components["schemas"]["IntegritySampleOut"][];
+            /** Sources */
+            sources: string[];
+        };
+        /** IntegrityOut */
+        IntegrityOut: {
+            /** Checks */
+            checks: components["schemas"]["IntegrityCheckOut"][];
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Ok */
+            ok: boolean;
+        };
+        /** IntegrityRunCheckOut */
+        IntegrityRunCheckOut: {
+            check: components["schemas"]["Check"];
+            /** Count */
+            count: number;
+            /** Samples */
+            samples: components["schemas"]["IntegritySampleOut"][];
+        };
+        /** IntegrityRunOut */
+        IntegrityRunOut: {
+            /** Anomaly Count */
+            anomaly_count: number;
+            /** Checks */
+            checks: components["schemas"]["IntegrityRunCheckOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ok */
+            ok: boolean;
+            /** Origin */
+            origin: string;
+            /** Requested By User Id */
+            requested_by_user_id: string | null;
+            /**
+             * Run Date
+             * Format: date
+             */
+            run_date: string;
+        };
+        /** IntegritySampleOut */
+        IntegritySampleOut: {
+            /** Detail */
+            detail: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /** InvitationAcceptedResponse */
         InvitationAcceptedResponse: {
@@ -6193,20 +9594,32 @@ export interface components {
         KpisOut: {
             /** As Of */
             as_of: string;
-            /** Billed Ttc */
-            billed_ttc: number;
-            /** Collected Ttc */
-            collected_ttc: number;
+            /**
+             * Billed Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            billed_ttc: string;
+            /**
+             * Collected Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            collected_ttc: string;
             /** Dso Days */
             dso_days: number;
             /** Lookback Days */
             lookback_days: number;
-            /** Outstanding Ttc */
-            outstanding_ttc: number;
+            /**
+             * Outstanding Ttc
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            outstanding_ttc: string;
             /** Overdue Share Bp */
             overdue_share_bp: number;
-            /** Overdue Ttc */
-            overdue_ttc: number;
+            /**
+             * Overdue Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            overdue_ttc: string;
             /** Recovery Rate Bp */
             recovery_rate_bp: number;
             /** Top Debtors */
@@ -6489,6 +9902,36 @@ export interface components {
             /** Suspended */
             suspended: boolean;
         };
+        /**
+         * LineCategoryOut
+         * @description Contrepartie proposée pour une ligne : à confirmer, jamais appliquée seule.
+         */
+        LineCategoryOut: {
+            /** Account Id */
+            account_id: string | null;
+            /** Account Label */
+            account_label: string | null;
+            /** Account Number */
+            account_number: string | null;
+            /** Applied Movement Id */
+            applied_movement_id: string | null;
+            /** Checks */
+            checks: components["schemas"]["CategoryCheck"][];
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /**
+             * Line Id
+             * Format: uuid
+             */
+            line_id: string;
+            /** Line No */
+            line_no: number;
+            /** Reason */
+            reason: string;
+        };
         /** LiveResponse */
         LiveResponse: {
             /**
@@ -6514,6 +9957,173 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+        };
+        /**
+         * MappingConfig
+         * @description Réglages d'une correspondance. `version` est celle de ce schéma.
+         */
+        MappingConfig: {
+            /**
+             * Accounts
+             * @default {}
+             */
+            accounts: {
+                [key: string]: string;
+            };
+            /**
+             * Aggregate Accounts
+             * @default false
+             */
+            aggregate_accounts: boolean;
+            /**
+             * Amount Mode
+             * @enum {string}
+             */
+            amount_mode: "debit_credit" | "signed" | "amount_direction";
+            /** Columns */
+            columns: {
+                [key: string]: components["schemas"]["ColumnRef"];
+            };
+            /**
+             * Credit Values
+             * @default []
+             */
+            credit_values: string[];
+            /** Date Format */
+            date_format?: ("DD/MM/YYYY" | "MM/DD/YYYY" | "YYYY-MM-DD" | "DD/MM/YY" | "YYYYMMDD" | "DDMMYYYY") | null;
+            /**
+             * Debit Values
+             * @default []
+             */
+            debit_values: string[];
+            /**
+             * Decimal Separator
+             * @enum {string}
+             */
+            decimal_separator: "none" | "," | ".";
+            /**
+             * Entry Key
+             * @default journal_piece
+             * @enum {string}
+             */
+            entry_key: "journal_piece" | "journal_piece_date";
+            /** Fixed Journal */
+            fixed_journal?: string | null;
+            /**
+             * Ignore Rows Without Account
+             * @default false
+             */
+            ignore_rows_without_account: boolean;
+            /**
+             * Ignore Zero Rows
+             * @default false
+             */
+            ignore_zero_rows: boolean;
+            /**
+             * Journals
+             * @default {}
+             */
+            journals: {
+                [key: string]: string;
+            };
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "journal" | "opening_balance";
+            /**
+             * Positive Is
+             * @default debit
+             * @enum {string}
+             */
+            positive_is: "debit" | "credit";
+            read: components["schemas"]["ReadConfig"];
+            /**
+             * Thousands Separator
+             * @enum {string}
+             */
+            thousands_separator: "none" | "space" | "." | "," | "'";
+            /**
+             * Version
+             * @default 1
+             * @constant
+             */
+            version: 1;
+        };
+        /** MappingRequest */
+        MappingRequest: {
+            /**
+             * Acknowledge Warnings
+             * @default false
+             */
+            acknowledge_warnings: boolean;
+            config: components["schemas"]["MappingConfig"];
+            opening?: components["schemas"]["OpeningRequest"] | null;
+            /** Profile Id */
+            profile_id?: string | null;
+        };
+        /**
+         * MappingRunOut
+         * @description Trace d'une migration : l'empreinte désigne le fichier d'origine, octet pour octet.
+         */
+        MappingRunOut: {
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Credit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            credit: string;
+            /**
+             * Debit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            debit: string;
+            /** Entries */
+            entries: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ignored Rows */
+            ignored_rows: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "journal" | "opening_balance";
+            /** Source Rows */
+            source_rows: number;
+            /** Source Sha256 */
+            source_sha256: string;
+            /** Warnings */
+            warnings: number;
+        };
+        /** MarginOut */
+        MarginOut: {
+            /**
+             * Expenses
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            expenses: string;
+            /**
+             * Income
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            income: string;
+            /**
+             * Margin
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            margin: string;
         };
         /** MatchCandidateOut */
         MatchCandidateOut: {
@@ -6623,6 +10233,11 @@ export interface components {
         MemberUpdate: {
             role: components["schemas"]["Role"];
         };
+        /**
+         * Metric
+         * @enum {string}
+         */
+        Metric: "TRESORERIE" | "CHIFFRE_AFFAIRES" | "PRODUITS" | "CHARGES" | "RESULTAT" | "CREANCES_CLIENTS" | "DETTES_FOURNISSEURS" | "SOLDE_COMPTE" | "MOUVEMENTS_COMPTE";
         /** MfaRequiredResponse */
         MfaRequiredResponse: {
             /** Expires In */
@@ -6655,7 +10270,7 @@ export interface components {
          * Module
          * @enum {string}
          */
-        Module: "sales" | "purchases" | "accounting" | "treasury" | "imports" | "forecast" | "offline" | "expenses" | "documents" | "ocr" | "assets" | "analytics" | "budgets" | "tax_reporting" | "firm" | "funding" | "ai" | "makitiplus" | "payments";
+        Module: "sales" | "purchases" | "accounting" | "treasury" | "imports" | "forecast" | "offline" | "expenses" | "documents" | "ocr" | "assets" | "analytics" | "budgets" | "tax_reporting" | "firm" | "funding" | "ai" | "makitiplus" | "payments" | "payroll";
         /** ModuleCapability */
         ModuleCapability: {
             configured_status: components["schemas"]["ModuleStatus"];
@@ -6736,6 +10351,16 @@ export interface components {
              */
             revenue: string;
         };
+        /** NamedOut */
+        NamedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
         /** NatureChoiceOut */
         NatureChoiceOut: {
             account: components["schemas"]["AccountChoice"];
@@ -6749,6 +10374,29 @@ export interface components {
             note: string;
             /** Vat Possible */
             vat_possible: boolean;
+        };
+        /** OfferOut */
+        OfferOut: {
+            /** Active Dossiers */
+            active_dossiers: number | null;
+            /** Code */
+            code: string;
+            /** Collaborators */
+            collaborators: number | null;
+            /** Version */
+            version: number;
+        };
+        /** OpeningRequest */
+        OpeningRequest: {
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /** Journal */
+            journal: string;
+            /** Label */
+            label: string;
         };
         /**
          * Operation
@@ -6785,8 +10433,11 @@ export interface components {
             next_level: number;
             /** Number */
             number: number;
-            /** Outstanding Ttc */
-            outstanding_ttc: number;
+            /**
+             * Outstanding Ttc
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            outstanding_ttc: string;
             /** Partner Email */
             partner_email: string | null;
             /**
@@ -6798,8 +10449,11 @@ export interface components {
             partner_name: string;
             /** Reminders Count */
             reminders_count: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
         };
         /** OverdueOut */
         OverdueOut: {
@@ -6830,10 +10484,131 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[AxisValueOut] */
+        Page_AxisValueOut_: {
+            /** Items */
+            items: components["schemas"]["AxisValueOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
         /** Page[EntrySummaryOut] */
         Page_EntrySummaryOut_: {
             /** Items */
             items: components["schemas"]["EntrySummaryOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[ExportJobOut] */
+        Page_ExportJobOut_: {
+            /** Items */
+            items: components["schemas"]["ExportJobOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[FundingAccessOut] */
+        Page_FundingAccessOut_: {
+            /** Items */
+            items: components["schemas"]["FundingAccessOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[FundingLinkSummaryOut] */
+        Page_FundingLinkSummaryOut_: {
+            /** Items */
+            items: components["schemas"]["FundingLinkSummaryOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[FundingPackOut] */
+        Page_FundingPackOut_: {
+            /** Items */
+            items: components["schemas"]["FundingPackOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[ImportJobOut] */
+        Page_ImportJobOut_: {
+            /** Items */
+            items: components["schemas"]["ImportJobOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[PayrollEmployeeRow] */
+        Page_PayrollEmployeeRow_: {
+            /** Items */
+            items: components["schemas"]["PayrollEmployeeRow"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[PayrollRunRow] */
+        Page_PayrollRunRow_: {
+            /** Items */
+            items: components["schemas"]["PayrollRunRow"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[PayrollSlipRow] */
+        Page_PayrollSlipRow_: {
+            /** Items */
+            items: components["schemas"]["PayrollSlipRow"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[ScopeEventOut] */
+        Page_ScopeEventOut_: {
+            /** Items */
+            items: components["schemas"]["ScopeEventOut"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[ScopeOut] */
+        Page_ScopeOut_: {
+            /** Items */
+            items: components["schemas"]["ScopeOut"][];
             /** Limit */
             limit: number;
             /** Offset */
@@ -6975,8 +10750,11 @@ export interface components {
         PayablesAgingBucketOut: {
             /** Count */
             count: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
         };
         /**
          * PayablesAgingOut
@@ -6990,8 +10768,42 @@ export interface components {
             buckets: {
                 [key: string]: components["schemas"]["PayablesAgingBucketOut"];
             };
-            /** Grand Total Ttc */
-            grand_total_ttc: number;
+            /**
+             * Grand Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            grand_total_ttc: string;
+        };
+        /**
+         * PayablesKpisOut
+         * @description Indicateurs des dettes fournisseurs au jour demandé : encours, part
+         *     échue et DPO en jours d'achats, calculés depuis les mêmes soldes que
+         *     l'échéancier fournisseurs. Montants en chaînes (type `Money`).
+         */
+        PayablesKpisOut: {
+            /** As Of */
+            as_of: string;
+            /** Dpo Days */
+            dpo_days: number;
+            /** Lookback Days */
+            lookback_days: number;
+            /**
+             * Outstanding Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            outstanding_ttc: string;
+            /** Overdue Share Bp */
+            overdue_share_bp: number;
+            /**
+             * Overdue Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            overdue_ttc: string;
+            /**
+             * Purchased Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            purchased_ttc: string;
         };
         /**
          * PaymentEntryIn
@@ -7020,6 +10832,750 @@ export interface components {
             items: components["schemas"]["kora__api__v1__sales__PaymentOut"][];
             /** Total */
             total: number;
+        };
+        /** PayrollCheckOut */
+        PayrollCheckOut: {
+            /**
+             * Actual
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            actual: string;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "GROSS" | "NET_PAYABLE" | "EMPLOYER_COST" | "ITEMS_GAINS" | "ITEMS_ABSENCES" | "ITEMS_DEDUCTIONS";
+            /**
+             * Expected
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            expected: string;
+            /** Ok */
+            ok: boolean;
+        };
+        /** PayrollContractEndIn */
+        PayrollContractEndIn: {
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+        };
+        /** PayrollContractIn */
+        PayrollContractIn: {
+            /**
+             * Amends Current
+             * @description Avenant : clôt la veille le contrat en cours
+             * @default false
+             */
+            amends_current: boolean;
+            /**
+             * Base Salary
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            base_salary: string;
+            /** Ends On */
+            ends_on?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "CDI" | "CDD" | "STAGE" | "AUTRE";
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+        };
+        /** PayrollContractOut */
+        PayrollContractOut: {
+            /**
+             * Base Salary
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            base_salary: string;
+            /** Ends On */
+            ends_on: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "CDI" | "CDD" | "STAGE" | "AUTRE";
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+        };
+        /** PayrollCreatedOut */
+        PayrollCreatedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /** PayrollEmployeeDetail */
+        PayrollEmployeeDetail: {
+            /** Category */
+            category: string | null;
+            /** Cnss Number */
+            cnss_number: string | null;
+            /** Contracts */
+            contracts: components["schemas"]["PayrollContractOut"][];
+            /** Department */
+            department: string | null;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Hired On
+             * Format: date
+             */
+            hired_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Title */
+            job_title: string | null;
+            /** Left On */
+            left_on: string | null;
+            /** Matricule */
+            matricule: string;
+        };
+        /** PayrollEmployeeIn */
+        PayrollEmployeeIn: {
+            /** Category */
+            category?: string | null;
+            /** Cnss Number */
+            cnss_number?: string | null;
+            /** Department */
+            department?: string | null;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Hired On
+             * Format: date
+             */
+            hired_on: string;
+            /** Job Title */
+            job_title?: string | null;
+            /** Left On */
+            left_on?: string | null;
+            /** Matricule */
+            matricule: string;
+        };
+        /** PayrollEmployeeRow */
+        PayrollEmployeeRow: {
+            /** Category */
+            category: string | null;
+            /** Cnss Number */
+            cnss_number: string | null;
+            /** Department */
+            department: string | null;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Hired On
+             * Format: date
+             */
+            hired_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Title */
+            job_title: string | null;
+            latest_contract: components["schemas"]["PayrollContractOut"] | null;
+            /** Left On */
+            left_on: string | null;
+            /** Matricule */
+            matricule: string;
+        };
+        /** PayrollFrozenAmountOut */
+        PayrollFrozenAmountOut: {
+            /** Key */
+            key: string;
+            /** Value */
+            value: number;
+        };
+        /** PayrollFrozenBracketOut */
+        PayrollFrozenBracketOut: {
+            /** Rate Bp */
+            rate_bp: number;
+            /** Upper */
+            upper: number | null;
+        };
+        /** PayrollFrozenRuleOut */
+        PayrollFrozenRuleOut: {
+            /** Amounts */
+            amounts: components["schemas"]["PayrollFrozenAmountOut"][];
+            /** Brackets */
+            brackets: components["schemas"]["PayrollFrozenBracketOut"][];
+            /** Code */
+            code: string;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Label */
+            label: string;
+            /** Rate Bp */
+            rate_bp: number | null;
+            /** Source Article */
+            source_article: string;
+            /** Source Title */
+            source_title: string;
+            /** Source Url */
+            source_url: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sourced_official" | "sourced_secondary" | "unverified";
+        };
+        /** PayrollItemIn */
+        PayrollItemIn: {
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "PRIME" | "INDEMNITE" | "HEURES_SUPPLEMENTAIRES" | "ABSENCE" | "AVANCE" | "AUTRE_RETENUE";
+            /**
+             * Label
+             * @default
+             */
+            label: string;
+        };
+        /** PayrollItemOut */
+        PayrollItemOut: {
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "PRIME" | "INDEMNITE" | "HEURES_SUPPLEMENTAIRES" | "ABSENCE" | "AVANCE" | "AUTRE_RETENUE";
+            /** Label */
+            label: string;
+        };
+        /** PayrollProposalLineOut */
+        PayrollProposalLineOut: {
+            /** Account Label */
+            account_label: string | null;
+            /** Account Root */
+            account_root: string | null;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "GROSS" | "CNSS_EMPLOYER" | "VF_EXPENSE" | "NET_PAYABLE" | "CNSS_DUE" | "RTS_DUE" | "VF_DUE" | "ADVANCES" | "OTHER_DEDUCTIONS";
+            /**
+             * Credit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            credit: string;
+            /**
+             * Debit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            debit: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * PayrollProposalOut
+         * @description Aperçu en lecture seule : aucun brouillon n'est créé.
+         */
+        PayrollProposalOut: {
+            /** Balanced */
+            balanced: boolean;
+            /** Lines */
+            lines: components["schemas"]["PayrollProposalLineOut"][];
+            /** Notice */
+            notice: string;
+            /**
+             * Total Credit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_credit: string;
+            /**
+             * Total Debit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_debit: string;
+            /**
+             * Validated
+             * @default false
+             * @constant
+             */
+            validated: false;
+        };
+        /** PayrollRunCancelIn */
+        PayrollRunCancelIn: {
+            /** Expected Revision */
+            expected_revision: number;
+            /** Reason */
+            reason: string;
+        };
+        /** PayrollRunCreateIn */
+        PayrollRunCreateIn: {
+            /** Month */
+            month: number;
+            /** Year */
+            year: number;
+        };
+        /** PayrollRunDetail */
+        PayrollRunDetail: {
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Checks */
+            checks: components["schemas"]["PayrollCheckOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finalized At */
+            finalized_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Notice */
+            notice: string;
+            /**
+             * Outdated
+             * @description Le registre a changé : recalcul requis avant l'arrêt
+             */
+            outdated: boolean;
+            /**
+             * Period
+             * Format: date
+             */
+            period: string;
+            /** Reconciled */
+            reconciled: boolean;
+            /** Revision */
+            revision: number;
+            /**
+             * Simulation
+             * @default true
+             * @constant
+             */
+            simulation: true;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "FINALIZED" | "CANCELLED";
+            totals: components["schemas"]["PayrollTotalsOut"];
+        };
+        /** PayrollRunFinalizeIn */
+        PayrollRunFinalizeIn: {
+            /** Expected Revision */
+            expected_revision: number;
+        };
+        /** PayrollRunRow */
+        PayrollRunRow: {
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Finalized At */
+            finalized_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Period
+             * Format: date
+             */
+            period: string;
+            /** Revision */
+            revision: number;
+            /**
+             * Simulation
+             * @default true
+             * @constant
+             */
+            simulation: true;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "FINALIZED" | "CANCELLED";
+            totals: components["schemas"]["PayrollTotalsOut"];
+        };
+        /** PayrollSlipDetail */
+        PayrollSlipDetail: {
+            /**
+             * Absences
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            absences: string;
+            /**
+             * Advances
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            advances: string;
+            /**
+             * Base Salary
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            base_salary: string;
+            /** Category */
+            category: string | null;
+            /** Checks */
+            checks: components["schemas"]["PayrollCheckOut"][];
+            /**
+             * Cnss Base
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_base: string;
+            /**
+             * Cnss Employee
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employee: string;
+            /**
+             * Cnss Employer
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employer: string;
+            /** Cnss Number */
+            cnss_number: string | null;
+            /**
+             * Contract Kind
+             * @enum {string}
+             */
+            contract_kind: "CDI" | "CDD" | "STAGE" | "AUTRE";
+            /** Department */
+            department: string | null;
+            /**
+             * Employee Id
+             * Format: uuid
+             */
+            employee_id: string;
+            /**
+             * Employer Cost
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            employer_cost: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Gains
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            gains: string;
+            /**
+             * Gross
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            gross: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Items */
+            items: components["schemas"]["PayrollItemOut"][];
+            /** Job Title */
+            job_title: string | null;
+            /** Matricule */
+            matricule: string;
+            /**
+             * Net
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            net: string;
+            /**
+             * Net Payable
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            net_payable: string;
+            /** Notice */
+            notice: string;
+            /**
+             * Other Deductions
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            other_deductions: string;
+            /**
+             * Period
+             * Format: date
+             */
+            period: string;
+            /** Reconciled */
+            reconciled: boolean;
+            /**
+             * Rts
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            rts: string;
+            /**
+             * Rts Base
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            rts_base: string;
+            /** Rules */
+            rules: components["schemas"]["PayrollFrozenRuleOut"][];
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Run Status
+             * @enum {string}
+             */
+            run_status: "DRAFT" | "FINALIZED" | "CANCELLED";
+            /**
+             * Simulation
+             * @default true
+             * @constant
+             */
+            simulation: true;
+            /**
+             * Vf
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            vf: string;
+            /** Warnings */
+            warnings: ("ENTRY_DURING_MONTH" | "EXIT_DURING_MONTH" | "CONTRACT_PARTIAL_MONTH" | "SEVERAL_CONTRACTS" | "CONTRACT_KIND_UNVERIFIED" | "BELOW_CNSS_FLOOR" | "ITEMS_TO_VALIDATE")[];
+        };
+        /** PayrollSlipRow */
+        PayrollSlipRow: {
+            /**
+             * Advances
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            advances: string;
+            /**
+             * Cnss Employee
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employee: string;
+            /**
+             * Cnss Employer
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employer: string;
+            /**
+             * Employee Id
+             * Format: uuid
+             */
+            employee_id: string;
+            /**
+             * Employer Cost
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            employer_cost: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Gross
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            gross: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Job Title */
+            job_title: string | null;
+            /** Matricule */
+            matricule: string;
+            /**
+             * Net Payable
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            net_payable: string;
+            /**
+             * Other Deductions
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            other_deductions: string;
+            /**
+             * Rts
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            rts: string;
+            /**
+             * Vf
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            vf: string;
+            /** Warnings */
+            warnings: ("ENTRY_DURING_MONTH" | "EXIT_DURING_MONTH" | "CONTRACT_PARTIAL_MONTH" | "SEVERAL_CONTRACTS" | "CONTRACT_KIND_UNVERIFIED" | "BELOW_CNSS_FLOOR" | "ITEMS_TO_VALIDATE")[];
+        };
+        /** PayrollTotalsOut */
+        PayrollTotalsOut: {
+            /**
+             * Absences
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            absences: string;
+            /**
+             * Advances
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            advances: string;
+            /**
+             * Base Salary
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            base_salary: string;
+            /**
+             * Cnss Employee
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employee: string;
+            /**
+             * Cnss Employer
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employer: string;
+            /**
+             * Employer Cost
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            employer_cost: string;
+            /**
+             * Gains
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            gains: string;
+            /**
+             * Gross
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            gross: string;
+            /**
+             * Net
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            net: string;
+            /**
+             * Net Payable
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            net_payable: string;
+            /**
+             * Other Deductions
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            other_deductions: string;
+            /**
+             * Rts
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            rts: string;
+            /** Slips */
+            slips: number;
+            /**
+             * Vf
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            vf: string;
+        };
+        /** PayslipSimulationOut */
+        PayslipSimulationOut: {
+            /**
+             * Cnss Base
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_base: string;
+            /**
+             * Cnss Employee
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employee: string;
+            /**
+             * Cnss Employer
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            cnss_employer: string;
+            /** Disclaimer */
+            disclaimer: string;
+            /**
+             * Employer Cost
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            employer_cost: string;
+            /**
+             * Gross
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            gross: string;
+            /**
+             * Mode
+             * @default simulation
+             * @constant
+             */
+            mode: "simulation";
+            /**
+             * Net
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            net: string;
+            /**
+             * Period
+             * Format: date
+             */
+            period: string;
+            /**
+             * Rts
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            rts: string;
+            /**
+             * Rts Base
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            rts_base: string;
+            /** Rules Used */
+            rules_used: components["schemas"]["RuleRefOut"][];
+            /** Simulation */
+            simulation: boolean;
+            /**
+             * Vf
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            vf: string;
         };
         /** PeriodOut */
         PeriodOut: {
@@ -7057,6 +11613,31 @@ export interface components {
              */
             start_date: string;
         };
+        /** PreparationPackOut */
+        PreparationPackOut: {
+            /** Blockers */
+            blockers: string[];
+            /** Code */
+            code: string;
+            /** Emission Blocked */
+            emission_blocked: boolean;
+            /** Label */
+            label: string;
+            /** Notes */
+            notes: string;
+            /**
+             * Period Kind
+             * @enum {string}
+             */
+            period_kind: "month" | "year" | "on_demand";
+            /**
+             * Preparation Only
+             * @default true
+             */
+            preparation_only: boolean;
+            /** Rule Codes */
+            rule_codes: string[];
+        };
         /** PreviewLine */
         PreviewLine: {
             /**
@@ -7079,10 +11660,142 @@ export interface components {
              */
             debit: string;
         };
+        /** PreviousImportOut */
+        PreviousImportOut: {
+            /**
+             * Confirmed At
+             * Format: date-time
+             */
+            confirmed_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Entries */
+            entries: number;
+        };
+        /** ProfileCreate */
+        ProfileCreate: {
+            config: components["schemas"]["MappingConfig"];
+            /** Name */
+            name: string;
+        };
+        /** ProfileOut */
+        ProfileOut: {
+            config: components["schemas"]["MappingConfig"] | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "journal" | "opening_balance";
+            /** Name */
+            name: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** ProfileUpdate */
+        ProfileUpdate: {
+            config: components["schemas"]["MappingConfig"];
+            /** Expected Version */
+            expected_version: number;
+            /** Name */
+            name: string;
+        };
+        /** ProposalApplied */
+        ProposalApplied: {
+            /**
+             * Entry Id
+             * Format: uuid
+             */
+            entry_id: string;
+        };
+        /** ProposalCheck */
+        ProposalCheck: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /**
+         * ProposalFields
+         * @description Champs proposés (lot 7B) : à vérifier, jamais appliqués sans confirmation.
+         */
+        ProposalFields: {
+            /** Amount */
+            amount: string | null;
+            /** Amount Ht */
+            amount_ht: string | null;
+            /** Amount Vat */
+            amount_vat: string | null;
+            /** Checks */
+            checks: components["schemas"]["ProposalCheck"][];
+            /**
+             * Confidence
+             * @enum {string}
+             */
+            confidence: "high" | "medium" | "low";
+            /** Entry Date */
+            entry_date: string | null;
+            /** Explanation */
+            explanation: string;
+            /** Label */
+            label: string | null;
+            /** Nature Code */
+            nature_code: string | null;
+            /** Operation */
+            operation: ("FACTURE_FOURNISSEUR" | "ACHAT_COMPTANT") | null;
+            /** Reference */
+            reference: string | null;
+            /** Supplier Name */
+            supplier_name: string | null;
+            /** Vat Included */
+            vat_included: boolean;
+        };
+        /** ProposalOut */
+        ProposalOut: {
+            /** Applied At */
+            applied_at: string | null;
+            /**
+             * Attachment Id
+             * Format: uuid
+             */
+            attachment_id: string;
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Error Code */
+            error_code: string | null;
+            /** Model */
+            model: string | null;
+            proposal: components["schemas"]["ProposalFields"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "succeeded" | "failed";
+        };
         /** PurchaseAllocationIn */
         PurchaseAllocationIn: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /**
              * Document Id
              * Format: uuid
@@ -7091,8 +11804,11 @@ export interface components {
         };
         /** PurchaseAllocationOut */
         PurchaseAllocationOut: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /**
              * Document Id
              * Format: uuid
@@ -7110,6 +11826,51 @@ export interface components {
         PurchaseAllocationTargetsIn: {
             /** Allocations */
             allocations: components["schemas"]["PurchaseAllocationIn"][];
+        };
+        /** PurchaseApprovalRuleCreate */
+        PurchaseApprovalRuleCreate: {
+            /** Budget Alert Bp */
+            budget_alert_bp: number;
+            /** Dual Approval Threshold Ttc */
+            dual_approval_threshold_ttc?: string | null;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /** Note */
+            note?: string | null;
+        };
+        /** PurchaseApprovalRuleOut */
+        PurchaseApprovalRuleOut: {
+            /** Budget Alert Bp */
+            budget_alert_bp: number;
+            /** Created At */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Dual Approval Threshold Ttc */
+            dual_approval_threshold_ttc: string | null;
+            /**
+             * Effective From
+             * Format: date
+             */
+            effective_from: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+        };
+        /** PurchaseApprovalRulesOut */
+        PurchaseApprovalRulesOut: {
+            current: components["schemas"]["PurchaseApprovalRuleOut"] | null;
+            /** Default Budget Alert Bp */
+            default_budget_alert_bp: number;
+            /** Items */
+            items: components["schemas"]["PurchaseApprovalRuleOut"][];
         };
         /** PurchaseDocumentCreate */
         PurchaseDocumentCreate: {
@@ -7171,7 +11932,7 @@ export interface components {
             /** Origin Document Id */
             origin_document_id: string | null;
             /** Outstanding Ttc */
-            outstanding_ttc?: number | null;
+            outstanding_ttc?: string | null;
             /**
              * Partner Id
              * Format: uuid
@@ -7192,12 +11953,21 @@ export interface components {
              * @enum {string}
              */
             status: "DRAFT" | "ISSUED" | "CANCELLED";
-            /** Total Ht */
-            total_ht: number;
-            /** Total Tax */
-            total_tax: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ht: string;
+            /**
+             * Total Tax
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_tax: string;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
         };
         /**
          * PurchaseDocumentEntryIn
@@ -7248,7 +12018,7 @@ export interface components {
             /** Origin Document Id */
             origin_document_id: string | null;
             /** Outstanding Ttc */
-            outstanding_ttc?: number | null;
+            outstanding_ttc?: string | null;
             /**
              * Partner Id
              * Format: uuid
@@ -7265,12 +12035,21 @@ export interface components {
              * @enum {string}
              */
             status: "DRAFT" | "ISSUED" | "CANCELLED";
-            /** Total Ht */
-            total_ht: number;
-            /** Total Tax */
-            total_tax: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ht: string;
+            /**
+             * Total Tax
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_tax: string;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
         };
         /**
          * PurchaseDocumentUpdate
@@ -7305,6 +12084,8 @@ export interface components {
         };
         /** PurchaseLineIn */
         PurchaseLineIn: {
+            /** Account Id */
+            account_id?: string | null;
             /**
              * Discount Bp
              * @default 0
@@ -7318,23 +12099,37 @@ export interface components {
             tax_exempt_reason?: string | null;
             /** Tax Rate Id */
             tax_rate_id?: string | null;
-            /** Unit Price Ht */
-            unit_price_ht: number;
+            /**
+             * Unit Price Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            unit_price_ht: string;
         };
         /** PurchaseLineOut */
         PurchaseLineOut: {
+            /** Account Id */
+            account_id: string | null;
             /** Discount Bp */
             discount_bp: number;
             /** Label */
             label: string;
-            /** Line Ht */
-            line_ht: number;
+            /**
+             * Line Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            line_ht: string;
             /** Line No */
             line_no: number;
-            /** Line Tax */
-            line_tax: number;
-            /** Line Ttc */
-            line_ttc: number;
+            /**
+             * Line Tax
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            line_tax: string;
+            /**
+             * Line Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            line_ttc: string;
             /** Quantity */
             quantity: number;
             /** Tax Bp Snapshot */
@@ -7343,8 +12138,331 @@ export interface components {
             tax_exempt_reason: string | null;
             /** Tax Rate Id */
             tax_rate_id: string | null;
-            /** Unit Price Ht */
-            unit_price_ht: number;
+            /**
+             * Unit Price Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            unit_price_ht: string;
+        };
+        /** PurchaseOrderApproveIn */
+        PurchaseOrderApproveIn: {
+            /** Comment */
+            comment?: string | null;
+        };
+        /** PurchaseOrderCreate */
+        PurchaseOrderCreate: {
+            /** Budget Id */
+            budget_id?: string | null;
+            /** Expected On */
+            expected_on?: string | null;
+            /** Lines */
+            lines: components["schemas"]["PurchaseOrderLineIn"][];
+            /** Notes */
+            notes?: string | null;
+            /** Order Date */
+            order_date?: string | null;
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Reference */
+            reference?: string | null;
+        };
+        /** PurchaseOrderDetailOut */
+        PurchaseOrderDetailOut: {
+            /** Budget Id */
+            budget_id: string | null;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Created At */
+            created_at: string;
+            /**
+             * Created By User Id
+             * Format: uuid
+             */
+            created_by_user_id: string;
+            /** Currency */
+            currency: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By User Id */
+            decided_by_user_id: string | null;
+            /** Decision Comment */
+            decision_comment: string | null;
+            /** Display Number */
+            display_number: string | null;
+            /** Expected On */
+            expected_on: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invoiced Count */
+            invoiced_count: number;
+            /**
+             * Invoiced Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            invoiced_ttc: string;
+            /** Invoices */
+            invoices: components["schemas"]["PurchaseOrderInvoiceOut"][];
+            /** Lines */
+            lines: components["schemas"]["PurchaseOrderLineOut"][];
+            /** Notes */
+            notes: string | null;
+            /** Number */
+            number: number | null;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Over Budget */
+            over_budget: boolean;
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Reference */
+            reference: string | null;
+            /** Self Approved */
+            self_approved: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED" | "CANCELLED";
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Submitted By User Id */
+            submitted_by_user_id: string | null;
+            /**
+             * Total Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ht: string;
+            /**
+             * Total Tax
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_tax: string;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
+        };
+        /** PurchaseOrderInvoiceOut */
+        PurchaseOrderInvoiceOut: {
+            /** Created At */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "ISSUED" | "CANCELLED";
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
+        };
+        /** PurchaseOrderInvoicedOut */
+        PurchaseOrderInvoicedOut: {
+            /**
+             * Invoice Id
+             * Format: uuid
+             */
+            invoice_id: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+        };
+        /** PurchaseOrderLineIn */
+        PurchaseOrderLineIn: {
+            /**
+             * Discount Bp
+             * @default 0
+             */
+            discount_bp: number;
+            /** Label */
+            label: string;
+            /** Quantity */
+            quantity: number;
+            /** Tax Exempt Reason */
+            tax_exempt_reason?: string | null;
+            /** Tax Rate Id */
+            tax_rate_id?: string | null;
+            /**
+             * Unit Price Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            unit_price_ht: string;
+        };
+        /** PurchaseOrderLineOut */
+        PurchaseOrderLineOut: {
+            /** Discount Bp */
+            discount_bp: number;
+            /** Label */
+            label: string;
+            /**
+             * Line Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            line_ht: string;
+            /** Line No */
+            line_no: number;
+            /**
+             * Line Tax
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            line_tax: string;
+            /**
+             * Line Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            line_ttc: string;
+            /** Quantity */
+            quantity: number;
+            /** Tax Bp Snapshot */
+            tax_bp_snapshot: number | null;
+            /** Tax Exempt Reason */
+            tax_exempt_reason: string | null;
+            /** Tax Rate Id */
+            tax_rate_id: string | null;
+            /**
+             * Unit Price Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            unit_price_ht: string;
+        };
+        /** PurchaseOrderOut */
+        PurchaseOrderOut: {
+            /** Budget Id */
+            budget_id: string | null;
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /** Created At */
+            created_at: string;
+            /**
+             * Created By User Id
+             * Format: uuid
+             */
+            created_by_user_id: string;
+            /** Currency */
+            currency: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Decided By User Id */
+            decided_by_user_id: string | null;
+            /** Decision Comment */
+            decision_comment: string | null;
+            /** Display Number */
+            display_number: string | null;
+            /** Expected On */
+            expected_on: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invoiced Count */
+            invoiced_count: number;
+            /**
+             * Invoiced Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            invoiced_ttc: string;
+            /** Notes */
+            notes: string | null;
+            /** Number */
+            number: number | null;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Over Budget */
+            over_budget: boolean;
+            /**
+             * Partner Id
+             * Format: uuid
+             */
+            partner_id: string;
+            /** Reference */
+            reference: string | null;
+            /** Self Approved */
+            self_approved: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED" | "CANCELLED";
+            /** Submitted At */
+            submitted_at: string | null;
+            /** Submitted By User Id */
+            submitted_by_user_id: string | null;
+            /**
+             * Total Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ht: string;
+            /**
+             * Total Tax
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_tax: string;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
+        };
+        /** PurchaseOrderReasonIn */
+        PurchaseOrderReasonIn: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * PurchaseOrderUpdate
+         * @description PATCH partiel d'un brouillon ; « lines » remplace toutes les lignes.
+         */
+        PurchaseOrderUpdate: {
+            /** Budget Id */
+            budget_id?: string | null;
+            /** Expected On */
+            expected_on?: string | null;
+            /** Lines */
+            lines?: components["schemas"]["PurchaseOrderLineIn"][] | null;
+            /** Notes */
+            notes?: string | null;
+            /** Order Date */
+            order_date?: string | null;
+            /** Reference */
+            reference?: string | null;
+        };
+        /** PurchaseOrdersOut */
+        PurchaseOrdersOut: {
+            /** Items */
+            items: components["schemas"]["PurchaseOrderOut"][];
+            /** Total */
+            total: number;
         };
         /**
          * PurchasePaymentEntryIn
@@ -7370,7 +12488,7 @@ export interface components {
              */
             allocations: components["schemas"]["PurchaseAllocationIn"][];
             /** Amount */
-            amount?: number | null;
+            amount?: string | null;
             /**
              * Method
              * @enum {string}
@@ -7392,8 +12510,11 @@ export interface components {
         PurchasePaymentOut: {
             /** Allocations */
             allocations: components["schemas"]["PurchaseAllocationOut"][];
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /** Created At */
             created_at: string;
             /** Currency */
@@ -7445,8 +12566,11 @@ export interface components {
          *     contrôlé sous verrou (montant - affectations - remboursements saisis).
          */
         PurchaseRefundIn: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /**
              * Method
              * @enum {string}
@@ -7467,8 +12591,11 @@ export interface components {
          * @description Remboursement reçu d'un fournisseur (lot B-3).
          */
         PurchaseRefundOut: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /** Created At */
             created_at: string;
             /** Currency */
@@ -7496,6 +12623,70 @@ export interface components {
             reference: string | null;
             /** Refunded On */
             refunded_on: string;
+        };
+        /** QuestionIn */
+        QuestionIn: {
+            /** Question */
+            question: string;
+        };
+        /** QuestionOut */
+        QuestionOut: {
+            answer: components["schemas"]["AnswerOut"] | null;
+            /** Completed At */
+            completed_at: string | null;
+            /** Created At */
+            created_at: string;
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Model */
+            model: string | null;
+            /** Question */
+            question: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "succeeded" | "failed" | "expired";
+            /**
+             * Understood As
+             * @description Ce que l'IA a compris (plan), le cas échéant
+             */
+            understood_as: string | null;
+        };
+        /** QuotaDimensionOut */
+        QuotaDimensionOut: {
+            /** Exceeded */
+            exceeded: boolean;
+            /** Limit */
+            limit: number | null;
+            /** Permits Next */
+            permits_next: boolean;
+            /** Remaining */
+            remaining: number | null;
+            /** Used */
+            used: number;
+        };
+        /**
+         * ReadConfig
+         * @description Lecture du fichier : toujours explicite une fois l'étape « fichier » confirmée.
+         */
+        ReadConfig: {
+            /** Delimiter */
+            delimiter?: (";" | "," | "\t" | "|") | null;
+            /** Encoding */
+            encoding?: ("utf-8" | "cp1252" | "cp850" | "utf-16") | null;
+            /** Header Row */
+            header_row: number;
+            /**
+             * Sheet
+             * @default 0
+             */
+            sheet: number;
         };
         /**
          * ReadingOut
@@ -7533,6 +12724,11 @@ export interface components {
         };
         /** ReadingSuggestions */
         ReadingSuggestions: {
+            /**
+             * Accounts
+             * @default []
+             */
+            accounts: string[];
             /** Amounts */
             amounts: string[];
             /** Dates */
@@ -7555,6 +12751,11 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "erreur";
+        };
+        /** ReasonIn */
+        ReasonIn: {
+            /** Reason */
+            reason: string;
         };
         /** ReauthRequest */
         ReauthRequest: {
@@ -7601,8 +12802,11 @@ export interface components {
          *     verrou (montant - affectations - remboursements déjà saisis).
          */
         RefundIn: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /**
              * Method
              * @enum {string}
@@ -7623,8 +12827,11 @@ export interface components {
          * @description Remboursement d'une part du reste non affecté (lot B-3).
          */
         RefundOut: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /** Created At */
             created_at: string;
             /** Currency */
@@ -7680,6 +12887,42 @@ export interface components {
             /** Email Queued */
             email_queued: boolean;
             reminder: components["schemas"]["ReminderOut"];
+        };
+        /** ReminderDraftOut */
+        ReminderDraftOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Days Late */
+            days_late: number;
+            /**
+             * Document Id
+             * Format: uuid
+             */
+            document_id: string;
+            /**
+             * Level
+             * @description Niveau de la prochaine relance
+             */
+            level: number;
+            /**
+             * Message
+             * @description Message rédigé par l'IA, champs remplis par Kora
+             */
+            message: string;
+            /** Number */
+            number: number | null;
+            /**
+             * Outstanding Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            outstanding_ttc: string;
+            /** Partner Name */
+            partner_name: string;
         };
         /**
          * ReminderIn
@@ -7741,6 +12984,12 @@ export interface components {
          *     déclenche le niveau de relance suivant).
          */
         ReminderPolicyIn: {
+            /**
+             * Ai Message
+             * @description Joindre à chaque relance automatique un message rédigé par l'IA, sans chiffre ni menace, envoyé sans relecture (texte standard en cas d'échec).
+             * @default false
+             */
+            ai_message: boolean;
             /** Enabled */
             enabled: boolean;
             /** Offsets Days */
@@ -7754,6 +13003,16 @@ export interface components {
          *     pas).
          */
         ReminderPolicyOut: {
+            /**
+             * Ai Available
+             * @description L'option peut être activée : module « Assistant IA » actif pour le dossier et IA générative ouverte sur le serveur.
+             */
+            ai_available: boolean;
+            /**
+             * Ai Message
+             * @description Chaque relance automatique porte un message rédigé par l'IA (7F3).
+             */
+            ai_message: boolean;
             /** Enabled */
             enabled: boolean;
             /** Offsets Days */
@@ -7789,11 +13048,196 @@ export interface components {
              */
             entry_date: string;
         };
+        /** ReviewAccountOut */
+        ReviewAccountOut: {
+            /** Balance */
+            balance: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Label */
+            label: string;
+            /** Number */
+            number: string;
+        };
+        /** ReviewCommentaryIn */
+        ReviewCommentaryIn: {
+            /** Date From */
+            date_from?: string | null;
+            /** Date To */
+            date_to?: string | null;
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+        };
+        /** ReviewCommentaryOut */
+        ReviewCommentaryOut: {
+            commentary: components["schemas"]["CommentaryOut"] | null;
+            /** Completed At */
+            completed_at: string | null;
+            /** Created At */
+            created_at: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Findings
+             * @description Constats commentés, figés au moment de la demande
+             */
+            findings: components["schemas"]["CommentedFindingOut"][];
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Model */
+            model: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "succeeded" | "failed" | "expired";
+        };
+        /** ReviewEntryOut */
+        ReviewEntryOut: {
+            /** Amount */
+            amount: string;
+            /**
+             * Entry Date
+             * Format: date
+             */
+            entry_date: string;
+            /** Group */
+            group: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Journal Code */
+            journal_code: string;
+            /** Label */
+            label: string;
+            /** Number */
+            number: number | null;
+            /** Reference */
+            reference: string | null;
+            /** Status */
+            status: string;
+        };
+        /** ReviewFindingOut */
+        ReviewFindingOut: {
+            /** Accounts */
+            accounts: components["schemas"]["ReviewAccountOut"][];
+            /** Count */
+            count: number;
+            /** Entries */
+            entries: components["schemas"]["ReviewEntryOut"][];
+            /** Limit */
+            limit: number;
+            rule: components["schemas"]["Rule"];
+            severity: components["schemas"]["Severity"];
+        };
+        /** ReviewOut */
+        ReviewOut: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Findings */
+            findings: components["schemas"]["ReviewFindingOut"][];
+            /**
+             * Fiscal Year Id
+             * Format: uuid
+             */
+            fiscal_year_id: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            settings: components["schemas"]["ReviewSettingsOut"];
+        };
+        /** ReviewSettingsOut */
+        ReviewSettingsOut: {
+            /** Draft Age Days */
+            draft_age_days: number;
+            /** Outlier Factor */
+            outlier_factor: number;
+            /** Outlier Min Entries */
+            outlier_min_entries: number;
+        };
         /**
          * Role
          * @enum {string}
          */
         Role: "SUPER_ADMIN" | "CABINET_ADMIN" | "CABINET_COLLABORATEUR" | "PME_DIRIGEANT" | "PME_COMPTABLE" | "PME_LECTEUR" | "PARTENAIRE_FINANCIER";
+        /**
+         * Rule
+         * @enum {string}
+         */
+        Rule: "duplicate_entries" | "cash_credit_balance" | "supplier_debit_balance" | "customer_credit_balance" | "old_drafts" | "missing_attachment" | "unusual_amount";
+        /** RuleRefOut */
+        RuleRefOut: {
+            /** Article */
+            article: string;
+            /** Code */
+            code: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sourced_official" | "sourced_secondary" | "unverified";
+            /** Url */
+            url: string;
+        };
+        /** RuleReviewOut */
+        RuleReviewOut: {
+            /** Blocker Reason */
+            blocker_reason: string | null;
+            /** Code */
+            code: string;
+            /**
+             * Documentary Source Is Not Approval
+             * @default true
+             */
+            documentary_source_is_not_approval: boolean;
+            /** Label */
+            label: string;
+            /** Reviewed For Emission */
+            reviewed_for_emission: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "sourced_official" | "sourced_secondary" | "unverified";
+            /** Validated By */
+            validated_by: string | null;
+        };
         /**
          * Scenario
          * @enum {string}
@@ -7805,8 +13249,11 @@ export interface components {
          *     strictement positif), note facultative.
          */
         ScheduleLineBody: {
-            /** Expected Amount */
-            expected_amount: number;
+            /**
+             * Expected Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            expected_amount: string;
             /**
              * Expected On
              * Format: date
@@ -7817,8 +13264,11 @@ export interface components {
         };
         /** ScheduleLineOut */
         ScheduleLineOut: {
-            /** Expected Amount */
-            expected_amount: number;
+            /**
+             * Expected Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            expected_amount: string;
             /** Expected On */
             expected_on: string;
             /** Line No */
@@ -7844,16 +13294,25 @@ export interface components {
             document_number: number | null;
             /** Lines */
             lines: components["schemas"]["ScheduleLineOut"][];
-            /** Outstanding Ttc */
-            outstanding_ttc: number;
-            /** Paid Ttc */
-            paid_ttc: number;
+            /**
+             * Outstanding Ttc
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            outstanding_ttc: string;
+            /**
+             * Paid Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            paid_ttc: string;
             /** Planned Remaining */
             planned_remaining: number;
             /** Planned Total */
             planned_total: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
         };
         /** SchedulePeriodOut */
         SchedulePeriodOut: {
@@ -7897,10 +13356,16 @@ export interface components {
             document_number: number;
             /** Lines */
             lines: components["schemas"]["ScheduleLineOut"][];
-            /** Outstanding Ttc */
-            outstanding_ttc: number;
-            /** Paid Ttc */
-            paid_ttc: number;
+            /**
+             * Outstanding Ttc
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            outstanding_ttc: string;
+            /**
+             * Paid Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            paid_ttc: string;
             /**
              * Partner Id
              * Format: uuid
@@ -7912,8 +13377,11 @@ export interface components {
             planned_remaining: number;
             /** Planned Total */
             planned_total: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
         };
         /** SchedulesOut */
         SchedulesOut: {
@@ -7921,6 +13389,147 @@ export interface components {
             as_of: string;
             /** Items */
             items: components["schemas"]["ScheduleSummaryOut"][];
+        };
+        /** ScopeConsumptionOut */
+        ScopeConsumptionOut: {
+            collaborators: components["schemas"]["UsageOut"] | null;
+            dossiers: components["schemas"]["UsageOut"] | null;
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            kind: components["schemas"]["ScopeKind"];
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+        };
+        /** ScopeCreate */
+        ScopeCreate: {
+            /**
+             * Ends On
+             * Format: date
+             * @description Fin exclusive (AAAA-MM-JJ)
+             */
+            ends_on: string;
+            /**
+             * Holder Id
+             * Format: uuid
+             */
+            holder_id: string;
+            kind: components["schemas"]["ScopeKind"];
+            /** Offer Code */
+            offer_code: string;
+            /** Offer Version */
+            offer_version: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+        };
+        /** ScopeDetailOut */
+        ScopeDetailOut: {
+            /** Attached */
+            attached: components["schemas"]["AttachedDossierOut"][];
+            scope: components["schemas"]["ScopeOut"];
+        };
+        /** ScopeEndDateIn */
+        ScopeEndDateIn: {
+            /**
+             * Ends On
+             * Format: date
+             * @description Fin exclusive (AAAA-MM-JJ)
+             */
+            ends_on: string;
+            /** Reason */
+            reason: string;
+        };
+        /** ScopeEventOut */
+        ScopeEventOut: {
+            /** Action */
+            action: string;
+            /** Actor Name */
+            actor_name: string;
+            /** Company Name */
+            company_name: string | null;
+            /** Id */
+            id: number;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Payload */
+            payload: {
+                [key: string]: unknown;
+            };
+            /** Reason */
+            reason: string | null;
+        };
+        /**
+         * ScopeKind
+         * @enum {string}
+         */
+        ScopeKind: "company" | "firm";
+        /** ScopeOfferIn */
+        ScopeOfferIn: {
+            /** Expected Offer Code */
+            expected_offer_code: string;
+            /** Expected Offer Version */
+            expected_offer_version: number;
+            /** Offer Code */
+            offer_code: string;
+            /** Offer Version */
+            offer_version: number;
+            /** Reason */
+            reason: string;
+        };
+        /** ScopeOut */
+        ScopeOut: {
+            collaborators: components["schemas"]["UsageOut"];
+            dossiers: components["schemas"]["UsageOut"];
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Holder Id
+             * Format: uuid
+             */
+            holder_id: string;
+            /** Holder Name */
+            holder_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["ScopeKind"];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "off" | "observe" | "enforce";
+            /** Offer Code */
+            offer_code: string;
+            /** Offer Version */
+            offer_version: number;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "scheduled" | "active" | "expired" | "closed";
         };
         /**
          * Sense
@@ -7933,7 +13542,7 @@ export interface components {
              * Critical Floor Minor
              * @description Seuil critique, unités mineures
              */
-            critical_floor_minor: number;
+            critical_floor_minor: string;
             /**
              * Default Horizon Days
              * @default 90
@@ -7945,7 +13554,7 @@ export interface components {
              * Warning Floor Minor
              * @description Seuil de surveillance (>= seuil critique), NULL pour désactiver
              */
-            warning_floor_minor?: number | null;
+            warning_floor_minor?: string | null;
         };
         /** SettingsOut */
         SettingsOut: {
@@ -7963,6 +13572,130 @@ export interface components {
             default_scenario: "OPTIMISTE" | "NEUTRE" | "PRUDENT";
             /** Warning Floor */
             warning_floor: string | null;
+        };
+        /**
+         * Severity
+         * @enum {string}
+         */
+        Severity: "important" | "attention" | "info";
+        /** SharedFundingPackOut */
+        SharedFundingPackOut: {
+            /** Company Name */
+            company_name: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             */
+            date_to: string;
+            /** Documents */
+            documents: components["schemas"]["FundingDocumentOut"][];
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Generated At
+             * Format: date-time
+             */
+            generated_at: string;
+            /** Recipient */
+            recipient: string;
+        };
+        /**
+         * SimulationOut
+         * @description Aucun contenu du fichier, hormis les codes de comptes et de journaux à associer.
+         */
+        SimulationOut: {
+            /** Accounts */
+            accounts: components["schemas"]["ValueMatchOut"][];
+            /** Blank Rows */
+            blank_rows: number;
+            /** Entries */
+            entries: number;
+            /**
+             * Gap Credit
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            gap_credit: string;
+            /**
+             * Gap Debit
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            gap_debit: string;
+            /**
+             * Ignored Credit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            ignored_credit: string;
+            /**
+             * Ignored Debit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            ignored_debit: string;
+            /** Ignored Rows */
+            ignored_rows: number;
+            /**
+             * Imbalance
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            imbalance: string;
+            /** Issue Count */
+            issue_count: number;
+            /** Issues */
+            issues: components["schemas"]["ImportIssueOut"][];
+            /** Journals */
+            journals: components["schemas"]["ValueMatchOut"][];
+            /** Previous Imports */
+            previous_imports: components["schemas"]["PreviousImportOut"][];
+            /** Ready */
+            ready: boolean;
+            /** Rejected Rows */
+            rejected_rows: number;
+            /**
+             * Source Credit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            source_credit: string;
+            /**
+             * Source Debit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            source_debit: string;
+            /** Source Rows */
+            source_rows: number;
+            /**
+             * Target Credit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            target_credit: string;
+            /**
+             * Target Debit
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            target_debit: string;
+            /** Unbalanced Entries */
+            unbalanced_entries: components["schemas"]["EntryDifferenceOut"][];
+            /** Unreadable Amounts */
+            unreadable_amounts: number;
+            /** Unresolved */
+            unresolved: number;
+            /** Warning Count */
+            warning_count: number;
+            /** Warnings */
+            warnings: components["schemas"]["ImportIssueOut"][];
+        };
+        /** SimulationRequest */
+        SimulationRequest: {
+            config: components["schemas"]["MappingConfig"];
+            opening?: components["schemas"]["OpeningRequest"] | null;
         };
         /** SnapshotOut */
         SnapshotOut: {
@@ -8012,6 +13745,30 @@ export interface components {
              * @enum {string}
              */
             status: "SAIN" | "SOUS_SURVEILLANCE" | "CRITIQUE";
+        };
+        /** SourceColumnOut */
+        SourceColumnOut: {
+            /** Amount Formats */
+            amount_formats: components["schemas"]["AmountFormatOut"][];
+            /** Date Formats */
+            date_formats: ("DD/MM/YYYY" | "MM/DD/YYYY" | "YYYY-MM-DD" | "DD/MM/YY" | "YYYYMMDD" | "DDMMYYYY")[];
+            /** Header */
+            header: string;
+            /** Index */
+            index: number;
+            /** Samples */
+            samples: string[];
+        };
+        /** SourceOut */
+        SourceOut: {
+            /** Article */
+            article: string;
+            /** Page */
+            page: string;
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
         };
         /** StatementLineSet */
         StatementLineSet: {
@@ -8131,8 +13888,11 @@ export interface components {
         TopDebtorOut: {
             /** Max Days Late */
             max_days_late: number;
-            /** Outstanding Ttc */
-            outstanding_ttc: number;
+            /**
+             * Outstanding Ttc
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            outstanding_ttc: string;
             /**
              * Partner Id
              * Format: uuid
@@ -8212,6 +13972,17 @@ export interface components {
             rows: components["schemas"]["BalanceRowOut"][];
             totals: components["schemas"]["BalanceTotals"];
         };
+        /** UsageOut */
+        UsageOut: {
+            /** Exceeded */
+            exceeded: boolean;
+            /** Limit */
+            limit: number | null;
+            /** Remaining */
+            remaining: number | null;
+            /** Used */
+            used: number;
+        };
         /** UserOut */
         UserOut: {
             /** Email */
@@ -8244,6 +14015,49 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /** ValueMarginOut */
+        ValueMarginOut: {
+            /** Code */
+            code: string;
+            /**
+             * Expenses
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            expenses: string;
+            /**
+             * Income
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            income: string;
+            /** Label */
+            label: string;
+            /**
+             * Margin
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            margin: string;
+            /**
+             * Value Id
+             * Format: uuid
+             */
+            value_id: string;
+        };
+        /** ValueMatchOut */
+        ValueMatchOut: {
+            /** Rows */
+            rows: number;
+            /** Source */
+            source: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "exact" | "mapped" | "unresolved";
+            /** Suggestion */
+            suggestion: string | null;
+            /** Target */
+            target: string | null;
         };
         /** VatOut */
         VatOut: {
@@ -8432,8 +14246,11 @@ export interface components {
         };
         /** AllocationOut */
         kora__api__v1__sales__AllocationOut: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /**
              * Document Id
              * Format: uuid
@@ -8444,6 +14261,8 @@ export interface components {
         };
         /** LineIn */
         kora__api__v1__sales__LineIn: {
+            /** Account Id */
+            account_id?: string | null;
             /**
              * Discount Bp
              * @default 0
@@ -8457,23 +14276,37 @@ export interface components {
             tax_exempt_reason?: string | null;
             /** Tax Rate Id */
             tax_rate_id?: string | null;
-            /** Unit Price Ht */
-            unit_price_ht: number;
+            /**
+             * Unit Price Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            unit_price_ht: string;
         };
         /** LineOut */
         kora__api__v1__sales__LineOut: {
+            /** Account Id */
+            account_id: string | null;
             /** Discount Bp */
             discount_bp: number;
             /** Label */
             label: string;
-            /** Line Ht */
-            line_ht: number;
+            /**
+             * Line Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            line_ht: string;
             /** Line No */
             line_no: number;
-            /** Line Tax */
-            line_tax: number;
-            /** Line Ttc */
-            line_ttc: number;
+            /**
+             * Line Tax
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            line_tax: string;
+            /**
+             * Line Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            line_ttc: string;
             /** Quantity */
             quantity: number;
             /** Tax Bp Snapshot */
@@ -8482,8 +14315,11 @@ export interface components {
             tax_exempt_reason: string | null;
             /** Tax Rate Id */
             tax_rate_id: string | null;
-            /** Unit Price Ht */
-            unit_price_ht: number;
+            /**
+             * Unit Price Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            unit_price_ht: string;
         };
         /**
          * PaymentIn
@@ -8500,7 +14336,7 @@ export interface components {
              */
             allocations: components["schemas"]["AllocationIn"][];
             /** Amount */
-            amount?: number | null;
+            amount?: string | null;
             /**
              * Method
              * @enum {string}
@@ -8522,8 +14358,11 @@ export interface components {
         kora__api__v1__sales__PaymentOut: {
             /** Allocations */
             allocations: components["schemas"]["kora__api__v1__sales__AllocationOut"][];
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /** Created At */
             created_at: string;
             /** Currency */
@@ -9723,6 +15562,819 @@ export interface operations {
             };
         };
     };
+    list_import_profiles_api_v1_companies__company_id__accounting_import_assistant_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_import_profile_api_v1_companies__company_id__accounting_import_assistant_profiles_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_import_profile_api_v1_companies__company_id__accounting_import_assistant_profiles__profile_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfileOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_import_profile_api_v1_companies__company_id__accounting_import_assistant_profiles__profile_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_import_mapping_runs_api_v1_companies__company_id__accounting_import_assistant_runs_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappingRunOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    upload_import_source_api_v1_companies__company_id__accounting_import_assistant_sources_post: {
+        parameters: {
+            query: {
+                file_format: "csv" | "xlsx";
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        /** @description Export CSV ou XLSX d'un autre logiciel (10 Mio maximum) */
+        requestBody: {
+            content: {
+                "application/octet-stream": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Content Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    inspect_import_source_api_v1_companies__company_id__accounting_import_assistant_sources__source_id__inspection_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InspectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InspectionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    stage_import_mapping_api_v1_companies__company_id__accounting_import_assistant_sources__source_id__mapping_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MappingRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    simulate_import_source_api_v1_companies__company_id__accounting_import_assistant_sources__source_id__simulation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                source_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SimulationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SimulationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     upload_accounting_import_api_v1_companies__company_id__accounting_imports_post: {
         parameters: {
             query: {
@@ -9934,6 +16586,364 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImportConfirmationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_accounting_import_jobs_api_v1_companies__company_id__accounting_imports__batch_id__jobs_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                batch_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ImportJobOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_accounting_import_job_api_v1_companies__company_id__accounting_imports__batch_id__jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportJobRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJobOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_accounting_import_job_api_v1_companies__company_id__accounting_imports__batch_id__jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+                job_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJobOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    start_accounting_import_post_job_api_v1_companies__company_id__accounting_imports__batch_id__post_job_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportJobOut"];
                 };
             };
             /** @description Unauthorized */
@@ -10391,6 +17401,1244 @@ export interface operations {
             };
         };
     };
+    get_automation_api_v1_companies__company_id__ai_automation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_automation_api_v1_companies__company_id__ai_automation_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutomationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AutomationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_questions_api_v1_companies__company_id__ai_questions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_question_api_v1_companies__company_id__ai_questions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_question_api_v1_companies__company_id__ai_questions__question_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                question_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuestionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_reminder_drafts_api_v1_companies__company_id__ai_reminder_drafts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReminderDraftOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_review_commentary_api_v1_companies__company_id__ai_review_commentaries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewCommentaryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewCommentaryOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    latest_review_commentary_api_v1_companies__company_id__ai_review_commentaries_latest_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewCommentaryOut"] | null;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_analytic_axes_api_v1_companies__company_id__analytics_axes_get: {
+        parameters: {
+            query?: {
+                active_only?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticAxisPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_analytic_axis_api_v1_companies__company_id__analytics_axes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnalyticAxisCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnalyticAxisCreated"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_axis_allocation_api_v1_companies__company_id__analytics_axes__axis_id__lines__line_id__allocation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                axis_id: string;
+                line_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AxisAllocationHistory"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    allocate_line_on_axis_api_v1_companies__company_id__analytics_axes__axis_id__lines__line_id__allocation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                axis_id: string;
+                line_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AxisAllocationRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AxisVersionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    correct_line_on_axis_api_v1_companies__company_id__analytics_axes__axis_id__lines__line_id__allocation_corrections_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                axis_id: string;
+                line_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AxisCorrectionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AxisVersionOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_axis_report_api_v1_companies__company_id__analytics_axes__axis_id__report_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+                date_from?: string | null;
+                date_to?: string | null;
+                /** @description Valeurs de l'axe ; toutes sinon */
+                value_id?: string[] | null;
+            };
+            header?: never;
+            path: {
+                axis_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AxisReportOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_axis_templates_api_v1_companies__company_id__analytics_axes__axis_id__templates_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                axis_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AxisTemplatePage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_axis_template_api_v1_companies__company_id__analytics_axes__axis_id__templates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                axis_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AxisTemplateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AxisResourceCreated"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_axis_values_api_v1_companies__company_id__analytics_axes__axis_id__values_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                axis_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_AxisValueOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_axis_value_api_v1_companies__company_id__analytics_axes__axis_id__values_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                axis_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AxisValueCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AxisResourceCreated"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_analytic_centers_api_v1_companies__company_id__analytics_centers_get: {
         parameters: {
             query?: {
@@ -10530,6 +18778,8 @@ export interface operations {
             query: {
                 fiscal_year_id: string;
                 pending_only?: boolean;
+                /** @description Statut de ventilation sur cet axe ; par centre si absent */
+                axis_id?: string | null;
                 limit?: number;
                 offset?: number;
             };
@@ -10856,6 +19106,78 @@ export interface operations {
             };
         };
     };
+    archive_company_api_v1_companies__company_id__archive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchiveStateOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     remove_attachment_api_v1_companies__company_id__attachments__attachment_id__delete: {
         parameters: {
             query?: never;
@@ -10875,6 +19197,235 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_proposal_api_v1_companies__company_id__attachments__attachment_id__ai_proposal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_proposal_api_v1_companies__company_id__attachments__attachment_id__ai_proposal_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Proposition déjà faite ou en cours */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    apply_proposal_api_v1_companies__company_id__attachments__attachment_id__ai_proposal_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuidedIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalApplied"];
+                };
             };
             /** @description Unauthorized */
             401: {
@@ -11422,6 +19973,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["BudgetCreated"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_budget_dimensions_api_v1_companies__company_id__budgets_dimensions_get: {
+        parameters: {
+            query?: {
+                kind?: components["schemas"]["BudgetDimensionKind"] | null;
+                active_only?: boolean;
+                limit?: number;
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDimensionPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_budget_dimension_api_v1_companies__company_id__budgets_dimensions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BudgetDimensionCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetDimensionCreated"];
                 };
             };
             /** @description Unauthorized */
@@ -12175,6 +20862,65 @@ export interface operations {
             };
         };
     };
+    company_commercial_usage_api_v1_companies__company_id__commercial_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyUsageOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_dashboard_api_v1_companies__company_id__dashboard_get: {
         parameters: {
             query?: {
@@ -12879,12 +21625,374 @@ export interface operations {
             };
         };
     };
+    list_export_jobs_api_v1_companies__company_id__export_jobs_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ExportJobOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_export_job_api_v1_companies__company_id__export_jobs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportJobCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportJobOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_export_job_api_v1_companies__company_id__export_jobs__job_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportJobOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_export_job_api_v1_companies__company_id__export_jobs__job_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                job_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichier exporté */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     export_analytic_api_v1_companies__company_id__exports_analytic_get: {
         parameters: {
             query: {
                 fiscal_year_id: string;
                 /** @description pdf ou xlsx */
                 format: "pdf" | "xlsx";
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Fichier exporté */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_analytic_axis_api_v1_companies__company_id__exports_analytic_axis_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+                axis_id: string;
+                /** @description pdf ou xlsx */
+                format: "pdf" | "xlsx";
+                date_from?: string | null;
+                date_to?: string | null;
+                /** @description Valeurs de l'axe ; toutes sinon */
+                value_id?: string[] | null;
             };
             header?: never;
             path: {
@@ -13535,6 +22643,68 @@ export interface operations {
             };
         };
     };
+    financial_indicators_api_v1_companies__company_id__financial_statements_indicators_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+                date_to?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinancialIndicatorsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_fiscal_years_api_v1_companies__company_id__fiscal_years_get: {
         parameters: {
             query?: never;
@@ -13937,6 +23107,520 @@ export interface operations {
             };
         };
     };
+    get_fiscal_calendar_api_v1_companies__company_id__fiscal_calendar_get: {
+        parameters: {
+            query: {
+                /** @description Année civile */
+                year: number;
+                /** @description Mois civil (1–12) */
+                month: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalCalendarOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_fiscal_preparations_api_v1_companies__company_id__fiscal_preparations_get: {
+        parameters: {
+            query: {
+                /** @description Date d'effet */
+                on: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalPreparationsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_fiscal_rule_reviews_api_v1_companies__company_id__fiscal_rule_reviews_get: {
+        parameters: {
+            query: {
+                /** @description Date d'effet */
+                on: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalRuleReviewsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_fiscal_rules_api_v1_companies__company_id__fiscal_rules_get: {
+        parameters: {
+            query: {
+                /** @description Date d'effet */
+                on: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalRulesOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_corporate_tax_api_v1_companies__company_id__fiscal_simulate_corporate_tax_get: {
+        parameters: {
+            query: {
+                /** @description Montant entier en GNF */
+                profit: number;
+                /** @description Catégorie d'IS (art. 229) */
+                category: "IS_TAUX_TELECOM_BANQUE_ASSURANCE_PETROLE" | "IS_TAUX_MINIER" | "IS_TAUX_AUTRES";
+                /** @description Date d'effet */
+                on: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AmountSimulationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_minimum_tax_api_v1_companies__company_id__fiscal_simulate_minimum_tax_get: {
+        parameters: {
+            query: {
+                /** @description Montant entier en GNF */
+                prior_turnover: number;
+                /** @description Taille pour plafonds IMF (art. 244) */
+                size: "moyenne" | "grande";
+                /** @description Date d'effet */
+                on: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AmountSimulationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_payslip_api_v1_companies__company_id__fiscal_simulate_payslip_get: {
+        parameters: {
+            query: {
+                /** @description Montant entier en GNF */
+                gross: number;
+                /** @description Date d'effet */
+                on: string;
+                /** @description Appliquer le plancher CNSS (portée non établie) */
+                apply_cnss_floor?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayslipSimulationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    simulate_vat_api_v1_companies__company_id__fiscal_simulate_vat_get: {
+        parameters: {
+            query: {
+                /** @description Montant entier en GNF */
+                base: number;
+                /** @description Date d'effet */
+                on: string;
+                /** @description Taux zéro (export / transport international) */
+                zero_rated?: boolean;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AmountSimulationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_fixed_assets_api_v1_companies__company_id__fixed_assets_get: {
         parameters: {
             query?: {
@@ -14130,6 +23814,152 @@ export interface operations {
             };
         };
     };
+    disposal_preview_api_v1_companies__company_id__fixed_assets__asset_id__disposal_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisposalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisposalProposalOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_disposal_proposal_api_v1_companies__company_id__fixed_assets__asset_id__disposal_proposals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                asset_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisposalIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DisposalProposalOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     fixed_asset_schedule_api_v1_companies__company_id__fixed_assets__asset_id__schedule_get: {
         parameters: {
             query?: never;
@@ -14186,6 +24016,502 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_links_api_v1_companies__company_id__funding_links_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FundingLinkSummaryOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_accesses_api_v1_companies__company_id__funding_links__link_id__accesses_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                link_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FundingAccessOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    revoke_link_api_v1_companies__company_id__funding_links__link_id__revoke_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                link_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundingLinkOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_packs_api_v1_companies__company_id__funding_packs_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_FundingPackOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_pack_api_v1_companies__company_id__funding_packs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FundingPackCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundingPackOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    read_document_api_v1_companies__company_id__funding_packs__pack_id__documents__kind__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pack_id: string;
+                kind: components["schemas"]["FundingDocumentKind"];
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Document du dossier de financement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_link_api_v1_companies__company_id__funding_packs__pack_id__links_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                pack_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FundingLinkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FundingLinkCreatedOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };
@@ -14386,6 +24712,189 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    company_integrity_api_v1_companies__company_id__integrity_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrityOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    integrity_history_api_v1_companies__company_id__integrity_runs_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrityRunOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    integrity_run_now_api_v1_companies__company_id__integrity_runs_post: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrityRunOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -15784,6 +26293,50 @@ export interface operations {
             };
         };
     };
+    payables_kpis_api_v1_companies__company_id__payables_kpis_get: {
+        parameters: {
+            query?: {
+                as_of?: string | null;
+                lookback_days?: number | null;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayablesKpisOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     delete_payment_refund_api_v1_companies__company_id__payment_refunds__refund_id__delete: {
         parameters: {
             query?: never;
@@ -16394,6 +26947,2120 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RefundOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_employees_api_v1_companies__company_id__payroll_employees_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PayrollEmployeeRow_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_employee_api_v1_companies__company_id__payroll_employees_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollEmployeeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollCreatedOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_employee_api_v1_companies__company_id__payroll_employees__employee_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollEmployeeDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_employee_api_v1_companies__company_id__payroll_employees__employee_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollEmployeeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollEmployeeDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_contract_api_v1_companies__company_id__payroll_employees__employee_id__contracts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollContractIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollCreatedOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    end_contract_api_v1_companies__company_id__payroll_employees__employee_id__contracts__contract_id__end_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                employee_id: string;
+                contract_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollContractEndIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollEmployeeDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_payslip_api_v1_companies__company_id__payroll_payslips__slip_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slip_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSlipDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_payslip_api_v1_companies__company_id__payroll_payslips__slip_id__export_get: {
+        parameters: {
+            query?: {
+                format?: "pdf";
+            };
+            header?: never;
+            path: {
+                slip_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Document simulé, non réglementaire */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    add_item_api_v1_companies__company_id__payroll_payslips__slip_id__items_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slip_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollItemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSlipDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    remove_item_api_v1_companies__company_id__payroll_payslips__slip_id__items__item_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slip_id: string;
+                item_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollSlipDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_companies__company_id__payroll_runs_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PayrollRunRow_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_run_api_v1_companies__company_id__payroll_runs_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRunCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollCreatedOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_run_api_v1_companies__company_id__payroll_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRunDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_run_api_v1_companies__company_id__payroll_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRunCancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRunDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    entry_proposal_api_v1_companies__company_id__payroll_runs__run_id__entry_proposal_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollProposalOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    finalize_run_api_v1_companies__company_id__payroll_runs__run_id__finalize_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayrollRunFinalizeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRunDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    export_journal_api_v1_companies__company_id__payroll_runs__run_id__journal_export_get: {
+        parameters: {
+            query: {
+                format: "pdf" | "xlsx";
+            };
+            header?: never;
+            path: {
+                run_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Document simulé, non réglementaire */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_payslips_api_v1_companies__company_id__payroll_runs__run_id__payslips_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_PayrollSlipRow_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recalculate_run_api_v1_companies__company_id__payroll_runs__run_id__recalculate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PayrollRunDetail"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_rules_api_v1_companies__company_id__purchase_approval_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseApprovalRulesOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_rule_api_v1_companies__company_id__purchase_approval_rules_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseApprovalRuleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseApprovalRuleOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_commitments_api_v1_companies__company_id__purchase_budget_commitments_get: {
+        parameters: {
+            query?: {
+                fiscal_year_id?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BudgetCommitmentsOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_orders_api_v1_companies__company_id__purchase_orders_get: {
+        parameters: {
+            query?: {
+                status?: ("DRAFT" | "SUBMITTED" | "APPROVED" | "REJECTED" | "CANCELLED") | null;
+                partner_id?: string | null;
+                q?: string | null;
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrdersOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_order_api_v1_companies__company_id__purchase_orders_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_order_api_v1_companies__company_id__purchase_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderDetailOut"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_order_api_v1_companies__company_id__purchase_orders__order_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    update_order_api_v1_companies__company_id__purchase_orders__order_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    approve_order_api_v1_companies__company_id__purchase_orders__order_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderApproveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    cancel_order_api_v1_companies__company_id__purchase_orders__order_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    invoice_order_api_v1_companies__company_id__purchase_orders__order_id__invoice_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderInvoicedOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    reject_order_api_v1_companies__company_id__purchase_orders__order_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PurchaseOrderReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    submit_order_api_v1_companies__company_id__purchase_orders__order_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseOrderDetailOut"];
                 };
             };
             /** @description Unauthorized */
@@ -17621,6 +30288,78 @@ export interface operations {
             };
         };
     };
+    reactivate_company_api_v1_companies__company_id__reactivation_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArchiveStateOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     receivables_aging_api_v1_companies__company_id__receivables_aging_get: {
         parameters: {
             query?: {
@@ -18153,6 +30892,69 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    company_review_api_v1_companies__company_id__review_get: {
+        parameters: {
+            query: {
+                fiscal_year_id: string;
+                date_from?: string | null;
+                date_to?: string | null;
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -19879,6 +32681,68 @@ export interface operations {
             };
         };
     };
+    counterpart_suggestions_api_v1_companies__company_id__treasury_counterpart_suggestions_get: {
+        parameters: {
+            query: {
+                label: string;
+                kind: "DEPOT" | "RETRAIT" | "FRAIS";
+            };
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CounterpartSuggestionsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     delete_statement_api_v1_companies__company_id__treasury_statements__statement_id__delete: {
         parameters: {
             query?: never;
@@ -19946,6 +32810,162 @@ export interface operations {
             };
         };
     };
+    get_categorization_api_v1_companies__company_id__treasury_statements__statement_id__ai_categorization_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statement_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorizationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    request_categorization_api_v1_companies__company_id__treasury_statements__statement_id__ai_categorization_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statement_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Catégorisation déjà faite ou en cours */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorizationOut"];
+                };
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorizationOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     list_statement_lines_api_v1_companies__company_id__treasury_statements__statement_id__lines_get: {
         parameters: {
             query?: {
@@ -19993,6 +33013,80 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    apply_categorization_api_v1_companies__company_id__treasury_statements__statement_id__lines__line_id__ai_apply_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                statement_id: string;
+                line_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryApply"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatementLineSet"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -20874,6 +33968,64 @@ export interface operations {
             };
         };
     };
+    firm_commercial_usage_api_v1_firms__firm_id__commercial_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                firm_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FirmUsageOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_firm_members_api_v1_firms__firm_id__members_get: {
         parameters: {
             query?: never;
@@ -21136,6 +34288,127 @@ export interface operations {
             };
             /** @description Unprocessable Content */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    consult_api_v1_funding_shares_consult_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FundingShareRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SharedFundingPackOut"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    download_api_v1_funding_shares_download_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FundingShareDownloadRequest"];
+            };
+        };
+        responses: {
+            /** @description Document du dossier de financement */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/pdf": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -21837,6 +35110,783 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    platform_commercial_holders_api_v1_platform_commercial_holders_get: {
+        parameters: {
+            query: {
+                kind: components["schemas"]["ScopeKind"];
+                /** @description Filtre sur le nom */
+                q?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamedOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_commercial_offers_api_v1_platform_commercial_offers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    platform_commercial_scopes_api_v1_platform_commercial_scopes_get: {
+        parameters: {
+            query?: {
+                /** @description Seulement les périmètres au-dessus de leur plafond de dossiers */
+                exceeded_only?: boolean;
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ScopeOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_open_scope_api_v1_platform_commercial_scopes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScopeCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScopeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    platform_commercial_scope_api_v1_platform_commercial_scopes__scope_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScopeDetailOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_scope_candidates_api_v1_platform_commercial_scopes__scope_id__candidates_get: {
+        parameters: {
+            query?: {
+                /** @description Filtre sur le nom */
+                q?: string;
+            };
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamedOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_close_scope_api_v1_platform_commercial_scopes__scope_id__closure_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScopeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    platform_attach_dossier_api_v1_platform_commercial_scopes__scope_id__dossiers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScopeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    platform_detach_dossier_api_v1_platform_commercial_scopes__scope_id__dossiers__dossier_id__detachment_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+                dossier_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReasonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScopeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    platform_scope_end_date_api_v1_platform_commercial_scopes__scope_id__end_date_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScopeEndDateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScopeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    platform_scope_events_api_v1_platform_commercial_scopes__scope_id__events_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+            };
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_ScopeEventOut_"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_scope_offer_api_v1_platform_commercial_scopes__scope_id__offer_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                scope_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScopeOfferIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScopeOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -22572,6 +36622,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    platform_client_quota_usage_api_v1_platform_module_clients__client_id__quota_usage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CommercialQuotaUsageOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

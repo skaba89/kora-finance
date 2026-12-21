@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 
+import { integerAmountInput } from "@/lib/amounts";
 import { api } from "@/lib/api/server";
 import { actionDictionary, failure } from "@/lib/actions/support";
 import { SCENARIOS, type ForecastScenario } from "@/lib/cashflow";
@@ -20,10 +21,14 @@ export async function updateCashflowSettingsAction(
   _: ActionState,
   formData: FormData,
 ): Promise<ActionState> {
-  const critical = Number(formData.get("critical_floor_minor"));
+  // Chiffres seuls (ni exposant, ni hexadécimal, ni signe) : `Number()` acceptait
+  // « 1e3 » ou « 0x10 ». Seuil critique vide = 0, comme auparavant.
+  const criticalRaw = formData.get("critical_floor_minor");
+  const critical =
+    typeof criticalRaw === "string" && criticalRaw.trim() !== "" ? integerAmountInput(criticalRaw) : 0;
   const warningRaw = formData.get("warning_floor_minor");
   const warning =
-    typeof warningRaw === "string" && warningRaw.trim() !== "" ? Number(warningRaw) : null;
+    typeof warningRaw === "string" && warningRaw.trim() !== "" ? integerAmountInput(warningRaw) : null;
   const horizon = Number(formData.get("default_horizon_days"));
   const scenarioRaw = formData.get("default_scenario");
   const scenario =
@@ -59,8 +64,8 @@ export async function updateCashflowSettingsAction(
     {
       params: { path: { company_id: companyId } },
       body: {
-        critical_floor_minor: critical,
-        warning_floor_minor: warning,
+        critical_floor_minor: String(critical),
+        warning_floor_minor: warning === null ? null : String(warning),
         default_horizon_days: horizon,
         default_scenario: scenario,
       },
