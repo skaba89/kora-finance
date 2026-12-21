@@ -77,10 +77,9 @@ async function Steering({ companyId, fiscalYearId, base, currency, locale, capab
     canEntries ? client.GET("/api/v1/companies/{company_id}/financial-statements/indicators", { params: { path, query: { fiscal_year_id: fiscalYearId } } }) : null,
   ]);
   const own = assets?.data?.find(row => row.currency === currency);
-  // R-13-4 : cette route renvoie encore des montants en nombres JSON. Au-delà de 2^53
-  // la valeur reçue n'est plus exacte : l'indicateur est alors masqué, jamais faux.
-  const kpis = collections?.data;
-  const exact = kpis && [kpis.outstanding_ttc, kpis.overdue_ttc, kpis.billed_ttc].every(Number.isSafeInteger) ? kpis : null;
+  // R-13-4 levé par P02b : les montants de recouvrement arrivent en chaînes de chiffres
+  // (type Money), donc exacts quelle que soit leur taille.
+  const exact = collections?.data ?? null;
   const items = steeringItems({
     base,
     english: locale === "en",
@@ -94,10 +93,10 @@ async function Steering({ companyId, fiscalYearId, base, currency, locale, capab
       ? {
         dsoDays: exact.dso_days,
         lookbackDays: exact.lookback_days,
-        outstanding: String(exact.outstanding_ttc),
-        overdue: String(exact.overdue_ttc),
+        outstanding: exact.outstanding_ttc,
+        overdue: exact.overdue_ttc,
         overdueShareBp: exact.overdue_share_bp,
-        billed: String(exact.billed_ttc),
+        billed: exact.billed_ttc,
         format: amount => formatMoney(amount, currency, locale),
       }
       : null,
