@@ -22,15 +22,25 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import date
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, WithJsonSchema
 
 from kora.ai import suggestions
 
 # Texte reconnu envoyé au plus (caractères) : une pièce tient largement dedans.
 MAX_TEXT_CHARS = 12_000
 MAX_AMOUNT_DIGITS = 15
+
+
+def _bounded(max_length: int, **extra: Any) -> Any:
+    """Chaîne bornée dans le schéma JSON seulement (v2).
+
+    La borne est transmise au modèle (le moteur local l'impose par grammaire) mais
+    n'est pas revalidée ici : une réponse plus longue est tronquée par `_clean`, comme
+    avant, plutôt que refusée.
+    """
+    return WithJsonSchema({"type": "string", "maxLength": max_length, **extra})
 
 
 class PieceExtraction(BaseModel):
@@ -43,19 +53,31 @@ class PieceExtraction(BaseModel):
             "not_an_expense : vente, relevé, devis, ou document illisible."
         )
     )
-    supplier_name: str | None = Field(description="Nom du fournisseur tel qu'écrit, ou null.")
-    document_number: str | None = Field(description="Numéro de la facture ou du reçu, ou null.")
-    document_date: str | None = Field(description="Date du document au format AAAA-MM-JJ.")
-    total_ttc: str | None = Field(
+    supplier_name: Annotated[str, _bounded(120)] | None = Field(
+        description="Nom du fournisseur tel qu'écrit, ou null."
+    )
+    document_number: Annotated[str, _bounded(60)] | None = Field(
+        description="Numéro de la facture ou du reçu, ou null."
+    )
+    document_date: Annotated[str, _bounded(10, format="date")] | None = Field(
+        description="Date du document au format AAAA-MM-JJ."
+    )
+    total_ttc: Annotated[str, _bounded(32)] | None = Field(
         description="Total à payer TTC, recopié du texte, chiffres seulement, ou null."
     )
-    total_ht: str | None = Field(description="Total hors taxes si écrit, sinon null.")
-    total_vat: str | None = Field(description="Montant de TVA si écrit, sinon null.")
-    nature_code: str | None = Field(
+    total_ht: Annotated[str, _bounded(32)] | None = Field(
+        description="Total hors taxes si écrit, sinon null."
+    )
+    total_vat: Annotated[str, _bounded(32)] | None = Field(
+        description="Montant de TVA si écrit, sinon null."
+    )
+    nature_code: Annotated[str, _bounded(64)] | None = Field(
         description="Code de la nature de dépense choisie dans la liste fournie, ou null."
     )
     confidence: Literal["high", "medium", "low"]
-    explanation: str = Field(description="Une ou deux phrases en français : ce qui a été lu.")
+    explanation: Annotated[str, _bounded(300)] = Field(
+        description="Une ou deux phrases courtes en français : ce qui a été lu."
+    )
 
 
 @dataclass(frozen=True)

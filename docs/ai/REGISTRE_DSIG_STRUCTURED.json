@@ -3,11 +3,11 @@
   "schemas": [
     {
       "id": "kora.piece_extraction",
-      "version": 1,
+      "version": 2,
       "tenants": [
         "kora-finance"
       ],
-      "schema_sha256": "8fc97ef5730760eabc97014029d0aa8cbd3ea9b1d5d1b247947d00337f448142",
+      "schema_sha256": "cd5cfa41c5c1aec7dd52b010a6c67b0f86a6d0f184d9e2a9854811e517ad0ac9",
       "instructions_sha256": "ba9ce658c671d927cd5cbd621b7eca6ae3e5c374b2769985bccc35f8a23643e5",
       "max_tokens": 1024
     },

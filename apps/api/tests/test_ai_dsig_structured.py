@@ -20,6 +20,8 @@ from pydantic import SecretStr
 from kora.ai import claude, drafting, dsig_manifest, dsig_structured, provider
 from kora.core.config import Settings, get_settings
 
+PIECE_ID, PIECE_VERSION = dsig_structured.SCHEMAS["kora.ai.drafting.PieceExtraction"]
+
 KEY = "kora-test-cle-dsig-structured-" + "s" * 32
 READING_KEY = "kora-test-cle-lecture-" + "l" * 32
 VALUE = {
@@ -47,8 +49,8 @@ class Gateway:
     def ok(self, data: dict[str, Any] | None = None, **overrides: Any) -> None:
         body = {
             "model": "qwen3:4b-q4_K_M",
-            "schema_id": "kora.piece_extraction",
-            "schema_version": 1,
+            "schema_id": PIECE_ID,
+            "schema_version": PIECE_VERSION,
             "data": VALUE if data is None else data,
             "request_id": "req-1",
             "usage": {"prompt_tokens": 400, "completion_tokens": 80, "duration_ms": 9000},
@@ -127,8 +129,7 @@ def test_appel_reussi_envoie_le_contrat_et_la_cle_dediee(gateway: Gateway) -> No
     assert path == "/v1/structured"
     # Clé dédiée au scope `structured`, jamais la clé de lecture des pièces.
     assert headers["Authorization"] == f"Bearer {KEY}"
-    assert body["schema_id"] == "kora.piece_extraction"
-    assert body["schema_version"] == 1
+    assert (body["schema_id"], body["schema_version"]) == ("kora.piece_extraction", 2)
     assert body["instructions"] == drafting.SYSTEM
     assert body["messages"] == [{"role": "user", "content": "Ticket 150 000 GNF"}]
     # Plafond Kora (1024 par défaut) appliqué à la demande historique de 4096.
@@ -191,7 +192,7 @@ def test_redirection_non_suivie(gateway: Gateway) -> None:
     "overrides",
     [
         {"schema_id": "kora.autre"},
-        {"schema_version": 2},
+        {"schema_version": PIECE_VERSION + 1},
         {"model": ""},
         {"usage": {"prompt_tokens": "400", "completion_tokens": 80}},
     ],

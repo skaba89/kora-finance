@@ -36,7 +36,7 @@ logger = logging.getLogger(__name__)
 # Toute modification du schéma OU de la consigne exige une nouvelle version, l'entrée
 # correspondante du registre de la passerelle et la mise à jour du manifeste.
 SCHEMAS: dict[str, tuple[str, int]] = {
-    "kora.ai.drafting.PieceExtraction": ("kora.piece_extraction", 1),
+    "kora.ai.drafting.PieceExtraction": ("kora.piece_extraction", 2),
     "kora.ai.categorizing.StatementCategories": ("kora.statement_categories", 1),
     "kora.ai.questions.QuestionPlan": ("kora.question_plan", 1),
     "kora.ai.review_commentary.ReviewCommentary": ("kora.review_commentary", 1),
