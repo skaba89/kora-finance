@@ -22,7 +22,7 @@ from sqlalchemy import select, tuple_
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
-from kora.ai import automation, claude, reminder_drafting
+from kora.ai import automation, claude, provider, reminder_drafting
 from kora.ai.proposals import reserve
 from kora.audit.service import record_event
 from kora.core.errors import KoraError
@@ -93,7 +93,7 @@ def prepare(session: Session, company_id: uuid.UUID, today: date) -> int:
     ]
     session.rollback()  # rien n'est verrouillé pendant l'appel externe
     try:
-        result = claude.structured(
+        result = provider.structured(
             system=reminder_drafting.SYSTEM,
             user=reminder_drafting.user_prompt(cases),
             schema=reminder_drafting.ReminderDrafts,

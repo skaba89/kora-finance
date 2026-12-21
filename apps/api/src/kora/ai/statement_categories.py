@@ -23,7 +23,7 @@ from datetime import timedelta
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from kora.ai import categorizing, claude
+from kora.ai import categorizing, claude, provider
 from kora.ai.proposals import disabled, reserve
 from kora.audit.service import record_event
 from kora.core.config import get_settings
@@ -110,7 +110,7 @@ def request(
     statement_id: uuid.UUID,
 ) -> Requested:
     settings = get_settings()
-    if not settings.ai_claude_enabled:
+    if not provider.enabled(settings):
         raise disabled()
     require_enabled_module(session, company_id, Module.AI)
     statement = _statement(session, company_id, statement_id)
@@ -251,7 +251,7 @@ def perform(session: Session, row_id: uuid.UUID) -> None:
         session.rollback()
         return
     company_id, statement_id = row.tenant_id, row.statement_id
-    if not settings.ai_claude_enabled or settings.anthropic_api_key is None:
+    if not provider.ready(settings):
         session.rollback()
         _finish(session, row_id, error_code="disabled")
         return
@@ -267,7 +267,7 @@ def perform(session: Session, row_id: uuid.UUID) -> None:
         _finish(session, row_id, lines_sent=0, error_code="no_account")
         return
     try:
-        result = claude.structured(
+        result = provider.structured(
             system=categorizing.SYSTEM,
             user=categorizing.user_prompt(lines, accounts, currency),
             schema=categorizing.StatementCategories,

@@ -10,7 +10,7 @@ from datetime import datetime
 from fastapi import APIRouter
 from pydantic import BaseModel, Field
 
-from kora.ai import automation
+from kora.ai import automation, provider
 from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Money, RequestBody
 from kora.auth.deps import Ctx, DbSession
 from kora.core.config import get_settings
@@ -59,7 +59,7 @@ def _out(db: DbSession, company_id: uuid.UUID, settings: automation.Settings) ->
         availability=AutomationAvailability(
             module_enabled=modules[Module.AI] == ModuleStatus.ENABLED,
             reading_service=server.ai_reading_enabled,
-            claude_service=server.ai_claude_enabled,
+            claude_service=provider.enabled(server),
         ),
     )
 

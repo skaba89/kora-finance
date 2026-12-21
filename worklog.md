@@ -3,6 +3,24 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-21 — A02 : moteur des sorties structurées (DSIG local ou Claude)
+
+- `kora/ai/provider.py` : point d'entrée unique des lots 7B à 7F, même signature et mêmes
+  codes d'erreur que `claude.structured()`. `KORA_AI_STRUCTURED_PROVIDER` = `claude`
+  (défaut, inchangé), `dsig` (modèle local, aucun appel externe) ou `disabled`
+  (coupe-circuit global). Les gardes `ai_claude_enabled` passent par `provider.enabled`
+  et `provider.ready`.
+- `kora/ai/dsig_structured.py` : client de `POST /v1/structured` (PR DSIG #203, brouillon) :
+  clé dédiée `KORA_AI_DSIG_STRUCTURED_KEY`, schémas fermés, aucune redirection suivie,
+  texte trop long refusé (`too_long`, jamais coupé), réponse revalidée par Pydantic,
+  un seul réessai sur 429 court, disjoncteur (3 pannes → 60 s), plafond de 1 024 jetons.
+- `docs/ai/REGISTRE_DSIG_STRUCTURED.json` (`make ai-dsig-registry`) : empreintes des 5
+  schémas et consignes à faire enregistrer par l'opérateur DSIG ; un test bloque toute
+  modification de schéma ou de consigne sans nouvelle version.
+- Tests : `tests/test_ai_dsig_structured.py` (42 cas, passerelle simulée par un serveur
+  HTTP local). Reste : fusion de la PR DSIG, qualification d'un modèle (A11), essai réel
+  sur pile isolée ; rien n'est activé.
+
 ## 2026-12-19 — F05d : marge commerciale et BFR dans le pilotage
 
 - Nouvelle route en lecture `GET /financial-statements/indicators` (`entries:read`) :

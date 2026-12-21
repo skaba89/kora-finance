@@ -24,7 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from kora.accounting import reports, review
-from kora.ai import automation, claude, review_commentary
+from kora.ai import automation, claude, provider, review_commentary
 from kora.ai.proposals import disabled, reserve
 from kora.audit.service import record_event
 from kora.core.config import get_settings
@@ -111,7 +111,7 @@ def request(
     date_to: date | None,
 ) -> Requested:
     settings = get_settings()
-    if not settings.ai_claude_enabled:
+    if not provider.enabled(settings):
         raise disabled()
     require_enabled_module(session, company_id, Module.AI)
     period = reports.resolve_period(session, company_id, fiscal_year_id, date_from, date_to)
@@ -197,11 +197,11 @@ def perform(session: Session, commentary_id: uuid.UUID) -> None:
         return
     snapshot = review_commentary.ReviewContext.of(row.review)
     session.rollback()  # rien n'est verrouillé pendant l'appel externe
-    if not settings.ai_claude_enabled or settings.anthropic_api_key is None:
+    if not provider.ready(settings):
         _finish(session, commentary_id, error_code="disabled")
         return
     try:
-        result = claude.structured(
+        result = provider.structured(
             system=review_commentary.SYSTEM,
             user=review_commentary.user_prompt(snapshot),
             schema=review_commentary.ReviewCommentary,
