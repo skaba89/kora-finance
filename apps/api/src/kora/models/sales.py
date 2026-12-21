@@ -18,7 +18,7 @@ l'écriture validée au document via `entry_id` (NULL tant que non comptabilisé
 
 import uuid
 from datetime import date, datetime
-from decimal import ROUND_HALF_UP, Decimal
+from decimal import ROUND_HALF_UP, Decimal, localcontext
 from enum import StrEnum
 from typing import Any
 
@@ -84,23 +84,34 @@ def next_status_allowed(kind: DocStatus | str, status: str) -> bool:
         return False
 
 
+# Chiffres significatifs des calculs de ligne : largement au-delà de tout produit
+# quantité × prix × remise admis par l'API, pour que l'arrondi final soit le seul.
+_PRECISION = 80
+
+
 def compute_line_ht(quantity_milli: int, unit_price_ht: int, discount_bp: int = 0) -> int:
     """Montant HT d'une ligne en unités mineures : quantité (millièmes) × prix unitaire
     HT × (1 - remise), arrondi à l'unité la plus proche à partir de 0,5
-    (ROUND_HALF_UP de Decimal, convention comptable)."""
-    amount = (
-        Decimal(quantity_milli)
-        * Decimal(unit_price_ht)
-        * Decimal(MAX_DISCOUNT_BP - discount_bp)
-        / (Decimal(QUANTITY_SCALE) * Decimal(MAX_DISCOUNT_BP))
-    )
-    return int(amount.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    (ROUND_HALF_UP de Decimal, convention comptable).
+
+    Précision élargie (P02) : avec les 28 chiffres par défaut de Decimal, un produit
+    plus long était arrondi et `quantize` levait InvalidOperation (erreur 500). Le
+    plafond métier est vérifié par l'appelant (`check_document_amounts`)."""
+    with localcontext(prec=_PRECISION):
+        amount = (
+            Decimal(quantity_milli)
+            * Decimal(unit_price_ht)
+            * Decimal(MAX_DISCOUNT_BP - discount_bp)
+            / (Decimal(QUANTITY_SCALE) * Decimal(MAX_DISCOUNT_BP))
+        )
+        return int(amount.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
 def compute_line_tax(line_ht: int, tax_bp: int) -> int:
     """TVA d'une ligne : HT × taux (points de base, 1800 = 18 %), arrondi comptable."""
-    amount = Decimal(line_ht) * Decimal(tax_bp) / Decimal(MAX_DISCOUNT_BP)
-    return int(amount.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    with localcontext(prec=_PRECISION):
+        amount = Decimal(line_ht) * Decimal(tax_bp) / Decimal(MAX_DISCOUNT_BP)
+        return int(amount.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
 class DocumentSequence(Base):

@@ -43,6 +43,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from kora.accounting.entries import Actor
+from kora.accounting.limits import MAX_LINE_AMOUNT, amounts_exceeding
 from kora.audit.service import record_event
 from kora.core.errors import BusinessRuleError, ConflictError, NotFoundError
 from kora.models.common import utcnow
@@ -271,6 +272,15 @@ def _check_dates(order_date: date, expected_on: date | None) -> None:
         raise BusinessRuleError("La livraison prévue ne peut pas précéder la date du bon.")
 
 
+def _check_line_amount(index: int, line_ttc: int) -> None:
+    """Refuse une ligne au-delà du plafond comptable (P02)."""
+    if amounts_exceeding({"ttc": line_ttc}):
+        raise BusinessRuleError(
+            f"Le montant de la ligne {index} dépasse le plafond admis "
+            f"({MAX_LINE_AMOUNT} unités) : vérifiez la quantité et le prix."
+        )
+
+
 def _write_lines(
     session: Session,
     company_id: uuid.UUID,
@@ -325,6 +335,7 @@ def _write_lines(
             )
         line_ht = compute_line_ht(data.quantity, data.unit_price_ht, data.discount_bp)
         line_tax = compute_line_tax(line_ht, tax_bp) if tax_bp is not None else 0
+        _check_line_amount(index, line_ht + line_tax)
         line = PurchaseOrderLine(
             id=uuid.uuid4(),
             tenant_id=company_id,
@@ -348,6 +359,10 @@ def _write_lines(
     order.total_ht = total_ht
     order.total_tax = total_tax
     order.total_ttc = total_ht + total_tax
+    if amounts_exceeding({"total": order.total_ttc}):
+        raise BusinessRuleError(
+            f"Le total TTC du bon dépasse le plafond admis ({MAX_LINE_AMOUNT} unités)."
+        )
     return lines
 
 
