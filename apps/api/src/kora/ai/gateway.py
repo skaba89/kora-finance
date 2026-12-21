@@ -13,7 +13,7 @@ import secrets
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, override
 
 logger = logging.getLogger(__name__)
 
@@ -73,23 +73,68 @@ def _error_code(status: int, body: bytes) -> str:
     return "unavailable"
 
 
+def _parse_page(page: object) -> tuple[str, float | None, str]:
+    """Valide les champs du contrat DSIG utilisés par Kora, sans coercition."""
+    if not isinstance(page, dict):
+        raise GatewayError("invalid_response")
+    number = page.get("number")
+    text = page.get("text")
+    method = page.get("method")
+    score = page.get("confidence")
+    if isinstance(number, bool) or not isinstance(number, int) or number < 1:
+        raise GatewayError("invalid_response")
+    if not isinstance(text, str) or not isinstance(method, str):
+        raise GatewayError("invalid_response")
+    if method not in ("text_layer", "tesseract", "paddleocr", "office"):
+        raise GatewayError("invalid_response")
+    if score is not None:
+        # bool est un sous-type de int ; NaN et inf ne sont pas des confiances.
+        if isinstance(score, bool) or not isinstance(score, (int, float)):
+            raise GatewayError("invalid_response")
+        if not 0 <= score <= 100:
+            raise GatewayError("invalid_response")
+    return text, float(score) if score is not None else None, method
+
+
 def parse_extraction(body: bytes) -> Extraction:
     try:
-        data: dict[str, Any] = json.loads(body)
-        pages = data["pages"]
-        texts = [str(p.get("text") or "") for p in pages]
-        scores = [float(p["confidence"]) for p in pages if p.get("confidence") is not None]
-        methods = sorted({str(p.get("method") or "") for p in pages} - {""})
-    except (ValueError, KeyError, TypeError, AttributeError):
+        data = json.loads(body)
+    except (ValueError, RecursionError):
         raise GatewayError("invalid_response") from None
+    if not isinstance(data, dict):
+        raise GatewayError("invalid_response")
+    pages = data.get("pages")
+    if not isinstance(pages, list) or not pages:
+        raise GatewayError("invalid_response")
+    parsed = [_parse_page(page) for page in pages]
+    texts = [text for text, _, _ in parsed]
+    scores = [score for _, score, _ in parsed if score is not None]
+    methods = sorted({method for _, _, method in parsed})
     # Confiance moyenne arrondie à l'entier (pourcentage) : jamais stockée en flottant.
     confidence = round(sum(scores) / len(scores)) if scores else None
     return Extraction(
         text="\n\n".join(texts).strip(),
         pages=len(pages),
-        confidence_pct=None if confidence is None else max(0, min(100, confidence)),
-        method="+".join(methods) or "inconnu",
+        confidence_pct=confidence,
+        method="+".join(methods),
     )
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    """Le service configuré est le seul destinataire de la clé et de la pièce."""
+
+    @override
+    def redirect_request(
+        self,
+        req: urllib.request.Request,
+        fp: Any,
+        code: int,
+        msg: str,
+        headers: Any,
+        newurl: str,
+    ) -> None:
+        # Le handler standard convertit ce refus en HTTPError (3xx).
+        return None
 
 
 def extract(
@@ -109,7 +154,8 @@ def extract(
         },
     )
     try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:  # noqa: S310
+        opener = urllib.request.build_opener(_NoRedirect())
+        with opener.open(request, timeout=timeout) as response:
             status = response.status
             payload = response.read(MAX_RESPONSE_BYTES + 1)
             request_id = response.headers.get("X-Request-ID", "-")
