@@ -7,13 +7,15 @@ client, ni numéro, ni montant, ni date.
 
 Son texte ne contient **aucun chiffre** ; il peut citer trois champs que Kora remplit
 lui-même : ``{client}``, ``{facture}`` et ``{echeance}``. Tout autre champ entre
-accolades est refusé. Le message n'est jamais envoyé par l'IA : une personne le relit
-et clique « Relancer » (circuit des relances 4D, inchangé).
+accolades est refusé, comme toute menace (pénalité, procédure, huissier…) : le message
+peut partir sans relecture avec une relance automatique (7F3), qui n'en promet aucune.
+Hors de ce cas, une personne le relit et clique « Relancer » (circuit 4D, inchangé).
 """
 
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 
 from pydantic import BaseModel, Field
@@ -23,6 +25,12 @@ MAX_MESSAGE = 800
 PLACEHOLDERS = ("client", "facture", "echeance")
 _DIGIT = re.compile(r"\d")
 _FIELD = re.compile(r"\{([^{}]*)\}")
+# Menaces et procédures : jamais dans un message, relu ou non (aucune n'est prévue par
+# le dossier). Recherche sur le texte sans accents ni majuscules.
+_THREATS = re.compile(
+    r"penalit|huissier|tribunal|justice|judiciaire|poursuite|contentieux|avocat"
+    r"|mise en demeure|interets de retard|recouvrement force|sanction|plainte"
+)
 
 
 class DraftItem(BaseModel):
@@ -96,7 +104,15 @@ def _check_message(text: str) -> str:
         raise DraftRejected("unknown_field")
     if _DIGIT.search(message):
         raise DraftRejected("figures_in_text")
+    if _THREATS.search(_plain(message)):
+        raise DraftRejected("threat_in_text")
     return message
+
+
+def _plain(text: str) -> str:
+    """Minuscules sans accents : « Pénalités » et « penalites » se valent."""
+    decomposed = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
 def check_drafts(value: ReminderDrafts, *, refs: list[int]) -> dict[int, str]:

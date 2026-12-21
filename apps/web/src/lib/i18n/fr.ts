@@ -1168,6 +1168,12 @@ export const fr = {
     autoSave: "Enregistrer la politique",
     autoSaved: "Politique de relance automatique enregistrée (audité).",
     autoOffsetsRequired: "Renseignez l'échéancier (jours de retard, ex. « 1, 7, 15 »).",
+    autoAiMessage: "Rédiger le message de chaque relance avec l'IA, envoyé sans relecture",
+    autoAiMessageHint:
+      "L'IA écrit un paragraphe courtois adapté au niveau de relance et à l'ancienneté du retard. Elle ne reçoit ni nom, ni numéro, ni montant ; Kora refuse tout message contenant un chiffre ou une menace (pénalité, procédure…) et écrit lui-même le montant, la facture et l'échéance. Si l'IA ne répond pas ou si son message est refusé, la relance part avec le texte standard. Le journal d'audit indique lequel est parti.",
+    autoAiUnavailable:
+      "Rédaction par l'IA indisponible : module « Assistant IA » inactif pour ce dossier ou IA fermée sur le serveur.",
+    autoAiOn: "message rédigé par l'IA",
     reminderLevels: {
       1: "1re relance",
       2: "2e relance",

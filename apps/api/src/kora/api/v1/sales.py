@@ -14,10 +14,13 @@ from urllib.parse import quote
 
 from fastapi import APIRouter, Query, Response, status
 from pydantic import BaseModel, EmailStr, Field, model_validator
+from sqlalchemy.orm import Session
 
 from kora.accounting.entries import Actor
+from kora.ai import provider as ai_provider
 from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Limit, Offset, RequestBody
 from kora.auth.deps import Ctx, DbSession
+from kora.core.config import get_settings
 from kora.core.errors import ErrorResponse
 from kora.exports import service as export_service
 from kora.models.common import utcnow
@@ -43,6 +46,8 @@ from kora.sales import (
 )
 from kora.sales.service import DocumentData, LineData
 from kora.tenancy.deps import EntriesPost, SalesManage, SalesRead, TenantContext
+from kora.tenancy.module_config import effective_modules
+from kora.tenancy.modules import Module, ModuleStatus
 from kora.worker.enqueue import enqueue_best_effort
 from kora.worker.tasks import send_sales_document_email, send_sales_reminder
 
@@ -1042,6 +1047,13 @@ class ReminderPolicyOut(BaseModel):
 
     enabled: bool
     offsets_days: list[int]
+    ai_message: bool = Field(
+        description="Chaque relance automatique porte un message rédigé par l'IA (7F3)."
+    )
+    ai_available: bool = Field(
+        description="L'option peut être activée : module « Assistant IA » actif pour le "
+        "dossier et IA générative ouverte sur le serveur."
+    )
     updated_at: str | None
 
 
@@ -1052,18 +1064,31 @@ class ReminderPolicyIn(BaseModel):
 
     enabled: bool
     offsets_days: Annotated[list[int], Field(max_length=6)]
+    ai_message: bool = Field(
+        default=False,
+        description="Joindre à chaque relance automatique un message rédigé par l'IA, "
+        "sans chiffre ni menace, envoyé sans relecture (texte standard en cas d'échec).",
+    )
 
 
-def _policy_out(policy: SalesReminderPolicy | None) -> ReminderPolicyOut:
+def _policy_out(
+    db: Session, company_id: uuid.UUID, policy: SalesReminderPolicy | None
+) -> ReminderPolicyOut:
+    ai_module = effective_modules(db, company_id)[Module.AI]
+    ai_available = ai_module == ModuleStatus.ENABLED and ai_provider.enabled(get_settings())
     if policy is None:
         return ReminderPolicyOut(
             enabled=False,
             offsets_days=list(auto_reminders.DEFAULT_OFFSETS_DAYS),
+            ai_message=False,
+            ai_available=ai_available,
             updated_at=None,
         )
     return ReminderPolicyOut(
         enabled=policy.enabled,
         offsets_days=[int(v) for v in policy.offsets_days],
+        ai_message=policy.ai_message,
+        ai_available=ai_available,
         updated_at=policy.updated_at.isoformat(),
     )
 
@@ -1072,7 +1097,7 @@ def _policy_out(policy: SalesReminderPolicy | None) -> ReminderPolicyOut:
 def get_reminder_policy(tenant: SalesRead, db: DbSession) -> ReminderPolicyOut:
     """Politique de relance automatique du dossier (défauts d'affichage si
     jamais paramétrée : relances automatiques désactivées)."""
-    return _policy_out(auto_reminders.get_policy(db, tenant.company_id))
+    return _policy_out(db, tenant.company_id, auto_reminders.get_policy(db, tenant.company_id))
 
 
 @router.put("/reminders/policy", responses=WRITE_ERRORS)
@@ -1086,9 +1111,11 @@ def put_reminder_policy(
     policy = auto_reminders.upsert_policy(
         db,
         _actor(tenant, ctx),
-        auto_reminders.PolicyData(enabled=body.enabled, offsets_days=body.offsets_days),
+        auto_reminders.PolicyData(
+            enabled=body.enabled, offsets_days=body.offsets_days, ai_message=body.ai_message
+        ),
     )
-    return _policy_out(policy)
+    return _policy_out(db, tenant.company_id, policy)
 
 
 # --- Envoi d'un document de vente par email avec son PDF (4D-bis) ------------

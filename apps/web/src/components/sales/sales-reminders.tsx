@@ -298,12 +298,31 @@ export function SalesReminderPolicyCard({
               />
             </div>
             <p className="text-muted-foreground text-xs">{t.sales.autoOffsetsHint}</p>
+            {policy.ai_available || policy.ai_message ? (
+              <div className="space-y-1">
+                <label className="flex items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    name="ai_message"
+                    defaultChecked={policy.ai_message}
+                    disabled={!policy.ai_available}
+                    className="h-4 w-4"
+                  />
+                  {t.sales.autoAiMessage}
+                </label>
+                <p className="text-muted-foreground text-xs">
+                  {policy.ai_available ? t.sales.autoAiMessageHint : t.sales.autoAiUnavailable}
+                </p>
+              </div>
+            ) : (
+              <p className="text-muted-foreground text-xs">{t.sales.autoAiUnavailable}</p>
+            )}
           </ActionForm>
         ) : (
           <p className="text-muted-foreground text-sm">
             {t.sales.autoState} :{" "}
             {policy.enabled
-              ? `${policy.offsets_days.join(" / ")} j`
+              ? `${policy.offsets_days.join(" / ")} j${policy.ai_message ? ` — ${t.sales.autoAiOn}` : ""}`
               : "—"}
           </p>
         )}

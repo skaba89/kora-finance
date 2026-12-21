@@ -18396,6 +18396,12 @@
       "ReminderPolicyIn": {
         "description": "Réglage demandé : activation et échéancier d'escalade — 1 à 6 seuils,\nentiers de 1 à 365 jours de retard, strictement croissants (chaque seuil\ndéclenche le niveau de relance suivant).",
         "properties": {
+          "ai_message": {
+            "default": false,
+            "description": "Joindre à chaque relance automatique un message rédigé par l'IA, sans chiffre ni menace, envoyé sans relecture (texte standard en cas d'échec).",
+            "title": "Ai Message",
+            "type": "boolean"
+          },
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
@@ -18419,6 +18425,16 @@
       "ReminderPolicyOut": {
         "description": "Politique effective de relance automatique du dossier : valeurs par\ndéfaut d'affichage si jamais paramétrée (jamais appliquées sans\nenregistrement explicite — `enabled` False tant que la politique n'existe\npas).",
         "properties": {
+          "ai_available": {
+            "description": "L'option peut être activée : module « Assistant IA » actif pour le dossier et IA générative ouverte sur le serveur.",
+            "title": "Ai Available",
+            "type": "boolean"
+          },
+          "ai_message": {
+            "description": "Chaque relance automatique porte un message rédigé par l'IA (7F3).",
+            "title": "Ai Message",
+            "type": "boolean"
+          },
           "enabled": {
             "title": "Enabled",
             "type": "boolean"
@@ -18445,6 +18461,8 @@
         "required": [
           "enabled",
           "offsets_days",
+          "ai_message",
+          "ai_available",
           "updated_at"
         ],
         "title": "ReminderPolicyOut",

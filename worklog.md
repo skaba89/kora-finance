@@ -3,6 +3,31 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-21 — 7F3 : relances automatiques rédigées par l'IA
+
+- Demande de l'utilisateur : relances automatiques entièrement faites par un modèle, sans
+  clic. Option `ai_message` de la politique de relance (migration 0071, avec
+  `ai_message_user_id` = personne qui l'active, au nom de qui les plafonds de coût sont
+  comptés ; SET NULL si le compte disparaît). Désactivée par défaut ; l'activer exige le
+  module « Assistant IA » (403) et `provider.enabled` (422). L'API renvoie
+  `ai_available` pour l'écran.
+- `sales/ai_reminders.for_automatic()` : avant tout verrou, réutilise les messages déjà
+  préparés (7F2) et demande les manquants en un appel (même consigne, même schéma, même
+  registre DSIG inchangé) ; `run_policy` joint le message au champ `note` si le niveau
+  compté sous verrou correspond. Échec quelconque → texte standard, la relance part
+  quand même. Factures déjà relancées le jour même écartées avant la rédaction (sinon
+  chaque balayage horaire rappelait l'IA — trouvé par les tests).
+- `ai/reminder_drafting.py` : refus des menaces (pénalité, huissier, tribunal, mise en
+  demeure, intérêts de retard…), insensible aux accents et majuscules, pour tous les
+  messages.
+- Écran : case « Rédiger le message de chaque relance avec l'IA, envoyé sans relecture »
+  dans la carte Relances automatiques (FR/EN), grisée avec explication si indisponible.
+- Tests : `tests/test_sales_reminders_auto_ia.py` (19 cas) ; 58 tests relances/IA verts
+  en local, ruff, mypy, ESLint, TypeScript et Vitest verts.
+- Reste pour l'utiliser réellement : choisir le moteur (`KORA_AI_STRUCTURED_PROVIDER`).
+  En `dsig`, la passerelle Contabo doit offrir `/v1/structured` (absente de la version
+  déployée 79c05ff) et une clé Kora avec ce droit ; en `claude`, clé API payante.
+
 ## 2026-12-21 — A02 : moteur des sorties structurées (DSIG local ou Claude)
 
 - `kora/ai/provider.py` : point d'entrée unique des lots 7B à 7F, même signature et mêmes

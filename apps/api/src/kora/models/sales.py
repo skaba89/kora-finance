@@ -582,6 +582,12 @@ class SalesReminderPolicy(Base):
     )
     enabled: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     offsets_days: Mapped[list[Any]] = mapped_column(JSONB)
+    # Message rédigé par l'IA joint à chaque relance automatique (7F3) ; FALSE = texte
+    # fixe. Les demandes à l'IA sont comptées au nom de la personne qui l'a activé.
+    ai_message: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
+    ai_message_user_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
     created_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
     created_at: Mapped[datetime] = created_at_column()
     updated_at: Mapped[datetime] = updated_at_column()
