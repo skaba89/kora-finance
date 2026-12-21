@@ -3,6 +3,7 @@ qu'Alembic (autogenerate, `alembic check`) le voie."""
 
 from kora.models import (
     accounting,
+    agents,
     ai,
     analytics,
     assets,
@@ -33,6 +34,7 @@ from kora.models import (
 
 __all__ = [
     "accounting",
+    "agents",
     "ai",
     "analytics",
     "assets",

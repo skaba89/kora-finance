@@ -1,0 +1,148 @@
+"""Exécutions durables des agents IA (A03).
+
+Une exécution est l'unité de travail d'un agent sur un objet ou un événement du dossier
+(pièce déposée, relevé importé…). Son état est persisté en base, sous RLS, et non dans
+la file Redis : un worker qui meurt, un Redis vidé ou un message enfilé deux fois ne
+perd ni ne double une exécution.
+
+- unicité (dossier, agent, version, objet) : un même événement ne crée qu'une exécution ;
+- bail (`lease_*`) prolongé par battement : un worker mort laisse expirer son bail et
+  l'exécution est reprise, jamais exécutée en parallèle par deux workers ;
+- version de politique et empreinte du modèle figées à la création ;
+- journal des transitions en ajout seul (`ai_agent_run_events`).
+"""
+
+import uuid
+from datetime import datetime
+from typing import Any
+
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Identity,
+    Index,
+    Integer,
+    String,
+    UniqueConstraint,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from kora.db.base import Base
+from kora.models.common import created_at_column, updated_at_column, uuid_pk
+
+
+class RunStatus:
+    QUEUED = "QUEUED"
+    RUNNING = "RUNNING"
+    WAITING_REVIEW = "WAITING_REVIEW"
+    SUCCEEDED = "SUCCEEDED"
+    FAILED = "FAILED"
+    CANCELLED = "CANCELLED"
+
+
+TERMINAL = frozenset({RunStatus.SUCCEEDED, RunStatus.FAILED, RunStatus.CANCELLED})
+ALL_STATUSES = (
+    RunStatus.QUEUED,
+    RunStatus.RUNNING,
+    RunStatus.WAITING_REVIEW,
+    RunStatus.SUCCEEDED,
+    RunStatus.FAILED,
+    RunStatus.CANCELLED,
+)
+
+
+class AiAgentRun(Base):
+    """Exécution d'un agent IA sur un objet du dossier : état persistant, bail du worker,
+    réessais bornés, budgets consommés, politique et modèle figés à la création."""
+
+    __tablename__ = "ai_agent_runs"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))
+    agent: Mapped[str] = mapped_column(String(64))
+    agent_version: Mapped[int] = mapped_column(Integer)
+    # Objet ou événement traité, par exemple « attachment:<uuid> » : clé d'unicité.
+    subject_key: Mapped[str] = mapped_column(String(160))
+    status: Mapped[str] = mapped_column(String(16))
+    policy_version: Mapped[str] = mapped_column(String(32))
+    model_digest: Mapped[str | None] = mapped_column(String(128))
+    # Entrée minimale (identifiants, jamais de contenu ni de montant hors besoin).
+    input_snapshot: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    requested_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    attempts: Mapped[int] = mapped_column(Integer)
+    max_attempts: Mapped[int] = mapped_column(Integer)
+    steps_used: Mapped[int] = mapped_column(Integer)
+    max_steps: Mapped[int] = mapped_column(Integer)
+    calls_used: Mapped[int] = mapped_column(Integer)
+    max_calls: Mapped[int] = mapped_column(Integer)
+    not_before: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    deadline_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    lease_owner: Mapped[str | None] = mapped_column(String(128))
+    lease_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    heartbeat_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error_code: Mapped[str | None] = mapped_column(String(64))
+    finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = created_at_column()
+    updated_at: Mapped[datetime] = updated_at_column()
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "id"),
+        UniqueConstraint("tenant_id", "agent", "agent_version", "subject_key"),
+        CheckConstraint(
+            "status IN ('QUEUED', 'RUNNING', 'WAITING_REVIEW', 'SUCCEEDED', 'FAILED', 'CANCELLED')",
+            name="status_valid",
+        ),
+        CheckConstraint(
+            "attempts >= 0 AND max_attempts BETWEEN 1 AND 10 AND attempts <= max_attempts",
+            name="attempts_bounded",
+        ),
+        CheckConstraint(
+            "steps_used >= 0 AND max_steps BETWEEN 1 AND 20 AND steps_used <= max_steps",
+            name="steps_bounded",
+        ),
+        CheckConstraint(
+            "calls_used >= 0 AND max_calls BETWEEN 0 AND 20 AND calls_used <= max_calls",
+            name="calls_bounded",
+        ),
+        # Un bail n'existe que pendant l'exécution, et toujours complet.
+        CheckConstraint(
+            "(status = 'RUNNING') = (lease_owner IS NOT NULL AND lease_expires_at IS NOT NULL)",
+            name="lease_coherent",
+        ),
+        CheckConstraint(
+            "(status IN ('SUCCEEDED', 'FAILED', 'CANCELLED')) = (finished_at IS NOT NULL)",
+            name="finished_coherent",
+        ),
+        Index("ix_ai_agent_runs_due", "tenant_id", "status", "not_before"),
+    )
+
+
+class AiAgentRunEvent(Base):
+    """Journal des transitions d'une exécution d'agent, en ajout seul (droits PostgreSQL) :
+    qui a fait passer l'exécution d'un état à l'autre, quand et pourquoi. L'identifiant
+    croissant donne l'ordre exact des transitions, même dans une seule transaction."""
+
+    __tablename__ = "ai_agent_run_events"
+
+    id: Mapped[int] = mapped_column(BigInteger, Identity(always=True), primary_key=True)
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))
+    run_id: Mapped[uuid.UUID]
+    kind: Mapped[str] = mapped_column(String(32))
+    from_status: Mapped[str | None] = mapped_column(String(16))
+    to_status: Mapped[str] = mapped_column(String(16))
+    actor: Mapped[str] = mapped_column(String(128))
+    detail: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = created_at_column()
+
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["tenant_id", "run_id"],
+            ["ai_agent_runs.tenant_id", "ai_agent_runs.id"],
+            ondelete="CASCADE",
+        ),
+        Index("ix_ai_agent_run_events_run", "tenant_id", "run_id", "id"),
+    )

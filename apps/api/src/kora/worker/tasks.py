@@ -13,6 +13,7 @@ from kora.auth import recovery
 from kora.core.config import get_settings
 from kora.core.logging import configure_logging
 from kora.db.session import get_sessionmaker
+from kora.db.tenant import bind_tenant
 from kora.email import outbox, sender
 from kora.email.sender import OutgoingEmail, SerializedEmail
 from kora.organization import invitations
@@ -486,6 +487,47 @@ def run_ai_automations(tenant_id: str) -> None:
             return
         ai_review.weekly(session, uuid.UUID(tenant_id), today)
         ai_reminders.prepare(session, uuid.UUID(tenant_id), today)
+
+
+@dramatiq.actor(max_retries=0)
+def scan_agent_runs() -> None:
+    """Balayage de l'orchestrateur des agents (A03) : par dossier actif, enfile les
+    exécutions dues (en file, ou en cours avec un bail expiré). Sans effet tant que
+    KORA_AI_AGENTS_ENABLED n'est pas vrai. Un message perdu est retrouvé au tick
+    suivant ; un message doublé est sans effet (prise exclusive en base)."""
+    from sqlalchemy import select  # noqa: PLC0415
+
+    from kora.ai.agents import runs  # noqa: PLC0415
+    from kora.models.common import utcnow  # noqa: PLC0415
+    from kora.models.identity import Company  # noqa: PLC0415
+
+    if not get_settings().ai_agents_enabled:
+        return
+    now = utcnow()
+    with get_sessionmaker()() as session:
+        ids = list(session.scalars(select(Company.id).where(Company.archived_at.is_(None))))
+        due: list[tuple[uuid.UUID, uuid.UUID]] = []
+        for company_id in ids:
+            bind_tenant(session, company_id)
+            due.extend((company_id, run_id) for run_id in runs.due(session, company_id, now))
+            session.rollback()
+    for company_id, run_id in due:
+        run_agent.send(str(company_id), str(run_id))
+
+
+@dramatiq.actor(max_retries=0, time_limit=15 * 60_000)
+def run_agent(tenant_id: str, run_id: str) -> None:
+    """Une tentative d'exécution d'agent (A03). Les réessais sont gérés en base par
+    l'orchestrateur (délai, plafond, échéance), jamais par Dramatiq."""
+    from kora.ai.agents import executor  # noqa: PLC0415
+
+    if not get_settings().ai_agents_enabled:
+        return
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("run_agent", tenant_id)
+            return
+        executor.execute(session, uuid.UUID(tenant_id), uuid.UUID(run_id), executor.worker_id())
 
 
 @dramatiq.actor(max_retries=0)

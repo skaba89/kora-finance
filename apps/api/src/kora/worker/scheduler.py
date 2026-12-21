@@ -22,6 +22,7 @@ from kora.core.config import get_settings
 from kora.core.logging import configure_logging
 from kora.worker import broker as _broker  # noqa: F401  (enregistre le broker)
 from kora.worker.tasks import (
+    scan_agent_runs,
     scan_ai_automations,
     scan_automatic_reminders,
     scan_export_purge,
@@ -55,6 +56,10 @@ def main() -> None:
             scan_ai_automations.send()
         except Exception:
             logger.exception("enfilage des automatismes IA impossible (réessai au tick)")
+        try:
+            scan_agent_runs.send()
+        except Exception:
+            logger.exception("enfilage du balayage des agents IA impossible (réessai au tick)")
         try:
             scan_export_purge.send()
         except Exception:

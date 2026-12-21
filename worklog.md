@@ -3,6 +3,32 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-21 — A03a : orchestrateur durable des agents IA (socle)
+
+- Migration 0072 : `ai_agent_runs` (état persistant d'une exécution, sous RLS forcée ;
+  le rôle applicatif lit, crée et fait avancer, jamais ne supprime) et
+  `ai_agent_run_events` (journal des transitions en ajout seul, identifiant croissant
+  pour un ordre exact). Contraintes en base : états valides, bail présent si et
+  seulement si RUNNING, date de fin si et seulement si terminal, tentatives, étapes et
+  appels bornés.
+- `ai/agents/runs.py` : création idempotente (unicité dossier + agent + version +
+  objet), prise exclusive (`FOR UPDATE SKIP LOCKED` + bail daté), battement, reprise
+  après expiration du bail (l'ancien titulaire perd la main), réessai différé
+  (exponentiel plafonné, gigue 50–100 %), lettre morte, échéance, budgets décomptés
+  avant consommation, annulation, fin de revue humaine.
+- `ai/agents/executor.py` : registre fermé (aucun agent inscrit), dossier revérifié à
+  chaque prise (module « ai » inactif → exécution annulée), issue consignée ; erreurs
+  transitoires réessayées, refus définitifs et budget épuisé en FAILED.
+- Worker : `scan_agent_runs` (tick du planificateur) et `run_agent` ; coupe-circuit
+  `KORA_AI_AGENTS_ENABLED`, faux par défaut (compose et env.example).
+- Défaut trouvé par les tests : l'ordre du journal départagé par UUID était aléatoire
+  dans une même transaction ; remplacé par un identifiant IDENTITY.
+- Tests : `tests/test_a03_orchestrateur.py` (17 cas), garde-fous transverses (migrations,
+  RLS, isolation, catalogue, registre) : 842 tests verts en local ; ruff et mypy verts.
+- Reste (A03b) : catalogue fermé d'outils (schéma, permission, effet, plafond de lignes,
+  délai, idempotence), file d'exception, revue humaine branchée sur les routes métier,
+  tests d'injection ; puis A04 (premier agent : pièces et précomptabilisation).
+
 ## 2026-12-21 — 7F3 : relances automatiques rédigées par l'IA
 
 - Demande de l'utilisateur : relances automatiques entièrement faites par un modèle, sans
