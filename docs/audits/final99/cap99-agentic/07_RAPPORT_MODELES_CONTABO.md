@@ -129,6 +129,28 @@ Pistes à mesurer avant tout verdict (corpus de 120 cas) :
 la suite des essais. Arrêt : `cd ~/dsig-a01-candidat && docker compose down`. Le modèle
 reste chargé 30 min (`OLLAMA_KEEP_ALIVE`) puis se décharge de lui-même.
 
+## 0 quater. Cause de l'échec du cas n° 1 : le modèle ne voyait pas le schéma (21-12)
+
+Même facture, même consigne Kora, même moteur (`qwen3:8b`, température 0, `format` =
+schéma), appel direct du moteur depuis le conteneur candidat :
+
+| Variante | Durée | Jetons sortis | Résultat |
+|---|---|---|---|
+| A. consigne seule (comportement de #203 avant correctif) | 387,5 s (chargement à froid compris) | 168 | identique au cas n° 1 : `paid_receipt`, trois montants `null`, date `14/12/2026` |
+| B. consigne + schéma JSON avec ses descriptions | 271,0 s | 250 | `supplier_invoice`, TTC `991200`, HT `840000`, TVA `151200`, date `2026-12-14`, fournisseur et numéro justes ; nature `FOURNITURES` (au lieu d'`ACHAT_MARCHANDISES` : défendable pour du ciment et du fer achetés par une boulangerie, à trancher dans le corpus) |
+
+**Cause.** La grammaire d'Ollama (`format`) impose la forme du JSON mais le modèle ne
+reçoit ni le rôle ni la description des champs ; Claude, lui, les reçoit avec l'outil.
+**Correctif** : dsig-ai-gateway#203, commit `e8d97c9` — le message système devient
+« consigne admise + phrase fixe + schéma canonique » (mêmes octets que l'empreinte).
+Aucun changement côté Kora : les empreintes du registre ne changent pas.
+
+**Latence : bloquante.** 271 s pour une pièce, au-delà de l'objectif de 60 s ; la charge de
+l'hôte était de 5,6 pendant l'essai (6 fils d'Ollama sur 8 vCPU). Le passage à `qwen3:4b`
+(environ deux fois moins de calcul) est la prochaine mesure ; elle décharge le 8B, modèle
+par défaut de la passerelle en service, qui le rechargera à sa prochaine requête : à faire
+avec l'accord de DSIG, sur un créneau calme.
+
 ## 1. Inventaire à relever (lecture seule, avec accès autorisé)
 
 Sur `dsig-ai-node-01`, sans décharger ni redémarrer quoi que ce soit, sans afficher
