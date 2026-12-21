@@ -151,6 +151,31 @@ l'hôte était de 5,6 pendant l'essai (6 fils d'Ollama sur 8 vCPU). Le passage �
 par défaut de la passerelle en service, qui le rechargera à sa prochaine requête : à faire
 avec l'accord de DSIG, sur un créneau calme.
 
+## 0 quinquies. Comparaison `qwen3:4b` (21-12, accord de l'utilisateur)
+
+Même cas (facture fictive), même consigne et schéma dans le message système (correctif
+de #203), moteur partagé, appel direct depuis le conteneur candidat ; l'hôte était
+calme (charge 0,2). Le 8B a été rechargé ensuite (requête d'un jeton) : la passerelle en
+service est restée prête, avec `qwen3:8b` résident.
+
+| Modèle | Durée à froid | Durée à chaud | Jetons sortis | Pic mémoire hôte | Exactitude |
+|---|---|---|---|---|---|
+| `qwen3:8b` (0 quater) | — | 271 s (hôte chargé) | 250 | 7,9 Gio | tous les champs justes ; nature `FOURNITURES` |
+| `qwen3:4b` | 260 s | **117 s** | 244 | 7,8 Gio (8B rechargé compris) | tous les champs justes ; nature `ACHAT_MARCHANDISES` |
+| rechargement du 8B | 79 s | — | 1 | — | — |
+
+**Lecture.** Sur ce cas, le 4B est aussi juste que le 8B, mais le traitement d'une
+pièce dépasse encore largement 60 s. Une grande partie de la sortie est
+l'`explanation` libre (plusieurs phrases) : la borner par une longueur maximale dans
+le schéma (nouvelle version `kora.piece_extraction` v2) réduirait le temps.
+
+**Ce que cela implique pour Kora.** La proposition d'écriture tourne déjà en tâche de
+fond (worker) : une latence de deux minutes est compatible avec le parcours si l'écran
+l'annonce. L'objectif de 60 s du protocole visait une réponse interactive ; il reste hors
+d'atteinte sur CPU. **Aucune activation n'est proposée** : un seul cas ne qualifie
+rien. Prochaine étape : corpus de 120 cas fictifs avec le 4B et le 8B, hors heures
+d'usage, avec l'accord de DSIG.
+
 ## 1. Inventaire à relever (lecture seule, avec accès autorisé)
 
 Sur `dsig-ai-node-01`, sans décharger ni redémarrer quoi que ce soit, sans afficher
