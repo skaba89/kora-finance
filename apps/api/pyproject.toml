@@ -35,7 +35,7 @@ dev = [
     "httpx2>=2.16,<2.19",
     "ruff>=0.17,<0.18",
     "mypy>=2.4,<2.5",
-    "hypothesis>=6.170,<6.171",
+    "hypothesis>=6.170,<6.178",
     "pypdf>=6.19,<8",
     "time-machine>=3.5,<3.7",
     "types-openpyxl==3.1.5.20261204",
