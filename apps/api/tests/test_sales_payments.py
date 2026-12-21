@@ -108,12 +108,12 @@ def test_reglement_integral_solde_zero(client: TestClient, make_company: MakeCom
     response = _reglement(reglements, invoice_id, 3_540_000)
     assert response.status_code == 201, response.text
     body = response.json()
-    assert body["amount"] == 3_540_000
+    assert int(body["amount"]) == 3_540_000
     assert body["currency"] == "GNF"
-    assert [a["amount"] for a in body["allocations"]] == [3_540_000]
+    assert [int(a["amount"]) for a in body["allocations"]] == [3_540_000]
     assert body["method"] == "MOBILE_MONEY"
     facture = sales.get(invoice_id).json()
-    assert facture["outstanding_ttc"] == 0
+    assert int(facture["outstanding_ttc"]) == 0
     assert facture["payment_status"] == "paid"
 
 
@@ -137,10 +137,10 @@ def test_reglement_partiel_et_multi_factures(client: TestClient, make_company: M
     )
     assert response.status_code == 201, response.text
     body = response.json()
-    assert body["amount"] == 4_540_000  # somme des affectations, jamais saisie
+    assert int(body["amount"]) == 4_540_000  # somme des affectations, jamais saisie
     assert len(body["allocations"]) == 2
     assert sales.get(a).json()["payment_status"] == "partial"
-    assert sales.get(a).json()["outstanding_ttc"] == 2_540_000
+    assert sales.get(a).json()["outstanding_ttc"] == "2540000"
     assert sales.get(b).json()["payment_status"] == "paid"
     # Un règlement ne s'affecte qu'une fois à une même facture.
     doublon = reglements.create(
@@ -169,7 +169,7 @@ def test_avoir_reduit_le_solde(client: TestClient, make_company: MakeCompany) ->
     assert sales.issue(avoir_id).status_code == 200
     # Avoir TTC 3 540 000 (mêmes lignes) : solde nul sans aucun règlement.
     facture = sales.get(invoice_id).json()
-    assert facture["outstanding_ttc"] == 0
+    assert int(facture["outstanding_ttc"]) == 0
     assert facture["payment_status"] == "paid"
     # Le règlement au TTC intégral est refusé : le solde est déjà couvert.
     refus = _reglement(reglements, invoice_id, 3_540_000)
@@ -251,7 +251,7 @@ def test_suppression_libere_le_solde_et_journalise(
     assert reglements.delete(payment_id).status_code == 204
     assert reglements.get(payment_id).status_code == 404
     facture = sales.get(invoice_id).json()
-    assert facture["outstanding_ttc"] == 3_540_000
+    assert int(facture["outstanding_ttc"]) == 3_540_000
     assert facture["payment_status"] == "none"
     journal = client.get(
         f"/api/v1/companies/{company.id}/audit-events", headers=company.headers
@@ -299,7 +299,7 @@ def test_isolation_entre_dossiers(client: TestClient, make_company: MakeCompany)
     assert leurs_reglements.delete(payment_id).status_code == 404
     # Affecter une facture d'un autre dossier est un 404 : la RLS ne la voit pas.
     assert _reglement(leurs_reglements, invoice_id, 100).status_code == 404
-    assert leurs_reglements.aging().json()["grand_total_ttc"] == 0
+    assert leurs_reglements.aging().json()["grand_total_ttc"] == "0"
 
 
 def test_lecteur_lit_mais_ne_reglemente_pas(
@@ -380,12 +380,12 @@ def test_balance_agee_buckets(client: TestClient, make_company: MakeCompany) -> 
     assert response.status_code == 200, response.text
     body = response.json()
     buckets = body["buckets"]
-    assert buckets["not_due"] == {"count": 1, "total_ttc": ttc}  # sans échéance
+    assert buckets["not_due"] == {"count": 1, "total_ttc": str(ttc)}  # sans échéance
     assert buckets["d1_30"]["count"] == 0
     assert buckets["d31_60"]["count"] == 0
     assert buckets["d61_90"]["count"] == 0
-    assert buckets["d90_plus"] == {"count": 4, "total_ttc": 4 * ttc}
-    assert body["grand_total_ttc"] == 5 * ttc
+    assert buckets["d90_plus"] == {"count": 4, "total_ttc": str(4 * ttc)}
+    assert int(body["grand_total_ttc"]) == 5 * ttc
     # Règlement partiel : seul le solde restant entre dans le bucket.
     _reglement(reglements, echue_1_30, 540_000)
     _reglement(reglements, echue_31_60, 540_000)
@@ -394,10 +394,10 @@ def test_balance_agee_buckets(client: TestClient, make_company: MakeCompany) -> 
     # 31 jours après l'échéance : les quatre soldes partiels tombent en d31_60.
     body = reglements.aging(as_of=(echeance + timedelta(days=31)).isoformat()).json()
     buckets = body["buckets"]
-    assert buckets["not_due"] == {"count": 1, "total_ttc": ttc}
-    assert buckets["d1_30"] == {"count": 0, "total_ttc": 0}
-    assert buckets["d31_60"] == {"count": 4, "total_ttc": 4 * 3_000_000}
-    assert body["grand_total_ttc"] == ttc + 4 * 3_000_000
+    assert buckets["not_due"] == {"count": 1, "total_ttc": str(ttc)}
+    assert buckets["d1_30"] == {"count": 0, "total_ttc": str(0)}
+    assert buckets["d31_60"] == {"count": 4, "total_ttc": str(4 * 3_000_000)}
+    assert int(body["grand_total_ttc"]) == ttc + 4 * 3_000_000
 
 
 def test_liste_reglements_filtree(client: TestClient, make_company: MakeCompany) -> None:
@@ -464,9 +464,11 @@ def test_reglements_concurrents_sans_excedent(
     assert resultats.count("201") == 10, sorted(resultats)
     assert resultats.count("422") == 10, sorted(resultats)
     facture = sales.get(invoice_id).json()
-    assert facture["outstanding_ttc"] == 0
+    assert int(facture["outstanding_ttc"]) == 0
     assert facture["payment_status"] == "paid"
     total = sum(
-        a["amount"] for p in reglements.list(limit=100).json()["items"] for a in p["allocations"]
+        int(a["amount"])
+        for p in reglements.list(limit=100).json()["items"]
+        for a in p["allocations"]
     )
     assert total == 10_000, "la somme lettrée dépasse le TTC : fuite de contrôle"

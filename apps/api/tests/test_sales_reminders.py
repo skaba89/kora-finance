@@ -177,7 +177,7 @@ def test_facture_echue_listee_puis_niveau_suivant(
     assert item["number"] == 1
     assert item["partner_id"] == tier
     assert item["partner_email"] == "client@exemple.gn"
-    assert item["outstanding_ttc"] == 3_540_000
+    assert int(item["outstanding_ttc"]) == 3_540_000
     assert item["days_late"] == RETARD
     assert item["reminders_count"] == 0
     assert item["next_level"] == 1

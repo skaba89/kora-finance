@@ -18,7 +18,15 @@ from sqlalchemy.orm import Session
 
 from kora.accounting.entries import Actor
 from kora.ai import provider as ai_provider
-from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Limit, Offset, RequestBody
+from kora.api.v1.common import (
+    TENANT_ERRORS,
+    WRITE_ERRORS,
+    Limit,
+    Money,
+    Offset,
+    RequestBody,
+    SignedMoney,
+)
 from kora.auth.deps import Ctx, DbSession
 from kora.core.config import get_settings
 from kora.core.errors import ErrorResponse
@@ -68,7 +76,7 @@ class LineIn(BaseModel):
     # Quantité en millièmes : 2,5 heures = 2500 (jamais de flottant).
     quantity: Annotated[int, Field(gt=0)]
     # Prix unitaire HT en unités mineures de la devise du dossier.
-    unit_price_ht: Annotated[int, Field(ge=0)]
+    unit_price_ht: Annotated[Money, Field(ge=0)]
     discount_bp: Annotated[int, Field(default=0, ge=0, le=10_000)]
     tax_rate_id: uuid.UUID | None = None
     tax_exempt_reason: Annotated[str | None, Field(max_length=200)] = None
@@ -80,15 +88,15 @@ class LineOut(BaseModel):
     line_no: int
     label: str
     quantity: int
-    unit_price_ht: int
+    unit_price_ht: Money
     discount_bp: int
     tax_rate_id: uuid.UUID | None
     tax_bp_snapshot: int | None
     tax_exempt_reason: str | None
     account_id: uuid.UUID | None
-    line_ht: int
-    line_tax: int
-    line_ttc: int
+    line_ht: Money
+    line_tax: Money
+    line_ttc: Money
 
 
 class DocumentOut(BaseModel):
@@ -101,16 +109,16 @@ class DocumentOut(BaseModel):
     valid_until: str | None
     partner_id: uuid.UUID
     currency: str
-    total_ht: int
-    total_tax: int
-    total_ttc: int
+    total_ht: Money
+    total_tax: Money
+    total_ttc: Money
     notes: str | None
     origin_document_id: uuid.UUID | None
     reverses_document_id: uuid.UUID | None
     created_at: str
     # Solde restant dû et statut de paiement (4C) : remplis uniquement pour une
     # facture émise ; None ailleurs (brouillon, devis, avoir, facture annulée).
-    outstanding_ttc: int | None = None
+    outstanding_ttc: SignedMoney | None = None
     payment_status: PaymentStatusParam | None = None
     # Nombre de relances déjà envoyées (4D) : rempli uniquement pour une facture
     # émise dans les routes de lecture (calcul en lecture, jamais stocké).
@@ -473,7 +481,7 @@ def export_document_pdf(
 
 class AllocationIn(BaseModel):
     document_id: uuid.UUID
-    amount: Annotated[int, Field(gt=0)]
+    amount: Annotated[Money, Field(gt=0)]
 
 
 class PaymentIn(RequestBody):
@@ -488,7 +496,7 @@ class PaymentIn(RequestBody):
     allocations: Annotated[list[AllocationIn], Field(default=[], max_length=50)]
     reference: Annotated[str | None, Field(max_length=100)] = None
     notes: Annotated[str | None, Field(max_length=2000)] = None
-    amount: Annotated[int | None, Field(gt=0)] = None
+    amount: Annotated[Money | None, Field(gt=0)] = None
     partner_id: uuid.UUID | None = None
 
 
@@ -499,7 +507,7 @@ class RefundIn(RequestBody):
 
     refunded_on: date
     method: PaymentMethodParam
-    amount: Annotated[int, Field(gt=0)]
+    amount: Annotated[Money, Field(gt=0)]
     reference: Annotated[str | None, Field(max_length=100)] = None
     notes: Annotated[str | None, Field(max_length=2000)] = None
 
@@ -514,7 +522,7 @@ class AllocationTargetsIn(RequestBody):
 
 class AllocationOut(BaseModel):
     document_id: uuid.UUID
-    amount: int
+    amount: Money
     # Écriture qui couvre cette affectation (règlement posté ou transfert
     # d'acompte) : NULL tant que non couverte (lot B-3).
     entry_id: uuid.UUID | None = None
@@ -529,7 +537,7 @@ class RefundOut(BaseModel):
     method: PaymentMethodParam
     reference: str | None
     notes: str | None
-    amount: int
+    amount: Money
     currency: str
     entry_id: uuid.UUID | None = None
     created_at: str
@@ -541,7 +549,7 @@ class PaymentOut(BaseModel):
     method: PaymentMethodParam
     reference: str | None
     notes: str | None
-    amount: int
+    amount: Money
     currency: str
     partner_id: uuid.UUID
     fiscal_year_id: uuid.UUID
@@ -562,7 +570,7 @@ class PaymentsOut(BaseModel):
 
 class AgingBucketOut(BaseModel):
     count: int
-    total_ttc: int
+    total_ttc: Money
 
 
 class AgingOut(BaseModel):
@@ -570,7 +578,7 @@ class AgingOut(BaseModel):
 
     as_of: str
     buckets: dict[str, AgingBucketOut]
-    grand_total_ttc: int
+    grand_total_ttc: Money
 
 
 def _payment_data(body: PaymentIn) -> payments.PaymentData:
@@ -918,8 +926,8 @@ class OverdueItemOut(BaseModel):
     partner_name: str
     partner_email: str | None
     currency: str
-    total_ttc: int
-    outstanding_ttc: int
+    total_ttc: Money
+    outstanding_ttc: SignedMoney
     due_on: str
     days_late: int
     reminders_count: int
@@ -1225,7 +1233,7 @@ class ScheduleLineBody(RequestBody):
     strictement positif), note facultative."""
 
     expected_on: date
-    expected_amount: Annotated[int, Field(gt=0)]
+    expected_amount: Annotated[Money, Field(gt=0)]
     note: Annotated[str | None, Field(max_length=500)] = None
 
 
@@ -1239,7 +1247,7 @@ class SchedulePutIn(RequestBody):
 class ScheduleLineOut(BaseModel):
     line_no: int
     expected_on: str
-    expected_amount: int
+    expected_amount: Money
     note: str | None
     status: Literal["settled", "late", "upcoming"]
 
@@ -1248,9 +1256,9 @@ class ScheduleOut(BaseModel):
     document_id: uuid.UUID
     document_number: int | None
     currency: str
-    total_ttc: int
-    paid_ttc: int
-    outstanding_ttc: int
+    total_ttc: Money
+    paid_ttc: Money
+    outstanding_ttc: SignedMoney
     planned_total: int
     planned_remaining: int
     lines: list[ScheduleLineOut]
@@ -1259,7 +1267,7 @@ class ScheduleOut(BaseModel):
 class TopDebtorOut(BaseModel):
     partner_id: uuid.UUID
     partner_name: str
-    outstanding_ttc: int
+    outstanding_ttc: SignedMoney
     max_days_late: int
 
 
@@ -1270,13 +1278,13 @@ class KpisOut(BaseModel):
 
     as_of: str
     lookback_days: int
-    outstanding_ttc: int
-    overdue_ttc: int
+    outstanding_ttc: SignedMoney
+    overdue_ttc: Money
     overdue_share_bp: int
     weighted_days_late: int
     dso_days: int
-    billed_ttc: int
-    collected_ttc: int
+    billed_ttc: Money
+    collected_ttc: Money
     recovery_rate_bp: int
     top_debtors: list[TopDebtorOut]
 
@@ -1343,9 +1351,9 @@ class ScheduleSummaryOut(BaseModel):
     partner_id: uuid.UUID
     partner_name: str
     currency: str
-    total_ttc: int
-    paid_ttc: int
-    outstanding_ttc: int
+    total_ttc: Money
+    paid_ttc: Money
+    outstanding_ttc: SignedMoney
     planned_total: int
     planned_remaining: int
     lines: list[ScheduleLineOut]
