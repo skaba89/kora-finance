@@ -32,7 +32,7 @@ def _parse(pages: Any) -> gateway.Extraction:
 
 
 def test_confiances_non_finies_hors_intervalle_ou_non_numeriques_refusees() -> None:
-    for confidence in (
+    confidences: tuple[Any, ...] = (
         float("nan"),
         float("inf"),
         -float("inf"),
@@ -43,12 +43,13 @@ def test_confiances_non_finies_hors_intervalle_ou_non_numeriques_refusees() -> N
         "90",
         [],
         {},
-    ):
+    )
+    for confidence in confidences:
         assert _code(_parse, [_page(confidence=confidence)]) == "invalid_response"
 
 
 def test_pages_et_champs_invalides_refuses() -> None:
-    malformed = (
+    malformed: tuple[Any, ...] = (
         [],
         {},
         "texte",
