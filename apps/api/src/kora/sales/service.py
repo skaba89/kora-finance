@@ -35,6 +35,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from kora.accounting.entries import Actor, _fiscal_year_for, reversal_id_of
+from kora.accounting.limits import MAX_LINE_AMOUNT, amounts_exceeding
 from kora.accounting.line_accounts import SALES_CLASSES, check_line_account
 from kora.audit.service import record_event
 from kora.core import quota
@@ -258,6 +259,21 @@ def _recalcule_montants(lines: list[SalesDocumentLine], document: SalesDocument)
     document.total_ht = total_ht
     document.total_tax = total_tax
     document.total_ttc = total_ht + total_tax
+    _check_amounts(lines, document.total_ttc)
+
+
+def _check_amounts(lines: list[SalesDocumentLine], total_ttc: int) -> None:
+    """Refuse un document dont une ligne ou le total dépasse le plafond comptable."""
+    for index, line in enumerate(lines, start=1):
+        if amounts_exceeding({"ttc": line.line_ttc}):
+            raise BusinessRuleError(
+                f"Le montant de la ligne {index} dépasse le plafond admis "
+                f"({MAX_LINE_AMOUNT} unités) : vérifiez la quantité et le prix."
+            )
+    if amounts_exceeding({"total": total_ttc}):
+        raise BusinessRuleError(
+            f"Le total TTC du document dépasse le plafond admis ({MAX_LINE_AMOUNT} unités)."
+        )
 
 
 def _issuer(company: Company) -> dict[str, str | None]:

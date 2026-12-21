@@ -78,3 +78,20 @@ Toute règle fiscale ou comptable reste **à valider par un expert-comptable gui
 - La liste héritée du garde-fou est **vide** : plus aucun montant n'est un entier JSON dans l'API.
 - Seuils de trésorerie : la saisie passe par `integerAmountInput` au lieu de `Number()`.
   `Number()` acceptait « 1e3 » ou « 0x10 » comme seuil. Un seuil critique laissé vide vaut toujours 0.
+
+## P02e — valeurs limites des lignes (21-12)
+
+**Défaut corrigé.** `compute_line_ht` et `compute_line_tax` calculaient avec la précision par défaut de `Decimal`, soit 28 chiffres significatifs. Au-delà de cette taille, le produit quantité × prix × remise était arrondi et `quantize` levait `InvalidOperation`, ce qui donnait une erreur 500. Ces calculs tournent désormais avec 80 chiffres : l'arrondi comptable final est le seul arrondi.
+
+**Plafond.** Une facture de vente, une facture d'achat ou un bon de commande est refusé (422) dès la saisie si une ligne ou le total TTC dépasse `MAX_LINE_AMOUNT`, soit 10^13 unités. C'est le plafond déjà appliqué aux lignes d'écriture. Sans ce plafond, le document aurait été accepté puis :
+- impossible à comptabiliser ;
+- ou en échec à l'écriture d'une colonne `BIGINT`.
+
+**Tests** (`test_p02_valeurs_limites.py`) :
+- propriétés Hypothesis : HT exact jusqu'à 10^24 × 10^24 ; TVA exacte et écart de l'arrondi d'au plus une demi-unité ;
+- le cas qui levait l'erreur ;
+- plafond inclusif ;
+- facture au plafond acceptée, une unité au-delà refusée ;
+- total au-delà du plafond refusé alors que chaque ligne passe.
+
+**À valider par un expert-comptable guinéen** : l'arrondi demi-unité vers le haut, ligne par ligne, puis sommé (règle inchangée et déjà documentée).
