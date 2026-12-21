@@ -467,6 +467,8 @@ def test_reglements_concurrents_sans_excedent(
     assert int(facture["outstanding_ttc"]) == 0
     assert facture["payment_status"] == "paid"
     total = sum(
-        int(a["amount"]) for p in reglements.list(limit=100).json()["items"] for a in p["allocations"]
+        int(a["amount"])
+        for p in reglements.list(limit=100).json()["items"]
+        for a in p["allocations"]
     )
     assert total == 10_000, "la somme lettrée dépasse le TTC : fuite de contrôle"
