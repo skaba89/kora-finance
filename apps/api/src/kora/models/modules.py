@@ -10,6 +10,8 @@ from kora.db.base import Base
 
 
 class TenantModuleOverride(Base):
+    """Choix administratif d'activation d'un module pour un dossier, versionné et audité."""
+
     __tablename__ = "tenant_module_overrides"
 
     tenant_id: Mapped[uuid.UUID] = mapped_column(

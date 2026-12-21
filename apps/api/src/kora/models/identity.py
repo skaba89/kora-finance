@@ -57,6 +57,9 @@ class LegalForm(StrEnum):
 
 
 class User(Base):
+    """Compte utilisateur de la plateforme : identité, mot de passe argon2id, second facteur
+    TOTP chiffré et verrouillage."""
+
     __tablename__ = "users"
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -102,6 +105,8 @@ class Firm(Base):
 
 
 class FirmMembership(Base):
+    """Appartenance d'un utilisateur à un cabinet comptable, avec son rôle dans le cabinet."""
+
     __tablename__ = "firm_memberships"
 
     id: Mapped[uuid.UUID] = uuid_pk()

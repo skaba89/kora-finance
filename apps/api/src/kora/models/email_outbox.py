@@ -27,6 +27,9 @@ class OutboxStatus:
 
 
 class EmailOutbox(Base):
+    """File d'envoi des emails préparés par l'API et distribués par le worker, avec réessais
+    tracés."""
+
     __tablename__ = "email_outbox"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)

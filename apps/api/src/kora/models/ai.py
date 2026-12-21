@@ -40,6 +40,9 @@ class ReadingStatus(StrEnum):
 
 
 class AttachmentReading(Base):
+    """Lecture assistée d'une pièce par la passerelle IA : texte reconnu, confiance et
+    suggestions jamais appliquées seules."""
+
     __tablename__ = "attachment_readings"
 
     id: Mapped[uuid.UUID] = uuid_pk()

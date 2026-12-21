@@ -44,6 +44,9 @@ _KINDS = ", ".join(f"'{kind.value}'" for kind in FundingDocumentKind)
 
 
 class FundingPack(Base):
+    """Dossier de financement figé sur un exercice et une période, partageable avec un
+    partenaire financier."""
+
     __tablename__ = "funding_packs"
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -69,6 +72,9 @@ class FundingPack(Base):
 
 
 class FundingPackDocument(Base):
+    """Pièce figée d'un dossier de financement, chiffrée dans le stockage objet (clé
+    enveloppée, empreinte SHA-256)."""
+
     __tablename__ = "funding_pack_documents"
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -98,6 +104,9 @@ class FundingPackDocument(Base):
 
 
 class FundingShareLink(Base):
+    """Lien de partage expirable et révocable d'un dossier de financement ; seule l'empreinte
+    du jeton est conservée."""
+
     __tablename__ = "funding_share_links"
 
     id: Mapped[uuid.UUID] = uuid_pk()
@@ -131,6 +140,9 @@ class FundingShareLink(Base):
 
 
 class FundingShareAccess(Base):
+    """Consultation tracée d'un lien de partage de dossier de financement (document consulté,
+    IP, navigateur)."""
+
     __tablename__ = "funding_share_accesses"
 
     id: Mapped[uuid.UUID] = uuid_pk()

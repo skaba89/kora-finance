@@ -18,6 +18,9 @@ class FiscalYearStatus(StrEnum):
 
 
 class FiscalYear(Base):
+    """Exercice comptable du dossier : bornes, statut (ouvert, clôturé), verrouillage de
+    période et auteur de la clôture."""
+
     __tablename__ = "fiscal_years"
 
     id: Mapped[uuid.UUID] = uuid_pk()
