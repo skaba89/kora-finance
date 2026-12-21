@@ -12,6 +12,12 @@ code, route d'API, permission et écran. Règles communes :
 - colonne « Validation » : **EC** = regroupement ou règle à valider par un
   expert-comptable guinéen ; **Pilotage** = signal de gestion, pas une règle comptable.
 
+Ce dictionnaire est **vérifié par la CI** (`apps/api/tests/test_dictionnaire_kpi.py`) :
+- chaque fichier source cité existe ;
+- chaque route citée existe dans l'API ;
+- une permission citée sur la même ligne qu'une route est bien exigée par cette route ;
+- le catalogue des questions IA est exactement l'énumération `Metric`.
+
 Le catalogue des tables est dans [`CATALOGUE_DONNEES.md`](CATALOGUE_DONNEES.md) ; le
 lignage des contrôles d'intégrité dans
 [`09_RAPPORT_DATA_QUALITY_LINEAGE.md`](audits/final99/cap90-phase2/09_RAPPORT_DATA_QUALITY_LINEAGE.md).
