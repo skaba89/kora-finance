@@ -33,29 +33,50 @@ def _parse(pages: Any) -> gateway.Extraction:
 
 def test_confiances_non_finies_hors_intervalle_ou_non_numeriques_refusees() -> None:
     for confidence in (
-        float("nan"), float("inf"), -float("inf"), -0.01, 100.01, 10**400,
-        True, "90", [], {},
+        float("nan"),
+        float("inf"),
+        -float("inf"),
+        -0.01,
+        100.01,
+        10**400,
+        True,
+        "90",
+        [],
+        {},
     ):
         assert _code(_parse, [_page(confidence=confidence)]) == "invalid_response"
 
 
 def test_pages_et_champs_invalides_refuses() -> None:
     malformed = (
-        [], {}, "texte", None, [None],
-        [_page(text=123)], [_page(text=None)], [_page(text={"amount": 10})],
-        [_page(method="")], [_page(method=123)], [_page(method=None)], [_page(method="unknown")],
-        [_page(number=0)], [_page(number=True)], [_page(number="1")],
+        [],
+        {},
+        "texte",
+        None,
+        [None],
+        [_page(text=123)],
+        [_page(text=None)],
+        [_page(text={"amount": 10})],
+        [_page(method="")],
+        [_page(method=123)],
+        [_page(method=None)],
+        [_page(method="unknown")],
+        [_page(number=0)],
+        [_page(number=True)],
+        [_page(number="1")],
     )
     for pages in malformed:
         assert _code(_parse, pages) == "invalid_response"
 
 
 def test_ocr_valide_conserve_texte_confiance_et_methodes() -> None:
-    result = _parse([
-        _page(confidence=91.4),
-        _page(number=2, text="Suite", confidence=80.2),
-        _page(number=3, text="Texte natif", method="text_layer", confidence=None),
-    ])
+    result = _parse(
+        [
+            _page(confidence=91.4),
+            _page(number=2, text="Suite", confidence=80.2),
+            _page(number=3, text="Texte natif", method="text_layer", confidence=None),
+        ]
+    )
     assert result.text == "Total 150 000 GNF\n\nSuite\n\nTexte natif"
     assert result.pages == 3
     assert result.method == "tesseract+text_layer"
@@ -100,6 +121,7 @@ def test_redirections_ne_transmettent_ni_cle_ni_piece() -> None:
             self.end_headers()
 
     with _server(Destination) as target:
+
         def redirect_handler(code: int) -> type[BaseHTTPRequestHandler]:
             class Redirect(_QuietHandler):
                 def do_POST(self) -> None:

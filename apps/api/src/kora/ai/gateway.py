@@ -13,7 +13,7 @@ import secrets
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, override
 
 logger = logging.getLogger(__name__)
 
@@ -123,6 +123,7 @@ def parse_extraction(body: bytes) -> Extraction:
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
     """Le service configuré est le seul destinataire de la clé et de la pièce."""
 
+    @override
     def redirect_request(
         self,
         req: urllib.request.Request,
