@@ -1,0 +1,51 @@
+# 04 — Coordination parallèle (CAP 99 agentique) — 21 décembre 2026
+
+## Constat
+
+Deux agents travaillent en même temps sur `skaba89/kora-finance` avec le **même compte
+GitHub** (`skaba89`) : on ne peut pas les distinguer par l'auteur des PR. Le 21 décembre,
+entre 11 h 38 et 12 h 43 UTC :
+
+- l'autre agent a fusionné #548 (règle Dependabot TypeScript) et #551 (npm regroupé) et a
+  ouvert #547 (sécurité OCR) ;
+- Claude Code a ouvert puis fermé #549 (doublon de #548), corrigé #547, rebasé et fusionné
+  #529, fusionné #547, ouvert #550, #551 et #552, et dsig-ai-gateway#203.
+
+Un même correctif a donc été fait deux fois (#548 / #549). Ce manifeste sert à l'éviter.
+
+## Règles
+
+1. **Avant de commencer un lot**, l'agent ajoute une ligne dans le tableau ci-dessous (PR
+   de documentation ou commentaire sur la PR du lot), puis vérifie qu'aucune PR ouverte ne
+   touche les mêmes fichiers (`gh pr list` + `gh pr diff --name-only`).
+2. **Un worktree par agent et par lot**, branche `final99/<lot>-<description>`. On ne
+   reprend jamais le worktree d'un autre agent ; pas de force-push sur la branche d'un
+   autre (un commit ajouté, sans réécriture, reste possible pour réparer une CI, avec un
+   commentaire sur la PR).
+3. **Fusion** : squash, `--match-head-commit` avec le SHA complet, CI 9/9 verte sur ce
+   SHA ; jamais de fusion d'une PR brouillon d'un autre agent.
+4. **Fichiers à intégrateur unique** (conflits fréquents) : `apps/api/alembic/versions/`
+   (révision attribuée au moment de la fusion, une seule tête), `apps/api/openapi.json` et
+   `apps/web/src/lib/api/schema.ts` (régénérés par `./scripts/check-contract.sh --write`),
+   `CLAUDE.md`, `worklog.md`, `apps/web/src/lib/i18n/{fr,en}.ts`. Conflit résolu par
+   rebase de sa propre branche, jamais en écrasant le travail de l'autre.
+5. **Dépôt DSIG (`dsig-ai-gateway`)** : PR en brouillon, pas de fusion par Claude
+   (consigne propre à ce dépôt) ; pas de PR empilées.
+
+## Lots en cours (à tenir à jour)
+
+| Lot | Agent | Branche / worktree | Fichiers principaux | Base | PR | Statut |
+|---|---|---|---|---|---|---|
+| P01 Dependabot TypeScript | autre agent | — | `.github/dependabot.yml` | `460fd13` | #548 | fusionnée |
+| P01 npm regroupé | Claude Code | `final99/p01-deps-npm`, `~/kora-wt/final99-deps-npm` | `apps/web/package*.json` | `3333360` | #551 | fusionnée (par l'autre agent) |
+| P01 pip regroupé | Claude Code | `final99/p01-deps-pip`, `~/kora-wt/final99-deps-pip` | `apps/api/pyproject.toml`, `uv.lock`, `tests/test_ai_releves.py` | `3333360` | #550 | CI en cours |
+| P01 / P06 catalogue | Claude Code (session du 19-12) | `docs/cap90-phase2-l02-f05d`, `~/kora-wt/docs83` | `kora/db/catalogue.py`, modèles (docstrings), `docs/CATALOGUE_DONNEES.md`, `docs/DICTIONNAIRE_KPI.md` | `3333360` | #529 | fusionnée |
+| Sécurité OCR | autre agent (+ correctif CI Claude) | `fix/final99-ocr-gateway-safety-20261221` | `kora/ai/gateway.py` | `460fd13` | #547 | fusionnée |
+| A01 contrat structuré | Claude Code | `final99/a01-structured-contract` (dépôt DSIG), `~/kora-wt/final99-gw-a01` | `app/gateway/{contracts,routers,structured}/`, SDK, OpenAPI | `a5e71bb` | dsig-ai-gateway#203 | brouillon, revue DSIG |
+| A02 moteur structuré | Claude Code | `final99/a02-structured-provider`, `~/kora-wt/final99-a02` | `kora/ai/{provider,dsig_structured,dsig_manifest}.py`, gardes IA, `core/config.py`, `deploy/vps/` | `1f4fbf2` | #552 | brouillon, CI |
+| Vague 0 documents | Claude Code | `final99/cap99-vague0-coordination`, `~/kora-wt/final99-docs` | `docs/audits/final99/cap99-agentic/` | `adcd041` | à ouvrir | en cours |
+
+Prochains lots réservés par Claude Code : A03 (orchestrateur durable, `kora/ai/agents/`,
+migration à attribuer), A11 (protocole de qualification, dossier
+`docs/audits/final99/cap99-agentic/07_*`). L'autre agent est invité à inscrire ses lots
+ici avant de démarrer.
