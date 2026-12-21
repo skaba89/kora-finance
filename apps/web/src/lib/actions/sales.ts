@@ -282,6 +282,7 @@ export async function updateReminderPolicyAction(
       body: {
         enabled: field(formData, "enabled") === "on",
         offsets_days: offsets,
+        ai_message: field(formData, "ai_message") === "on",
       },
     },
   );

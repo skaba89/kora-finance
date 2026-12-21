@@ -1168,6 +1168,12 @@ export const en: typeof fr = {
     autoSave: "Save the policy",
     autoSaved: "Automatic reminder policy saved (audited).",
     autoOffsetsRequired: "Enter the schedule (days overdue, e.g. “1, 7, 15”).",
+    autoAiMessage: "Have the AI write each reminder's message, sent without review",
+    autoAiMessageHint:
+      "The AI writes a courteous paragraph suited to the reminder level and how late the invoice is. It receives no name, number or amount; Kora rejects any message containing a figure or a threat (penalty, legal action…) and writes the amount, invoice and due date itself. If the AI does not answer or its message is rejected, the reminder goes out with the standard text. The audit log records which one was sent.",
+    autoAiUnavailable:
+      "AI writing unavailable: the “AI assistant” module is off for this company or AI is closed on the server.",
+    autoAiOn: "message written by the AI",
     reminderLevels: {
       1: "1st reminder",
       2: "2nd reminder",

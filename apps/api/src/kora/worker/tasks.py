@@ -285,6 +285,7 @@ def run_reminder_policy(tenant_id: str, as_of_iso: str | None = None) -> None:
             "a_jour": run.a_jour,
             "sans_email": run.sans_email,
             "doublons": run.doublons,
+            "messages_ia": run.messages_ia,
         },
     )
 

@@ -449,6 +449,12 @@ lecture puis proposition ; relevé importé → catégorisation), désactivés p
 ✅ **7F2** déclenchements planifiés : revue commentée chaque lundi, messages de relance
 rédigés chaque jour pour les factures échues (sans chiffre ni donnée client transmise à
 l'IA, champs remplis par Kora), relus puis envoyés par une personne via la relance 4D.
+✅ **7F3** relances automatiques rédigées par l'IA : option `ai_message` de la politique
+de relance (B2), désactivée par défaut, exigeant le module « Assistant IA » et une IA
+ouverte sur le serveur. Chaque relance due part sans relecture avec le paragraphe de
+l'IA (sans chiffre ni menace, refusés par Kora ; montant, numéro et échéance écrits par
+Kora) ; tout échec (IA en panne, message refusé, plafond, personne disparue) laisse
+partir le texte standard ; l'audit indique `message` = `ia` ou `standard`.
 
 ## Phase 8 — Espace cabinet et abonnements
 Tableau de bord de portefeuille, affectation des collaborateurs, plans et limites,

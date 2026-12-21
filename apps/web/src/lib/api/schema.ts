@@ -12879,6 +12879,12 @@ export interface components {
          *     déclenche le niveau de relance suivant).
          */
         ReminderPolicyIn: {
+            /**
+             * Ai Message
+             * @description Joindre à chaque relance automatique un message rédigé par l'IA, sans chiffre ni menace, envoyé sans relecture (texte standard en cas d'échec).
+             * @default false
+             */
+            ai_message: boolean;
             /** Enabled */
             enabled: boolean;
             /** Offsets Days */
@@ -12892,6 +12898,16 @@ export interface components {
          *     pas).
          */
         ReminderPolicyOut: {
+            /**
+             * Ai Available
+             * @description L'option peut être activée : module « Assistant IA » actif pour le dossier et IA générative ouverte sur le serveur.
+             */
+            ai_available: boolean;
+            /**
+             * Ai Message
+             * @description Chaque relance automatique porte un message rédigé par l'IA (7F3).
+             */
+            ai_message: boolean;
             /** Enabled */
             enabled: boolean;
             /** Offsets Days */

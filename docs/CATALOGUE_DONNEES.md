@@ -1773,6 +1773,8 @@ Modèle `SalesReminderPolicy` — Dossier (RLS). Politique de relance automatiqu
 | `tenant_id` | UUID | non | `companies.id` |
 | `enabled` | BOOLEAN | non |  |
 | `offsets_days` | JSONB | non |  |
+| `ai_message` | BOOLEAN | non |  |
+| `ai_message_user_id` | UUID | oui | `users.id` |
 | `created_by_user_id` | UUID | non | `users.id` |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |

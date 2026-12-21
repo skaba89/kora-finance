@@ -9,6 +9,13 @@ place le client, la référence et l'échéance à l'affichage.
 
 Rien n'est envoyé ici : une personne relit le message et crée la relance (4D), qui
 reste le seul acte commercial. Aucune écriture comptable.
+
+Relances automatiques (7F3) : si la politique du dossier le demande
+(`sales_reminder_policies.ai_message`), `for_automatic()` fournit le message de chaque
+relance due juste avant sa création, en réutilisant un message déjà préparé ou en le
+demandant (même appel, mêmes contrôles, même plafond de coût). Tout échec — IA
+désactivée, plafond atteint, réponse refusée — laisse la relance partir avec le texte
+fixe : l'IA n'empêche jamais une relance.
 """
 
 from __future__ import annotations
@@ -25,9 +32,13 @@ from sqlalchemy.orm import Session
 from kora.ai import automation, claude, provider, reminder_drafting
 from kora.ai.proposals import reserve
 from kora.audit.service import record_event
+from kora.core.config import get_settings
 from kora.core.errors import KoraError
 from kora.models.ai import AiReminderDraft
+from kora.models.identity import CompanyMembership
 from kora.sales import reminders
+from kora.tenancy.module_config import effective_modules
+from kora.tenancy.modules import Module, ModuleStatus
 
 logger = logging.getLogger(__name__)
 
@@ -68,24 +79,34 @@ def _candidates(
     ]
 
 
-def prepare(session: Session, company_id: uuid.UUID, today: date) -> int:
-    """Exécutée par le worker (session liée au tenant). Renvoie le nombre de messages
-    enregistrés."""
-    user_id = automation.claim_scheduled(session, company_id, "reminder_drafts", today)
+def _member(session: Session, company_id: uuid.UUID, user_id: uuid.UUID | None) -> bool:
     if user_id is None:
-        return 0
-    candidates = _candidates(session, company_id, today)
-    done = _drafted(session, company_id, candidates)
-    todo = [c for c in candidates if (c.document.id, c.next_level) not in done]
+        return False
+    found = session.execute(
+        select(CompanyMembership.user_id).where(
+            CompanyMembership.company_id == company_id, CompanyMembership.user_id == user_id
+        )
+    ).scalar_one_or_none()
+    return found is not None
+
+
+def _request(
+    session: Session,
+    company_id: uuid.UUID,
+    user_id: uuid.UUID,
+    todo: list[reminders.OverdueInvoice],
+    *,
+    trigger: str,
+) -> int | None:
+    """Une demande à l'IA pour `todo` (au plus MAX_INVOICES factures), messages
+    contrôlés enregistrés puis transaction validée. Renvoie le nombre de messages
+    gardés, ou None si rien n'a été demandé ou rien n'est revenu d'utilisable."""
     todo = todo[: reminder_drafting.MAX_INVOICES]
-    if not todo:
-        session.rollback()
-        return 0
     try:
         reserve(company_id, user_id)
     except KoraError as exc:
-        automation.skipped(session, "reminder_drafts", company_id, exc)
-        return 0
+        automation.skipped(session, trigger, company_id, exc)
+        return None
     keys = {ref: (c.document.id, c.next_level) for ref, c in enumerate(todo, start=1)}
     cases = [
         reminder_drafting.ReminderCase(ref, c.next_level, c.days_late)
@@ -103,9 +124,13 @@ def prepare(session: Session, company_id: uuid.UUID, today: date) -> int:
     except (claude.ClaudeError, reminder_drafting.DraftRejected) as exc:
         logger.info(
             "Messages de relance IA non préparés",
-            extra={"dossier": str(company_id), "code": getattr(exc, "code", "error")},
+            extra={
+                "dossier": str(company_id),
+                "declencheur": trigger,
+                "code": getattr(exc, "code", "error"),
+            },
         )
-        return 0
+        return None
     for ref, message in kept.items():
         document_id, level = keys[ref]
         session.execute(
@@ -130,12 +155,73 @@ def prepare(session: Session, company_id: uuid.UUID, today: date) -> int:
             "messages": len(kept),
             "modele": result.model,
             "jetons": result.input_tokens + result.output_tokens,
+            "declencheur": trigger,
         },
         actor_user_id=user_id,
         ip_address=None,
     )
     session.commit()
     return len(kept)
+
+
+def prepare(session: Session, company_id: uuid.UUID, today: date) -> int:
+    """Exécutée par le worker (session liée au tenant). Renvoie le nombre de messages
+    enregistrés."""
+    user_id = automation.claim_scheduled(session, company_id, "reminder_drafts", today)
+    if user_id is None:
+        return 0
+    candidates = _candidates(session, company_id, today)
+    done = _drafted(session, company_id, candidates)
+    todo = [c for c in candidates if (c.document.id, c.next_level) not in done]
+    if not todo:
+        session.rollback()
+        return 0
+    return _request(session, company_id, user_id, todo, trigger="reminder_drafts") or 0
+
+
+def _fill(invoice: reminders.OverdueInvoice, template: str) -> str:
+    due = invoice.document.due_on
+    return reminder_drafting.fill(
+        template,
+        client=invoice.partner_name,
+        facture=reminders._numero_affichage(invoice.document),
+        echeance=due.strftime("%d/%m/%Y") if due else "",
+    )
+
+
+def for_automatic(
+    session: Session,
+    company_id: uuid.UUID,
+    user_id: uuid.UUID | None,
+    due: list[reminders.OverdueInvoice],
+) -> dict[tuple[uuid.UUID, int], str]:
+    """Messages des relances automatiques dues (7F3), champs remplis par Kora, par
+    (facture, niveau de la prochaine relance). Les messages manquants sont demandés en
+    un appel si l'IA est prête, le module actif et la personne qui a activé l'option
+    toujours membre ; sinon, ou en cas d'échec, ils restent absents (texte fixe).
+
+    La transaction en cours est terminée par cette fonction (validée ou annulée) :
+    l'appelant relit ce dont il a besoin ensuite."""
+    if not due:
+        return {}
+    done = _drafted(session, company_id, due)
+    todo = [c for c in due if (c.document.id, c.next_level) not in done]
+    if (
+        todo
+        and provider.ready(get_settings())
+        and effective_modules(session, company_id)[Module.AI] == ModuleStatus.ENABLED
+        and _member(session, company_id, user_id)
+        and user_id is not None
+        and _request(session, company_id, user_id, todo, trigger="reminder_auto")
+    ):
+        done = _drafted(session, company_id, due)
+    messages = {
+        key: _fill(invoice, done[key].message)
+        for invoice in due
+        if (key := (invoice.document.id, invoice.next_level)) in done
+    }
+    session.rollback()
+    return messages
 
 
 def drafts(session: Session, company_id: uuid.UUID, today: date) -> list[Draft]:
@@ -148,12 +234,6 @@ def drafts(session: Session, company_id: uuid.UUID, today: date) -> list[Draft]:
         row = done.get((invoice.document.id, invoice.next_level))
         if row is None:
             continue
-        due = invoice.document.due_on
-        message = reminder_drafting.fill(
-            row.message,
-            client=invoice.partner_name,
-            facture=reminders._numero_affichage(invoice.document),
-            echeance=due.strftime("%d/%m/%Y") if due else "",
-        )
+        message = _fill(invoice, row.message)
         ready.append(Draft(invoice=invoice, message=message, created_at=row.created_at))
     return ready
