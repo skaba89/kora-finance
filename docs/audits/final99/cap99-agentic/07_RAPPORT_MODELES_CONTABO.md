@@ -76,6 +76,59 @@ sont pas.
    port en 127.0.0.1, même moteur ou moteur candidat) : la passerelle en service ne doit
    pas être remplacée sans accord.
 
+## 0 ter. Premier essai réel de `/v1/structured` (21-12, passerelle candidate isolée)
+
+**Montage (accord de l'utilisateur du 21-12)** : image `dsig-ai-gateway:a01-candidat-9dc823c`
+construite sur Contabo depuis la branche de #203, projet Compose `dsig-a01-candidat`,
+port `127.0.0.1:18180`, conteneur en lecture seule, sans capacités, 512 Mio, 1 CPU. Elle
+partage le moteur Ollama en service par le réseau interne de la passerelle ; le moteur
+n'accepte qu'un modèle et une requête à la fois. La passerelle en service
+(`127.0.0.1:18080`) n'est ni arrêtée ni modifiée ; son `/readyz` est resté prêt. Clé
+d'essai propre au candidat (`kora-finance/kora-essai-a01`, scopes `structured` et
+`chat`) ; registre des 5 schémas Kora (`docs/ai/REGISTRE_DSIG_STRUCTURED.json`) ;
+`qwen3:8b` seul autorisé, avec la tâche `structured`, `num_ctx` 8 192.
+
+**Cas n° 1** : facture fictive « Quincaillerie du Niger », HT 840 000, TVA 151 200,
+TTC 991 200 GNF, « payable à 30 jours ». Requête construite par le code Kora de #552
+(consigne `drafting.SYSTEM`, `drafting.user_prompt`, 4 natures).
+
+| Mesure | À froid | À chaud |
+|---|---|---|
+| HTTP, conformité au schéma | 200, conforme | 200, conforme |
+| Durée totale | **270,9 s** | **79,6 s** |
+| Jetons (entrée / sortie) | 468 / 168 | 468 / 250 |
+| Pic mémoire hôte utilisée | 7 901 Mio | 7 894 Mio |
+| Modèle chargé (`ollama ps`) | `qwen3:8b`, 6,7 Go, 100 % CPU, contexte 8 192 | idem |
+
+**Exactitude métier : échec** (identique aux deux passages) :
+
+- `document_kind` = `paid_receipt` au lieu de `supplier_invoice` (« payable à 30 jours ») ;
+- `total_ttc`, `total_ht`, `total_vat` = `null` alors que les trois montants sont écrits ;
+  le modèle n'invente pas de chiffre, mais il n'extrait pas les montants ;
+- `document_date` = `14/12/2026` au lieu du format `AAAA-MM-JJ` demandé dans la
+  description (le schéma n'impose pas `format: date` sur ce champ) ;
+- fournisseur, numéro et nature (`ACHAT_MARCHANDISES`) corrects.
+
+**Lecture** : le contrat A01 fonctionne de bout en bout sur le vrai moteur (génération
+contrainte, validation, jetons, `request_id`). En revanche, avec la consigne et le schéma
+actuels, `qwen3:8b` n'est **pas utilisable** pour la proposition d'écriture : montants
+manqués, nature du document fausse, et latence à chaud (80 s) au-dessus de l'objectif de
+60 s. Un cas ne fait pas une qualification, mais il suffit à bloquer l'activation.
+
+Pistes à mesurer avant tout verdict (corpus de 120 cas) :
+
+1. schéma plus contraint côté Kora : `format: date`, montants en chaîne de chiffres avec
+   longueur bornée, et une nouvelle version de schéma (le test du registre l'impose) ;
+2. consigne courte, adaptée à un petit modèle (exemples, règle explicite « payable à X
+   jours ⇒ facture fournisseur ») ;
+3. extraction des montants par règles déterministes sur le texte OCR, le modèle ne
+   choisissant que la nature et le type de document ;
+4. `qwen3:4b` pour comparaison (latence), sans le considérer qualifié.
+
+État laissé : la passerelle candidate reste démarrée, inactive, sur `127.0.0.1:18180` pour
+la suite des essais. Arrêt : `cd ~/dsig-a01-candidat && docker compose down`. Le modèle
+reste chargé 30 min (`OLLAMA_KEEP_ALIVE`) puis se décharge de lui-même.
+
 ## 1. Inventaire à relever (lecture seule, avec accès autorisé)
 
 Sur `dsig-ai-node-01`, sans décharger ni redémarrer quoi que ce soit, sans afficher
