@@ -44,9 +44,9 @@ Les changements suivants modifient le contrat : régénération d'`openapi.json`
 
 | Lot | Champs | Écrans touchés |
 |---|---|---|
-| P02b | ventes : documents, lignes, règlements, affectations, remboursements, indicateurs, balance âgée, débiteurs | `/ventes/*` |
+| P02b ✅ (36 champs, PR ventes) | ventes : documents, lignes, règlements, affectations, remboursements, indicateurs, balance âgée, débiteurs, échéanciers clients | `/ventes/*` |
 | P02c | achats : documents, lignes, règlements, affectations, remboursements, balance âgée fournisseurs | `/achats/*` |
-| P02d | échéanciers clients et seuils de prévision de trésorerie | `/ventes/echeanciers`, `/tresorerie/previsions` |
+| P02d | seuils de prévision de trésorerie | `/tresorerie/previsions` |
 
 Chaque lot passe le champ en `Money`, adapte la lecture côté web (`formatMoney` et `sumAmounts` acceptent déjà des chaînes et des `BigInt`), retire les champs de la liste héritée et garde l'E2E vert.
 
@@ -61,3 +61,13 @@ Ces points sont à traiter dans des PR courtes, avec des tests de valeurs limite
 - les exports Excel (Decimal).
 
 Toute règle fiscale ou comptable reste **à valider par un expert-comptable guinéen**.
+
+## P02b — ventes (21-12)
+
+- 36 champs passent en `Money`. Les soldes restants (`outstanding_ttc`), qui ne sont pas bornés à zéro, passent en `SignedMoney`.
+- Les entrées acceptent toujours un entier ou une chaîne (`_parse_money`) : compatibilité ascendante.
+- Côté web :
+  - `formatMoney` accepte une chaîne de chiffres et refuse toute autre chaîne (`RangeError`) ;
+  - les comparaisons se font en `BigInt` ;
+  - les actions envoient des chaînes.
+- La saisie reste bornée à 2^53 − 1 (`integerAmountInput`) : c'est le prochain point à lever, avec une saisie en chaîne de bout en bout.

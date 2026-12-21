@@ -20,6 +20,16 @@ describe("formatMoney", () => {
       "12 345 678 901 234 567 GNF",
     );
   });
+  it("lit les montants de l'API en chaîne, au-delà de 2^53, sans arrondi", () => {
+    expect(plain(formatMoney("9007199254740993", "GNF"))).toBe("9 007 199 254 740 993 GNF");
+    expect(plain(formatMoney("-1250", "EUR"))).toBe("-12,50 EUR");
+    expect(plain(formatMoney("0", "GNF"))).toBe("0 GNF");
+  });
+  it("refuse une chaîne qui n'est pas un entier", () => {
+    for (const invalide of ["", "1.5", "1e3", " 12", "0x10", "012", "-"]) {
+      expect(() => formatMoney(invalide, "GNF")).toThrow(RangeError);
+    }
+  });
 });
 
 describe("formatDate", () => {

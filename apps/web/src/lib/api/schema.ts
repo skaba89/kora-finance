@@ -5494,8 +5494,11 @@ export interface components {
         AgingBucketOut: {
             /** Count */
             count: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
         };
         /**
          * AgingOut
@@ -5508,8 +5511,11 @@ export interface components {
             buckets: {
                 [key: string]: components["schemas"]["AgingBucketOut"];
             };
-            /** Grand Total Ttc */
-            grand_total_ttc: number;
+            /**
+             * Grand Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            grand_total_ttc: string;
         };
         /** AllocableLineOut */
         AllocableLineOut: {
@@ -5570,8 +5576,11 @@ export interface components {
         };
         /** AllocationIn */
         AllocationIn: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /**
              * Document Id
              * Format: uuid
@@ -7498,7 +7507,7 @@ export interface components {
             /** Origin Document Id */
             origin_document_id: string | null;
             /** Outstanding Ttc */
-            outstanding_ttc?: number | null;
+            outstanding_ttc?: string | null;
             /**
              * Partner Id
              * Format: uuid
@@ -7519,12 +7528,21 @@ export interface components {
              * @enum {string}
              */
             status: "DRAFT" | "SENT" | "ACCEPTED" | "REJECTED" | "ISSUED" | "CANCELLED";
-            /** Total Ht */
-            total_ht: number;
-            /** Total Tax */
-            total_tax: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ht: string;
+            /**
+             * Total Tax
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_tax: string;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
             /** Valid Until */
             valid_until: string | null;
         };
@@ -7629,7 +7647,7 @@ export interface components {
             /** Origin Document Id */
             origin_document_id: string | null;
             /** Outstanding Ttc */
-            outstanding_ttc?: number | null;
+            outstanding_ttc?: string | null;
             /**
              * Partner Id
              * Format: uuid
@@ -7646,12 +7664,21 @@ export interface components {
              * @enum {string}
              */
             status: "DRAFT" | "SENT" | "ACCEPTED" | "REJECTED" | "ISSUED" | "CANCELLED";
-            /** Total Ht */
-            total_ht: number;
-            /** Total Tax */
-            total_tax: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ht: string;
+            /**
+             * Total Tax
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_tax: string;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
             /** Valid Until */
             valid_until: string | null;
         };
@@ -9567,20 +9594,32 @@ export interface components {
         KpisOut: {
             /** As Of */
             as_of: string;
-            /** Billed Ttc */
-            billed_ttc: number;
-            /** Collected Ttc */
-            collected_ttc: number;
+            /**
+             * Billed Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            billed_ttc: string;
+            /**
+             * Collected Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            collected_ttc: string;
             /** Dso Days */
             dso_days: number;
             /** Lookback Days */
             lookback_days: number;
-            /** Outstanding Ttc */
-            outstanding_ttc: number;
+            /**
+             * Outstanding Ttc
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            outstanding_ttc: string;
             /** Overdue Share Bp */
             overdue_share_bp: number;
-            /** Overdue Ttc */
-            overdue_ttc: number;
+            /**
+             * Overdue Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            overdue_ttc: string;
             /** Recovery Rate Bp */
             recovery_rate_bp: number;
             /** Top Debtors */
@@ -10394,8 +10433,11 @@ export interface components {
             next_level: number;
             /** Number */
             number: number;
-            /** Outstanding Ttc */
-            outstanding_ttc: number;
+            /**
+             * Outstanding Ttc
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            outstanding_ttc: string;
             /** Partner Email */
             partner_email: string | null;
             /**
@@ -10407,8 +10449,11 @@ export interface components {
             partner_name: string;
             /** Reminders Count */
             reminders_count: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
         };
         /** OverdueOut */
         OverdueOut: {
@@ -12703,8 +12748,11 @@ export interface components {
          *     verrou (montant - affectations - remboursements déjà saisis).
          */
         RefundIn: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /**
              * Method
              * @enum {string}
@@ -12725,8 +12773,11 @@ export interface components {
          * @description Remboursement d'une part du reste non affecté (lot B-3).
          */
         RefundOut: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /** Created At */
             created_at: string;
             /** Currency */
@@ -13144,8 +13195,11 @@ export interface components {
          *     strictement positif), note facultative.
          */
         ScheduleLineBody: {
-            /** Expected Amount */
-            expected_amount: number;
+            /**
+             * Expected Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            expected_amount: string;
             /**
              * Expected On
              * Format: date
@@ -13156,8 +13210,11 @@ export interface components {
         };
         /** ScheduleLineOut */
         ScheduleLineOut: {
-            /** Expected Amount */
-            expected_amount: number;
+            /**
+             * Expected Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            expected_amount: string;
             /** Expected On */
             expected_on: string;
             /** Line No */
@@ -13183,16 +13240,25 @@ export interface components {
             document_number: number | null;
             /** Lines */
             lines: components["schemas"]["ScheduleLineOut"][];
-            /** Outstanding Ttc */
-            outstanding_ttc: number;
-            /** Paid Ttc */
-            paid_ttc: number;
+            /**
+             * Outstanding Ttc
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            outstanding_ttc: string;
+            /**
+             * Paid Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            paid_ttc: string;
             /** Planned Remaining */
             planned_remaining: number;
             /** Planned Total */
             planned_total: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
         };
         /** SchedulePeriodOut */
         SchedulePeriodOut: {
@@ -13236,10 +13302,16 @@ export interface components {
             document_number: number;
             /** Lines */
             lines: components["schemas"]["ScheduleLineOut"][];
-            /** Outstanding Ttc */
-            outstanding_ttc: number;
-            /** Paid Ttc */
-            paid_ttc: number;
+            /**
+             * Outstanding Ttc
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            outstanding_ttc: string;
+            /**
+             * Paid Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            paid_ttc: string;
             /**
              * Partner Id
              * Format: uuid
@@ -13251,8 +13323,11 @@ export interface components {
             planned_remaining: number;
             /** Planned Total */
             planned_total: number;
-            /** Total Ttc */
-            total_ttc: number;
+            /**
+             * Total Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            total_ttc: string;
         };
         /** SchedulesOut */
         SchedulesOut: {
@@ -13759,8 +13834,11 @@ export interface components {
         TopDebtorOut: {
             /** Max Days Late */
             max_days_late: number;
-            /** Outstanding Ttc */
-            outstanding_ttc: number;
+            /**
+             * Outstanding Ttc
+             * @description Solde signé en unités mineures (positif = débiteur), en chaîne
+             */
+            outstanding_ttc: string;
             /**
              * Partner Id
              * Format: uuid
@@ -14114,8 +14192,11 @@ export interface components {
         };
         /** AllocationOut */
         kora__api__v1__sales__AllocationOut: {
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /**
              * Document Id
              * Format: uuid
@@ -14141,8 +14222,11 @@ export interface components {
             tax_exempt_reason?: string | null;
             /** Tax Rate Id */
             tax_rate_id?: string | null;
-            /** Unit Price Ht */
-            unit_price_ht: number;
+            /**
+             * Unit Price Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            unit_price_ht: string;
         };
         /** LineOut */
         kora__api__v1__sales__LineOut: {
@@ -14152,14 +14236,23 @@ export interface components {
             discount_bp: number;
             /** Label */
             label: string;
-            /** Line Ht */
-            line_ht: number;
+            /**
+             * Line Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            line_ht: string;
             /** Line No */
             line_no: number;
-            /** Line Tax */
-            line_tax: number;
-            /** Line Ttc */
-            line_ttc: number;
+            /**
+             * Line Tax
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            line_tax: string;
+            /**
+             * Line Ttc
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            line_ttc: string;
             /** Quantity */
             quantity: number;
             /** Tax Bp Snapshot */
@@ -14168,8 +14261,11 @@ export interface components {
             tax_exempt_reason: string | null;
             /** Tax Rate Id */
             tax_rate_id: string | null;
-            /** Unit Price Ht */
-            unit_price_ht: number;
+            /**
+             * Unit Price Ht
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            unit_price_ht: string;
         };
         /**
          * PaymentIn
@@ -14186,7 +14282,7 @@ export interface components {
              */
             allocations: components["schemas"]["AllocationIn"][];
             /** Amount */
-            amount?: number | null;
+            amount?: string | null;
             /**
              * Method
              * @enum {string}
@@ -14208,8 +14304,11 @@ export interface components {
         kora__api__v1__sales__PaymentOut: {
             /** Allocations */
             allocations: components["schemas"]["kora__api__v1__sales__AllocationOut"][];
-            /** Amount */
-            amount: number;
+            /**
+             * Amount
+             * @description Montant entier en unités mineures, sous forme de chaîne
+             */
+            amount: string;
             /** Created At */
             created_at: string;
             /** Currency */

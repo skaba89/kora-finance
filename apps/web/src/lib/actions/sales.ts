@@ -36,7 +36,8 @@ export async function createDocumentAction(
       body: {
         doc_kind: kind,
         partner_id: partnerId,
-        lines,
+        // Montants entiers transmis en chaîne de chiffres (type Money de l'API).
+        lines: lines.map((line) => ({ ...line, unit_price_ht: String(line.unit_price_ht) })),
         due_on: field(formData, "due_on") || undefined,
         valid_until: field(formData, "valid_until") || undefined,
         notes: field(formData, "notes") || undefined,
@@ -178,7 +179,7 @@ export async function createPaymentAction(
           | "CHECK"
           | "CARD"
           | "OTHER",
-        allocations: [{ document_id: documentId, amount: amount }],
+        allocations: [{ document_id: documentId, amount: String(amount) }],
         reference: field(formData, "reference") || undefined,
         notes: field(formData, "notes") || undefined,
       },
@@ -387,7 +388,7 @@ export async function createDepositAction(
           | "CARD"
           | "OTHER",
         allocations: [],
-        amount: amount,
+        amount: String(amount),
         partner_id: partnerId,
         reference: field(formData, "reference") || undefined,
         notes: field(formData, "notes") || undefined,
@@ -419,7 +420,7 @@ export async function allocatePaymentAction(
     "/api/v1/companies/{company_id}/payments/{payment_id}/allocations",
     {
       params: { path: { company_id: companyId, payment_id: paymentId } },
-      body: { allocations: [{ document_id: documentId, amount: target }] },
+      body: { allocations: [{ document_id: documentId, amount: String(target) }] },
     },
   );
   if (!response.ok) return failure(error);
@@ -454,7 +455,7 @@ export async function refundPaymentAction(
           | "CHECK"
           | "CARD"
           | "OTHER",
-        amount: amount,
+        amount: String(amount),
         reference: field(formData, "reference") || undefined,
         notes: field(formData, "notes") || undefined,
       },
@@ -532,7 +533,7 @@ export async function updateScheduleAction(
   if (!documentId) {
     return { status: "error", message: t.sales.scheduleDocRequired };
   }
-  const lines: { expected_on: string; expected_amount: number; note?: string }[] = [];
+  const lines: { expected_on: string; expected_amount: string; note?: string }[] = [];
   for (const slot of [1, 2, 3]) {
     const day = field(formData, `expected_on_${slot}`);
     const rawAmount = field(formData, `expected_amount_${slot}`);
@@ -544,7 +545,7 @@ export async function updateScheduleAction(
     const note = field(formData, `note_${slot}`);
     lines.push({
       expected_on: day,
-      expected_amount: montant,
+      expected_amount: String(montant),
       ...(note ? { note } : {}),
     });
   }

@@ -131,21 +131,21 @@ def test_kpis_dataset_connu(client: TestClient, make_company: MakeCompany) -> No
     body = reponse.json()
     assert body["as_of"] == as_of
     # Encours = F1 + F3 (F2 soldée) ; échue = tout l'encours.
-    assert body["outstanding_ttc"] == 2 * TTC
-    assert body["overdue_ttc"] == 2 * TTC
+    assert int(body["outstanding_ttc"]) == 2 * TTC
+    assert int(body["overdue_ttc"]) == 2 * TTC
     assert body["overdue_share_bp"] == 10_000
     # Retard pondéré : (30×TTC + 10×TTC) ÷ (2×TTC) = 20 jours entiers.
     assert body["weighted_days_late"] == 20
     # Fenêtre [T-50, T+40] : facturé TTC×3, encaissé TTC, taux 33,3 % (3 333 bp).
-    assert body["billed_ttc"] == 3 * TTC
-    assert body["collected_ttc"] == TTC
+    assert int(body["billed_ttc"]) == 3 * TTC
+    assert int(body["collected_ttc"]) == TTC
     assert body["recovery_rate_bp"] == 3_333
     # DSO = encours ÷ facturé × 90 j, arrondi au plus proche : 60 jours.
     assert body["dso_days"] == 60
     # Top débiteurs : F1 et F3 (partenaires distincts, soldes identiques),
     # avec leur retard maximum ; F2 payée n'apparaît pas.
     assert len(body["top_debtors"]) == 2
-    assert {d["outstanding_ttc"] for d in body["top_debtors"]} == {TTC}
+    assert {int(d["outstanding_ttc"]) for d in body["top_debtors"]} == {TTC}
     assert {d["max_days_late"] for d in body["top_debtors"]} == {30, 10}
     assert uuid.UUID(body["top_debtors"][0]["partner_id"])
 
@@ -167,15 +167,15 @@ def test_kpis_dso_borne_a_la_fenetre(client: TestClient, make_company: MakeCompa
     )  # fmt: skip
     reponse = recouvrement.kpis(as_of=jour.isoformat(), lookback_days=7)
     body = reponse.json()
-    assert body["billed_ttc"] == TTC  # seule la facture de T-1 est dans la fenêtre
-    assert body["outstanding_ttc"] == 2 * TTC
+    assert int(body["billed_ttc"]) == TTC  # seule la facture de T-1 est dans la fenêtre
+    assert int(body["outstanding_ttc"]) == 2 * TTC
     # DSO demandé : 2×TTC ÷ TTC × 7 = 14 j → borné à la fenêtre de 7 jours.
     assert body["dso_days"] == 7
 
     # Fenêtre sans ventes facturées (avant la première émission) : DSO nul,
     # taux nul — jamais de division par zéro.
     vide = recouvrement.kpis(as_of=(jour - timedelta(days=90)).isoformat(), lookback_days=7).json()
-    assert vide["billed_ttc"] == 0
+    assert int(vide["billed_ttc"]) == 0
     assert vide["dso_days"] == 0
     assert vide["recovery_rate_bp"] == 0
 
@@ -212,11 +212,11 @@ def test_kpis_excluent_les_remboursements_du_recouvrement(
     )
     assert rembourse.status_code == 201, rembourse.text
     body = recouvrement.kpis(as_of=jour.isoformat(), lookback_days=90).json()
-    assert body["billed_ttc"] == TTC
-    assert body["collected_ttc"] == 0  # encaissé TTC - remboursement TTC
+    assert int(body["billed_ttc"]) == TTC
+    assert int(body["collected_ttc"]) == 0  # encaissé TTC - remboursement TTC
     assert body["recovery_rate_bp"] == 0
     # L'acompte remboursé ne laisse aucune créance ni aucun encaissement net.
-    assert body["outstanding_ttc"] == TTC
+    assert int(body["outstanding_ttc"]) == TTC
 
 
 def test_kpis_permissions_et_isolation(
@@ -240,7 +240,7 @@ def test_kpis_permissions_et_isolation(
     reponse_etrangere = autres.kpis()
     assert reponse_etrangere.status_code == 200, reponse_etrangere.text
     vide = reponse_etrangere.json()
-    assert vide["outstanding_ttc"] == 0
+    assert int(vide["outstanding_ttc"]) == 0
     assert vide["top_debtors"] == []
 
 
@@ -276,8 +276,8 @@ def test_export_balance_agee_pdf_et_excel(client: TestClient, make_company: Make
         headers=company.headers,
         params={"as_of": situation},
     ).json()
-    assert balance["buckets"]["d1_30"]["total_ttc"] == attendu_solde
-    assert balance["buckets"]["not_due"]["total_ttc"] == TTC
+    assert int(balance["buckets"]["d1_30"]["total_ttc"]) == attendu_solde
+    assert int(balance["buckets"]["not_due"]["total_ttc"]) == TTC
 
     pdf = recouvrement.export("pdf", as_of=situation)
     assert pdf.status_code == 200, pdf.text
