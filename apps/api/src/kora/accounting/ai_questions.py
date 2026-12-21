@@ -27,7 +27,7 @@ from sqlalchemy.orm import Session
 
 from kora.accounting import reports
 from kora.accounting.dashboard import TREASURY_PREFIXES
-from kora.ai import claude, questions
+from kora.ai import claude, provider, questions
 from kora.ai.proposals import disabled, reserve
 from kora.audit.service import record_event
 from kora.core.config import get_settings
@@ -61,7 +61,7 @@ def request(
     question: str,
 ) -> AiQuestion:
     settings = get_settings()
-    if not settings.ai_claude_enabled:
+    if not provider.enabled(settings):
         raise disabled()
     require_enabled_module(session, company_id, Module.AI)
     text = " ".join(question.split())
@@ -333,7 +333,7 @@ def perform(session: Session, question_id: uuid.UUID) -> None:
         session.rollback()
         return
     company_id, text = row.tenant_id, row.question
-    if not settings.ai_claude_enabled or settings.anthropic_api_key is None:
+    if not provider.ready(settings):
         session.rollback()
         _finish(session, question_id, error_code="disabled")
         return
@@ -343,7 +343,7 @@ def perform(session: Session, question_id: uuid.UUID) -> None:
     today = utcnow().date()
     session.rollback()  # rien n'est verrouillé pendant l'appel externe
     try:
-        result = claude.structured(
+        result = provider.structured(
             system=questions.SYSTEM,
             user=questions.user_prompt(text, today=today, fiscal_years=years, accounts=accounts),
             schema=questions.QuestionPlan,

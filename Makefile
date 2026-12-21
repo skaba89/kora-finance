@@ -26,7 +26,7 @@ API_NODEPS := $(COMPOSE) run --rm --no-deps -T api-tools
 WEB := $(COMPOSE) run --rm --no-deps web-tools
 
 .PHONY: help env up down logs ps seed seed-reset load \
-        api-lint api-typecheck api-test api-lock api-audit permissions-doc data-catalogue migrate \
+        api-lint api-typecheck api-test api-lock api-audit permissions-doc data-catalogue ai-dsig-registry migrate \
         web-install web-lint web-typecheck web-test web-build web-audit \
         contract e2e secrets-scan sbom check
 
@@ -95,6 +95,9 @@ permissions-doc: ## Régénère docs/PERMISSIONS.md depuis la matrice du code
 
 data-catalogue: ## Régénère docs/CATALOGUE_DONNEES.md depuis les modèles
 	$(API_NODEPS) python -c "from kora.db.catalogue import render_markdown; print(render_markdown(), end='')" > docs/CATALOGUE_DONNEES.md
+
+ai-dsig-registry: ## Régénère docs/ai/REGISTRE_DSIG_STRUCTURED.json (empreintes pour la passerelle DSIG)
+	$(API_NODEPS) python -c "from kora.ai.dsig_manifest import render; print(render(), end='')" > docs/ai/REGISTRE_DSIG_STRUCTURED.json
 
 # --- Frontend
 web-install: ## npm ci

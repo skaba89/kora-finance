@@ -25,7 +25,7 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from kora.ai import claude, drafting
+from kora.ai import claude, drafting, provider
 from kora.audit.service import record_event
 from kora.core import quota
 from kora.core.config import get_settings
@@ -113,7 +113,7 @@ def request(
     attachment_id: uuid.UUID,
 ) -> Requested:
     settings = get_settings()
-    if not settings.ai_claude_enabled:
+    if not provider.enabled(settings):
         raise disabled()
     require_enabled_module(session, company_id, Module.AI)
     # Verrou de la pièce : deux demandes simultanées ne créent qu'une proposition.
@@ -208,7 +208,7 @@ def perform(session: Session, proposal_id: uuid.UUID, natures: list[drafting.Nat
         session.rollback()
         return
     company_id, attachment_id = row.tenant_id, row.attachment_id
-    if not settings.ai_claude_enabled or settings.anthropic_api_key is None:
+    if not provider.ready(settings):
         session.rollback()
         _finish(session, proposal_id, error_code="disabled")
         return
@@ -229,7 +229,7 @@ def perform(session: Session, proposal_id: uuid.UUID, natures: list[drafting.Nat
         _finish(session, proposal_id, error_code="unsupported_currency")
         return
     try:
-        result = claude.structured(
+        result = provider.structured(
             system=drafting.SYSTEM,
             user=drafting.user_prompt(text, natures, currency),
             schema=drafting.PieceExtraction,

@@ -30,7 +30,7 @@ from typing import Literal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from kora.ai import proposals, reading, statement_categories
+from kora.ai import proposals, provider, reading, statement_categories
 from kora.audit.service import record_event
 from kora.core.config import get_settings
 from kora.core.errors import ConflictError, KoraError
@@ -220,7 +220,7 @@ def after_reading_succeeded(session: Session, reading_id: uuid.UUID) -> bool:
     if not _active(session, company_id, "draft_from_attachment"):
         session.rollback()
         return False
-    if not get_settings().ai_claude_enabled:
+    if not provider.enabled(get_settings()):
         session.rollback()
         return False
     try:
@@ -263,7 +263,7 @@ def after_statement_imported(
     if not _active(session, company_id, "categorize_statements"):
         session.rollback()
         return False
-    if not get_settings().ai_claude_enabled:
+    if not provider.enabled(get_settings()):
         session.rollback()
         return False
     try:
@@ -314,8 +314,7 @@ def claim_scheduled(
         row is None
         or not getattr(row, trigger)
         or getattr(row, ran_on) == today
-        or not server.ai_claude_enabled
-        or server.anthropic_api_key is None
+        or not provider.ready(server)
         or effective_modules(session, company_id)[Module.AI] != ModuleStatus.ENABLED
     ):
         session.rollback()

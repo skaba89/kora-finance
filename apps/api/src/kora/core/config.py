@@ -178,6 +178,16 @@ class Settings(BaseSettings):
     ai_claude_requests_per_company_day: int = Field(default=100, ge=1, le=10_000)
     ai_claude_requests_per_user_hour: int = Field(default=30, ge=1, le=1_000)
 
+    # --- Assistant IA, A02 : moteur des sorties structurées (lots 7B à 7F).
+    # « claude » : comportement historique, soumis à KORA_AI_CLAUDE_ENABLED.
+    # « dsig » : modèle local via la passerelle DSIG (POST /v1/structured), aucun appel
+    # externe ; clé dédiée au scope `structured`, distincte de la clé de lecture.
+    # « disabled » : coupe-circuit global, aucune génération quel que soit le dossier.
+    ai_structured_provider: Literal["disabled", "claude", "dsig"] = "claude"
+    ai_dsig_structured_key: SecretStr | None = None
+    ai_dsig_structured_max_tokens: int = Field(default=1024, ge=64, le=2048)
+    ai_dsig_structured_timeout_seconds: int = Field(default=120, ge=5, le=600)
+
     @model_validator(mode="after")
     def _check_settings(self) -> Self:
         self.web_public_url = self.web_public_url.rstrip("/")
@@ -202,6 +212,7 @@ class Settings(BaseSettings):
                 raise ValueError("KORA_AI_CLAUDE_ENABLED exige KORA_ANTHROPIC_API_KEY.")
             if not self.ai_claude_model.strip():
                 raise ValueError("KORA_AI_CLAUDE_MODEL ne peut pas être vide.")
+        self._check_dsig_structured()
         if self.is_production:
             if self.email_backend == "smtp" and self.smtp_security == "none":
                 raise ValueError("KORA_SMTP_SECURITY=none est interdit en production.")
@@ -210,6 +221,23 @@ class Settings(BaseSettings):
             if not self.s3_endpoint_url.startswith("https://"):
                 raise ValueError("KORA_S3_ENDPOINT_URL doit être en https:// en production.")
         return self
+
+    def _check_dsig_structured(self) -> None:
+        """Mode dsig des sorties structurées : URL et clé dédiée exigées."""
+        if self.ai_structured_provider != "dsig":
+            return
+        if not self.ai_gateway_url.startswith(("https://", "http://")):
+            raise ValueError(
+                "KORA_AI_STRUCTURED_PROVIDER=dsig exige KORA_AI_GATEWAY_URL (http:// ou https://)."
+            )
+        key = self.ai_dsig_structured_key.get_secret_value() if self.ai_dsig_structured_key else ""
+        if len(key) < 32:
+            raise ValueError(
+                "KORA_AI_STRUCTURED_PROVIDER=dsig exige KORA_AI_DSIG_STRUCTURED_KEY "
+                "(32 caractères minimum)."
+            )
+        if self.is_production and not self.ai_gateway_url.startswith("https://"):
+            raise ValueError("KORA_AI_GATEWAY_URL doit être en https:// en production.")
 
     @property
     def is_production(self) -> bool:
