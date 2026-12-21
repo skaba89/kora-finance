@@ -25,7 +25,7 @@ dependencies = [
     "boto3==1.44.23",
     # SDK officiel d'Anthropic (assistant IA génératif, lot 7B) ; publié plusieurs fois
     # par semaine : version exacte, au moins deux semaines d'ancienneté.
-    "anthropic==2.16.0",
+    "anthropic==2.22.0",
 ]
 
 [dependency-groups]
