@@ -39,6 +39,12 @@ updates:
       # et bloque la génération CycloneDX (npm ls ELSPROBLEMS).
       - dependency-name: "eslint"
         versions: [">=10"]
+      # openapi-typescript 7.x (génération du client typé depuis openapi.json)
+      # exige typescript ^5.x en dépendance pair : TypeScript 6/7 fait échouer
+      # npm ci (ERESOLVE) dans Web, E2E, SCA et Contrat (PR #539). Montée majeure
+      # seulement en PR coordonnée, quand openapi-typescript la supportera.
+      - dependency-name: "typescript"
+        versions: [">=6"]
 
   - package-ecosystem: github-actions
     directory: /
