@@ -124,7 +124,8 @@ class Releve:
         self.lines = Statements(client, company).lines(self.id).json()["items"]
 
     def line(self, label: str) -> dict[str, Any]:
-        return next(line for line in self.lines if line["label"].startswith(label))
+        found: dict[str, Any] = next(line for line in self.lines if line["label"].startswith(label))
+        return found
 
     def demander(self) -> Any:
         return self.client.post(
