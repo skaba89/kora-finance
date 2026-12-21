@@ -345,3 +345,28 @@ def test_registre_committe_a_jour() -> None:
     """Changer un schéma ou une consigne exige une nouvelle version (`make ai-dsig-registry`)."""
     committed = (ROOT / "docs/ai/REGISTRE_DSIG_STRUCTURED.json").read_text(encoding="utf-8")
     assert committed == dsig_manifest.render()
+
+
+def test_mode_claude_transmet_seulement_les_arguments_fournis(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Les appelants historiques (et leurs doubles de test) ne reçoivent rien de plus."""
+    settings = get_settings()
+    monkeypatch.setattr(settings, "ai_structured_provider", "claude")
+    received: list[dict[str, Any]] = []
+
+    def historique(*, system: str, user: str, schema: Any) -> str:
+        received.append({"system": system, "user": user, "schema": schema})
+        return "ok"
+
+    monkeypatch.setattr(claude, "structured", historique)
+    result: Any = provider.structured(system="s", user="u", schema=drafting.PieceExtraction)
+    assert result == "ok"
+    assert received == [{"system": "s", "user": "u", "schema": drafting.PieceExtraction}]
+    seen: list[dict[str, Any]] = []
+    monkeypatch.setattr(claude, "structured", lambda **kw: seen.append(kw))
+    provider.structured(
+        system="s", user="u", schema=drafting.PieceExtraction, max_tokens=2000, timeout_seconds=300
+    )
+    assert seen[0]["max_tokens"] == 2000
+    assert seen[0]["timeout_seconds"] == 300

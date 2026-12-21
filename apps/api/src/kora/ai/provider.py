@@ -14,7 +14,7 @@ Le module « Assistant IA » du dossier reste exigé en plus, par les appelants.
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
 
@@ -23,6 +23,9 @@ from kora.core.config import get_settings
 
 if TYPE_CHECKING:
     from kora.core.config import Settings
+
+# Valeur par défaut de `claude.structured()`.
+DEFAULT_MAX_TOKENS = 4096
 
 
 def enabled(settings: Settings) -> bool:
@@ -47,25 +50,19 @@ def structured[T: BaseModel](
     system: str,
     user: str,
     schema: type[T],
-    max_tokens: int = 4096,
+    max_tokens: int = DEFAULT_MAX_TOKENS,
     timeout_seconds: int | None = None,
 ) -> claude.Structured[T]:
     """Un appel, une réponse conforme à `schema`, ou `ClaudeError` (code stable)."""
     mode = get_settings().ai_structured_provider
     if mode == "disabled":
         raise claude.ClaudeError("disabled")
-    if mode == "dsig":
-        return dsig_structured.structured(
-            system=system,
-            user=user,
-            schema=schema,
-            max_tokens=max_tokens,
-            timeout_seconds=timeout_seconds,
-        )
-    return claude.structured(
-        system=system,
-        user=user,
-        schema=schema,
-        max_tokens=max_tokens,
-        timeout_seconds=timeout_seconds,
-    )
+    # Seuls les arguments fournis par l'appelant sont transmis : les appels restent
+    # identiques à ceux faits auparavant directement à `claude.structured()`.
+    options: dict[str, Any] = {}
+    if max_tokens != DEFAULT_MAX_TOKENS:
+        options["max_tokens"] = max_tokens
+    if timeout_seconds is not None:
+        options["timeout_seconds"] = timeout_seconds
+    engine = dsig_structured.structured if mode == "dsig" else claude.structured
+    return engine(system=system, user=user, schema=schema, **options)
