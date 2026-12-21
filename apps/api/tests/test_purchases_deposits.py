@@ -138,7 +138,7 @@ def test_avance_fournisseur_rest_inaffectee(client: TestClient, make_company: Ma
     response = _avance(advances, fournisseur, 400_000)
     assert response.status_code == 201, response.text
     body = response.json()
-    assert body["amount"] == 400_000
+    assert int(body["amount"]) == 400_000
     assert body["unallocated"] == 400_000
     assert body["allocations"] == []
     assert body["refunds"] == []

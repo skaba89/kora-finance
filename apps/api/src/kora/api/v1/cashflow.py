@@ -251,8 +251,8 @@ class SettingsOut(BaseModel):
 
 
 class SettingsIn(BaseModel):
-    critical_floor_minor: int = Field(ge=0, description="Seuil critique, unités mineures")
-    warning_floor_minor: int | None = Field(
+    critical_floor_minor: Money = Field(ge=0, description="Seuil critique, unités mineures")
+    warning_floor_minor: Money | None = Field(
         default=None,
         ge=0,
         description="Seuil de surveillance (>= seuil critique), NULL pour désactiver",

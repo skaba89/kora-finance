@@ -132,7 +132,7 @@ def test_cycle_complet_avec_separation_des_taches(
     ).json()
     assert invoice["status"] == "DRAFT"
     assert invoice["doc_kind"] == "supplier_invoice"
-    assert invoice["total_ttc"] == 10_530_000
+    assert invoice["total_ttc"] == "10530000"
     assert invoice["notes"] == "Issue du bon de commande BC-2026-00001."
     assert [line["label"] for line in invoice["lines"]] == [
         "Ciment CPA 42,5 (sac de 50 kg)",

@@ -125,7 +125,7 @@ export function PurchasesPaymentsTable({
                         )
                         .map((document) => ({
                           value: document.id,
-                          label: `FACH-${document.number} — ${t.purchases.outstandingLabel} ${formatMoney(document.outstanding_ttc ?? 0, document.currency)}`,
+                          label: `FACH-${document.number} — ${t.purchases.outstandingLabel} ${formatMoney(document.outstanding_ttc ?? "0", document.currency)}`,
                         }))}
                     />
                     <Field
