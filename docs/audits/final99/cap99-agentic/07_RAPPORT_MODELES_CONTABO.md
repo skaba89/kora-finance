@@ -21,6 +21,61 @@ versionné du dépôt désigne `qwen3:4b-q4_K_M` et ne référence pas le 8B. Il
 registre opérateur (`MODELS_FILE`) ou une configuration différente du dépôt : à relever
 (section 1) avant toute qualification.
 
+## 0 bis. Relevé shell en lecture seule (21-12, 14 h 09 heure de Contabo)
+
+Compte `claude-lecture` (groupe `docker`) créé par l'utilisateur ; clé d'hôte ED25519
+`SHA256:Pel3LhpD…6qI`, identique à celle approuvée par le tunnel. Aucune écriture,
+aucun chargement ni déchargement de modèle, environnement filtré.
+
+**Hôte** : `dsig-ai-node-01`, 8 vCPU, 24 031 Mio de RAM dont 22 621 disponibles,
+**pas de swap**, disque 290 Go (10 % utilisés), charge 0,05, en service depuis 2 jours.
+
+| Conteneur | Image | Limites | Mémoire au relevé |
+|---|---|---|---|
+| `dsig-ai-gateway-gateway-1` | `dsig-ai-gateway:local` (`sha256:c2134c8c…`), 127.0.0.1:18080 | 512 Mio | 63 Mio |
+| `dsig-ai-gateway-ollama-1` | `ollama/ollama@sha256:f9a92abd…`, Ollama 0.40.24 | 12 Gio, 6 CPU | 151 Mio |
+| `dsig-perf-demo-ollama-1` | `dsig-perf-ollama:f9a92abdf334` | 4 Gio, 1 CPU | 114 Mio |
+
+Aucun modèle résident (`ollama ps` vide dans les deux moteurs).
+
+**Modèles installés (moteur de la passerelle)** :
+
+| Tag | Identifiant | Taille | Détail (`ollama show`) |
+|---|---|---|---|
+| `qwen3:8b` | `500a1f067a9f` | 5,2 Go | 8,2 B, Q4_K_M, contexte 40 960, capacité `tools` |
+| `qwen3:4b` | `359d7dd4bcda` | 2,5 Go | 4,0 B, Q4_K_M, contexte 262 144, capacité `tools` |
+| `qwen3:1.7b` | `8f68893c685c` | 1,4 Go | — |
+| `gsp-qwen3:1.7b` | `6a7f62271363` | 1,4 Go | alias GSP |
+| `qwen3:0.6b` | `7df6b6e09427` | 522 Mo | — |
+| `bge-m3:latest` | `790764642607` | 1,2 Go | embeddings |
+
+Le moteur `dsig-perf-demo` porte `qwen3:1.7b` (`0f45bae8cd2f`, identifiant différent de
+celui de la passerelle), `qwen3:0.6b` et `gsp-qwen3:1.7b`.
+
+**Configuration servie** (variables filtrées) : `AI_MODEL=qwen3:8b`,
+`AI_ALLOWED_MODELS=qwen3:8b`, `MODELS_FILE=/run/dsig/models-contabo.json`,
+`AI_NUM_THREAD=6`, `SEQUENTIAL_MODELS=1`, `HOST_RESERVE_MIB=3072`. Registre servi :
+seul `qwen3:8b` est activé (tâche `chat`, défaut `chat` et `rag_answer`, 8 192 Mio
+estimés) ; `qwen3:4b`, `1.7b`, `gsp-qwen3:1.7b`, `0.6b` et `bge-m3` sont désactivés.
+
+**Code déployé** : `/opt/dsig-ai-gateway/source` à `79c05ff` (fusion de #117, 18-12),
+avec deux fichiers locaux non suivis (`.env.contabo`, `compose.contabo.yaml`). C'est
+antérieur à `main` (`a5e71bb`) : la route `/v1/structured` (#203) et les lots V76-V77 n'y
+sont pas.
+
+### Conséquences pour A11
+
+1. Le registre servi et le dépôt divergent (défaut 8B ici, 4B-q4_K_M dans le dépôt) : la
+   qualification doit porter sur ce qui est servi, et le registre opérateur doit être
+   versionné ou documenté côté DSIG.
+2. Aucun modèle supplémentaire n'est nécessaire pour commencer : 8B et 4B sont présents,
+   avec la capacité `tools` déclarée par Ollama (non prouvée sur nos cas).
+3. La mémoire permet le 8B seul (limite de 12 Gio du moteur) ; un 14B (~9,3 Go de poids)
+   tiendrait en théorie, mais seulement après mesure du pic réel et avec l'accord DSIG.
+4. Pour tester `/v1/structured`, il faut un candidat isolé (autre projet Compose, autre
+   port en 127.0.0.1, même moteur ou moteur candidat) : la passerelle en service ne doit
+   pas être remplacée sans accord.
+
 ## 1. Inventaire à relever (lecture seule, avec accès autorisé)
 
 Sur `dsig-ai-node-01`, sans décharger ni redémarrer quoi que ce soit, sans afficher
