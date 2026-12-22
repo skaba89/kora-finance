@@ -92,6 +92,22 @@ def _event(
     )
 
 
+def record(
+    session: Session,
+    tenant_id: uuid.UUID,
+    run_id: uuid.UUID,
+    worker: str,
+    now: datetime,
+    *,
+    kind: str,
+    detail: dict[str, Any],
+) -> None:
+    """Ajoute au journal, par le titulaire du bail, un événement sans changement d'état
+    (appel d'outil, refus) ; `LeaseLost` s'il n'a plus la main."""
+    run = _owned(session, tenant_id, run_id, worker, now)
+    _event(session, run, kind=kind, previous=run.status, actor=worker, detail=detail)
+
+
 def _finish(
     session: Session,
     run: AiAgentRun,

@@ -2,7 +2,7 @@
 
 > Fichier généré depuis les modèles SQLAlchemy (`apps/api/src/kora/db/catalogue.py`, `make data-catalogue`). Ne pas modifier à la main.
 
-100 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
+101 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
 
 ## Vue d'ensemble
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | [`accounts`](#accounts) | accounting | Dossier (RLS) | Compte du plan comptable d'un dossier. |
 | [`tax_rates`](#tax_rates) | accounting | Dossier (RLS) | Taux de taxe daté. Un changement de taux crée une nouvelle version (l'ancienne reste applicable à ses dates) : les déclarations passées restent recalculables. |
+| [`ai_agent_proposals`](#ai_agent_proposals) | agents | Dossier (RLS) | Proposition écrite par un outil « brouillon » d'agent (A03b), séparée des objets métier : rien n'est appliqué tant qu'une personne habilitée ne l'a pas approuvée, et l'approbation est refusée si l'objet visé a changé depuis (version figée). |
 | [`ai_agent_run_events`](#ai_agent_run_events) | agents | Dossier (RLS) | Journal des transitions d'une exécution d'agent, en ajout seul (droits PostgreSQL) : qui a fait passer l'exécution d'un état à l'autre, quand et pourquoi. L'identifiant croissant donne l'ordre exact des transitions, même dans une seule transaction. |
 | [`ai_agent_runs`](#ai_agent_runs) | agents | Dossier (RLS) | Exécution d'un agent IA sur un objet du dossier : état persistant, bail du worker, réessais bornés, budgets consommés, politique et modèle figés à la création. |
 | [`ai_automation_settings`](#ai_automation_settings) | ai | Dossier (RLS) | Lot 7F : déclenchements automatiques de l'assistant IA, par dossier. Tout est désactivé par défaut ; chaque changement est audité. Un déclenchement automatique ne fait que **demander** ce qu'une personne aurait demandé d'un clic (lecture, proposition, catégorisation) : rien n'est validé ni appliqué en comptabilité. |
@@ -148,6 +149,31 @@ Modèle `TaxRate` — Dossier (RLS). Taux de taxe daté. Un changement de taux c
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
 ## Domaine `agents`
+
+### <a id="ai_agent_proposals"></a>`ai_agent_proposals`
+
+Modèle `AiAgentProposal` — Dossier (RLS). Proposition écrite par un outil « brouillon » d'agent (A03b), séparée des objets métier : rien n'est appliqué tant qu'une personne habilitée ne l'a pas approuvée, et l'approbation est refusée si l'objet visé a changé depuis (version figée).
+
+| Colonne | Type | Nul | Référence |
+|---|---|:-:|---|
+| `id` | UUID | non |  |
+| `tenant_id` | UUID | non | `ai_agent_runs.tenant_id`, `companies.id` |
+| `run_id` | UUID | non | `ai_agent_runs.id` |
+| `tool` | VARCHAR(64) | non |  |
+| `kind` | VARCHAR(64) | non |  |
+| `target_type` | VARCHAR(64) | non |  |
+| `target_id` | UUID | oui |  |
+| `target_version` | VARCHAR(64) | oui |  |
+| `payload` | JSONB | non |  |
+| `idempotency_key` | VARCHAR(64) | non |  |
+| `required_permission` | VARCHAR(64) | non |  |
+| `approvals_required` | INTEGER | non |  |
+| `status` | VARCHAR(16) | non |  |
+| `first_approver_user_id` | UUID | oui | `users.id` |
+| `decided_by_user_id` | UUID | oui | `users.id` |
+| `decided_at` | TIMESTAMP WITH TIME ZONE | oui |  |
+| `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
 ### <a id="ai_agent_run_events"></a>`ai_agent_run_events`
 

@@ -3,6 +3,33 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-22 — A03b : outils des agents, propositions et revue humaine
+
+- `ai/agents/tools.py` : catalogue fermé d'outils (nom, version, schéma d'arguments
+  strict, permission, classe d'effet `read` ou `draft` seulement, `max_rows` ≤ 200,
+  délai ≤ 30 s), inscription refusée hors de ces bornes. Chaque appel est décidé côté
+  serveur, quoi que demande le modèle : outil connu et déclaré par l'agent, bail et
+  budget (une étape par appel, décomptée avant), dossier actif, module « ai », demandeur
+  actif et détenteur de la permission (relus à chaque appel), arguments validés et
+  bornés à 4 Kio, `statement_timeout` posé puis restauré, résultat tronqué. Journal :
+  nom, issue, empreinte SHA-256 des arguments, lignes — jamais les arguments ni le
+  résultat ; un nom d'outil inventé n'est pas recopié.
+- Premier outil : `comptes.lister` (plan comptable du dossier par préfixe, lecture).
+- Migration 0073 : `ai_agent_proposals` (RLS forcée, jamais supprimée par le rôle
+  applicatif) ; un appel d'outil `draft` rejoué ne crée pas de doublon.
+- `ai/agents/proposals.py` : approbation et rejet par une personne active détenant la
+  permission exigée ; contrôle de péremption par version figée (objet changé → STALE ;
+  type sans contrôle de version → jamais approuvable) ; double contrôle par deux
+  personnes distinctes (aussi imposé par la base) ; décision unique sous verrou ; fin
+  de la revue de l'exécution quand plus rien n'attend. Approuver n'applique rien : chaque
+  agent (A04…) appliquera par la route métier.
+- Tests : `tests/test_a03b_outils.py` (24 cas : injections, outils interdits, arguments
+  malformés, élévation de droits, autre dossier, délai, budget, bail perdu, rejeu,
+  péremption, double contrôle) ; 4 mutations des protections toutes détectées ; garde-fous
+  transverses 865 tests verts ; ruff et mypy verts.
+- Reste : routes et écran de revue (A03c), quotas par dossier et plages hors pointe,
+  file d'exception ; puis A04.
+
 ## 2026-12-21 — A03a : orchestrateur durable des agents IA (socle)
 
 - Migration 0072 : `ai_agent_runs` (état persistant d'une exécution, sous RLS forcée ;

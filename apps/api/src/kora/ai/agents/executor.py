@@ -19,7 +19,7 @@ from typing import Literal
 
 from sqlalchemy.orm import Session
 
-from kora.ai.agents import runs
+from kora.ai.agents import runs, tools
 from kora.core.config import get_settings
 from kora.models.agents import TERMINAL, AiAgentRun
 from kora.models.common import utcnow
@@ -68,6 +68,12 @@ class AgentContext:
         )
         self.session.commit()
 
+    def call_tool(self, name: str, arguments: object) -> tools.ToolResult:
+        """Appelle un outil du catalogue, si l'agent l'a déclaré à son inscription ; tous
+        les contrôles sont faits côté serveur (`tools.invoke`), quoi que demande le modèle."""
+        allowed = _ALLOWED_TOOLS.get((self.run.agent, self.run.agent_version), frozenset())
+        return tools.invoke(self, allowed, name, arguments)
+
     def step(self, *, calls: int = 0) -> None:
         """Décompte une étape (et `calls` appels au modèle) avant de l'effectuer."""
         runs.consume(
@@ -84,14 +90,22 @@ class AgentContext:
 
 Agent = Callable[[AgentContext], Outcome]
 _REGISTRY: dict[tuple[str, int], Agent] = {}
+# Outils que chaque agent peut demander : fixés à l'inscription, jamais par le modèle.
+_ALLOWED_TOOLS: dict[tuple[str, int], frozenset[str]] = {}
 
 
-def register(name: str, version: int) -> Callable[[Agent], Agent]:
+def register(
+    name: str, version: int, *, tools_allowed: frozenset[str] = frozenset()
+) -> Callable[[Agent], Agent]:
     def decorator(agent: Agent) -> Agent:
         key = (name, version)
         if key in _REGISTRY:
             raise RuntimeError(f"agent déjà inscrit : {name} v{version}")
+        unknown = tools_allowed - set(tools.catalogue())
+        if unknown:
+            raise RuntimeError(f"outils inconnus pour {name} v{version} : {sorted(unknown)}")
         _REGISTRY[key] = agent
+        _ALLOWED_TOOLS[key] = tools_allowed
         return agent
 
     return decorator
@@ -158,6 +172,8 @@ def _attempt(session: Session, context: AgentContext, agent: Agent) -> str | Non
         return None
     except runs.BudgetExhausted:
         failure = ("budget_exhausted", False)
+    except tools.ToolDenied as exc:
+        failure = (exc.code, False)
     except AgentRefusal as exc:
         failure = (exc.code, False)
     except RetryableAgentError as exc:
