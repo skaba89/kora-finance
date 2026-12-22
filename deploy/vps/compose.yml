@@ -48,6 +48,9 @@ x-api-env: &api-env
   KORA_AI_DSIG_STRUCTURED_KEY: ${KORA_AI_DSIG_STRUCTURED_KEY:-}
   # A03 : orchestrateur des agents IA, coupe-circuit global (désactivé par défaut).
   KORA_AI_AGENTS_ENABLED: ${KORA_AI_AGENTS_ENABLED:-false}
+  KORA_AI_AGENTS_DAILY_RUNS_PER_DOSSIER: ${KORA_AI_AGENTS_DAILY_RUNS_PER_DOSSIER:-50}
+  KORA_AI_AGENTS_WINDOW_START_HOUR: ${KORA_AI_AGENTS_WINDOW_START_HOUR:-19}
+  KORA_AI_AGENTS_WINDOW_END_HOUR: ${KORA_AI_AGENTS_WINDOW_END_HOUR:-7}
   KORA_WEB_PUBLIC_URL: https://${KORA_DOMAIN:?}
   # Emails : « disabled » tant qu'aucun fournisseur SMTP n'est configuré.
   KORA_EMAIL_BACKEND: ${KORA_EMAIL_BACKEND:-disabled}

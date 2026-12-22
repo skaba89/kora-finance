@@ -26,6 +26,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from kora.ai.agents import executor, proposals, runs, tools
+from kora.core.config import get_settings
 from kora.core.errors import ConflictError, ForbiddenError, NotFoundError
 from kora.db.tenant import bind_tenant
 from kora.models.agents import (
@@ -130,7 +131,11 @@ def actif(
     module_ia: SetModule,  # noqa: F811
     db: Session,
     catalogue: None,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> CompanyFixture:
+    # Plage horaire ouverte en permanence : ces tests ne dépendent pas de l'heure.
+    monkeypatch.setattr(get_settings(), "ai_agents_window_start_hour", 0)
+    monkeypatch.setattr(get_settings(), "ai_agents_window_end_hour", 24)
     company = make_company()
     module_ia(company, True)
     bind_tenant(db, company.id)

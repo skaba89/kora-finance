@@ -14,7 +14,7 @@ import socket
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Literal
 
 from sqlalchemy.orm import Session
@@ -130,14 +130,46 @@ def _backoff(attempts: int) -> timedelta:
     )
 
 
+def in_window(now: datetime) -> bool:
+    settings = get_settings()
+    return runs.in_window(
+        now, settings.ai_agents_window_start_hour, settings.ai_agents_window_end_hour
+    )
+
+
 def worker_id() -> str:
     return f"{socket.gethostname()[:64]}:{uuid.uuid4().hex[:12]}"
+
+
+def submit(
+    session: Session, tenant_id: uuid.UUID, spec: runs.RunSpec
+) -> tuple[AiAgentRun, bool] | None:
+    """Seule entrée pour demander une exécution (déclencheur, route, planificateur).
+
+    None si le coupe-circuit global ou le module « ai » du dossier l'interdit (rien n'est
+    créé) ; `runs.QuotaExceeded` au-delà du plafond quotidien du dossier. L'échéance est
+    celle des réglages. La session doit être liée au dossier ; l'appelant valide."""
+    settings = get_settings()
+    if not settings.ai_agents_enabled:
+        return None
+    if effective_modules(session, tenant_id)[Module.AI] != ModuleStatus.ENABLED:
+        return None
+    return runs.create(
+        session,
+        tenant_id,
+        spec,
+        utcnow(),
+        timedelta(seconds=settings.ai_agents_deadline_seconds),
+        daily_quota=settings.ai_agents_daily_runs_per_dossier,
+    )
 
 
 def execute(session: Session, tenant_id: uuid.UUID, run_id: uuid.UUID, worker: str) -> str | None:
     """Lance une exécution si elle est à prendre ; renvoie son état après la tentative,
     ou None si elle n'a pas été prise. La session doit être liée au dossier."""
     now = utcnow()
+    if not in_window(now):
+        return None  # hors plage : l'exécution attend, elle sera reprise par le balayage
     if effective_modules(session, tenant_id)[Module.AI] != ModuleStatus.ENABLED:
         _cancel_if_open(session, tenant_id, run_id, "module_disabled")
         return None

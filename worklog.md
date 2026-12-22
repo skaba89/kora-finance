@@ -3,6 +3,24 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-22 — A03c-1 : revue humaine des agents par l'API, plafond et plage horaire
+
+- Routes (`api/v1/ai_agents.py`, `ai/agents/review.py`) : liste et détail des exécutions
+  (journal, propositions, nombre en attente), liste des propositions (`status=PENDING` =
+  file à décider), approbation et rejet (droit porté par la proposition, double
+  contrôle, module « ai » exigé, audit chaîné `ai_agent_proposal.*`), annulation d'une
+  exécution (`entries:write`) qui rejette ses propositions en attente. Contenu des
+  propositions renvoyé comme donnée, jamais interprété.
+- Plafond quotidien par dossier à la création (`QuotaExceeded`, verrou consultatif du
+  dossier, défaut 50/jour) ; plage horaire hors pointe (défaut 19 h–7 h UTC) : hors
+  plage, ni balayage ni exécution, l'exécution attend en file.
+- Réglages `KORA_AI_AGENTS_DAILY_RUNS_PER_DOSSIER`, `KORA_AI_AGENTS_WINDOW_START_HOUR`,
+  `KORA_AI_AGENTS_WINDOW_END_HOUR` (compose VPS et env.example).
+- Contrat d'API régénéré (6 routes) ; `tests/test_a03c_revue.py` (18 cas) ; les tests
+  A03/A03b fixent la plage à 0–24 h pour ne pas dépendre de l'heure.
+- Reste : écran de revue (A03c-2), une génération à la fois sur Contabo (à mettre en
+  place avec le premier appel de modèle, A04).
+
 ## 2026-12-22 — A03b : outils des agents, propositions et revue humaine
 
 - `ai/agents/tools.py` : catalogue fermé d'outils (nom, version, schéma d'arguments

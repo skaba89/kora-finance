@@ -16,17 +16,20 @@ CANCELLED depuis tout état non terminal ; WAITING_REVIEW → SUCCEEDED par une 
 - **Budgets.** Étapes et appels au modèle comptés en base ; tout dépassement arrête
   l'exécution (`BudgetExhausted`).
 - **Journal en ajout seul** de chaque transition (`ai_agent_run_events`).
+- **Plafond quotidien par dossier** à la création (`QuotaExceeded`), et plage horaire
+  hors pointe (`in_window`) appliquée par l'exécuteur.
 """
 
 from __future__ import annotations
 
+import hashlib
 import random
 import uuid
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
-from sqlalchemy import or_, select
+from sqlalchemy import func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -40,6 +43,10 @@ DEFAULT_MAX_CALLS = 3
 
 class LeaseLost(Exception):  # noqa: N818  (nom métier, pas une erreur de programmation)
     """Le worker n'est plus titulaire d'un bail valide : il doit s'arrêter sans écrire."""
+
+
+class QuotaExceeded(Exception):  # noqa: N818
+    """Plafond quotidien d'exécutions du dossier atteint : rien n'est créé."""
 
 
 class BudgetExhausted(Exception):  # noqa: N818
@@ -127,11 +134,63 @@ def _finish(
     _event(session, run, kind=kind, previous=previous, actor=actor, detail=detail)
 
 
+def in_window(now: datetime, start_hour: int, end_hour: int) -> bool:
+    """Vrai si `now` (UTC) tombe dans la plage [début, fin[ ; début > fin = passe minuit."""
+    hour = now.astimezone(UTC).hour
+    if start_hour < end_hour:
+        return start_hour <= hour < end_hour
+    return hour >= start_hour or hour < end_hour
+
+
+def _existing(session: Session, tenant_id: uuid.UUID, spec: RunSpec) -> AiAgentRun | None:
+    return session.execute(
+        select(AiAgentRun).where(
+            AiAgentRun.tenant_id == tenant_id,
+            AiAgentRun.agent == spec.agent,
+            AiAgentRun.agent_version == spec.version,
+            AiAgentRun.subject_key == spec.subject_key,
+        )
+    ).scalar_one_or_none()
+
+
+def _check_quota(session: Session, tenant_id: uuid.UUID, now: datetime, daily_quota: int) -> None:
+    """Compte les exécutions créées depuis minuit UTC, sous verrou consultatif du dossier :
+    deux créations simultanées ne dépassent pas ensemble le plafond."""
+    session.execute(select(func.pg_advisory_xact_lock(_lock_key(tenant_id))))
+    midnight = now.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    created_today = session.execute(
+        select(func.count())
+        .select_from(AiAgentRun)
+        .where(AiAgentRun.tenant_id == tenant_id, AiAgentRun.created_at >= midnight)
+    ).scalar_one()
+    if created_today >= daily_quota:
+        raise QuotaExceeded
+
+
+def _lock_key(tenant_id: uuid.UUID) -> int:
+    """Clé de verrou consultatif propre aux exécutions d'agents de ce dossier (64 bits signés)."""
+    value = int.from_bytes(hashlib.sha256(f"ai_agent_runs:{tenant_id}".encode()).digest()[:8])
+    return value - (1 << 64) if value >= 1 << 63 else value
+
+
 def create(
-    session: Session, tenant_id: uuid.UUID, spec: RunSpec, now: datetime, deadline: timedelta
+    session: Session,
+    tenant_id: uuid.UUID,
+    spec: RunSpec,
+    now: datetime,
+    deadline: timedelta,
+    *,
+    daily_quota: int | None = None,
 ) -> tuple[AiAgentRun, bool]:
     """Crée l'exécution, ou renvoie celle qui existe déjà pour le même agent, la même
-    version et le même objet (deuxième valeur : vrai si créée maintenant)."""
+    version et le même objet (deuxième valeur : vrai si créée maintenant). Avec
+    `daily_quota`, `QuotaExceeded` si le dossier a déjà créé autant d'exécutions
+    aujourd'hui (une exécution existante est toujours renvoyée)."""
+    if daily_quota is not None:
+        existing = _existing(session, tenant_id, spec)
+        if existing is not None:
+            return existing, False
+        _check_quota(session, tenant_id, now, daily_quota)
     run_id = uuid.uuid4()
     inserted = session.execute(
         insert(AiAgentRun)
@@ -163,15 +222,9 @@ def create(
         .returning(AiAgentRun.id)
     ).scalar_one_or_none()
     if inserted is None:
-        existing = session.execute(
-            select(AiAgentRun).where(
-                AiAgentRun.tenant_id == tenant_id,
-                AiAgentRun.agent == spec.agent,
-                AiAgentRun.agent_version == spec.version,
-                AiAgentRun.subject_key == spec.subject_key,
-            )
-        ).scalar_one()
-        return existing, False
+        found = _existing(session, tenant_id, spec)
+        assert found is not None  # noqa: S101 (conflit sur cette clé)
+        return found, False
     run = session.get_one(AiAgentRun, run_id)
     _event(session, run, kind="created", previous=None, actor=_requester(spec.requested_by))
     return run, True

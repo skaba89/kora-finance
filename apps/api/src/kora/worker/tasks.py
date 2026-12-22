@@ -497,13 +497,15 @@ def scan_agent_runs() -> None:
     suivant ; un message doublé est sans effet (prise exclusive en base)."""
     from sqlalchemy import select  # noqa: PLC0415
 
-    from kora.ai.agents import runs  # noqa: PLC0415
+    from kora.ai.agents import executor, runs  # noqa: PLC0415
     from kora.models.common import utcnow  # noqa: PLC0415
     from kora.models.identity import Company  # noqa: PLC0415
 
     if not get_settings().ai_agents_enabled:
         return
     now = utcnow()
+    if not executor.in_window(now):
+        return  # hors de la plage horaire : rien n'est enfilé
     with get_sessionmaker()() as session:
         ids = list(session.scalars(select(Company.id).where(Company.archived_at.is_(None))))
         due: list[tuple[uuid.UUID, uuid.UUID]] = []
