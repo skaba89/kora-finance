@@ -3,6 +3,22 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-22 — A03c-2 : écran « Agents IA » (revue humaine)
+
+- Page `/dossiers/{id}/agents-ia` (FR/EN), dans « États et pilotage » après « Questions
+  IA », visible seulement si le module « ai » est actif et avec `entries:read` :
+  propositions en attente (contenu affiché comme texte brut — c'est la sortie d'un
+  modèle —, double contrôle signalé, boutons Approuver/Rejeter seulement si le rôle
+  porte la permission exigée par la proposition), dernières exécutions (état,
+  tentatives, étapes, code d'erreur, annulation avec confirmation si `entries:write`).
+  Le serveur revérifie tout ; les messages distinguent approuvée, première approbation
+  et périmée.
+- Server Actions `lib/actions/ai-agents.ts`, lectures `getAgentProposals`/`getAgentRuns`.
+- Vérifié : vitest navigation (13), ESLint des fichiers touchés, typecheck complet
+  (`next typegen && tsc`). Pas d'E2E : aucun agent inscrit, donc aucune donnée réelle
+  à revoir ; à ajouter avec le premier agent (A04). Build Next laissé à la CI (mémoire
+  du serveur partagé).
+
 ## 2026-12-22 — A03c-1 : revue humaine des agents par l'API, plafond et plage horaire
 
 - Routes (`api/v1/ai_agents.py`, `ai/agents/review.py`) : liste et détail des exécutions
