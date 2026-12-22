@@ -5,6 +5,7 @@ from fastapi import APIRouter
 
 from kora.api.v1 import (
     accounting,
+    ai_agents,
     ai_automation,
     ai_questions,
     ai_review,
@@ -69,6 +70,7 @@ ROUTERS: tuple[APIRouter, ...] = (
     ai_questions.router,
     ai_review.router,
     ai_automation.router,
+    ai_agents.router,
     dashboard.router,
     lettering.router,
     closing.router,

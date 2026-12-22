@@ -197,6 +197,12 @@ class Settings(BaseSettings):
     ai_agents_backoff_base_seconds: int = Field(default=30, ge=1, le=3_600)
     ai_agents_backoff_max_seconds: int = Field(default=900, ge=1, le=86_400)
     ai_agents_deadline_seconds: int = Field(default=3_600, ge=60, le=86_400)
+    # A03c : plafond d'exécutions créées par dossier et par jour (UTC), et plage horaire
+    # (heures UTC = heure de Conakry) où les exécutions sont lancées : hors pointe par
+    # défaut, de 19 h à 7 h. Début > fin = plage qui passe minuit ; 0 et 24 = toujours.
+    ai_agents_daily_runs_per_dossier: int = Field(default=50, ge=1, le=1_000)
+    ai_agents_window_start_hour: int = Field(default=19, ge=0, le=23)
+    ai_agents_window_end_hour: int = Field(default=7, ge=1, le=24)
 
     @model_validator(mode="after")
     def _check_settings(self) -> Self:

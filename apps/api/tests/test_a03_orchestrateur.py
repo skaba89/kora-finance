@@ -332,7 +332,11 @@ def actif(
     make_company: MakeCompany,
     db: Session,
     module_ia: SetModule,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
 ) -> CompanyFixture:
+    # Plage horaire ouverte en permanence : ces tests ne dépendent pas de l'heure.
+    monkeypatch.setattr(get_settings(), "ai_agents_window_start_hour", 0)
+    monkeypatch.setattr(get_settings(), "ai_agents_window_end_hour", 24)
     company = make_company()
     module_ia(company, True)
     bind_tenant(db, company.id)
