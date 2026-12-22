@@ -9,7 +9,9 @@ perd ni ne double une exécution.
 - bail (`lease_*`) prolongé par battement : un worker mort laisse expirer son bail et
   l'exécution est reprise, jamais exécutée en parallèle par deux workers ;
 - version de politique et empreinte du modèle figées à la création ;
-- journal des transitions en ajout seul (`ai_agent_run_events`).
+- journal des transitions en ajout seul (`ai_agent_run_events`) ;
+- propositions des outils « brouillon » (`ai_agent_proposals`), appliquées seulement
+  après approbation humaine.
 """
 
 import uuid
@@ -145,4 +147,68 @@ class AiAgentRunEvent(Base):
             ondelete="CASCADE",
         ),
         Index("ix_ai_agent_run_events_run", "tenant_id", "run_id", "id"),
+    )
+
+
+class ProposalStatus:
+    PENDING = "PENDING"
+    APPROVED = "APPROVED"
+    REJECTED = "REJECTED"
+    # L'objet visé a changé depuis la proposition : elle ne peut plus être approuvée.
+    STALE = "STALE"
+
+
+class AiAgentProposal(Base):
+    """Proposition écrite par un outil « brouillon » d'agent (A03b), séparée des objets
+    métier : rien n'est appliqué tant qu'une personne habilitée ne l'a pas approuvée, et
+    l'approbation est refusée si l'objet visé a changé depuis (version figée).
+
+    `idempotency_key` (empreinte exécution + outil + arguments) : rejouer le même appel
+    d'outil ne crée pas une seconde proposition. Double contrôle : avec
+    `approvals_required = 2`, deux personnes distinctes doivent approuver."""
+
+    __tablename__ = "ai_agent_proposals"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))
+    run_id: Mapped[uuid.UUID]
+    tool: Mapped[str] = mapped_column(String(64))
+    kind: Mapped[str] = mapped_column(String(64))
+    target_type: Mapped[str] = mapped_column(String(64))
+    target_id: Mapped[uuid.UUID | None]
+    # Version de l'objet visé lue au moment de la proposition (contrôle de péremption).
+    target_version: Mapped[str | None] = mapped_column(String(64))
+    payload: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    idempotency_key: Mapped[str] = mapped_column(String(64))
+    # Permission exigée de chaque approbateur (valeur de `Permission`).
+    required_permission: Mapped[str] = mapped_column(String(64))
+    approvals_required: Mapped[int] = mapped_column(Integer)
+    status: Mapped[str] = mapped_column(String(16))
+    first_approver_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    decided_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = created_at_column()
+    updated_at: Mapped[datetime] = updated_at_column()
+
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "idempotency_key"),
+        ForeignKeyConstraint(
+            ["tenant_id", "run_id"],
+            ["ai_agent_runs.tenant_id", "ai_agent_runs.id"],
+            ondelete="CASCADE",
+        ),
+        CheckConstraint(
+            "status IN ('PENDING', 'APPROVED', 'REJECTED', 'STALE')", name="status_valid"
+        ),
+        CheckConstraint("approvals_required BETWEEN 1 AND 2", name="approvals_bounded"),
+        CheckConstraint("(status = 'PENDING') = (decided_at IS NULL)", name="decided_coherent"),
+        # Le second approbateur est toujours une autre personne que le premier.
+        CheckConstraint(
+            "first_approver_user_id IS NULL OR decided_by_user_id IS NULL"
+            " OR status <> 'APPROVED' OR approvals_required = 1"
+            " OR first_approver_user_id <> decided_by_user_id",
+            name="four_eyes",
+        ),
+        Index("ix_ai_agent_proposals_run", "tenant_id", "run_id"),
+        Index("ix_ai_agent_proposals_pending", "tenant_id", "status"),
     )
