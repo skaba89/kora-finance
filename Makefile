@@ -84,8 +84,12 @@ api-test: ## Tests pytest (vraie base kora_test)
 api-lock: ## Régénère uv.lock après modification de pyproject.toml
 	$(API) uv lock
 
+# Exceptions justifiées et datées : docs/securite/EXCEPTIONS_SCA.md (test qui les fait
+# tomber dès que la version vulnérable n'est plus installée : tests/test_exceptions_sca.py).
+SCA_EXCEPTIONS := --ignore-vuln GHSA-rr9w-vmjp-9cg9
+
 api-audit: ## pip-audit sur l'environnement verrouillé (vulnérabilités connues, SCA)
-	$(API_NODEPS) sh -c "HOME=/tmp UV_TOOL_DIR=/tmp/uv-tools uv tool run pip-audit --path /opt/venv/lib/python3.13/site-packages --desc off"
+	$(API_NODEPS) sh -c "HOME=/tmp UV_TOOL_DIR=/tmp/uv-tools uv tool run pip-audit --path /opt/venv/lib/python3.13/site-packages --desc off $(SCA_EXCEPTIONS)"
 
 storage-check: ## Vérifie le stockage S3 de la pile (écriture, lecture, chiffrement, suppression)
 	$(COMPOSE) run --rm --no-deps api python -m kora.scripts.check_storage
