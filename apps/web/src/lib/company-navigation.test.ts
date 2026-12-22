@@ -111,3 +111,14 @@ describe("questions IA (7D)", () => {
     expect(links(p => p !== "entries:read", "enabled")).not.toContain(`${base}/assistant`);
   });
 });
+
+describe("agents IA (A03c)", () => {
+  const links = (allowed: (p: string) => boolean, status?: "enabled" | "disabled") =>
+    companyNavigation(base, fr.nav, allowed, status && [{ module: "ai", configured_status: status }]).flatMap(g => g.items).map(i => i.href);
+  it("exige le module IA actif et la lecture des écritures", () => {
+    expect(links(() => true, "enabled")).toContain(`${base}/agents-ia`);
+    expect(links(() => true, "disabled")).not.toContain(`${base}/agents-ia`);
+    expect(links(() => true)).not.toContain(`${base}/agents-ia`);
+    expect(links(p => p !== "entries:read", "enabled")).not.toContain(`${base}/agents-ia`);
+  });
+});

@@ -1,0 +1,151 @@
+import type { Metadata } from "next";
+
+import { ActionForm } from "@/components/forms/action-form";
+import { PageHeader } from "@/components/page-header";
+import { approveAgentProposalAction, cancelAgentRunAction, rejectAgentProposalAction } from "@/lib/actions/ai-agents";
+import type { components } from "@/lib/api/schema";
+import { can, getAgentProposals, getAgentRuns, getCompany, getModuleCapabilities } from "@/lib/dal";
+import { formatDateTime } from "@/lib/format";
+import { interpolate } from "@/lib/i18n/interpolate";
+import { getDictionary } from "@/lib/i18n/server";
+
+type Proposal = components["schemas"]["AgentProposalOut"];
+type Run = components["schemas"]["AgentRunOut"];
+
+const TERMINAL: ReadonlySet<Run["status"]> = new Set(["SUCCEEDED", "FAILED", "CANCELLED"]);
+
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getDictionary();
+  return { title: t.aiAgents.title };
+}
+
+/**
+ * Revue humaine des agents IA (A03c) : propositions à décider et dernières exécutions.
+ * Le contenu d'une proposition vient d'un modèle : il est affiché comme du texte brut,
+ * jamais interprété ; les boutons ne sont qu'une commodité, le serveur revérifie tout.
+ */
+export default async function AiAgentsPage({ params }: PageProps<"/[lang]/dossiers/[companyId]/agents-ia">) {
+  const { companyId } = await params;
+  const [{ t, locale }, company, capabilities] = await Promise.all([
+    getDictionary(),
+    getCompany(companyId),
+    getModuleCapabilities(companyId),
+  ]);
+  const a = t.aiAgents;
+  const enabled = capabilities.some((row) => row.module === "ai" && row.configured_status === "enabled");
+  if (!enabled) {
+    return (
+      <>
+        <PageHeader title={a.title} />
+        <p className="text-muted-foreground text-sm" role="status">{a.disabled}</p>
+      </>
+    );
+  }
+  const [pending, runs] = await Promise.all([getAgentProposals(companyId), getAgentRuns(companyId)]);
+  const canCancel = can(company, "entries:write");
+
+  const proposalCard = (proposal: Proposal) => {
+    const decides = can(company, proposal.required_permission);
+    return (
+      <li key={proposal.id} className="space-y-3 rounded-lg border p-4">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <p className="font-medium">{proposal.kind}</p>
+          <p className="text-muted-foreground text-xs">
+            {interpolate(a.created, { date: formatDateTime(proposal.created_at, locale) })}
+          </p>
+        </div>
+        <p className="text-muted-foreground text-xs">
+          {a.tool} <span className="font-mono">{proposal.tool}</span>
+        </p>
+        <div>
+          <p className="text-muted-foreground mb-1 text-xs">{a.content}</p>
+          <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap break-words">
+            {JSON.stringify(proposal.payload, null, 2)}
+          </pre>
+        </div>
+        {proposal.approvals_required === 2 ? (
+          <p className="text-info text-xs">
+            {proposal.first_approver_user_id ? a.firstApproverDone : a.twoApprovals}
+          </p>
+        ) : null}
+        {decides ? (
+          <div className="flex flex-wrap gap-2">
+            <ActionForm
+              action={approveAgentProposalAction.bind(null, companyId, proposal.id)}
+              submitLabel={a.approve}
+              pendingLabel={t.common.pending}
+            />
+            <ActionForm
+              action={rejectAgentProposalAction.bind(null, companyId, proposal.id)}
+              submitLabel={a.reject}
+              pendingLabel={t.common.pending}
+              variant="outline"
+              confirm={a.rejectConfirm}
+            />
+          </div>
+        ) : (
+          <p className="text-muted-foreground text-xs">{a.readOnly}</p>
+        )}
+      </li>
+    );
+  };
+
+  const runRow = (run: Run) => (
+    <li key={run.id} className="flex flex-col gap-2 rounded-lg border p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
+      <div className="space-y-1">
+        <p>
+          <span className="font-medium">{run.agent}</span>{" "}
+          <span className="text-muted-foreground font-mono text-xs">v{run.agent_version}</span> ·{" "}
+          <span>{a.statuses[run.status]}</span>
+          {run.pending_proposals > 0 ? (
+            <span className="text-info"> · {interpolate(a.waiting, { n: String(run.pending_proposals) })}</span>
+          ) : null}
+        </p>
+        <p className="text-muted-foreground text-xs">
+          {formatDateTime(run.created_at, locale)} ·{" "}
+          {interpolate(a.attempts, { used: String(run.attempts), max: String(run.max_attempts) })} ·{" "}
+          {interpolate(a.steps, { used: String(run.steps_used), max: String(run.max_steps) })}
+        </p>
+        {run.last_error_code ? (
+          <p className="text-warning text-xs">{interpolate(a.error, { code: run.last_error_code })}</p>
+        ) : null}
+      </div>
+      {canCancel && !TERMINAL.has(run.status) ? (
+        <ActionForm
+          action={cancelAgentRunAction.bind(null, companyId, run.id)}
+          submitLabel={a.cancel}
+          pendingLabel={t.common.pending}
+          variant="outline"
+          confirm={a.cancelConfirm}
+        />
+      ) : null}
+    </li>
+  );
+
+  return (
+    <>
+      <PageHeader title={a.title} subtitle={a.subtitle} />
+      <p className="mb-4 rounded-lg border bg-info/5 p-3 text-info text-sm">{a.notice}</p>
+      <section aria-labelledby="propositions-titre" className="mb-8">
+        <h2 id="propositions-titre" className="mb-2 font-medium">{a.pendingTitle}</h2>
+        {pending.items.length === 0 ? (
+          <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground text-sm" role="status">
+            {a.noPending}
+          </p>
+        ) : (
+          <ol className="space-y-3">{pending.items.map(proposalCard)}</ol>
+        )}
+      </section>
+      <section aria-labelledby="executions-titre">
+        <h2 id="executions-titre" className="mb-2 font-medium">{a.runsTitle}</h2>
+        {runs.items.length === 0 ? (
+          <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground text-sm" role="status">
+            {a.noRuns}
+          </p>
+        ) : (
+          <ol className="space-y-2">{runs.items.map(runRow)}</ol>
+        )}
+      </section>
+    </>
+  );
+}

@@ -695,6 +695,23 @@ export async function getExportJobs(companyId: string) {
 }
 
 /** Dernières questions IA de la personne connectée dans le dossier (7D). */
+/** Agents IA (A03c) : propositions en attente de décision et dernières exécutions. */
+export async function getAgentProposals(companyId: string, status: "PENDING" | undefined = "PENDING") {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/ai/agent-proposals", {
+      params: { path: { company_id: companyId }, query: { status, limit: 50 } },
+    }),
+  );
+}
+
+export async function getAgentRuns(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/ai/agent-runs", {
+      params: { path: { company_id: companyId }, query: { limit: 50 } },
+    }),
+  );
+}
+
 export async function getAiQuestions(companyId: string) {
   return read(
     (await api()).GET("/api/v1/companies/{company_id}/ai/questions", {
