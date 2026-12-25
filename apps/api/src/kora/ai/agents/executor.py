@@ -57,14 +57,17 @@ class AgentContext:
     run: AiAgentRun
     worker: str
 
-    def heartbeat(self) -> None:
+    def heartbeat(self, *, at_least_seconds: int = 0) -> None:
+        """Prolonge le bail ; `at_least_seconds` : au moins cette durée, avant un appel
+        long (passerelle, modèle) qui ne peut pas battre pendant qu'il attend."""
+        lease = max(_lease(), timedelta(seconds=at_least_seconds))
         runs.heartbeat(
             self.session,
             self.run.tenant_id,
             self.run.id,
             worker=self.worker,
             now=utcnow(),
-            lease=_lease(),
+            lease=lease,
         )
         self.session.commit()
 
@@ -164,9 +167,16 @@ def submit(
     )
 
 
+def load_agents() -> None:
+    """Inscrit les agents livrés (import de leurs modules). Idempotent : un module n'est
+    chargé qu'une fois par processus."""
+    from kora.ai.agents import pieces  # noqa: F401, PLC0415  (cycle d'import)
+
+
 def execute(session: Session, tenant_id: uuid.UUID, run_id: uuid.UUID, worker: str) -> str | None:
     """Lance une exécution si elle est à prendre ; renvoie son état après la tentative,
     ou None si elle n'a pas été prise. La session doit être liée au dossier."""
+    load_agents()
     now = utcnow()
     if not in_window(now):
         return None  # hors plage : l'exécution attend, elle sera reprise par le balayage

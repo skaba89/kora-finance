@@ -3,6 +3,34 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-25 — A04 : premier agent, préparation d'une pièce (P01-A)
+
+- Agent `pieces.preparation` v1 (`ai/agents/pieces.py`) : suite fixe, sans outil ni choix
+  du modèle — lecture de la pièce (passerelle DSIG, 7A) puis proposition d'écriture (7B),
+  par les mêmes fonctions que les demandes faites d'un clic (contrôles, audit, plafonds
+  de coût, au nom de la personne qui a déposé la pièce). Fin en « à revoir » ; la
+  personne vérifie et applique au **brouillon** depuis l'écriture (`accounting/ai_apply.py`),
+  ce qui clôt la revue de l'exécution dans la même transaction. Rien n'est validé.
+- Branchement : `ai/automation.after_attachment_added` crée une exécution durable au lieu
+  des deux tâches 7F1 **seulement si** `KORA_AI_AGENTS_ENABLED` est vrai (faux par
+  défaut) et que le dossier a choisi le déclenchement ; sinon 7F1 inchangé. Plafond du
+  jour atteint : rien de créé, journalisé. Même pièce redéposée : pas de doublon.
+- « Une génération à la fois » (cadrage A03) : jeton Redis unique `SET NX` + durée de vie,
+  rendu par son seul titulaire (`ai/agents/slot.py`) ; occupé ou Redis injoignable =
+  réessai différé `generation_busy`, jamais d'appel sans jeton. Bail prolongé avant un
+  appel long (`heartbeat(at_least_seconds=…)`).
+- Budget : 3 étapes, 3 appels, réessais compris (chemin normal 2/2 : un seul appel peut
+  être refait). Erreurs passagères (`unavailable`, `busy`, `timeout`…) = réessai ;
+  autres = échec définitif. Une reprise ne relit pas une pièce déjà lue.
+- API : `entry_id` (écriture liée, lu dans l'instantané) dans `AgentRunOut` ; l'écran
+  « Agents IA » mène à l'écriture (« Vérifier et appliquer la proposition »).
+- Vérifié : `tests/test_a04_agent_pieces.py` (6 cas : parcours complet jusqu'à
+  l'application, jeton occupé, erreur passagère, reprise sans relecture, erreur
+  définitive, plafond + coupe-circuit), A03/A03b/A03c verts, ruff, mypy, ESLint,
+  typecheck. Suites 7B/7F : mêmes 22 échecs qu'avec main intact, tous dus à l'absence de
+  S3 en local (CI juge). Reste : E2E de l'écran avec une exécution réelle (exige un faux
+  modèle dans la pile E2E) ; mesure réelle de durée sur Contabo (P02).
+
 ## 2026-12-22 — A03c-2 : écran « Agents IA » (revue humaine)
 
 - Page `/dossiers/{id}/agents-ia` (FR/EN), dans « États et pilotage » après « Questions

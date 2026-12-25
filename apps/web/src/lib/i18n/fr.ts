@@ -1982,6 +1982,8 @@ export const fr = {
     attempts: "Tentatives {used}/{max}",
     waiting: "{n} en attente",
     error: "Erreur : {code}",
+    reviewEntry: "Vérifier et appliquer la proposition sur l'écriture",
+    openEntry: "Ouvrir l'écriture",
     statuses: {
       QUEUED: "En file",
       RUNNING: "En cours",

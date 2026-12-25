@@ -181,6 +181,8 @@ def after_attachment_added(
     if not get_settings().ai_reading_enabled:
         session.rollback()
         return False
+    if get_settings().ai_agents_enabled:
+        return _submit_agent(session, company_id, user_id, attachment_id)
     try:
         requested = reading.request(
             session,
@@ -203,6 +205,47 @@ def after_attachment_added(
         _skipped(session, "draft_from_attachment", attachment_id, exc)
         return False
     return requested.enqueue
+
+
+def _submit_agent(
+    session: Session, company_id: uuid.UUID, user_id: uuid.UUID, attachment_id: uuid.UUID
+) -> bool:
+    """Orchestrateur actif (A04) : une exécution durable de l'agent « préparation de
+    pièce » remplace l'enchaînement des deux tâches de fond (lecture puis proposition).
+    Elle part dans la plage horaire des agents ; le plafond du jour atteint est
+    journalisé, et la personne peut toujours demander la lecture d'un clic."""
+    from kora.ai.agents import pieces, runs  # noqa: PLC0415  (inscrit l'agent)
+    from kora.models.attachments import Attachment  # noqa: PLC0415
+
+    attachment = session.get(Attachment, attachment_id)
+    if attachment is None or attachment.tenant_id != company_id:
+        session.rollback()
+        return False
+    try:
+        created = pieces.submit_after_upload(
+            session,
+            company_id=company_id,
+            user_id=user_id,
+            attachment_id=attachment_id,
+            entry_id=attachment.entry_id,
+        )
+    except runs.QuotaExceeded:
+        session.rollback()
+        logger.info(
+            "Agent IA non lancé : plafond quotidien du dossier atteint",
+            extra={"declencheur": "draft_from_attachment", "cible": str(attachment_id)},
+        )
+        return False
+    if created:
+        trace(
+            session,
+            company_id=company_id,
+            user_id=user_id,
+            trigger="draft_from_attachment",
+            step="agent",
+            target=attachment_id,
+        )
+    return created
 
 
 def after_reading_succeeded(session: Session, reading_id: uuid.UUID) -> bool:

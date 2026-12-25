@@ -1979,6 +1979,8 @@ export const en: typeof fr = {
     attempts: "Attempts {used}/{max}",
     waiting: "{n} pending",
     error: "Error: {code}",
+    reviewEntry: "Check and apply the proposal on the entry",
+    openEntry: "Open the entry",
     statuses: {
       QUEUED: "Queued",
       RUNNING: "Running",

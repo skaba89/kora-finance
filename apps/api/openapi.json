@@ -438,6 +438,19 @@
             "title": "Created At",
             "type": "string"
           },
+          "entry_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Écriture liée à l'exécution (pièce d'une écriture), s'il y en a une",
+            "title": "Entry Id"
+          },
           "finished_at": {
             "anyOf": [
               {
