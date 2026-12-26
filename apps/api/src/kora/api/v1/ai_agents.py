@@ -27,6 +27,17 @@ RunStatusValue = Literal["QUEUED", "RUNNING", "WAITING_REVIEW", "SUCCEEDED", "FA
 ProposalStatusValue = Literal["PENDING", "APPROVED", "REJECTED", "STALE"]
 
 
+def _entry_id(snapshot: dict[str, object]) -> uuid.UUID | None:
+    """Identifiant d'écriture de l'instantané, s'il est bien formé (jamais d'erreur)."""
+    value = snapshot.get("entry_id")
+    if not isinstance(value, str):
+        return None
+    try:
+        return uuid.UUID(value)
+    except ValueError:
+        return None
+
+
 class AgentRunOut(BaseModel):
     id: uuid.UUID
     agent: str
@@ -42,6 +53,10 @@ class AgentRunOut(BaseModel):
     last_error_code: str | None
     requested_by_user_id: uuid.UUID | None
     pending_proposals: int = Field(description="Propositions qui attendent une décision")
+    entry_id: uuid.UUID | None = Field(
+        default=None,
+        description="Écriture liée à l'exécution (pièce d'une écriture), s'il y en a une",
+    )
     created_at: str
     finished_at: str | None
 
@@ -62,6 +77,7 @@ class AgentRunOut(BaseModel):
             last_error_code=run.last_error_code,
             requested_by_user_id=run.requested_by_user_id,
             pending_proposals=pending,
+            entry_id=_entry_id(run.input_snapshot),
             created_at=run.created_at.isoformat(),
             finished_at=run.finished_at.isoformat() if run.finished_at else None,
         )

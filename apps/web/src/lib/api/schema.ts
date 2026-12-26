@@ -5705,6 +5705,11 @@ export interface components {
             calls_used: number;
             /** Created At */
             created_at: string;
+            /**
+             * Entry Id
+             * @description Écriture liée à l'exécution (pièce d'une écriture), s'il y en a une
+             */
+            entry_id?: string | null;
             /** Finished At */
             finished_at: string | null;
             /**

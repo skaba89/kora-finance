@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 
 import { ActionForm } from "@/components/forms/action-form";
 import { PageHeader } from "@/components/page-header";
@@ -108,6 +109,14 @@ export default async function AiAgentsPage({ params }: PageProps<"/[lang]/dossie
         </p>
         {run.last_error_code ? (
           <p className="text-warning text-xs">{interpolate(a.error, { code: run.last_error_code })}</p>
+        ) : null}
+        {run.entry_id ? (
+          <Link
+            href={`/dossiers/${companyId}/ecritures/${run.entry_id}`}
+            className="text-xs underline-offset-4 hover:underline"
+          >
+            {run.status === "WAITING_REVIEW" ? a.reviewEntry : a.openEntry}
+          </Link>
         ) : null}
       </div>
       {canCancel && !TERMINAL.has(run.status) ? (

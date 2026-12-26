@@ -81,6 +81,10 @@ def apply(
         actor_user_id=actor.user_id,
         ip_address=actor.ctx.ip_address,
     )
+    # Une exécution d'agent en revue sur cette pièce (A04) est terminée par cet acte.
+    from kora.ai.agents import pieces  # noqa: PLC0415  (cycle d'import)
+
+    pieces.close_review_after_apply(session, actor.company_id, attachment.id, actor.user_id)
     # Brouillon uniquement (refus sinon) ; valide l'ensemble en une transaction.
     return entries.update_draft(
         session, actor, attachment.entry_id, built.entry_data(data.entry_date)
