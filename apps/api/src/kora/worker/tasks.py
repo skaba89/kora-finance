@@ -477,7 +477,7 @@ def run_ai_automations(tenant_id: str) -> None:
     """Revue commentée du lundi et messages de relance rédigés par l'IA, si le dossier
     les a voulus. Aucun réessai automatique (coût)."""
     from kora.accounting import ai_review  # noqa: PLC0415  (même cycle d'import)
-    from kora.ai.agents import collections, finance_report  # noqa: PLC0415
+    from kora.ai.agents import collections, data_quality, finance_report  # noqa: PLC0415
     from kora.models.common import utcnow  # noqa: PLC0415
     from kora.sales import ai_reminders  # noqa: PLC0415
 
@@ -493,6 +493,8 @@ def run_ai_automations(tenant_id: str) -> None:
             collections.submit_daily(session, uuid.UUID(tenant_id), today)
             # A07 : rapport DAF du lundi (sans modèle, un par semaine).
             finance_report.submit_weekly(session, uuid.UUID(tenant_id), today)
+            # A08 : contrôle qualité du lundi (sans modèle, un par semaine).
+            data_quality.submit_weekly(session, uuid.UUID(tenant_id), today)
 
 
 @dramatiq.actor(max_retries=0)

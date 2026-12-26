@@ -184,7 +184,13 @@ def submit(
 def load_agents() -> None:
     """Inscrit les agents livrés (import de leurs modules). Idempotent : un module n'est
     chargé qu'une fois par processus."""
-    from kora.ai.agents import collections, finance_report, pieces, reconciliation  # noqa: F401, PLC0415  (cycle d'import)
+    from kora.ai.agents import (  # noqa: F401, PLC0415  (cycle d'import)
+        collections,
+        data_quality,
+        finance_report,
+        pieces,
+        reconciliation,
+    )
 
 
 def execute(session: Session, tenant_id: uuid.UUID, run_id: uuid.UUID, worker: str) -> str | None:
