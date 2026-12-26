@@ -3,6 +3,31 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-26 — A06 : agent de recouvrement, liste quotidienne des relances (P01-C)
+
+- Agent `recouvrement.priorites` v1 (`ai/agents/collections.py`), **sans modèle**
+  (budget d'appels nul) : chaque jour, factures échues non soldées lues par la requête
+  déterministe 4D (`reminders.overdue_invoices`), classées par tranche de retard
+  (> 90, 61–90, 31–60, 1–30 jours), puis solde restant dû, puis ancienneté. Chaque
+  ligne : niveau de relance à faire, raisons en clair, signalements « sans email »,
+  « relancée aujourd'hui », « message IA préparé » (7F2) ; montants en chaîne,
+  totaux par tranche ; 50 factures listées au plus (au-delà : `truncated`).
+- Résultat = **tâche interne** dans « Agents IA » (outil `recouvrement.proposer_liste`,
+  `draft`, droit `sales:read`) ; prise en charge par `sales:manage`, **sans aucun
+  effet** : aucune relance créée, aucun email, SMS ni WhatsApp. Chaque relance reste
+  un clic dans l'écran Recouvrement (4D) ; les relances automatiques B2 et 7F3 gardent
+  leur politique. Version = empreinte des factures échues (soldes, relances faites) :
+  un paiement ou une relance entre-temps rend la tâche périmée.
+- Déclenchement : passage quotidien `run_ai_automations`, si l'orchestrateur est actif
+  (`KORA_AI_AGENTS_ENABLED`, faux par défaut), que le dossier a choisi les messages de
+  relance (`reminder_drafts`) et que le module « Assistant IA » est actif ; une
+  exécution par dossier et par jour (sujet `recouvrement:<date>`).
+- Vérifié : `tests/test_a06_agent_recouvrement.py` (6 cas), 2 mutations détectées
+  (tri sans tranche, version constante) ; ruff, mypy `src tests`. Reste : écran dédié
+  de la liste (contenu brut dans « Agents IA » aujourd'hui), brouillons de relance
+  FR/EN propres à l'agent (aujourd'hui 7F2), règles de fréquence à valider avec le
+  métier.
+
 ## 2026-12-26 — A05 : agent de rapprochement d'un relevé (P01-B)
 
 - Agent `releves.rapprochement` v1 (`ai/agents/reconciliation.py`), **sans modèle**
