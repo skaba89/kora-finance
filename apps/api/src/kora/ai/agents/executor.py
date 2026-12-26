@@ -15,7 +15,7 @@ import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
-from typing import Literal
+from typing import Any, Literal
 
 from sqlalchemy.orm import Session
 
@@ -76,6 +76,20 @@ class AgentContext:
         les contrôles sont faits côté serveur (`tools.invoke`), quoi que demande le modèle."""
         allowed = _ALLOWED_TOOLS.get((self.run.agent, self.run.agent_version), frozenset())
         return tools.invoke(self, allowed, name, arguments)
+
+    def record(self, kind: str, detail: dict[str, Any]) -> None:
+        """Ajoute au journal un événement de l'agent (sans changement d'état ni contenu
+        métier : des comptes, des codes)."""
+        runs.record(
+            self.session,
+            self.run.tenant_id,
+            self.run.id,
+            self.worker,
+            utcnow(),
+            kind=kind,
+            detail=detail,
+        )
+        self.session.commit()
 
     def step(self, *, calls: int = 0) -> None:
         """Décompte une étape (et `calls` appels au modèle) avant de l'effectuer."""
@@ -170,7 +184,7 @@ def submit(
 def load_agents() -> None:
     """Inscrit les agents livrés (import de leurs modules). Idempotent : un module n'est
     chargé qu'une fois par processus."""
-    from kora.ai.agents import pieces  # noqa: F401, PLC0415  (cycle d'import)
+    from kora.ai.agents import pieces, reconciliation  # noqa: F401, PLC0415  (cycle d'import)
 
 
 def execute(session: Session, tenant_id: uuid.UUID, run_id: uuid.UUID, worker: str) -> str | None:

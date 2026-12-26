@@ -3,6 +3,35 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-26 — A05 : agent de rapprochement d'un relevé (P01-B)
+
+- Agent `releves.rapprochement` v1 (`ai/agents/reconciliation.py`), **sans modèle**
+  (budget d'appels nul) : chaque ligne en attente du relevé passe au moteur 3C
+  (`propose_candidates` : même compte, montant égal, sens cohérent, jamais rapproché).
+  Paire nette = candidat seul assez proche (≤ 3 jours) ou devançant le second d'au moins
+  10 points, et mouvement revendiqué par une seule ligne (dédoublonnage). Les autres
+  lignes sont listées « ambiguës » ou « sans candidat », jamais proposées. 200 lignes
+  au plus par exécution (au-delà : signalé `truncated`).
+- Une proposition par relevé (outil `rapprochements.proposer`, `draft`, droit
+  `treasury:read` pour préparer) : score, écart, raisons en clair, montants en chaîne.
+  Rien de net : exécution terminée sans proposition.
+- Approbation (`treasury:manage`) : chaque paire confirmée par
+  `reconciliation.confirm_match` au nom de la personne qui approuve (verrous, audit par
+  ligne, réversible), dans la transaction de la décision. Version = empreinte des lignes
+  du relevé et des mouvements du compte : un changement entre-temps rend la proposition
+  périmée, rien n'est appliqué.
+- Socle : effets à l'approbation par nature (`proposals.register_applier`, même
+  transaction que la décision) ; `AgentContext.record` (journal sans contenu métier).
+- Déclenchement : import d'un relevé, orchestrateur actif (`KORA_AI_AGENTS_ENABLED`,
+  faux par défaut) et déclenchement « relevés » du dossier (`categorize_statements`) ;
+  la catégorisation 7C garde son propre chemin.
+- Vérifié : `tests/test_a05_agent_rapprochement.py` (5 cas), 3 mutations détectées
+  (approbation sans effet, dédoublonnage retiré, version constante) ; A03b/A03c/A04
+  verts ; ruff, mypy `src tests`. `test_treasury_reconciliation` : mêmes 12 échecs
+  qu'avec main intact (import de relevé = S3 absent en local). Reste : écran dédié des
+  paires (aujourd'hui contenu brut dans « Agents IA »), seuils à valider sur données
+  réelles.
+
 ## 2026-12-25 — A04 : premier agent, préparation d'une pièce (P01-A)
 
 - Agent `pieces.preparation` v1 (`ai/agents/pieces.py`) : suite fixe, sans outil ni choix
