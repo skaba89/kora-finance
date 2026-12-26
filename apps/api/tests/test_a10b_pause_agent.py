@@ -54,7 +54,7 @@ def _spec(key: str) -> runs.RunSpec:
 
 
 def _state(client: TestClient, company: CompanyFixture) -> dict[str, object]:
-    rows = client.get(_url(company), headers=company.headers).json()
+    rows: list[dict[str, object]] = client.get(_url(company), headers=company.headers).json()
     return next(row for row in rows if row["agent"] == AGENT[0])
 
 
