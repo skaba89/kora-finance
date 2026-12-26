@@ -3,6 +3,26 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-26 — A08 : agent qualité des données et audit, contrôle hebdomadaire (P01-E)
+
+- Agent `qualite.controle_hebdo` v1 (`ai/agents/data_quality.py`), **sans modèle** :
+  chaque lundi, un contrôle qui rassemble des vérifications existantes, sans rien
+  corriger : revue L5a de l'exercice en cours (doublons, soldes anormaux, vieux
+  brouillons, pièces manquantes, montants inhabituels) et comptes non affectés aux
+  postes, dans un même instantané ; intégrité de la chaîne d'audit (`verify_chain` :
+  résultat seul, jamais le contenu) ; clients actifs sans email et tiers sans
+  identifiant fiscal ; lignes de relevé à rapprocher. Gravités de L5a, chaîne rompue
+  = « important » ; chaque section porte l'écran qui corrige.
+- Tâche interne « Agents IA » (droit `entries:read`), prise de connaissance sans effet ;
+  un contrôle plus récent rend le précédent périmé. Déclenchement : `run_ai_automations`
+  le lundi, orchestrateur actif (faux par défaut), revue du lundi choisie, module IA
+  actif ; une exécution par semaine ISO.
+- Vérifié : `tests/test_a08_agent_qualite.py` (5 cas), 2 mutations détectées (chaîne
+  rompue non comptée, filtre email retiré) ; A05–A07, 7F2, audit verts ; ruff, mypy
+  `src tests`. `test_l5_revue` : 1 échec local dû au stockage S3 absent (pièce jointe
+  503), non lié. Reste : écran dédié, contrôles supplémentaires à définir avec
+  l'expert-comptable (compte d'attente, TVA).
+
 ## 2026-12-26 — A07 : agent DAF et trésorerie, rapport hebdomadaire (P01-D)
 
 - Agent `daf.rapport_hebdo` v1 (`ai/agents/finance_report.py`), **sans modèle** : chaque
