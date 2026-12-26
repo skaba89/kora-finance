@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { AgentProposalContent } from "@/components/agents/agent-proposal-content";
 import { ActionForm } from "@/components/forms/action-form";
 import { PageHeader } from "@/components/page-header";
 import { approveAgentProposalAction, cancelAgentRunAction, rejectAgentProposalAction } from "@/lib/actions/ai-agents";
@@ -14,6 +15,8 @@ type Proposal = components["schemas"]["AgentProposalOut"];
 type Run = components["schemas"]["AgentRunOut"];
 
 const TERMINAL: ReadonlySet<Run["status"]> = new Set(["SUCCEEDED", "FAILED", "CANCELLED"]);
+// Natures sans effet à l'approbation (tâches et rapports internes A06–A08).
+const INFORMATIONAL: ReadonlySet<string> = new Set(["relances_a_faire", "rapport_daf", "controle_qualite"]);
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();
@@ -21,9 +24,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * Revue humaine des agents IA (A03c) : propositions à décider et dernières exécutions.
- * Le contenu d'une proposition vient d'un modèle : il est affiché comme du texte brut,
- * jamais interprété ; les boutons ne sont qu'une commodité, le serveur revérifie tout.
+ * Revue humaine des agents IA (A03c, A10) : propositions à décider, catalogue des agents
+ * et dernières exécutions. Les natures connues (A05–A08) ont une vue lisible et leur
+ * effet écrit sur la carte ; les autres restent en contenu brut, jamais interprété. Les
+ * boutons ne sont qu'une commodité : le serveur revérifie tout à la décision.
  */
 export default async function AiAgentsPage({ params }: PageProps<"/[lang]/dossiers/[companyId]/agents-ia">) {
   const { companyId } = await params;
@@ -58,12 +62,19 @@ export default async function AiAgentsPage({ params }: PageProps<"/[lang]/dossie
         <p className="text-muted-foreground text-xs">
           {a.tool} <span className="font-mono">{proposal.tool}</span>
         </p>
-        <div>
-          <p className="text-muted-foreground mb-1 text-xs">{a.content}</p>
-          <pre className="max-h-64 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap break-words">
-            {JSON.stringify(proposal.payload, null, 2)}
-          </pre>
-        </div>
+        {proposal.kind in a.effects ? (
+          <p className="rounded-md bg-info/5 p-2 text-info text-xs">
+            {a.effects[proposal.kind as keyof typeof a.effects]}
+          </p>
+        ) : null}
+        <AgentProposalContent
+          kind={proposal.kind}
+          payload={proposal.payload}
+          companyId={companyId}
+          currency={company.company.currency}
+          locale={locale}
+          view={a.view}
+        />
         {proposal.approvals_required === 2 ? (
           <p className="text-info text-xs">
             {proposal.first_approver_user_id ? a.firstApproverDone : a.twoApprovals}
@@ -73,7 +84,7 @@ export default async function AiAgentsPage({ params }: PageProps<"/[lang]/dossie
           <div className="flex flex-wrap gap-2">
             <ActionForm
               action={approveAgentProposalAction.bind(null, companyId, proposal.id)}
-              submitLabel={a.approve}
+              submitLabel={INFORMATIONAL.has(proposal.kind) ? a.acknowledge : a.approve}
               pendingLabel={t.common.pending}
             />
             <ActionForm
@@ -144,6 +155,23 @@ export default async function AiAgentsPage({ params }: PageProps<"/[lang]/dossie
         ) : (
           <ol className="space-y-3">{pending.items.map(proposalCard)}</ol>
         )}
+      </section>
+      <section aria-labelledby="catalogue-titre" className="mb-8">
+        <h2 id="catalogue-titre" className="mb-2 font-medium">{a.catalogueTitle}</h2>
+        <p className="mb-3 text-muted-foreground text-sm">{a.catalogueNotice}</p>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {a.catalogue.map((agent) => (
+            <li key={agent.name} className="space-y-1 rounded-lg border p-3 text-sm">
+              <p className="font-medium">{agent.name}</p>
+              <p className="text-muted-foreground text-xs">
+                {a.catalogueTrigger} : {agent.trigger} · {a.catalogueChoice} : {agent.choice}
+              </p>
+              <p className="text-xs">
+                {a.catalogueEffect} : {agent.effect}
+              </p>
+            </li>
+          ))}
+        </ul>
       </section>
       <section aria-labelledby="executions-titre">
         <h2 id="executions-titre" className="mb-2 font-medium">{a.runsTitle}</h2>
