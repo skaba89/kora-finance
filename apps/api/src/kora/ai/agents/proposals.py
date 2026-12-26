@@ -44,6 +44,19 @@ def register_target(target_type: str, resolver: VersionResolver) -> None:
     _RESOLVERS[target_type] = resolver
 
 
+# Effet d'une approbation définitive, par nature de proposition : exécuté dans la même
+# transaction que la décision (un refus annule tout). Sans effet inscrit, l'approbation
+# ne fait que consigner la décision.
+Applier = Callable[[Session, uuid.UUID, AiAgentProposal, User], None]
+_APPLIERS: dict[str, Applier] = {}
+
+
+def register_applier(kind: str, applier: Applier) -> None:
+    if kind in _APPLIERS:
+        raise RuntimeError(f"nature de proposition déjà inscrite : {kind}")
+    _APPLIERS[kind] = applier
+
+
 @dataclass(frozen=True)
 class Decision:
     proposal_id: uuid.UUID
@@ -118,6 +131,9 @@ def approve(
         return Decision(proposal.id, ProposalStatus.PENDING, awaiting_second_approval=True)
     if proposal.first_approver_user_id == user.id and proposal.approvals_required == 2:
         raise ConflictError("La seconde approbation doit venir d'une autre personne.")
+    applier = _APPLIERS.get(proposal.kind)
+    if applier is not None:
+        applier(session, tenant_id, proposal, user)
     _close(session, proposal, ProposalStatus.APPROVED, user, now)
     return Decision(proposal.id, ProposalStatus.APPROVED)
 

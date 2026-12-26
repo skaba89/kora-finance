@@ -306,9 +306,12 @@ def after_statement_imported(
     if not _active(session, company_id, "categorize_statements"):
         session.rollback()
         return False
+    reconciling = False
+    if get_settings().ai_agents_enabled:
+        reconciling = _submit_reconciliation(session, company_id, user_id, statement_id)
     if not provider.enabled(get_settings()):
         session.rollback()
-        return False
+        return reconciling
     try:
         requested = statement_categories.request(
             session,
@@ -329,8 +332,38 @@ def after_statement_imported(
             enqueue(tasks.categorize_statement, str(company_id), str(requested.categorization.id))
     except KoraError as exc:
         _skipped(session, "categorize_statements", statement_id, exc)
+        return reconciling
+    return requested.enqueue or reconciling
+
+
+def _submit_reconciliation(
+    session: Session, company_id: uuid.UUID, user_id: uuid.UUID, statement_id: uuid.UUID
+) -> bool:
+    """Orchestrateur actif (A05) : une exécution de l'agent de rapprochement prépare les
+    paires nettes du relevé (règles 3C, sans modèle), à revoir dans « Agents IA »."""
+    from kora.ai.agents import reconciliation, runs  # noqa: PLC0415  (inscrit l'agent)
+
+    try:
+        created = reconciliation.submit_after_import(
+            session, company_id=company_id, user_id=user_id, statement_id=statement_id
+        )
+    except runs.QuotaExceeded:
+        session.rollback()
+        logger.info(
+            "Agent IA non lancé : plafond quotidien du dossier atteint",
+            extra={"declencheur": "categorize_statements", "cible": str(statement_id)},
+        )
         return False
-    return requested.enqueue
+    if created:
+        trace(
+            session,
+            company_id=company_id,
+            user_id=user_id,
+            trigger="categorize_statements",
+            step="agent_rapprochement",
+            target=statement_id,
+        )
+    return created
 
 
 # --- Déclenchements planifiés (7F2)
