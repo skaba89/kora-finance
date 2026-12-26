@@ -708,6 +708,14 @@ export async function getAgentProposals(
   );
 }
 
+export async function getAgentStates(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/ai/agents", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
+
 export async function getAgentRuns(companyId: string) {
   return read(
     (await api()).GET("/api/v1/companies/{company_id}/ai/agent-runs", {

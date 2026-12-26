@@ -9,12 +9,12 @@ Les champs `payload` et `detail` viennent d'un agent : ce sont des données à a
 comme du texte, jamais du code ni des instructions."""
 
 import uuid
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Path
 from pydantic import BaseModel, ConfigDict, Field
 
-from kora.ai.agents import review
+from kora.ai.agents import pauses, review
 from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Limit, Offset, Page
 from kora.auth.deps import Ctx, DbSession
 from kora.models.agents import AiAgentProposal, AiAgentRun, AiAgentRunEvent
@@ -205,6 +205,59 @@ def cancel_agent_run(
         db, tenant.company_id, run_id, tenant.user, utcnow(), ip_address=ctx.ip_address
     )
     return AgentRunDetailOut.of(detail)
+
+
+class AgentStateOut(BaseModel):
+    agent: str = Field(description="Nom technique de l'agent (ex. `recouvrement.priorites`)")
+    paused: bool = Field(description="En pause pour ce dossier : aucune exécution ne part")
+    paused_at: str | None
+    paused_by_user_id: uuid.UUID | None
+
+    @classmethod
+    def of(cls, state: pauses.AgentState) -> "AgentStateOut":
+        return cls(
+            agent=state.agent,
+            paused=state.paused,
+            paused_at=state.paused_at.isoformat() if state.paused_at else None,
+            paused_by_user_id=state.paused_by_user_id,
+        )
+
+
+AgentName = Annotated[str, Path(max_length=64, pattern=r"^[a-z0-9_]+(\.[a-z0-9_]+)*$")]
+
+
+@router.get("/ai/agents", responses=TENANT_ERRORS)
+def list_agents(tenant: EntriesRead, db: DbSession) -> list[AgentStateOut]:
+    """Agents disponibles et leur pause éventuelle pour ce dossier."""
+    return [AgentStateOut.of(s) for s in pauses.states(db, tenant.company_id)]
+
+
+def _pause(
+    agent: str, tenant: EntriesWrite, db: DbSession, ctx: Ctx, *, paused: bool
+) -> AgentStateOut:
+    state = pauses.set_paused(
+        db,
+        tenant.company_id,
+        agent,
+        tenant.user,
+        utcnow(),
+        paused=paused,
+        ip_address=ctx.ip_address,
+    )
+    return AgentStateOut.of(state)
+
+
+@router.post("/ai/agents/{agent}/pause", responses=WRITE_ERRORS)
+def pause_agent(agent: AgentName, tenant: EntriesWrite, db: DbSession, ctx: Ctx) -> AgentStateOut:
+    """Met l'agent en pause pour ce dossier (même droit que l'annulation d'une exécution) :
+    plus aucune exécution n'est créée, celles en file sont annulées. Idempotent, audité."""
+    return _pause(agent, tenant, db, ctx, paused=True)
+
+
+@router.post("/ai/agents/{agent}/resume", responses=WRITE_ERRORS)
+def resume_agent(agent: AgentName, tenant: EntriesWrite, db: DbSession, ctx: Ctx) -> AgentStateOut:
+    """Reprend l'agent pour ce dossier. Idempotent, audité."""
+    return _pause(agent, tenant, db, ctx, paused=False)
 
 
 @router.get("/ai/agent-proposals", responses=TENANT_ERRORS)

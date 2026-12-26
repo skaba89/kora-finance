@@ -17,11 +17,12 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, Literal
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from kora.ai.agents import runs, tools
 from kora.core.config import get_settings
-from kora.models.agents import TERMINAL, AiAgentRun
+from kora.models.agents import TERMINAL, AiAgentPause, AiAgentRun
 from kora.models.common import utcnow
 from kora.tenancy.module_config import effective_modules
 from kora.tenancy.modules import Module, ModuleStatus
@@ -158,18 +159,31 @@ def worker_id() -> str:
     return f"{socket.gethostname()[:64]}:{uuid.uuid4().hex[:12]}"
 
 
+def is_paused(session: Session, tenant_id: uuid.UUID, agent: str) -> bool:
+    """Agent mis en pause pour ce dossier (A10b, `ai/agents/pauses.py`)."""
+    found = session.scalar(
+        select(AiAgentPause.id).where(
+            AiAgentPause.tenant_id == tenant_id, AiAgentPause.agent == agent
+        )
+    )
+    return found is not None
+
+
 def submit(
     session: Session, tenant_id: uuid.UUID, spec: runs.RunSpec
 ) -> tuple[AiAgentRun, bool] | None:
     """Seule entrée pour demander une exécution (déclencheur, route, planificateur).
 
-    None si le coupe-circuit global ou le module « ai » du dossier l'interdit (rien n'est
-    créé) ; `runs.QuotaExceeded` au-delà du plafond quotidien du dossier. L'échéance est
-    celle des réglages. La session doit être liée au dossier ; l'appelant valide."""
+    None si le coupe-circuit global, le module « ai » du dossier ou la pause de l'agent
+    pour ce dossier l'interdit (rien n'est créé) ; `runs.QuotaExceeded` au-delà du
+    plafond quotidien du dossier. L'échéance est celle des réglages. La session doit être
+    liée au dossier ; l'appelant valide."""
     settings = get_settings()
     if not settings.ai_agents_enabled:
         return None
     if effective_modules(session, tenant_id)[Module.AI] != ModuleStatus.ENABLED:
+        return None
+    if is_paused(session, tenant_id, spec.agent):
         return None
     return runs.create(
         session,
@@ -202,6 +216,14 @@ def execute(session: Session, tenant_id: uuid.UUID, run_id: uuid.UUID, worker: s
         return None  # hors plage : l'exécution attend, elle sera reprise par le balayage
     if effective_modules(session, tenant_id)[Module.AI] != ModuleStatus.ENABLED:
         _cancel_if_open(session, tenant_id, run_id, "module_disabled")
+        return None
+    queued = session.get(AiAgentRun, run_id)
+    if (
+        queued is not None
+        and queued.tenant_id == tenant_id
+        and is_paused(session, tenant_id, queued.agent)
+    ):
+        _cancel_if_open(session, tenant_id, run_id, "agent_paused")
         return None
     run = runs.claim(session, tenant_id, run_id, worker=worker, now=now, lease=_lease())
     session.commit()

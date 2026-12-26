@@ -2,7 +2,7 @@
 
 > Fichier généré depuis les modèles SQLAlchemy (`apps/api/src/kora/db/catalogue.py`, `make data-catalogue`). Ne pas modifier à la main.
 
-101 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
+102 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
 
 ## Vue d'ensemble
 
@@ -10,6 +10,7 @@
 |---|---|---|---|
 | [`accounts`](#accounts) | accounting | Dossier (RLS) | Compte du plan comptable d'un dossier. |
 | [`tax_rates`](#tax_rates) | accounting | Dossier (RLS) | Taux de taxe daté. Un changement de taux crée une nouvelle version (l'ancienne reste applicable à ses dates) : les déclarations passées restent recalculables. |
+| [`ai_agent_pauses`](#ai_agent_pauses) | agents | Dossier (RLS) | Agent mis en pause pour un dossier (A10b) : tant que la ligne existe, aucune exécution de cet agent n'est créée ni lancée pour le dossier. La reprise supprime la ligne ; l'historique est dans le journal d'audit. |
 | [`ai_agent_proposals`](#ai_agent_proposals) | agents | Dossier (RLS) | Proposition écrite par un outil « brouillon » d'agent (A03b), séparée des objets métier : rien n'est appliqué tant qu'une personne habilitée ne l'a pas approuvée, et l'approbation est refusée si l'objet visé a changé depuis (version figée). |
 | [`ai_agent_run_events`](#ai_agent_run_events) | agents | Dossier (RLS) | Journal des transitions d'une exécution d'agent, en ajout seul (droits PostgreSQL) : qui a fait passer l'exécution d'un état à l'autre, quand et pourquoi. L'identifiant croissant donne l'ordre exact des transitions, même dans une seule transaction. |
 | [`ai_agent_runs`](#ai_agent_runs) | agents | Dossier (RLS) | Exécution d'un agent IA sur un objet du dossier : état persistant, bail du worker, réessais bornés, budgets consommés, politique et modèle figés à la création. |
@@ -149,6 +150,18 @@ Modèle `TaxRate` — Dossier (RLS). Taux de taxe daté. Un changement de taux c
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
 ## Domaine `agents`
+
+### <a id="ai_agent_pauses"></a>`ai_agent_pauses`
+
+Modèle `AiAgentPause` — Dossier (RLS). Agent mis en pause pour un dossier (A10b) : tant que la ligne existe, aucune exécution de cet agent n'est créée ni lancée pour le dossier. La reprise supprime la ligne ; l'historique est dans le journal d'audit.
+
+| Colonne | Type | Nul | Référence |
+|---|---|:-:|---|
+| `id` | UUID | non |  |
+| `tenant_id` | UUID | non | `companies.id` |
+| `agent` | VARCHAR(64) | non |  |
+| `paused_by_user_id` | UUID | non | `users.id` |
+| `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
 ### <a id="ai_agent_proposals"></a>`ai_agent_proposals`
 
