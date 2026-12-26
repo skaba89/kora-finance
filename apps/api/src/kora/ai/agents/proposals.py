@@ -139,9 +139,18 @@ def approve(
 
 
 def reject(
-    session: Session, tenant_id: uuid.UUID, proposal_id: uuid.UUID, user: User, now: datetime
+    session: Session,
+    tenant_id: uuid.UUID,
+    proposal_id: uuid.UUID,
+    user: User,
+    now: datetime,
+    *,
+    reason: str | None = None,
 ) -> Decision:
+    """Rejette la proposition ; `reason` (facultatif, déjà nettoyé par l'appelant) explique
+    la décision dans l'écran et l'audit."""
     proposal = _locked(session, tenant_id, proposal_id)
     _check_user(session, tenant_id, user, proposal.required_permission)
+    proposal.decision_reason = reason
     _close(session, proposal, ProposalStatus.REJECTED, user, now)
     return Decision(proposal.id, ProposalStatus.REJECTED)

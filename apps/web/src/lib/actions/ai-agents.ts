@@ -33,11 +33,17 @@ export async function rejectAgentProposalAction(
   companyId: string,
   proposalId: string,
   _: ActionState,
-  __: FormData,
+  formData: FormData,
 ): Promise<ActionState> {
+  // Motif facultatif : vide = sans motif ; longueur revérifiée par l'API (500 au plus).
+  const raw = formData.get("reason");
+  const reason = typeof raw === "string" ? raw.trim() : "";
   const { error, response } = await (await api()).POST(
     "/api/v1/companies/{company_id}/ai/agent-proposals/{proposal_id}/reject",
-    { params: { path: { company_id: companyId, proposal_id: proposalId } } },
+    {
+      params: { path: { company_id: companyId, proposal_id: proposalId } },
+      body: reason ? { reason } : {},
+    },
   );
   if (!response.ok) return failure(error);
   const t = (await actionDictionary()).aiAgents;

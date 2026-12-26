@@ -693,7 +693,8 @@ export interface paths {
         put?: never;
         /**
          * Reject Agent Proposal
-         * @description Rejette une proposition (même permission que pour l'approuver).
+         * @description Rejette une proposition (même permission que pour l'approuver), avec un motif
+         *     facultatif de 500 caractères au plus, conservé et journalisé.
          */
         post: operations["reject_agent_proposal_api_v1_companies__company_id__ai_agent_proposals__proposal_id__reject_post"];
         delete?: never;
@@ -5630,6 +5631,11 @@ export interface components {
             decided_at: string | null;
             /** Decided By User Id */
             decided_by_user_id: string | null;
+            /**
+             * Decision Reason
+             * @description Motif saisi lors d'un rejet (facultatif)
+             */
+            decision_reason: string | null;
             /** First Approver User Id */
             first_approver_user_id: string | null;
             /**
@@ -5664,6 +5670,15 @@ export interface components {
             target_type: string;
             /** Tool */
             tool: string;
+        };
+        /**
+         * AgentRejectIn
+         * @description Corps facultatif d'un rejet : un motif court, espaces de tête et de fin retirés ;
+         *     vide = sans motif.
+         */
+        AgentRejectIn: {
+            /** Reason */
+            reason?: string | null;
         };
         /** AgentRunDetailOut */
         AgentRunDetailOut: {
@@ -17820,7 +17835,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["AgentRejectIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

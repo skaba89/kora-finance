@@ -46,7 +46,11 @@ export default async function AiAgentsPage({ params }: PageProps<"/[lang]/dossie
       </>
     );
   }
-  const [pending, runs] = await Promise.all([getAgentProposals(companyId), getAgentRuns(companyId)]);
+  const [pending, rejected, runs] = await Promise.all([
+    getAgentProposals(companyId),
+    getAgentProposals(companyId, "REJECTED", 10),
+    getAgentRuns(companyId),
+  ]);
   const canCancel = can(company, "entries:write");
 
   const proposalCard = (proposal: Proposal) => {
@@ -93,7 +97,19 @@ export default async function AiAgentsPage({ params }: PageProps<"/[lang]/dossie
               pendingLabel={t.common.pending}
               variant="outline"
               confirm={a.rejectConfirm}
-            />
+              className="flex flex-col gap-2"
+            >
+              <label htmlFor={`motif-${proposal.id}`} className="text-muted-foreground text-xs">
+                {a.rejectReason}
+              </label>
+              <textarea
+                id={`motif-${proposal.id}`}
+                name="reason"
+                maxLength={500}
+                rows={2}
+                className="border-input bg-background focus-visible:ring-ring/50 rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-3"
+              />
+            </ActionForm>
           </div>
         ) : (
           <p className="text-muted-foreground text-xs">{a.readOnly}</p>
@@ -156,6 +172,28 @@ export default async function AiAgentsPage({ params }: PageProps<"/[lang]/dossie
           <ol className="space-y-3">{pending.items.map(proposalCard)}</ol>
         )}
       </section>
+      {rejected.items.length ? (
+        <section aria-labelledby="rejets-titre" className="mb-8">
+          <h2 id="rejets-titre" className="mb-2 font-medium">{a.rejectedTitle}</h2>
+          <ul className="space-y-2 text-sm">
+            {rejected.items.map((proposal) => (
+              <li key={proposal.id} className="rounded-lg border p-3">
+                <p className="flex flex-wrap items-baseline justify-between gap-2">
+                  <span className="font-medium">{proposal.kind}</span>
+                  {proposal.decided_at ? (
+                    <span className="text-muted-foreground text-xs">
+                      {interpolate(a.rejectedOn, { date: formatDateTime(proposal.decided_at, locale) })}
+                    </span>
+                  ) : null}
+                </p>
+                <p className="whitespace-pre-wrap break-words text-muted-foreground text-xs">
+                  {proposal.decision_reason ?? a.noReason}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
       <section aria-labelledby="catalogue-titre" className="mb-8">
         <h2 id="catalogue-titre" className="mb-2 font-medium">{a.catalogueTitle}</h2>
         <p className="mb-3 text-muted-foreground text-sm">{a.catalogueNotice}</p>
