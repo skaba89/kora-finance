@@ -45,7 +45,8 @@ Un même correctif a donc été fait deux fois (#548 / #549). Ce manifeste sert 
 | A02 moteur structuré | Claude Code | `final99/a02-structured-provider`, `~/kora-wt/final99-a02` | `kora/ai/{provider,dsig_structured,dsig_manifest}.py`, gardes IA, `core/config.py`, `deploy/vps/` | `1f4fbf2` | #552 | brouillon, CI |
 | Vague 0 documents | Claude Code | `final99/cap99-vague0-coordination`, `~/kora-wt/final99-docs` | `docs/audits/final99/cap99-agentic/` | `adcd041` | à ouvrir | en cours |
 | A04 agent pièces (P01-A) | Claude Code (session du 25-12) | `final99/a04-agent-pieces`, `~/kora-wt/final99-a04` | `kora/ai/agents/{pieces,slot,executor}.py`, `ai/automation.py`, `accounting/ai_apply.py`, `api/v1/ai_agents.py`, contrat, écran `agents-ia`, i18n | `4812150` | #572 (+ #574) | fusionnée |
-| A05 agent rapprochement (P01-B) | Claude Code (session du 26-12) | `final99/a05-agent-rapprochement`, `~/kora-wt/final99-a05` | `kora/ai/agents/{reconciliation,proposals,executor}.py`, `ai/automation.py` | `9fb6d6d` | à ouvrir | en cours |
+| A05 agent rapprochement (P01-B) | Claude Code (session du 26-12) | `final99/a05-agent-rapprochement` | `kora/ai/agents/{reconciliation,proposals,executor}.py`, `ai/automation.py` | `9fb6d6d` | #575 | fusionnée (`8a1c11c`) |
+| A06 agent recouvrement (P01-C) | Claude Code (session du 26-12) | `final99/a06-agent-recouvrement`, `~/kora-wt/final99-a06` | `kora/ai/agents/{collections,executor}.py`, `worker/tasks.py` | `8a1c11c` | à ouvrir | en cours |
 | P00 pypdf | Claude Code (session du 26-12) | `final99/p00-pypdf` | `apps/api/pyproject.toml`, `uv.lock` | `4812150` | #573 | fusionnée |
 | P00 SCA passerelle | Claude Code (session du 25-12) | `final99/p00-sca-exceptions` (dépôt DSIG), `~/kora-wt/final99-gw-p00` | `.github/workflows/ci.yml`, `docs/EXCEPTIONS_SCA.md`, `tests/security/test_exceptions_sca.py` | `f089e76` | dsig-ai-gateway#221 | fusionnée (par l'utilisateur) |
 
