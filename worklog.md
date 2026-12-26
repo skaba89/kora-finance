@@ -3,6 +3,27 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-26 — A07 : agent DAF et trésorerie, rapport hebdomadaire (P01-D)
+
+- Agent `daf.rapport_hebdo` v1 (`ai/agents/finance_report.py`), **sans modèle** : chaque
+  lundi, un rapport interne qui **reprend** les calculs de Kora, sans en inventer :
+  trésorerie 52/53/55/57 et activité (tableau de bord 2h), marge XA et BFR BK − DP
+  (pilotage F05d), encours/part échue/DSO/recouvrement (B4) et encours/DPO (4F), dans
+  un même instantané REPEATABLE READ ; prévision 30/60/90 jours neutre et point bas du
+  scénario prudent (3E, si le module « Prévisionnel » est actif) ; variations depuis le
+  rapport précédent ; constats factuels (brouillons, comptes non affectés, trésorerie
+  négative, statut de prévision du moteur 3E, historique insuffisant), chacun avec le
+  chemin de l'écran source.
+- Tâche interne « Agents IA » (outil `daf.rapport_hebdo`, droit `entries:read`) ; la
+  prise de connaissance n'a aucun effet ; un rapport plus récent rend le précédent
+  périmé. Déclenchement : passage quotidien `run_ai_automations` le lundi, orchestrateur
+  actif (faux par défaut), revue du lundi choisie (`weekly_review`), module IA actif ;
+  une exécution par semaine ISO.
+- Vérifié : `tests/test_a07_agent_daf.py` (5 cas), 2 mutations détectées (variations
+  ignorées, version constante) ; A04–A06, 7F2, tableau de bord et prévisionnel verts ;
+  ruff, mypy `src tests`. Reste : écran dédié du rapport, export PDF, regroupements à
+  valider par un expert-comptable (comme le tableau de bord et F05d).
+
 ## 2026-12-26 — A06 : agent de recouvrement, liste quotidienne des relances (P01-C)
 
 - Agent `recouvrement.priorites` v1 (`ai/agents/collections.py`), **sans modèle**
