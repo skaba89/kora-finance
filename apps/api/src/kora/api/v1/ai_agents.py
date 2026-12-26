@@ -12,7 +12,7 @@ import uuid
 from typing import Any, Literal
 
 from fastapi import APIRouter
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from kora.ai.agents import review
 from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Limit, Offset, Page
@@ -117,6 +117,7 @@ class AgentProposalOut(BaseModel):
     first_approver_user_id: uuid.UUID | None
     decided_by_user_id: uuid.UUID | None
     decided_at: str | None
+    decision_reason: str | None = Field(description="Motif saisi lors d'un rejet (facultatif)")
     created_at: str
 
     @classmethod
@@ -135,8 +136,18 @@ class AgentProposalOut(BaseModel):
             first_approver_user_id=proposal.first_approver_user_id,
             decided_by_user_id=proposal.decided_by_user_id,
             decided_at=proposal.decided_at.isoformat() if proposal.decided_at else None,
+            decision_reason=proposal.decision_reason,
             created_at=proposal.created_at.isoformat(),
         )
+
+
+class AgentRejectIn(BaseModel):
+    """Corps facultatif d'un rejet : un motif court, espaces de tête et de fin retirés ;
+    vide = sans motif."""
+
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    reason: str | None = Field(default=None, max_length=500)
 
 
 class AgentRunDetailOut(BaseModel):
@@ -212,7 +223,13 @@ def list_agent_proposals(
 
 
 def _decide(
-    proposal_id: uuid.UUID, tenant: EntriesRead, db: DbSession, ctx: Ctx, *, approve: bool
+    proposal_id: uuid.UUID,
+    tenant: EntriesRead,
+    db: DbSession,
+    ctx: Ctx,
+    *,
+    approve: bool,
+    reason: str | None = None,
 ) -> AgentDecisionOut:
     decision, proposal = review.decide(
         db,
@@ -222,6 +239,7 @@ def _decide(
         utcnow(),
         approve=approve,
         ip_address=ctx.ip_address,
+        reason=reason,
     )
     return AgentDecisionOut(
         proposal=AgentProposalOut.of(proposal),
@@ -240,7 +258,13 @@ def approve_agent_proposal(
 
 @router.post("/ai/agent-proposals/{proposal_id}/reject", responses=WRITE_ERRORS)
 def reject_agent_proposal(
-    proposal_id: uuid.UUID, tenant: EntriesRead, db: DbSession, ctx: Ctx
+    proposal_id: uuid.UUID,
+    tenant: EntriesRead,
+    db: DbSession,
+    ctx: Ctx,
+    body: AgentRejectIn | None = None,
 ) -> AgentDecisionOut:
-    """Rejette une proposition (même permission que pour l'approuver)."""
-    return _decide(proposal_id, tenant, db, ctx, approve=False)
+    """Rejette une proposition (même permission que pour l'approuver), avec un motif
+    facultatif de 500 caractères au plus, conservé et journalisé."""
+    reason = body.reason if body is not None and body.reason else None
+    return _decide(proposal_id, tenant, db, ctx, approve=False, reason=reason)

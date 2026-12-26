@@ -3,6 +3,25 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-26 — A10b-1 : rejet d'une proposition d'agent avec motif (P01-F)
+
+- Migration 0074 : colonne `decision_reason` de `ai_agent_proposals` (texte facultatif),
+  deux contraintes en base : motif seulement sur une proposition rejetée, 1 à 500
+  caractères hors espaces.
+- API : `POST …/agent-proposals/{id}/reject` accepte un corps facultatif `{reason}`
+  (`AgentRejectIn`, champs inconnus refusés, espaces retirés, 500 caractères au plus ;
+  vide = sans motif) ; `AgentProposalOut.decision_reason` ; motif journalisé dans
+  l'audit chaîné (`motif`), absent quand il n'y en a pas. Contrat et catalogue des
+  données régénérés.
+- Écran : champ « Motif du rejet » dans le formulaire de rejet, section « Propositions
+  rejetées récemment » (10 dernières, motif ou « Sans motif »).
+- Vérifié : `tests/test_a10b_motif_rejet.py` (8 cas, dont 422 sans décision, 500
+  caractères accepté, contrainte en base) ; deux mutations détectées (audit sans motif,
+  espaces non retirés) ; A03b/A03c, isolation des dossiers, migrations et catalogue :
+  881 tests ; ruff, mypy ; web : tsc, ESLint, Vitest 343/343. Build et E2E : CI.
+- Reste A10b : pause d'un agent par dossier, tableau d'administration (quotas, erreurs,
+  disponibilité de la passerelle avec statut dégradé explicite).
+
 ## 2026-12-26 — A10a : centre de contrôle des agents, vues lisibles et catalogue (P01-F)
 
 - Écran « Agents IA » : chaque nature de proposition connue a sa vue

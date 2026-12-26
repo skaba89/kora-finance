@@ -28,6 +28,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -187,10 +188,19 @@ class AiAgentProposal(Base):
     first_approver_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     decided_by_user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Motif facultatif d'un rejet (A10b, migration 0074) : 1 à 500 caractères.
+    decision_reason: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = created_at_column()
     updated_at: Mapped[datetime] = updated_at_column()
 
     __table_args__ = (
+        CheckConstraint(
+            "decision_reason IS NULL OR status = 'REJECTED'", name="reason_only_rejected"
+        ),
+        CheckConstraint(
+            "decision_reason IS NULL OR char_length(btrim(decision_reason)) BETWEEN 1 AND 500",
+            name="reason_length",
+        ),
         UniqueConstraint("tenant_id", "idempotency_key"),
         ForeignKeyConstraint(
             ["tenant_id", "run_id"],

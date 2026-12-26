@@ -172,6 +172,7 @@ Modèle `AiAgentProposal` — Dossier (RLS). Proposition écrite par un outil «
 | `first_approver_user_id` | UUID | oui | `users.id` |
 | `decided_by_user_id` | UUID | oui | `users.id` |
 | `decided_at` | TIMESTAMP WITH TIME ZONE | oui |  |
+| `decision_reason` | TEXT | oui |  |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 

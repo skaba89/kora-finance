@@ -114,12 +114,13 @@ def decide(
     *,
     approve: bool,
     ip_address: str | None,
+    reason: str | None = None,
 ) -> tuple[proposals.Decision, AiAgentProposal]:
     require_enabled_module(session, tenant_id, Module.AI)
     if approve:
         decision = proposals.approve(session, tenant_id, proposal_id, user, now)
     else:
-        decision = proposals.reject(session, tenant_id, proposal_id, user, now)
+        decision = proposals.reject(session, tenant_id, proposal_id, user, now, reason=reason)
     action = {
         ProposalStatus.APPROVED: "ai_agent_proposal.approved",
         ProposalStatus.REJECTED: "ai_agent_proposal.rejected",
@@ -137,6 +138,7 @@ def decide(
             "outil": proposal.tool,
             "nature": proposal.kind,
             "objet": proposal.target_type,
+            **({"motif": proposal.decision_reason} if proposal.decision_reason else {}),
         },
         actor_user_id=user.id,
         ip_address=ip_address,

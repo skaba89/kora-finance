@@ -255,6 +255,18 @@
             ],
             "title": "Decided By User Id"
           },
+          "decision_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Motif saisi lors d'un rejet (facultatif)",
+            "title": "Decision Reason"
+          },
           "first_approver_user_id": {
             "anyOf": [
               {
@@ -336,9 +348,30 @@
           "first_approver_user_id",
           "decided_by_user_id",
           "decided_at",
+          "decision_reason",
           "created_at"
         ],
         "title": "AgentProposalOut",
+        "type": "object"
+      },
+      "AgentRejectIn": {
+        "additionalProperties": false,
+        "description": "Corps facultatif d'un rejet : un motif court, espaces de tête et de fin retirés ;\nvide = sans motif.",
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "title": "AgentRejectIn",
         "type": "object"
       },
       "AgentRunDetailOut": {
@@ -26576,7 +26609,7 @@
     },
     "/api/v1/companies/{company_id}/ai/agent-proposals/{proposal_id}/reject": {
       "post": {
-        "description": "Rejette une proposition (même permission que pour l'approuver).",
+        "description": "Rejette une proposition (même permission que pour l'approuver), avec un motif\nfacultatif de 500 caractères au plus, conservé et journalisé.",
         "operationId": "reject_agent_proposal_api_v1_companies__company_id__ai_agent_proposals__proposal_id__reject_post",
         "parameters": [
           {
@@ -26602,6 +26635,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/AgentRejectIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
