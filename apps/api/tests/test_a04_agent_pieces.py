@@ -19,7 +19,7 @@ import uuid
 from typing import Any
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from kora.ai import automation, claude, gateway
@@ -187,11 +187,7 @@ def test_erreur_passagere_de_lecture_reessayee(
     assert _execute(db, ledger.company.id, run) == RunStatus.QUEUED
     run = _run(db, ledger.company.id, attachment_id)
     assert run.last_error_code == "unavailable"
-    db.execute(
-        AiAgentRun.__table__.update()
-        .where(AiAgentRun.id == run.id)
-        .values(not_before=run.created_at)
-    )
+    db.execute(update(AiAgentRun).where(AiAgentRun.id == run.id).values(not_before=run.created_at))
     db.commit()
     assert _execute(db, ledger.company.id, run) == RunStatus.WAITING_REVIEW
     assert reads == [1, 1]
@@ -226,11 +222,7 @@ def test_reprise_ne_relit_pas_une_piece_deja_lue(
     assert _execute(db, ledger.company.id, run) == RunStatus.QUEUED
     assert _run(db, ledger.company.id, attachment_id).last_error_code == "busy"
     monkeypatch.setattr(claude, "structured", real_structured)
-    db.execute(
-        AiAgentRun.__table__.update()
-        .where(AiAgentRun.id == run.id)
-        .values(not_before=run.created_at)
-    )
+    db.execute(update(AiAgentRun).where(AiAgentRun.id == run.id).values(not_before=run.created_at))
     db.commit()
     assert _execute(db, ledger.company.id, run) == RunStatus.WAITING_REVIEW
     assert reads == [1]  # lecture réussie gardée : seule la proposition est refaite
