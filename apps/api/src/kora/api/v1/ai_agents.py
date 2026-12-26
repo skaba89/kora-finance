@@ -54,7 +54,8 @@ class AgentRunOut(BaseModel):
     requested_by_user_id: uuid.UUID | None
     pending_proposals: int = Field(description="Propositions qui attendent une décision")
     entry_id: uuid.UUID | None = Field(
-        default=None, description="Écriture liée à l'exécution (pièce d'une écriture), s'il y en a une"
+        default=None,
+        description="Écriture liée à l'exécution (pièce d'une écriture), s'il y en a une",
     )
     created_at: str
     finished_at: str | None
