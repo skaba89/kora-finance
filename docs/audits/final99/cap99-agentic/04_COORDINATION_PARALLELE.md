@@ -48,7 +48,8 @@ Un même correctif a donc été fait deux fois (#548 / #549). Ce manifeste sert 
 | A05 agent rapprochement (P01-B) | Claude Code (session du 26-12) | `final99/a05-agent-rapprochement` | `kora/ai/agents/{reconciliation,proposals,executor}.py`, `ai/automation.py` | `9fb6d6d` | #575 | fusionnée (`8a1c11c`) |
 | A06 agent recouvrement (P01-C) | Claude Code (session du 26-12) | `final99/a06-agent-recouvrement` | `kora/ai/agents/{collections,executor}.py`, `worker/tasks.py` | `8a1c11c` | #576 | fusionnée (`3e78bd4`) |
 | A07 agent DAF (P01-D) | Claude Code (session du 26-12) | `final99/a07-agent-daf` | `kora/ai/agents/{finance_report,executor}.py`, `worker/tasks.py` | `3e78bd4` | #577 | fusionnée (`9613f03`) |
-| A08 agent qualité (P01-E) | Claude Code (session du 26-12) | `final99/a08-agent-qualite`, `~/kora-wt/final99-a08` | `kora/ai/agents/{data_quality,executor}.py`, `worker/tasks.py` | `9613f03` | à ouvrir | en cours |
+| A08 agent qualité (P01-E) | Claude Code (session du 26-12) | `final99/a08-agent-qualite` | `kora/ai/agents/{data_quality,executor}.py`, `worker/tasks.py` | `9613f03` | #578 | fusionnée (`4989f9d`) |
+| A10a centre des agents (P01-F) | Claude Code (session du 26-12) | `final99/a10a-centre-agents`, `~/kora-wt/final99-a08` | `apps/web/src/components/agents/`, page `agents-ia`, i18n | `4989f9d` | à ouvrir | en cours |
 | P00 pypdf | Claude Code (session du 26-12) | `final99/p00-pypdf` | `apps/api/pyproject.toml`, `uv.lock` | `4812150` | #573 | fusionnée |
 | P00 SCA passerelle | Claude Code (session du 25-12) | `final99/p00-sca-exceptions` (dépôt DSIG), `~/kora-wt/final99-gw-p00` | `.github/workflows/ci.yml`, `docs/EXCEPTIONS_SCA.md`, `tests/security/test_exceptions_sca.py` | `f089e76` | dsig-ai-gateway#221 | fusionnée (par l'utilisateur) |
 

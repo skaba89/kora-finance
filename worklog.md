@@ -3,6 +3,28 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-26 — A10a : centre de contrôle des agents, vues lisibles et catalogue (P01-F)
+
+- Écran « Agents IA » : chaque nature de proposition connue a sa vue
+  (`components/agents/agent-proposal-content.tsx`) — paires de rapprochement et lignes
+  ambiguës (A05), liste de recouvrement priorisée avec lien vers la facture (A06), rapport
+  DAF par section avec variations libellées et constats (A07), contrôle qualité avec
+  chaîne d'audit, revue L5a et données manquantes (A08). Vues construites sur les champs
+  structurés (FR/EN), montants par `formatMoney` sans calcul, liens limités aux écrans
+  du dossier.
+- Contrôle de forme champ par champ, fait **pendant** la construction de la vue : une
+  forme inattendue (montant non entier, lien hors du dossier, agent plus récent) revient
+  au contenu brut au lieu de casser la page. Nature inconnue (A04) : contenu brut.
+- Effet écrit sur chaque carte ; « Prendre connaissance » pour les natures sans effet
+  (A06–A08). La mention générale « les approuver n'applique encore rien » était devenue
+  fausse avec A05 (l'approbation confirme les rapprochements) : remplacée.
+- Catalogue des cinq agents (déclenchement, choix du dossier, effet) et rappel que rien
+  ne tourne sans l'orchestrateur ni le choix du dossier.
+- Vérifié : 7 tests Vitest du composant (dont repli brut et lien externe refusé), suite
+  web 343/343, `tsc`, ESLint `--max-warnings=0`. Build Next et E2E : CI. Reste (A10b) :
+  rejet avec motif (API), pause d'un agent par dossier, tableau d'administration
+  (quotas, erreurs, disponibilité de la passerelle).
+
 ## 2026-12-26 — A08 : agent qualité des données et audit, contrôle hebdomadaire (P01-E)
 
 - Agent `qualite.controle_hebdo` v1 (`ai/agents/data_quality.py`), **sans modèle** :
