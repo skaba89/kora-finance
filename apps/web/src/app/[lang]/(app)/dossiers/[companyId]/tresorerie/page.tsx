@@ -38,6 +38,7 @@ import { api } from "@/lib/api/server";
 import {
   can,
   getActiveAccounts,
+  getAiEngine,
   getCompany,
   getModuleCapabilities,
   getMatchCandidates,
@@ -70,13 +71,15 @@ export default async function TreasuryPage({
   const { companyId } = await params;
   const view = treasuryView(await searchParams);
   const { compte: compteParam, releve: releveParam, ligne: ligneParam } = view;
-  const [{ t, locale }, company, accountList, glAccounts, capabilities] = await Promise.all([
+  const [{ t, locale }, company, accountList, glAccounts, capabilities, engine] = await Promise.all([
     getDictionary(),
     getCompany(companyId),
     getTreasuryAccounts(companyId),
     getActiveAccounts(companyId),
     getModuleCapabilities(companyId),
+    getAiEngine(),
   ]);
+  const engineName = t.aiEngine[engine];
   const accounts = accountList.items;
   const manage = can(company, "treasury:manage");
   const canCreate = manage && capabilities.some(row => row.module === "treasury" && row.configured_status === "enabled");
@@ -271,7 +274,7 @@ export default async function TreasuryPage({
                 {aiEnabled ? (
                   <section className="bg-muted/30 space-y-2 rounded-md border p-3 text-sm" aria-labelledby="ai-categorization-title">
                     <p id="ai-categorization-title" className="font-medium">{t.treasury.ai.title}</p>
-                    <p className="text-muted-foreground text-xs">{t.treasury.ai.notice} {t.treasury.ai.expert}</p>
+                    <p className="text-muted-foreground text-xs">{interpolate(t.treasury.ai.notice, { engine: engineName })} {t.treasury.ai.expert}</p>
                     {categorization?.status === "pending" ? (
                       <p role="status">
                         {t.treasury.ai.pending}
@@ -289,7 +292,7 @@ export default async function TreasuryPage({
                         action={requestStatementCategorizationAction.bind(null, companyId, selectedStatement.id)}
                         label={categorization ? t.treasury.ai.retry : t.treasury.ai.request}
                         pendingLabel={t.common.pending}
-                        confirm={t.treasury.ai.confirmRequest}
+                        confirm={interpolate(t.treasury.ai.confirmRequest, { engine: engineName })}
                         showSuccess
                       />
                     ) : null}

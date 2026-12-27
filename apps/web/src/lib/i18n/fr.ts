@@ -28,6 +28,11 @@ export const fr = {
     close: "Fermer",
     skipToContent: "Aller au contenu principal",
   },
+  aiEngine: {
+    claude: "Claude, Anthropic",
+    dsig: "modèle local de la passerelle DSIG",
+    disabled: "service coupé",
+  },
   licenses: {
     invalidNumber: "Version et plafonds : nombres entiers positifs uniquement.",
     offerRequired: "Choisissez une version d’offre publiée.",
@@ -846,10 +851,10 @@ export const fr = {
   treasury: {
     ai: {
       title: "Catégorisation par l'assistant IA",
-      notice: "Claude (Anthropic) propose une contrepartie pour chaque ligne en attente, à partir du libellé, du sens et du montant. Rien n'est enregistré sans votre clic.",
+      notice: "L'assistant IA ({engine}) propose une contrepartie pour chaque ligne en attente, à partir du libellé, du sens et du montant. Rien n'est enregistré sans votre clic.",
       request: "Catégoriser les lignes (IA)",
       retry: "Relancer la catégorisation",
-      confirmRequest: "Envoyer les lignes en attente de ce relevé (libellés, dates, montants) à l'assistant IA (Claude, Anthropic) ?",
+      confirmRequest: "Envoyer les lignes en attente de ce relevé (libellés, dates, montants) à l'assistant IA ({engine}) ?",
       pending: "Catégorisation en cours… le résultat s'affiche automatiquement.",
       failed: "La catégorisation a échoué ({code}).",
       unavailable: "L'assistant IA est indisponible.",
@@ -1807,7 +1812,7 @@ export const fr = {
     title: "Questions IA",
     subtitle: "Interrogez les chiffres du dossier en langage courant.",
     notice:
-      "L'assistant IA (Claude, Anthropic) reçoit votre question, les dates des exercices et le plan de comptes — jamais un montant. Il choisit un indicateur ; Kora calcule la réponse sur les écritures validées.",
+      "L'assistant IA ({engine}) reçoit votre question, les dates des exercices et le plan de comptes — jamais un montant. Il choisit un indicateur ; Kora calcule la réponse sur les écritures validées.",
     expert: "Regroupements de comptes identiques au tableau de bord, à valider par un expert-comptable guinéen.",
     label: "Votre question",
     placeholder: "Ex. : Quel est mon chiffre d'affaires depuis le 1er mars ?",
@@ -2154,7 +2159,7 @@ export const fr = {
   aiReview: {
     title: "Commentaire de l'assistant IA",
     notice:
-      "L'assistant IA (Claude, Anthropic) reçoit uniquement la liste des constats (règle, gravité, nombre) : aucune écriture, aucun nom, aucun montant. Il hiérarchise les points et propose une démarche, sans chiffre ; rien n'est corrigé automatiquement.",
+      "L'assistant IA ({engine}) reçoit uniquement la liste des constats (règle, gravité, nombre) : aucune écriture, aucun nom, aucun montant. Il hiérarchise les points et propose une démarche, sans chiffre ; rien n'est corrigé automatiquement.",
     expert: "Pistes à vérifier, à confirmer avec un expert-comptable guinéen.",
     request: "Demander un commentaire",
     again: "Demander un nouveau commentaire",

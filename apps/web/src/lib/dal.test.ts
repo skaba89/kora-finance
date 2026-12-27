@@ -245,3 +245,11 @@ describe("lectures : route et paramètres transmis à l'API", () => {
     expect(sent).toEqual([{ method: "GET", path, body: undefined }]);
   });
 });
+
+describe("moteur IA annoncé", () => {
+  it("lit le seul nom du moteur, sans dossier", async () => {
+    const sent = stubApi(() => ({ status: 200, body: { engine: "dsig" } }));
+    expect(await dal.getAiEngine()).toBe("dsig");
+    expect(sent).toEqual([{ method: "GET", path: "/api/v1/ai/engine", body: undefined }]);
+  });
+});
