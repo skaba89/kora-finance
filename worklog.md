@@ -5,7 +5,7 @@ vérifié, et ce qui reste.
 
 ## 2026-12-27 — Couverture web, 5e lot : synchronisation hors connexion, pièces, cabinets, financement, prévision
 
-Branche `final99/q-couverture-web-5`, depuis main 70bc41f. 79 tests ajoutés (790 au total) :
+Branche `final99/q-couverture-web-5`, depuis main 70bc41f. 62 tests ajoutés (790 au total) :
 - **synchronisation hors connexion (`lib/offline/sync.ts`)**, stockage simulé en mémoire et
   vraies règles de `model.ts` :
   - ordre de saisie ; brouillon créé ou refus conservé avec son motif ;
