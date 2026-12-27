@@ -9,34 +9,12 @@ import { PageHeader, PageSkeleton } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { api, read, readOrForbidden } from "@/lib/api/server";
-import type { components } from "@/lib/api/schema";
 import { updateModuleAction } from "@/lib/actions/modules";
 import { getCurrentUser } from "@/lib/dal";
 import { getDictionary } from "@/lib/i18n/server";
+import { MODULE_NAMES, type Module } from "@/lib/module-names";
 
-type Module = components["schemas"]["Module"];
-const names: Record<Module, [string, string]> = {
-  sales: ["Ventes et facturation", "Sales and invoicing"],
-  purchases: ["Achats", "Purchases"],
-  accounting: ["Comptabilité", "Accounting"],
-  treasury: ["Trésorerie", "Treasury"],
-  imports: ["Imports comptables", "Accounting imports"],
-  forecast: ["Prévisions de trésorerie", "Cash forecasts"],
-  offline: ["Mode hors connexion", "Offline mode"],
-  expenses: ["Notes de frais", "Expenses"],
-  documents: ["Documents", "Documents"],
-  ocr: ["Reconnaissance de documents", "Document recognition"],
-  assets: ["Immobilisations", "Fixed assets"],
-  analytics: ["Comptabilité analytique", "Analytics"],
-  budgets: ["Budgets", "Budgets"],
-  tax_reporting: ["Déclarations fiscales", "Tax reporting"],
-  firm: ["Cabinet comptable", "Accounting firm"],
-  funding: ["Financement", "Funding"],
-  ai: ["Intelligence artificielle", "Artificial intelligence"],
-  makitiplus: ["MakitiPlus", "MakitiPlus"],
-  payments: ["Paiements", "Payments"],
-  payroll: ["Paie (simulation)", "Payroll (simulation)"],
-};
+const names = MODULE_NAMES;
 
 async function ModuleSettings({ searchParams }: { searchParams: PageProps<"/[lang]/administration/modules">["searchParams"] }) {
   const [user, { t, locale }, query] = await Promise.all([getCurrentUser(), getDictionary(), searchParams]);

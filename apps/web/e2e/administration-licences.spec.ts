@@ -1,5 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 
+import { createCompany } from "./helpers";
+
 /**
  * SEC-1 : recette E2E positive de l'administration plateforme des licences
  * (anti-régression de #207). L'administrateur, l'offre et les dossiers clients
@@ -269,6 +271,42 @@ test("renouvellement concurrent : le second onglet reçoit un 409 de chevaucheme
   // L'annonceur de routes Next.js a aussi le rôle alert : on vise l'alerte applicative.
   await expect(stale.locator('[data-slot="alert"]')).toContainText(RENEWAL_409);
   await stale.close();
+});
+
+test("C03 : publication d'une offre puis première attribution d'un essai", async ({ page }) => {
+  await loginAdmin(page);
+  acceptDialogs(page);
+  const stamp = Date.now();
+  const code = `e2e-c03-${stamp}`;
+  // Dossier neuf, sans période : nom trié en tête de la première page de la console.
+  const company = `A Recette Licences Attribution ${stamp}`;
+  await createCompany(page, company);
+
+  await page.goto("/administration/licences");
+  await page.getByText("Publier une version d’offre").click();
+  await page.getByLabel("Code de l’offre").fill(code);
+  await page.getByLabel("Comptabilité", { exact: true }).check();
+  await page.getByLabel("Plafond de dossiers actifs").fill("5");
+  await page.getByRole("button", { name: "Publier l’offre" }).click();
+  await expect(page.getByText(`${code} v1 — dossiers : 5, collaborateurs : illimité — Comptabilité`)).toBeVisible();
+
+  await page.getByRole("link", { name: company }).click();
+  await expect(page.getByRole("heading", { level: 2, name: company })).toBeVisible();
+  await expect(page.getByText("Aucune période de licence enregistrée.")).toBeVisible();
+  await page.locator("#attribution-offre").selectOption(`1:${code}`);
+  await page.locator("#attribution-fin").fill(isoDayOffset(30));
+  await page.locator("#attribution-motif").fill("Essai demandé par le client");
+  await page.getByRole("button", { name: "Attribuer", exact: true }).click();
+  await expect(page.getByText("Périodes affichées : 1 / 1")).toBeVisible();
+  await expect(page.getByText("Type : Essai")).toBeVisible();
+
+  // Même période renvoyée : l'API refuse le chevauchement, rien n'est ajouté.
+  await page.locator("#attribution-offre").selectOption(`1:${code}`);
+  await page.locator("#attribution-fin").fill(isoDayOffset(30));
+  await page.locator("#attribution-motif").fill("Essai demandé par le client");
+  await page.getByRole("button", { name: "Attribuer", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: RENEWAL_409 })).toBeVisible();
+  await expect(page.getByText("Périodes affichées : 1 / 1")).toBeVisible();
 });
 
 test("la console des licences est consultable en anglais", async ({ page }) => {

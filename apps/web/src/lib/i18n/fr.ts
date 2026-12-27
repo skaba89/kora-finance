@@ -28,6 +28,10 @@ export const fr = {
     close: "Fermer",
     skipToContent: "Aller au contenu principal",
   },
+  licenses: {
+    invalidNumber: "Version et plafonds : nombres entiers positifs uniquement.",
+    offerRequired: "Choisissez une version d’offre publiée.",
+  },
   theme: { label: "Thème d’affichage", system: "Système", light: "Clair", dark: "Sombre" },
   table: {
     pageSize: "Taille de page",

@@ -5179,7 +5179,13 @@ export interface paths {
          */
         get: operations["platform_commercial_offers_api_v1_platform_commercial_offers_get"];
         put?: never;
-        post?: never;
+        /**
+         * Platform Publish Offer
+         * @description Publie une version d'offre (modules et plafonds), sans prix ni client attribué.
+         *
+         *     409 : version déjà publiée. 422 : module non livré ou prérequis absent.
+         */
+        post: operations["platform_publish_offer_api_v1_platform_commercial_offers_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5439,7 +5445,15 @@ export interface paths {
         /** Platform Client Licenses */
         get: operations["platform_client_licenses_api_v1_platform_module_clients__client_id__licenses_get"];
         put?: never;
-        post?: never;
+        /**
+         * Platform License Creation
+         * @description Ouvre une période d'essai ou payée sur une version d'offre publiée.
+         *
+         *     404 : dossier ou version d'offre inconnus. 409 : chevauchement (dont double
+         *     envoi). 422 : dates invalides ou début dans le passé. Aucun paiement constaté,
+         *     aucun module activé : les droits métier restent ceux du dossier.
+         */
+        post: operations["platform_license_creation_api_v1_platform_module_clients__client_id__licenses_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -10249,6 +10263,28 @@ export interface components {
             id: string;
             kind: components["schemas"]["LicenseKind"];
         };
+        /** LicenseCreateIn */
+        LicenseCreateIn: {
+            /**
+             * Ends On
+             * Format: date
+             * @description Fin exclusive (AAAA-MM-JJ)
+             */
+            ends_on: string;
+            kind: components["schemas"]["LicenseKind"];
+            /** Offer Code */
+            offer_code: string;
+            /** Offer Version */
+            offer_version: number;
+            /** Reason */
+            reason: string;
+            /**
+             * Starts On
+             * Format: date
+             * @description AAAA-MM-JJ
+             */
+            starts_on: string;
+        };
         /**
          * LicenseKind
          * @enum {string}
@@ -10815,6 +10851,30 @@ export interface components {
             code: string;
             /** Collaborators */
             collaborators: number | null;
+            /** Modules */
+            modules: string[];
+            /** Version */
+            version: number;
+        };
+        /**
+         * OfferPublishIn
+         * @description Version immuable : une correction se publie en version suivante.
+         */
+        OfferPublishIn: {
+            /**
+             * Active Dossiers
+             * @description null = illimité
+             */
+            active_dossiers?: number | null;
+            /** Code */
+            code: string;
+            /**
+             * Collaborators
+             * @description null = illimité
+             */
+            collaborators?: number | null;
+            /** Modules */
+            modules: components["schemas"]["Module"][];
             /** Version */
             version: number;
         };
@@ -36337,6 +36397,75 @@ export interface operations {
             };
         };
     };
+    platform_publish_offer_api_v1_platform_commercial_offers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferPublishIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfferOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     platform_commercial_scopes_api_v1_platform_commercial_scopes_get: {
         parameters: {
             query?: {
@@ -37316,6 +37445,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    platform_license_creation_api_v1_platform_module_clients__client_id__licenses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                client_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicenseCreateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicensePeriodOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
         };

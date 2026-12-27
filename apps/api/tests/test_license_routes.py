@@ -81,6 +81,9 @@ def test_aucune_mutation_http_licence_exposee_sans_revue_securite() -> None:
     exposed = {(route.path, frozenset(route.methods or ())) for route in license_routes}
     assert exposed == {
         ("/platform/module-clients/{client_id}/licenses", frozenset({"GET"})),
+        # C03 : première attribution, après les mêmes preuves RBAC/IDOR
+        # (tests/test_c03_offres_licences_http.py).
+        ("/platform/module-clients/{client_id}/licenses", frozenset({"POST"})),
         (
             "/platform/module-clients/{client_id}/licenses/{license_id}/suspension",
             frozenset({"PUT"}),
@@ -98,9 +101,9 @@ def test_aucune_mutation_http_licence_exposee_sans_revue_securite() -> None:
     }
 
 
-@pytest.mark.parametrize("method", ["POST", "PUT", "PATCH", "DELETE"])
+@pytest.mark.parametrize("method", ["PUT", "PATCH", "DELETE"])
 def test_mutations_http_licences_non_exposees(client: TestClient, method: str) -> None:
-    """Aucune écriture commerciale ne doit être accessible par HTTP."""
+    """Hors création (C03, POST), aucune écriture sur la collection des licences."""
     url = f"/api/v1/platform/module-clients/{uuid.uuid4()}/licenses"
     response = client.request(method, url, json={"suspended": True})
     assert response.status_code == 405
