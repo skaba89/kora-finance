@@ -3,6 +3,32 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-27 — Couverture web, 3e lot : dossiers, facturation, bons de commande, assistant d'import, lectures
+
+Branche `final99/q-couverture-web-3`, depuis main 316f9ad. Même harnais. 139 tests
+ajoutés (690 au total) :
+- **dossiers** : création en GNF avec premier exercice facultatif ; fiche, exercice
+  et comptes ; taux en points de base, code en majuscules ; rôle inconnu ramené à
+  `PME_LECTEUR` ; invitation dont l'email n'est pas parti signalée en erreur ;
+  vérification de la chaîne d'audit ;
+- **facturation des abonnements** : contrôles avant appel (FR et EN) ; montant
+  entier en chaîne ; clé d'idempotence du règlement ; motif d'annulation ;
+- **bons de commande** : ligne invalide désignée par son numéro ; champs vides
+  omis ; refus de l'API rendu à chaque étape du circuit ;
+- **assistant d'import** : dépôt en corps brut, 10 Mio, extensions ; 404 = fichier
+  expiré ; préfixe « Value error, » retiré ; mise en attente puis précontrôle ;
+  profil avec version attendue ;
+- **lectures (`lib/dal.ts`)** : 401 → connexion, 404 → introuvable, autre échec =
+  erreur explicite ; toutes les pages de comptes actifs, sans boucle infinie ;
+  dossier archivé en lecture seule ; route et paramètres de 64 lectures.
+Mesure locale : instructions 42,6 %, branches 32,08 %, fonctions 38,59 %,
+lignes 43,36 %. Plancher relevé à 43/42/38/32.
+Contrôles par mutation : `can()` sans la règle d'archivage, et rôle transmis sans
+filtre. Chacune fait échouer des tests. Aucun code applicatif modifié.
+Défaut relevé, corrigé à part : `getTreasuryMovements`, `getTreasuryStatements` et
+`getStatementLines` placent `query` hors de `params`. La pagination n'est donc pas
+envoyée, et l'API applique ses défauts (100, 50, 100).
+
 ## 2026-12-27 — Couverture web, 2e lot : paie, analytique, imports, authentification, hors connexion, proxy
 
 Branche `final99/q-couverture-web-2` (empilée sur #584). Même harnais, qui
