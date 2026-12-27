@@ -31,21 +31,25 @@ _DIGIT = re.compile(r"\d")
 # Description des règles L5a, telle que l'IA la reçoit. Les clés sont les valeurs de
 # `kora.accounting.review.Rule` (vérifié par un test : ce paquet n'importe rien de la
 # comptabilité).
+# Descriptions envoyées au modèle : AUCUN chiffre (ni numéro de compte), car toute réponse
+# contenant un chiffre est rejetée (`figures_in_text`) et un modèle recopie volontiers ces
+# descriptions (qualification qwen3 du 27-12 : 4 commentaires sur 4 rejetés pour « (57) »,
+# « (40, hors avances 409) »). Vérifié par un test.
 RULES: dict[str, str] = {
     "duplicate_entries": (
         "Groupes d'écritures validées probablement saisies deux fois : même journal, même "
         "montant, et même date et même libellé, ou même référence."
     ),
     "cash_credit_balance": (
-        "Comptes de caisse (57) créditeurs à la date de fin : une caisse ne peut pas contenir "
+        "Comptes de caisse créditeurs à la date de fin : une caisse ne peut pas contenir "
         "moins que rien."
     ),
     "supplier_debit_balance": (
-        "Comptes fournisseurs (40, hors avances 409) débiteurs : règlement en double ou mal "
+        "Comptes fournisseurs (hors avances versées) débiteurs : règlement en double ou mal "
         "imputé, ou avance à reclasser."
     ),
     "customer_credit_balance": (
-        "Comptes clients (41, hors avances reçues 419) créditeurs : encaissement en double ou "
+        "Comptes clients (hors avances reçues) créditeurs : encaissement en double ou "
         "mal imputé, ou avance reçue à reclasser."
     ),
     "old_drafts": "Brouillons anciens jamais validés.",

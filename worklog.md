@@ -3,6 +3,31 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-27 — Contrôles IA renforcés après la qualification des modèles DSIG
+
+Branche `final99/ia-dsig-controles`. Qualification sur Contabo (12 cas fictifs construits avec
+les vraies fonctions `user_prompt` de Kora, réglages de la passerelle : `format` = schéma,
+`temperature` 0, sans réflexion) :
+
+| Modèle | Format valide | Éléments justes | Temps par réponse |
+|---|---|---|---|
+| qwen3:1.7b | 12/12 | 8/18 | 7 à 30 s |
+| qwen3:4b | 12/12 | 11/18 | 12 à 80 s |
+| qwen3:8b | 12/12 | 14/18 | 20 à 140 s |
+
+Deux défauts de Kora, indépendants du modèle, corrigés ici :
+- **Revue commentée (7E)** : les descriptions des règles envoyées au modèle contenaient des
+  numéros de compte (« (57) », « (40, hors avances 409) ») alors que toute réponse contenant un
+  chiffre est rejetée ; les modèles les recopiaient (4 commentaires sur 4 rejetés). Descriptions
+  sans chiffre, vérifiées par un test.
+- **Proposition d'écriture (7B)** : une date bien formée mais absente de la pièce (« 0512-06-20 »
+  lu dans « 05/12/2026 ») était pré-remplie. Elle ne l'est plus : contrôle
+  `date_absente_du_texte` (formes jj/mm/aaaa, jj.mm.aa, aaaa-mm-jj, « 5 décembre 2026 »).
+
+Le registre `docs/ai/REGISTRE_DSIG_STRUCTURED.json` est inchangé (seules les consignes système
+sont des empreintes). Reste : déployer la passerelle d70ca47 sur Contabo avec qwen3:8b pour la
+tâche `structured`, délai Kora porté à 300 s, puis essai de la démo.
+
 ## 2026-12-27 — Réglages IA transmis par le compose de production
 
 Branche `final99/ia-reglages-compose`. L'audit du 27-12 a montré que
