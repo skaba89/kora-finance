@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { AgentProposalContent } from "@/components/agents/agent-proposal-content";
+import { AgentsStatusPanel } from "@/components/agents/agents-status-panel";
 import { ActionForm } from "@/components/forms/action-form";
 import { PageHeader } from "@/components/page-header";
 import {
@@ -11,7 +12,7 @@ import {
   setAgentPausedAction,
 } from "@/lib/actions/ai-agents";
 import type { components } from "@/lib/api/schema";
-import { can, getAgentProposals, getAgentRuns, getAgentStates, getCompany, getModuleCapabilities } from "@/lib/dal";
+import { can, getAgentProposals, getAgentRuns, getAgentStates, getAgentsStatus, getCompany, getModuleCapabilities } from "@/lib/dal";
 import { formatDateTime } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { getDictionary } from "@/lib/i18n/server";
@@ -51,11 +52,12 @@ export default async function AiAgentsPage({ params }: PageProps<"/[lang]/dossie
       </>
     );
   }
-  const [pending, rejected, runs, states] = await Promise.all([
+  const [pending, rejected, runs, states, health] = await Promise.all([
     getAgentProposals(companyId),
     getAgentProposals(companyId, "REJECTED", 10),
     getAgentRuns(companyId),
     getAgentStates(companyId),
+    getAgentsStatus(companyId),
   ]);
   const stateOf = new Map(states.map((state) => [state.agent, state]));
   const canCancel = can(company, "entries:write");
@@ -169,6 +171,7 @@ export default async function AiAgentsPage({ params }: PageProps<"/[lang]/dossie
     <>
       <PageHeader title={a.title} subtitle={a.subtitle} />
       <p className="mb-4 rounded-lg border bg-info/5 p-3 text-info text-sm">{a.notice}</p>
+      <AgentsStatusPanel status={health} locale={locale} view={a.status} />
       <section aria-labelledby="propositions-titre" className="mb-8">
         <h2 id="propositions-titre" className="mb-2 font-medium">{a.pendingTitle}</h2>
         {pending.items.length === 0 ? (

@@ -783,6 +783,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/ai/agents/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Agents Status
+         * @description État des agents du dossier : orchestrateur, quota du jour, échecs sur 7 jours et
+         *     disponibilité du moteur (statut dégradé explicite si la passerelle ne répond pas).
+         */
+        get: operations["agents_status_api_v1_companies__company_id__ai_agents_status_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/ai/agents/{agent}/pause": {
         parameters: {
             query?: never;
@@ -5682,6 +5703,18 @@ export interface components {
             awaiting_second_approval: boolean;
             proposal: components["schemas"]["AgentProposalOut"];
         };
+        /** AgentFailureOut */
+        AgentFailureOut: {
+            /** Agent */
+            agent: string;
+            /**
+             * Code
+             * @description Code d'erreur de l'exécution (jamais de message)
+             */
+            code: string | null;
+            /** Finished At */
+            finished_at: string;
+        };
         /** AgentProposalOut */
         AgentProposalOut: {
             /** Approvals Required */
@@ -5834,6 +5867,60 @@ export interface components {
             paused_at: string | null;
             /** Paused By User Id */
             paused_by_user_id: string | null;
+        };
+        /** AgentsStatusOut */
+        AgentsStatusOut: {
+            /**
+             * Agents Enabled
+             * @description Coupe-circuit global KORA_AI_AGENTS_ENABLED
+             */
+            agents_enabled: boolean;
+            /** Daily Limit */
+            daily_limit: number;
+            /**
+             * Degraded
+             * @description Moteur choisi mais indisponible : à afficher
+             */
+            degraded: boolean;
+            /**
+             * Engine
+             * @enum {string}
+             */
+            engine: "disabled" | "claude" | "dsig";
+            /**
+             * Engine Ready
+             * @description Moteur configuré (clé présente)
+             */
+            engine_ready: boolean;
+            /** Failures 7D */
+            failures_7d: number;
+            /**
+             * Gateway
+             * @description Passerelle DSIG (mode dsig) : réponse de GET /readyz, 3 s au plus
+             * @enum {string}
+             */
+            gateway: "not_applicable" | "ready" | "not_ready" | "unreachable";
+            /**
+             * Module Enabled
+             * @description Module « Assistant IA » actif pour le dossier
+             */
+            module_enabled: boolean;
+            /** Recent Failures */
+            recent_failures: components["schemas"]["AgentFailureOut"][];
+            /**
+             * Runs Today
+             * @description Exécutions créées depuis minuit UTC pour ce dossier
+             */
+            runs_today: number;
+            /** Window End Hour */
+            window_end_hour: number;
+            /**
+             * Window Open
+             * @description Plage horaire des agents ouverte maintenant (UTC)
+             */
+            window_open: boolean;
+            /** Window Start Hour */
+            window_start_hour: number;
         };
         /** AgingBucketOut */
         AgingBucketOut: {
@@ -18188,6 +18275,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AgentStateOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    agents_status_api_v1_companies__company_id__ai_agents_status_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgentsStatusOut"];
                 };
             };
             /** @description Unauthorized */
