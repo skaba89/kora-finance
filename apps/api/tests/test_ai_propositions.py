@@ -12,6 +12,7 @@ brouillon de la pièce, jamais une écriture validée.
 import os
 import uuid
 from collections.abc import Callable
+from datetime import date
 from typing import Any
 
 import pytest
@@ -541,6 +542,34 @@ def test_recu_paye_donne_un_achat_comptant() -> None:
     assert proposal["operation"] == "ACHAT_COMPTANT"
     assert proposal["vat_included"] is False
     assert proposal["checks"] == []
+
+
+def test_date_absente_du_texte_non_preremplie() -> None:
+    """Qualification qwen3 du 27-12 : « 05/12/2026 » relu en « 0512-06-20 »."""
+    proposal = drafting.build_proposal(
+        _extraction(document_date="0512-06-20"), text=OCR_TEXT, natures=NATURES, decimals=0
+    )
+    assert proposal["entry_date"] is None
+    assert [c["code"] for c in proposal["checks"]] == ["date_absente_du_texte"]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Facture du 05/12/2026", True),
+        ("Facture du 5/12/26", True),
+        ("Facture du 05.12.2026", True),
+        ("Facture du 05-12-2026", True),
+        ("Émise le 2026-12-05", True),
+        ("Fait le 5 décembre 2026", True),
+        ("Fait le 05  Décembre 2026", True),
+        ("Facture du 12/05/2026", False),
+        ("Facture du 05/12/2025", False),
+        ("Aucune date", False),
+    ],
+)
+def test_date_retrouvee_dans_le_texte(text: str, expected: bool) -> None:
+    assert drafting._date_in_text(date(2026, 12, 5), text) is expected
 
 
 def test_consignes_isolent_le_texte_de_la_piece() -> None:

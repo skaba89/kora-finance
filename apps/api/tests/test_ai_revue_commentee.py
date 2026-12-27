@@ -378,3 +378,9 @@ def test_regles_decrites_pour_l_ia_identiques_a_la_revue() -> None:
     assert "AUCUN chiffre" in review_commentary.SYSTEM
     for description in review_commentary.RULES.values():
         assert description
+
+
+def test_descriptions_des_regles_sans_chiffre() -> None:
+    """Toute réponse contenant un chiffre est rejetée : les descriptions envoyées au
+    modèle n'en contiennent donc aucun, sinon il les recopie (qualification du 27-12)."""
+    assert all(not any(ch.isdigit() for ch in text) for text in review_commentary.RULES.values())

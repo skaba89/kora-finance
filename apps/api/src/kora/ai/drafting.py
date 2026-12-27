@@ -140,6 +140,39 @@ def _parse_date(raw: str | None) -> date | None:
         return None
 
 
+_MONTHS_FR = (
+    "janvier",
+    "février",
+    "mars",
+    "avril",
+    "mai",
+    "juin",
+    "juillet",
+    "août",
+    "septembre",
+    "octobre",
+    "novembre",
+    "décembre",
+)
+
+
+def _date_in_text(day: date, text: str) -> bool:
+    """La date proposée figure-t-elle dans le texte reconnu, sous une forme usuelle ?
+    Un modèle local peut produire une date bien formée mais fausse (« 0512-06-20 » lu
+    dans « 05/12/2026 ») : sans trace dans la pièce, elle n'est pas pré-remplie."""
+    flat = " ".join(text.lower().split())
+    d, m, y = day.day, day.month, day.year
+    numeric = re.findall(r"\b(\d{1,4})[/.\-](\d{1,2})[/.\-](\d{2,4})\b", flat)
+    for a, b, c in numeric:
+        if len(a) == 4 and (int(a), int(b), int(c)) == (y, m, d):
+            return True
+        year = int(c) + 2000 if len(c) == 2 else int(c)
+        if (int(a), int(b), year) == (d, m, y):
+            return True
+    month = _MONTHS_FR[m - 1]
+    return re.search(rf"\b0?{d}(er)?\s+{month}\s+{y}\b", flat) is not None
+
+
 def _clean(value: str | None, limit: int) -> str | None:
     text = " ".join((value or "").split())
     return text[:limit] or None
@@ -173,6 +206,15 @@ def build_proposal(
     entry_date = _parse_date(extraction.document_date)
     if extraction.document_date and entry_date is None:
         checks.append(_check("date_invalide", "La date lue n'est pas une date valide."))
+    elif entry_date is not None and not _date_in_text(entry_date, text):
+        entry_date = None
+        checks.append(
+            _check(
+                "date_absente_du_texte",
+                "La date proposée ne figure pas dans le texte reconnu : saisissez-la "
+                "d'après la pièce.",
+            )
+        )
 
     ttc = parse_amount(extraction.total_ttc, decimals)
     ht = parse_amount(extraction.total_ht, decimals)
