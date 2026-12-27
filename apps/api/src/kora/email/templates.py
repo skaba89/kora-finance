@@ -21,6 +21,39 @@ class _Template:
 
 
 _TEMPLATES: dict[str, dict[Locale, _Template]] = {
+    # D2-a : alerte d'expiration de licence. Aucun prix ni montant ; la situation
+    # (essai ou abonnement, date de fin, jours restants) est rédigée par le service.
+    "license_expiry_owner": {
+        "fr": _Template(
+            subject="Kora Finance — licence du dossier {company}",
+            intro="Bonjour,\n\n{situation}\n\nDossier : {company}",
+            action="Ouvrir Kora Finance",
+            outro=(
+                "Pour poursuivre sans interruption, contactez DSIG Consulting, qui gère votre "
+                "licence. Vos données restent accessibles : rien n'est supprimé à l'échéance."
+            ),
+        ),
+        "en": _Template(
+            subject="Kora Finance — licence for {company}",
+            intro="Hello,\n\n{situation}\n\nCompany: {company}",
+            action="Open Kora Finance",
+            outro=(
+                "To continue without interruption, contact DSIG Consulting, who manages your "
+                "licence. Your data stays available: nothing is deleted when it ends."
+            ),
+        ),
+    },
+    "license_expiry_internal": {
+        "fr": _Template(
+            subject="Échéance de licence — {company}",
+            intro=(
+                "{situation}\n\nDossier : {company} ({company_id})\nOffre : {offer}\n"
+                "Dirigeants prévenus : {recipients}"
+            ),
+            action="Ouvrir les licences",
+            outro="Message automatique du balayage quotidien des licences (D2).",
+        ),
+    },
     # L15b : accusé de réception volontairement sans aucune donnée saisie par le
     # demandeur (ni nom, ni besoin) — le formulaire public ne peut pas servir à faire
     # envoyer par Kora un texte choisi par un tiers à une adresse quelconque.

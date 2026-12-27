@@ -17,6 +17,7 @@ injoignable au moment d'un tick est journalisée : le tick suivant réessaie.
 
 import logging
 import time
+from datetime import UTC, date, datetime
 
 from kora.core.config import get_settings
 from kora.core.logging import configure_logging
@@ -28,17 +29,23 @@ from kora.worker.tasks import (
     scan_export_purge,
     scan_import_maintenance,
     scan_integrity_checks,
+    scan_license_expiry,
     sweep_email_outbox,
 )
 
 configure_logging(get_settings().log_level)
 logger = logging.getLogger(__name__)
 
+# Heure UTC (= heure de Conakry) à partir de laquelle les échéances de licence du jour
+# sont vérifiées (D2-a).
+LICENSE_SCAN_HOUR_UTC = 6
+
 
 def main() -> None:
     settings = get_settings()
     interval = settings.reminder_scan_interval_seconds
     logger.info("planificateur des relances automatiques démarré", extra={"intervalle_s": interval})
+    licenses_checked_on: date | None = None
     while True:
         try:
             scan_automatic_reminders.send()
@@ -68,6 +75,16 @@ def main() -> None:
             scan_integrity_checks.send()
         except Exception:
             logger.exception("enfilage du contrôle d'intégrité impossible (réessai au tick)")
+        # D2-a : échéances de licence une fois par jour, à partir de 06 h UTC. Un
+        # redémarrage le même jour relance le balayage : il est idempotent (une alerte
+        # par palier, garantie en base).
+        now = datetime.now(UTC)
+        if now.hour >= LICENSE_SCAN_HOUR_UTC and licenses_checked_on != now.date():
+            try:
+                scan_license_expiry.send()
+                licenses_checked_on = now.date()
+            except Exception:
+                logger.exception("enfilage des échéances de licence impossible (réessai au tick)")
         time.sleep(interval)
 
 

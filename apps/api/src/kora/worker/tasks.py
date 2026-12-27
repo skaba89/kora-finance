@@ -292,6 +292,51 @@ def run_reminder_policy(tenant_id: str, as_of_iso: str | None = None) -> None:
 
 
 @dramatiq.actor(max_retries=0)
+def scan_license_expiry(as_of_iso: str | None = None) -> None:
+    """Balayage quotidien des échéances de licence (D2-a) : une vérification par dossier
+    actif. La sélection passe par `companies` (hors RLS) ; chaque vérification lie son
+    tenant, la table des licences étant sous RLS forcée."""
+    from sqlalchemy import select  # noqa: PLC0415
+
+    from kora.models.identity import Company  # noqa: PLC0415
+
+    with get_sessionmaker()() as session:
+        ids = list(session.scalars(select(Company.id).where(Company.archived_at.is_(None))))
+    for company_id in ids:
+        try:
+            check_license_expiry.send(str(company_id), as_of_iso)
+        except Exception:
+            logger.exception("mise en file de la vérification de licence impossible")
+    logger.info("balayage des échéances de licence enfilé", extra={"dossiers": len(ids)})
+
+
+@dramatiq.actor(max_retries=0)
+def check_license_expiry(tenant_id: str, as_of_iso: str | None = None) -> None:
+    """Enregistre l'alerte d'échéance due (une seule par palier) et enfile ses emails
+    via l'outbox, dans la même transaction. Un échec attend le balayage du lendemain."""
+    from datetime import date  # noqa: PLC0415
+
+    from kora.models.common import utcnow  # noqa: PLC0415
+    from kora.tenancy import license_expiry  # noqa: PLC0415
+
+    today = date.fromisoformat(as_of_iso) if as_of_iso else utcnow().date()
+    company_id = uuid.UUID(tenant_id)
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, company_id):
+            _skip_archived("check_license_expiry", tenant_id)
+            return
+        emails = license_expiry.notify(session, company_id=company_id, today=today)
+        rows = [outbox.record_pending(session, email.to_dict()) for email in emails]
+        session.commit()
+    for email, row in zip(emails, rows, strict=True):
+        _enqueue_with_outbox(cast(SerializedEmail, {**email.to_dict(), "outbox_id": str(row.id)}))
+    if emails:
+        logger.info(
+            "alerte d'échéance de licence", extra={"dossier": tenant_id, "emails": len(emails)}
+        )
+
+
+@dramatiq.actor(max_retries=0)
 def scan_import_maintenance() -> None:
     """Enfile la maintenance par dossier, sans accès aux imports hors RLS.
 

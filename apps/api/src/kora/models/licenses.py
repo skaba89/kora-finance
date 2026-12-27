@@ -3,7 +3,15 @@
 import uuid
 from datetime import date
 
-from sqlalchemy import CheckConstraint, Date, ForeignKey, ForeignKeyConstraint, String, text
+from sqlalchemy import (
+    CheckConstraint,
+    Date,
+    ForeignKey,
+    ForeignKeyConstraint,
+    String,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import ExcludeConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -39,4 +47,29 @@ class CommercialLicensePeriod(Base):
             name="commercial_license_periods_no_overlap",
             using="gist",
         ),
+    )
+
+
+class LicenseExpiryNotice(Base):
+    """Alerte d'expiration déjà envoyée pour une période (D2-a) : une seule par palier.
+
+    Palier = nombre de jours avant la fin (30, 7, 1) ou 0 pour « licence expirée ».
+    Aucune incidence sur les droits : la table ne sert qu'à ne jamais renvoyer la même
+    alerte."""
+
+    __tablename__ = "license_expiry_notices"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("companies.id", ondelete="CASCADE"), index=True
+    )
+    license_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("commercial_license_periods.id", ondelete="CASCADE")
+    )
+    threshold_days: Mapped[int] = mapped_column()
+    sent_on: Mapped[date] = mapped_column(Date)
+
+    __table_args__ = (
+        UniqueConstraint("license_id", "threshold_days"),
+        CheckConstraint("threshold_days IN (30, 7, 1, 0)", name="threshold_valid"),
     )
