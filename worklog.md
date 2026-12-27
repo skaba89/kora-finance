@@ -3,6 +3,33 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-27 — Couverture web, 2e lot : paie, analytique, imports, authentification, hors connexion, proxy
+
+Branche `final99/q-couverture-web-2` (empilée sur #584). Même harnais, qui
+conserve désormais les en-têtes envoyés (`sentHeaders`). 89 tests ajoutés
+(551 au total) :
+- **paie** : fiche, contrat, lot et éléments variables ; refus sans appel ; salaire
+  en chaîne ; révision attendue transmise ;
+- **analytique** : poids entiers 0 à 1 000 000 ; centres non UUID refusés ; modèle
+  prioritaire sur les poids ; motif exigé pour une correction ;
+- **imports** : 10 Mo, format et séparateur contrôlés avant le dépôt ; corps brut ;
+  précontrôle confié au worker ; pagination du rapport ;
+- **authentification** : cookies httpOnly posés et effacés ; page de retour externe
+  ignorée ; jeton MFA seul quand la 2FA est exigée ; déconnexion locale même si
+  l'API est injoignable ; mot de passe transmis sans être rogné ;
+- **hors connexion** : instantané (journaux actifs, périodes saisissables après
+  verrouillage) ; synchronisation idempotente avec second essai sur 409 ;
+  `auth` sur 401 ; nouvel essai sur 429, 5xx et panne réseau ; marqueur serveur
+  `X-Kora-Offline-Sync` ; photos contrôlées (type, taille) ;
+- **proxy** : garde des pages, langue, CSP et `no-referrer` des pages à jeton ;
+  renouvellement de session (dernière adresse `X-Forwarded-For` seulement,
+  cookies effacés sur 401, session gardée si l'API est en panne).
+Mesure locale : instructions 38,63 %, branches 29,75 %, fonctions 33,64 %,
+lignes 39,33 %. Plancher relevé à 39/38/33/29.
+Contrôles par mutation : suppression du second essai sur 409, et première
+adresse au lieu de la dernière dans `X-Forwarded-For`. Chacune fait échouer
+son test. Aucun code applicatif modifié.
+
 ## 2026-12-27 — Couverture web : tests des Server Actions (ventes, achats, trésorerie, écritures, agents)
 
 Branche `final99/q-couverture-web`. Harnais `apps/web/src/test/server-actions.ts` :
