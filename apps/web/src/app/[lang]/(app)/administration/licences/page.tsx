@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { LicenseActivationForm } from "@/components/licenses/license-activation-form";
+import { LicenseCreateForm } from "@/components/licenses/license-create-form";
+import { OfferPublishForm } from "@/components/licenses/offer-publish-form";
 import { LicenseRenewalForm } from "@/components/licenses/license-renewal-form";
 import { LicenseSuspensionForm } from "@/components/licenses/license-suspension-form";
 import { PlatformMfaNotice } from "@/components/admin/platform-mfa-notice";
@@ -12,12 +14,16 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   activateLicenseAction,
   changeLicenseSuspensionAction,
+  createLicenseAction,
+  publishOfferAction,
   renewLicenseAction,
 } from "@/lib/actions/licenses";
 import { api, read, readOrForbidden } from "@/lib/api/server";
+import { offerLabel, offerValue } from "@/lib/commercial";
 import { nextDay, renewalAvailability } from "@/lib/licenses";
 import { getCurrentUser } from "@/lib/dal";
 import { getDictionary } from "@/lib/i18n/server";
+import { MODULE_NAMES, OFFERABLE_MODULES } from "@/lib/module-names";
 
 type Query = PageProps<"/[lang]/administration/licences">["searchParams"];
 
@@ -74,6 +80,7 @@ async function LicenseList({ searchParams }: { searchParams: Query }) {
         params: { path: { client_id: selected.id }, query: { as_of: asOf } },
       }))
     : [];
+  const offers = await read(client.GET("/api/v1/platform/commercial-offers"));
   const quotaUsage = selected
     ? await read(client.GET("/api/v1/platform/module-clients/{client_id}/quota-usage", {
         params: { path: { client_id: selected.id } },
@@ -144,6 +151,56 @@ async function LicenseList({ searchParams }: { searchParams: Query }) {
     renewed: label("Déjà renouvelée.", "Already renewed."),
   };
 
+  const publishLabels = {
+    submit: label("Publier l’offre", "Publish plan"),
+    code: label("Code de l’offre", "Plan code"),
+    codeHint: label(
+      "Minuscules, chiffres et tirets (ex. pme-pro). Aucun prix n’est enregistré ici.",
+      "Lowercase letters, digits and hyphens (e.g. sme-pro). No price is recorded here.",
+    ),
+    version: label("Version", "Version"),
+    modules: label("Modules inclus", "Included modules"),
+    modulesHint: label(
+      "Cochez aussi les prérequis (la Comptabilité pour la plupart des modules) : l’API refuse une offre incomplète.",
+      "Also tick prerequisites (Accounting for most modules): the API rejects an incomplete plan.",
+    ),
+    activeDossiers: label("Plafond de dossiers actifs", "Active company limit"),
+    collaborators: label("Plafond de collaborateurs", "Collaborator limit"),
+    limitHint: label("Vide = illimité.", "Empty = unlimited."),
+    confirm: label(
+      "Publier cette version ? Elle ne pourra plus être modifiée : une correction se publie en version suivante.",
+      "Publish this version? It cannot be changed afterwards: publish a new version to correct it.",
+    ),
+    pending: t.common.pending,
+  };
+  const createLabels = {
+    submit: label("Attribuer", "Assign"),
+    offer: label("Version d’offre", "Plan version"),
+    noOffer: label(
+      "Aucune offre publiée : publiez d’abord une version d’offre.",
+      "No published plan: publish a plan version first.",
+    ),
+    kind: label("Type", "Kind"),
+    kinds: { paid: label("Payante", "Paid"), trial: label("Essai", "Trial") },
+    startsOn: label("Début (UTC)", "Start (UTC)"),
+    endsOn: label("Fin (exclusive)", "End (exclusive)"),
+    endsOnHint: label(
+      "Le dernier jour couvert est la veille de cette date.",
+      "The last covered day is the day before this date.",
+    ),
+    reason: label("Motif de l’attribution", "Reason for this assignment"),
+    reasonHint: suspensionLabels.reasonHint,
+    confirm: label(
+      "Ouvrir cette période ? Aucun module n’est activé et aucun paiement n’est enregistré.",
+      "Open this period? No module is enabled and no payment is recorded.",
+    ),
+    pending: t.common.pending,
+  };
+  const offerOptions = offers.map((offer) => ({ value: offerValue(offer), label: offerLabel(offer, label) }));
+  const moduleOptions = OFFERABLE_MODULES.map((module) => ({
+    value: module, label: MODULE_NAMES[module][en ? 1 : 0],
+  }));
+
   const filteredLicenses = status
     ? licenses.filter((license) => license.status === status)
     : licenses;
@@ -157,13 +214,39 @@ async function LicenseList({ searchParams }: { searchParams: Query }) {
       <PageHeader
         title={label("Licences commerciales", "Commercial licenses")}
         subtitle={label(
-          "Consultation des périodes de licence et suspension auditée, sans effet sur les paiements ni les droits comptables.",
-          "License periods with audited suspension, without effect on payments or accounting rights.",
+          "Offres, attribution et suivi des périodes de licence, audités, sans effet sur les paiements ni les droits comptables.",
+          "Plans, assignment and follow-up of license periods, audited, without effect on payments or accounting rights.",
         )}
       />
       <Link href={`/${locale}/administration`} className="text-primary mb-4 inline-block text-sm font-medium underline underline-offset-4">
         {label("Retour à l’administration", "Back to administration")}
       </Link>
+      <Card className="mb-4">
+        <CardHeader>
+          <CardTitle>{label("Offres publiées", "Published plans")} ({offers.length})</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm">
+          {offers.length === 0
+            ? <p>{label("Aucune offre publiée.", "No published plan.")}</p>
+            : (
+              <ul className="space-y-1">
+                {offers.map((offer) => (
+                  <li key={offerValue(offer)} className="break-words">
+                    {offerLabel(offer, label)} — {offer.modules
+                      .map((module) => MODULE_NAMES[module as keyof typeof MODULE_NAMES]?.[en ? 1 : 0] ?? module)
+                      .join(", ")}
+                  </li>
+                ))}
+              </ul>
+            )}
+          <details>
+            <summary className="cursor-pointer font-medium">{label("Publier une version d’offre", "Publish a plan version")}</summary>
+            <div className="mt-3">
+              <OfferPublishForm action={publishOfferAction} modules={moduleOptions} labels={publishLabels} />
+            </div>
+          </details>
+        </CardContent>
+      </Card>
       <div className="grid gap-4 lg:grid-cols-[minmax(220px,1fr)_minmax(0,3fr)]">
         <Card>
           <CardHeader>
@@ -299,6 +382,20 @@ async function LicenseList({ searchParams }: { searchParams: Query }) {
                   {label("Comptage des périodes, et non des dossiers, à la date UTC sélectionnée.", "Period counts, not company counts, at the selected UTC date.")}
                 </p>
               </section>
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-base">{label("Nouvelle attribution", "New assignment")}</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <LicenseCreateForm
+                    key={`attribution-${selected.id}`}
+                    action={createLicenseAction.bind(null, selected.id)}
+                    offers={offerOptions}
+                    today={today}
+                    labels={createLabels}
+                  />
+                </CardContent>
+              </Card>
               <p className="text-muted-foreground text-sm" role="status">
                 {label("Périodes affichées", "Displayed periods")} : {filteredLicenses.length} / {licenses.length}
                 {status ? ` — ${statuses[status]?.[en ? 1 : 0]} : ${statusCounts[status] ?? 0}` : ""}

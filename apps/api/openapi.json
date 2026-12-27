@@ -10933,6 +10933,54 @@
         "title": "LicenseActivationOut",
         "type": "object"
       },
+      "LicenseCreateIn": {
+        "additionalProperties": false,
+        "properties": {
+          "ends_on": {
+            "description": "Fin exclusive (AAAA-MM-JJ)",
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/LicenseKind"
+          },
+          "offer_code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Offer Code",
+            "type": "string"
+          },
+          "offer_version": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Offer Version",
+            "type": "integer"
+          },
+          "reason": {
+            "maxLength": 500,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          },
+          "starts_on": {
+            "description": "AAAA-MM-JJ",
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "offer_code",
+          "offer_version",
+          "kind",
+          "starts_on",
+          "ends_on",
+          "reason"
+        ],
+        "title": "LicenseCreateIn",
+        "type": "object"
+      },
       "LicenseKind": {
         "enum": [
           "trial",
@@ -12230,6 +12278,13 @@
             ],
             "title": "Collaborators"
           },
+          "modules": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Modules",
+            "type": "array"
+          },
           "version": {
             "title": "Version",
             "type": "integer"
@@ -12238,10 +12293,73 @@
         "required": [
           "code",
           "version",
+          "modules",
           "active_dossiers",
           "collaborators"
         ],
         "title": "OfferOut",
+        "type": "object"
+      },
+      "OfferPublishIn": {
+        "additionalProperties": false,
+        "description": "Version immuable : une correction se publie en version suivante.",
+        "properties": {
+          "active_dossiers": {
+            "anyOf": [
+              {
+                "maximum": 2147483647.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = illimité",
+            "title": "Active Dossiers"
+          },
+          "code": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-z0-9][a-z0-9-]*$",
+            "title": "Code",
+            "type": "string"
+          },
+          "collaborators": {
+            "anyOf": [
+              {
+                "maximum": 2147483647.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "null = illimité",
+            "title": "Collaborators"
+          },
+          "modules": {
+            "items": {
+              "$ref": "#/components/schemas/Module"
+            },
+            "minItems": 1,
+            "title": "Modules",
+            "type": "array"
+          },
+          "version": {
+            "maximum": 2147483647.0,
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "version",
+          "modules"
+        ],
+        "title": "OfferPublishIn",
         "type": "object"
       },
       "OpeningRequest": {
@@ -55868,6 +55986,91 @@
         "tags": [
           "périmètres commerciaux"
         ]
+      },
+      "post": {
+        "description": "Publie une version d'offre (modules et plafonds), sans prix ni client attribué.\n\n409 : version déjà publiée. 422 : module non livré ou prérequis absent.",
+        "operationId": "platform_publish_offer_api_v1_platform_commercial_offers_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferPublishIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Platform Publish Offer",
+        "tags": [
+          "périmètres commerciaux"
+        ]
       }
     },
     "/api/v1/platform/commercial-scopes": {
@@ -57323,6 +57526,103 @@
           }
         ],
         "summary": "Platform Client Licenses",
+        "tags": [
+          "modules"
+        ]
+      },
+      "post": {
+        "description": "Ouvre une période d'essai ou payée sur une version d'offre publiée.\n\n404 : dossier ou version d'offre inconnus. 409 : chevauchement (dont double\nenvoi). 422 : dates invalides ou début dans le passé. Aucun paiement constaté,\naucun module activé : les droits métier restent ceux du dossier.",
+        "operationId": "platform_license_creation_api_v1_platform_module_clients__client_id__licenses_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "client_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Client Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicenseCreateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicensePeriodOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Platform License Creation",
         "tags": [
           "modules"
         ]

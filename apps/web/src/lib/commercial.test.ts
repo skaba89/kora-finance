@@ -18,7 +18,7 @@ describe("valeur d'option d'une offre", () => {
 
 describe("libellés", () => {
   it("distingue un plafond nul d'un plafond illimité", () => {
-    const label = offerLabel({ code: "essai", version: 1, active_dossiers: 0, collaborators: null }, fr);
+    const label = offerLabel({ code: "essai", version: 1, modules: ["accounting"], active_dossiers: 0, collaborators: null }, fr);
     expect(label).toContain("dossiers : 0");
     expect(label).toContain("collaborateurs : illimité");
   });

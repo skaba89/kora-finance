@@ -542,6 +542,9 @@ def test_routes_plateforme_refusees_aux_autres(
         if method == "GET"
         else {"reason": REASON, **bodies.get(path.rsplit("/", maxsplit=1)[-1], {})}
     )
+    if method == "POST" and path.endswith("/commercial-offers"):
+        # Corps valide et sans motif (champ inconnu refusé) : le refus vient bien du droit.
+        body = {"code": "c03-refus", "version": 1, "modules": ["accounting"]}
     params = {"kind": "firm"} if path.endswith("holders") else None
     assert client.request(method, url, json=body, params=params).status_code == 401
     response = client.request(method, url, headers=company.headers, json=body, params=params)

@@ -35,6 +35,10 @@ export const en: typeof fr = {
     dsig: "local model of the DSIG gateway",
     disabled: "service off",
   },
+  licenses: {
+    invalidNumber: "Version and limits: whole positive numbers only.",
+    offerRequired: "Choose a published plan version.",
+  },
   theme: { label: "Display theme", system: "System", light: "Light", dark: "Dark" },
   table: {
     pageSize: "Page size",

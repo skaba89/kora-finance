@@ -39,6 +39,38 @@ Le contrôle CI ne voyait rien : il ne vérifiait que les variables non comment�
   point d'accès TLS vers la passerelle joignable depuis les conteneurs, 7A reste
   impossible en production.
 
+## 2026-12-27 — C03 : publier une offre et attribuer une première licence depuis l'API
+
+Branche `final99/c-attribution-licences`. L'audit de commercialisation du 27-12 a relevé
+deux manques : `publish_offer` et `assign_license` n'étaient appelées que par le script
+de recette, sans route ni écran. Une vente était donc impossible sans accès au serveur.
+- **Publication d'une offre** : `POST /platform/commercial-offers`, sans prix. Modules
+  du catalogue livrés, prérequis inclus, doublons et champs inconnus refusés. Une même
+  version donne un 409. `OfferOut` expose désormais `modules`, en ajout seul.
+- **Première attribution** : `POST /platform/module-clients/{id}/licenses`, d'essai ou
+  payée. Elle passe par `tenancy/license_creation.py` (motif, refus du rétroactif),
+  puis par `assign_license` (administrateur actif, offre publiée, contrainte GiST).
+- **Tests** : `tests/test_c03_offres_licences_http.py`, 4 cas (RBAC, IDOR, validation,
+  409, audit, chaîne vérifiée, modules inchangés). Les deux gardes qui figeaient
+  l'absence de toute écriture sur `/licenses` incluent maintenant le POST revu. Le test
+  générique des routes plateforme reçoit un corps valide pour la publication.
+- **Vérifié en local** : ruff, format, mypy (fichiers touchés), contrat régénéré (ajouts
+  seuls), tsc web, vitest de `commercial.test.ts`. pytest n'a pas été lancé, il passe
+  par la CI.
+- **Écran** `/administration/licences` :
+  - carte « Offres publiées » : liste avec modules, et formulaire de publication avec
+    confirmation, qui précise qu'aucun prix n'est enregistré ;
+  - carte « Nouvelle attribution » sur le dossier choisi : offre, type (essai par
+    défaut), début au plus tôt aujourd'hui, fin, motif.
+  - Les libellés des modules sont partagés dans `lib/module-names.ts`.
+  - 11 tests vitest : actions (corps envoyé, refus locaux sans appel, erreurs de l'API)
+    et formulaires. Deux mutations ont été vérifiées : type par défaut et plafond vide.
+  - Un scénario E2E a été ajouté à `administration-licences.spec.ts` (publication,
+    attribution d'un essai, 409 au double envoi).
+  - Vitest complet : 801 tests, instructions 48,88 %, branches 36,93 %.
+- **Reste** : essai automatique à l'inscription et durée de l'essai (décision
+  commerciale D10), alertes d'expiration D2, prix des offres (grille non validée).
+
 ## 2026-12-27 — Couverture web, 5e lot : synchronisation hors connexion, pièces, cabinets, financement, prévision
 
 Branche `final99/q-couverture-web-5`, depuis main 70bc41f. 62 tests ajoutés (790 au total) :

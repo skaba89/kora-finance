@@ -33,6 +33,10 @@ export const fr = {
     dsig: "modèle local de la passerelle DSIG",
     disabled: "service coupé",
   },
+  licenses: {
+    invalidNumber: "Version et plafonds : nombres entiers positifs uniquement.",
+    offerRequired: "Choisissez une version d’offre publiée.",
+  },
   theme: { label: "Thème d’affichage", system: "Système", light: "Clair", dark: "Sombre" },
   table: {
     pageSize: "Taille de page",
