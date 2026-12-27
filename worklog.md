@@ -3,6 +3,23 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-27 — P10 : score recalculé sur preuves, 83/100 (CAP 99 agentique)
+
+- `docs/audits/final99/cap99-agentic/14_MATRICE_MATURITE_CAP99.md`. Référence : `main`
+  `535dd35`, CI run 52031746134 verte (API 2 754 tests, couverture 91,63 %). Couverture web
+  mesurée en local sur le même SHA : 23,81 %.
+- 81 → 83 :
+  - Fonctionnalités +1 : multi-comptes (#527) et marge/BFR (#528) ;
+  - Data +1 : catalogue et dictionnaire des KPI (#529, #565).
+- L'axe IA était déjà au maximum (2/2) : la campagne agentique n'ajoute aucun point, et la
+  grille n'est pas modifiée pour qu'elle en ajoute.
+- Seuils 90, 95 et 99 non atteints, pas de GO.
+- Bloqués sans accord :
+  - A09, A11 (Contabo) ;
+  - A12 (serveurs) ;
+  - tableau d'administration multi-dossiers (décision sur le périmètre).
+- Registre des PR (rapport 13) complété de #550 à #582.
+
 ## 2026-12-27 — A10b-3 : état des agents d'un dossier et mode dégradé explicite (P01-F)
 
 - `ai/agents/status.py` + `GET /ai/agents/status` (droit `entries:read`) : coupe-circuit
