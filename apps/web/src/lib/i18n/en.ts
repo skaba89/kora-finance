@@ -2097,6 +2097,39 @@ export const en: typeof fr = {
     catalogueTrigger: "Trigger",
     catalogueChoice: "Company choice",
     catalogueEffect: "Effect",
+    status: {
+      title: "Agent status for this company",
+      orchestrator: "Orchestrator (server)",
+      module: "“AI assistant” module",
+      on: "On",
+      offGlobal: "Off on this server: no agent runs",
+      offModule: "Disabled for this company",
+      window: "Time window (UTC)",
+      windowHours: "{start}:00 – {end}:00",
+      windowOpen: "open",
+      windowClosed: "closed, runs are waiting",
+      quota: "Runs today",
+      quotaValue: "{used} of {limit}",
+      engine: "Generation engine",
+      engines: { disabled: "Off", claude: "Claude", dsig: "DSIG gateway (local model)" },
+      gateways: {
+        not_applicable: "—",
+        ready: "ready",
+        not_ready: "not ready",
+        unreachable: "unreachable",
+      },
+      failures: "Failures over 7 days",
+      failuresValue: "{n}",
+      noCode: "no code",
+      gatewayUnreachable:
+        "Degraded mode: the DSIG gateway does not answer. Agents that use a model (document preparation) produce nothing; the others carry on.",
+      gatewayNotReady:
+        "Degraded mode: the DSIG gateway answers but is not ready (model or keys missing). Agents that use a model produce nothing; the others carry on.",
+      engineNotConfigured:
+        "Degraded mode: the chosen generation engine is not configured on this server. Agents that use a model produce nothing; the others carry on.",
+      engineNote:
+        "Only document preparation uses a model; reconciliation, collections, the CFO report and the quality check are computed by Kora.",
+    },
     statuses: {
       QUEUED: "Queued",
       RUNNING: "Running",

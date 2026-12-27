@@ -2100,6 +2100,39 @@ export const fr = {
     catalogueTrigger: "Déclenchement",
     catalogueChoice: "Choix du dossier",
     catalogueEffect: "Effet",
+    status: {
+      title: "État des agents pour ce dossier",
+      orchestrator: "Orchestrateur (serveur)",
+      module: "Module « Assistant IA »",
+      on: "Actif",
+      offGlobal: "Coupé sur ce serveur : aucun agent ne tourne",
+      offModule: "Désactivé pour ce dossier",
+      window: "Plage horaire (UTC)",
+      windowHours: "{start} h – {end} h",
+      windowOpen: "ouverte",
+      windowClosed: "fermée, les exécutions attendent",
+      quota: "Exécutions aujourd'hui",
+      quotaValue: "{used} sur {limit}",
+      engine: "Moteur de génération",
+      engines: { disabled: "Coupé", claude: "Claude", dsig: "Passerelle DSIG (modèle local)" },
+      gateways: {
+        not_applicable: "—",
+        ready: "prête",
+        not_ready: "pas prête",
+        unreachable: "injoignable",
+      },
+      failures: "Échecs sur 7 jours",
+      failuresValue: "{n}",
+      noCode: "sans code",
+      gatewayUnreachable:
+        "Mode dégradé : la passerelle DSIG ne répond pas. Les agents qui utilisent un modèle (préparation des pièces) ne produisent rien ; les autres continuent.",
+      gatewayNotReady:
+        "Mode dégradé : la passerelle DSIG répond mais n'est pas prête (modèle absent ou clés). Les agents qui utilisent un modèle ne produisent rien ; les autres continuent.",
+      engineNotConfigured:
+        "Mode dégradé : le moteur de génération choisi n'est pas configuré sur ce serveur. Les agents qui utilisent un modèle ne produisent rien ; les autres continuent.",
+      engineNote:
+        "Seule la préparation des pièces utilise un modèle ; le rapprochement, le recouvrement, le rapport DAF et le contrôle qualité sont calculés par Kora.",
+    },
     statuses: {
       QUEUED: "En file",
       RUNNING: "En cours",

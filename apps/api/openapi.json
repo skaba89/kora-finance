@@ -222,6 +222,37 @@
         "title": "AgentDecisionOut",
         "type": "object"
       },
+      "AgentFailureOut": {
+        "properties": {
+          "agent": {
+            "title": "Agent",
+            "type": "string"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Code d'erreur de l'exécution (jamais de message)",
+            "title": "Code"
+          },
+          "finished_at": {
+            "title": "Finished At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agent",
+          "code",
+          "finished_at"
+        ],
+        "title": "AgentFailureOut",
+        "type": "object"
+      },
       "AgentProposalOut": {
         "properties": {
           "approvals_required": {
@@ -625,6 +656,100 @@
           "paused_by_user_id"
         ],
         "title": "AgentStateOut",
+        "type": "object"
+      },
+      "AgentsStatusOut": {
+        "properties": {
+          "agents_enabled": {
+            "description": "Coupe-circuit global KORA_AI_AGENTS_ENABLED",
+            "title": "Agents Enabled",
+            "type": "boolean"
+          },
+          "daily_limit": {
+            "title": "Daily Limit",
+            "type": "integer"
+          },
+          "degraded": {
+            "description": "Moteur choisi mais indisponible : à afficher",
+            "title": "Degraded",
+            "type": "boolean"
+          },
+          "engine": {
+            "enum": [
+              "disabled",
+              "claude",
+              "dsig"
+            ],
+            "title": "Engine",
+            "type": "string"
+          },
+          "engine_ready": {
+            "description": "Moteur configuré (clé présente)",
+            "title": "Engine Ready",
+            "type": "boolean"
+          },
+          "failures_7d": {
+            "title": "Failures 7D",
+            "type": "integer"
+          },
+          "gateway": {
+            "description": "Passerelle DSIG (mode dsig) : réponse de GET /readyz, 3 s au plus",
+            "enum": [
+              "not_applicable",
+              "ready",
+              "not_ready",
+              "unreachable"
+            ],
+            "title": "Gateway",
+            "type": "string"
+          },
+          "module_enabled": {
+            "description": "Module « Assistant IA » actif pour le dossier",
+            "title": "Module Enabled",
+            "type": "boolean"
+          },
+          "recent_failures": {
+            "items": {
+              "$ref": "#/components/schemas/AgentFailureOut"
+            },
+            "title": "Recent Failures",
+            "type": "array"
+          },
+          "runs_today": {
+            "description": "Exécutions créées depuis minuit UTC pour ce dossier",
+            "title": "Runs Today",
+            "type": "integer"
+          },
+          "window_end_hour": {
+            "title": "Window End Hour",
+            "type": "integer"
+          },
+          "window_open": {
+            "description": "Plage horaire des agents ouverte maintenant (UTC)",
+            "title": "Window Open",
+            "type": "boolean"
+          },
+          "window_start_hour": {
+            "title": "Window Start Hour",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "agents_enabled",
+          "module_enabled",
+          "window_start_hour",
+          "window_end_hour",
+          "window_open",
+          "runs_today",
+          "daily_limit",
+          "failures_7d",
+          "recent_failures",
+          "engine",
+          "engine_ready",
+          "gateway",
+          "degraded"
+        ],
+        "title": "AgentsStatusOut",
         "type": "object"
       },
       "AgingBucketOut": {
@@ -27174,6 +27299,87 @@
           }
         ],
         "summary": "List Agents",
+        "tags": [
+          "assistant IA"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/ai/agents/status": {
+      "get": {
+        "description": "État des agents du dossier : orchestrateur, quota du jour, échecs sur 7 jours et\ndisponibilité du moteur (statut dégradé explicite si la passerelle ne répond pas).",
+        "operationId": "agents_status_api_v1_companies__company_id__ai_agents_status_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentsStatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Agents Status",
         "tags": [
           "assistant IA"
         ]

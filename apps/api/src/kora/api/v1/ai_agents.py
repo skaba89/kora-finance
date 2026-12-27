@@ -14,7 +14,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Path
 from pydantic import BaseModel, ConfigDict, Field
 
-from kora.ai.agents import pauses, review
+from kora.ai.agents import pauses, review, status
 from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Limit, Offset, Page
 from kora.auth.deps import Ctx, DbSession
 from kora.models.agents import AiAgentProposal, AiAgentRun, AiAgentRunEvent
@@ -224,6 +224,58 @@ class AgentStateOut(BaseModel):
 
 
 AgentName = Annotated[str, Path(max_length=64, pattern=r"^[a-z0-9_]+(\.[a-z0-9_]+)*$")]
+
+
+class AgentFailureOut(BaseModel):
+    agent: str
+    code: str | None = Field(description="Code d'erreur de l'exécution (jamais de message)")
+    finished_at: str
+
+
+class AgentsStatusOut(BaseModel):
+    agents_enabled: bool = Field(description="Coupe-circuit global KORA_AI_AGENTS_ENABLED")
+    module_enabled: bool = Field(description="Module « Assistant IA » actif pour le dossier")
+    window_start_hour: int
+    window_end_hour: int
+    window_open: bool = Field(description="Plage horaire des agents ouverte maintenant (UTC)")
+    runs_today: int = Field(description="Exécutions créées depuis minuit UTC pour ce dossier")
+    daily_limit: int
+    failures_7d: int
+    recent_failures: list[AgentFailureOut]
+    engine: Literal["disabled", "claude", "dsig"]
+    engine_ready: bool = Field(description="Moteur configuré (clé présente)")
+    gateway: Literal["not_applicable", "ready", "not_ready", "unreachable"] = Field(
+        description="Passerelle DSIG (mode dsig) : réponse de GET /readyz, 3 s au plus"
+    )
+    degraded: bool = Field(description="Moteur choisi mais indisponible : à afficher")
+
+    @classmethod
+    def of(cls, state: status.AgentsStatus) -> "AgentsStatusOut":
+        return cls(
+            agents_enabled=state.agents_enabled,
+            module_enabled=state.module_enabled,
+            window_start_hour=state.window_start_hour,
+            window_end_hour=state.window_end_hour,
+            window_open=state.window_open,
+            runs_today=state.runs_today,
+            daily_limit=state.daily_limit,
+            failures_7d=state.failures_7d,
+            recent_failures=[
+                AgentFailureOut(agent=f.agent, code=f.code, finished_at=f.finished_at.isoformat())
+                for f in state.recent_failures
+            ],
+            engine=state.engine,
+            engine_ready=state.engine_ready,
+            gateway=state.gateway,
+            degraded=state.degraded,
+        )
+
+
+@router.get("/ai/agents/status", responses=TENANT_ERRORS)
+def agents_status(tenant: EntriesRead, db: DbSession) -> AgentsStatusOut:
+    """État des agents du dossier : orchestrateur, quota du jour, échecs sur 7 jours et
+    disponibilité du moteur (statut dégradé explicite si la passerelle ne répond pas)."""
+    return AgentsStatusOut.of(status.compute(db, tenant.company_id, utcnow()))
 
 
 @router.get("/ai/agents", responses=TENANT_ERRORS)

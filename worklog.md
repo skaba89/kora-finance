@@ -3,6 +3,26 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-27 — A10b-3 : état des agents d'un dossier et mode dégradé explicite (P01-F)
+
+- `ai/agents/status.py` + `GET /ai/agents/status` (droit `entries:read`) : coupe-circuit
+  global, module du dossier, plage horaire (ouverte ou non), exécutions du jour et
+  plafond, échecs sur 7 jours (agent, code, date ; 10 derniers), moteur des sorties
+  structurées et, en mode `dsig`, sonde réelle de la passerelle `GET /readyz` (3 s, sans
+  clé, sans redirection) : `ready`, `not_ready` (503), `unreachable`. `degraded` = moteur
+  choisi mais indisponible. Ni prompt, ni clé, ni nom de modèle, ni autre dossier.
+- Écran : panneau « État des agents pour ce dossier » en tête de `/agents-ia`, alerte
+  explicite en mode dégradé, rappel que seule la préparation des pièces utilise un modèle.
+- Vérifié : `tests/test_a10b_etat_agents.py` (5 cas, fausse passerelle HTTP locale :
+  prête, 503, port fermé ; quota et échecs du seul dossier ; lecteur autorisé) ; mutation
+  « dégradé ignoré » détectée ; mutation « filtre applicatif du dossier retiré » NON
+  détectée : la RLS cache déjà les autres dossiers (isolation garantie par la base, filtre
+  applicatif conservé en défense en profondeur). 844 tests API ciblés ; ruff, mypy 2.5 ;
+  web : 3 tests du panneau, Vitest 346/346, tsc, ESLint.
+- A10 terminé côté dossier. Le tableau d'administration plateforme multi-dossiers n'est
+  pas fait : le SUPER_ADMIN n'a pas accès aux données des dossiers (décision 2026-10-23),
+  une vue agrégée sans données de dossier est à cadrer.
+
 ## 2026-12-26 — A10b-2 : pause d'un agent pour un dossier (P01-F)
 
 - Migration 0075 : table `ai_agent_pauses` (une ligne par dossier et agent, RLS forcée,
