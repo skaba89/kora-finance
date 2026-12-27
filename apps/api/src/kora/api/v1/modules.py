@@ -17,11 +17,13 @@ from pydantic import (
 
 from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Limit, Offset, RequestBody
 from kora.auth.deps import CurrentUser, DbSession
+from kora.models.common import utcnow
 from kora.models.licenses import CommercialLicensePeriod
 from kora.tenancy.collaborator_quota import read_collaborator_usage
 from kora.tenancy.deps import CompanyRead
 from kora.tenancy.dossier_quota import read_commercial_quota_usage
 from kora.tenancy.license_activation import activate_license
+from kora.tenancy.license_creation import create_license
 from kora.tenancy.license_query import list_license_periods
 from kora.tenancy.license_renewal_assignment import renew_license
 from kora.tenancy.license_suspension import (
@@ -29,7 +31,7 @@ from kora.tenancy.license_suspension import (
     REASON_MIN_LENGTH,
     change_license_suspension,
 )
-from kora.tenancy.licenses import LicenseKind
+from kora.tenancy.licenses import LicenseKind, LicensePeriod
 from kora.tenancy.module_admin import ModuleClientPage, bind_module_client, list_module_clients
 from kora.tenancy.module_config import (
     ModuleConfiguration,
@@ -206,6 +208,69 @@ def platform_client_quota_usage(
             permits_next=usage.collaborators.permits_next,
         ),
     )
+
+
+class LicenseCreateIn(RequestBody):
+    offer_code: Annotated[str, Field(min_length=1, max_length=64)]
+    offer_version: Annotated[StrictInt, Field(ge=1, le=2_147_483_647)]
+    kind: LicenseKind
+    starts_on: Annotated[date, BeforeValidator(_iso_date_only), Field(description="AAAA-MM-JJ")]
+    ends_on: Annotated[
+        date,
+        BeforeValidator(_iso_date_only),
+        Field(description="Fin exclusive (AAAA-MM-JJ)"),
+    ]
+    reason: Reason
+
+
+@router.post(
+    "/platform/module-clients/{client_id}/licenses",
+    responses=WRITE_ERRORS,
+    status_code=status.HTTP_201_CREATED,
+)
+def platform_license_creation(
+    client_id: uuid.UUID, body: LicenseCreateIn, user: CurrentUser, db: DbSession
+) -> LicensePeriodOut:
+    """Ouvre une période d'essai ou payée sur une version d'offre publiée.
+
+    404 : dossier ou version d'offre inconnus. 409 : chevauchement (dont double
+    envoi). 422 : dates invalides ou début dans le passé. Aucun paiement constaté,
+    aucun module activé : les droits métier restent ceux du dossier.
+    """
+    new_id = create_license(
+        db,
+        actor_id=user.id,
+        company_id=client_id,
+        offer_code=body.offer_code,
+        offer_version=body.offer_version,
+        kind=body.kind,
+        starts_on=body.starts_on,
+        ends_on=body.ends_on,
+        reason=body.reason,
+    )
+    period = db.get_one(CommercialLicensePeriod, new_id)
+    result = LicensePeriodOut(
+        id=new_id,
+        offer_code=period.offer_code,
+        offer_version=period.offer_version,
+        kind=period.kind,
+        starts_on=period.starts_on,
+        ends_on=period.ends_on,
+        suspended=period.suspended,
+        status=LicensePeriod(
+            tenant_id=period.tenant_id,
+            offer_code=period.offer_code,
+            offer_version=period.offer_version,
+            kind=LicenseKind(period.kind),
+            starts_on=period.starts_on,
+            ends_on=period.ends_on,
+            suspended=period.suspended,
+        )
+        .status_on(utcnow().date())
+        .value,
+    )
+    db.commit()
+    return result
 
 
 @router.put(

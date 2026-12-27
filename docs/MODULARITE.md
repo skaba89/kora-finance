@@ -175,6 +175,26 @@ restent révoqués. Service interne réservé à un administrateur plateforme ac
 sans contexte tenant ; validation du modèle commercial, conflit de version et
 audit atomique. Aucun endpoint, tarif, licence ou changement de droits métier.
 
+## C03 — publication et première attribution par HTTP (2026-12-27)
+
+Jusqu'ici, seule la commande de recette `seed_platform_recette` publiait une offre ou
+ouvrait une première période : l'administration ne pouvait donc pas vendre.
+`POST /platform/commercial-offers` publie une version (modules livrés avec leurs
+prérequis, plafonds facultatifs, `null` = illimité). Elle ne porte **aucun prix** : la
+grille D10 n'est pas validée. Republier la même version donne un 409, et une
+correction passe par une version suivante. `POST /platform/module-clients/{id}/licenses`
+ouvre une période d'essai ou payée sur une version publiée, avec un motif audité
+(`commercial.license_created`, en plus de `commercial.license_assigned`). Les refus
+d'attribution :
+- 404 : dossier ou version inconnus ;
+- 409 : chevauchement, dont le double envoi ;
+- 422 : début dans le passé (même règle que le renouvellement) ou fin non postérieure.
+
+Aucun module n'est activé, aucun paiement n'est constaté, aucune durée d'essai n'est
+imposée. Les deux routes sont réservées à un administrateur plateforme actif, avec la
+2FA si `KORA_PLATFORM_ADMIN_REQUIRE_MFA` est vrai. Preuves :
+`tests/test_c03_offres_licences_http.py`.
+
 ## V09c — livraison du module Immobilisations (2026-12-07)
 
 `assets` passe à `released=True` avec `default_enabled=False` (décision explicite,

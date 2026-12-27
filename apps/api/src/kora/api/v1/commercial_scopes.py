@@ -6,14 +6,26 @@ from datetime import date, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query, status
-from pydantic import BaseModel, BeforeValidator, Field, StrictInt, StringConstraints
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    Field,
+    StrictInt,
+    StringConstraints,
+    field_validator,
+)
 
 from kora.api.v1.common import TENANT_ERRORS, WRITE_ERRORS, Limit, Offset, Page, RequestBody
 from kora.auth.deps import Ctx, CurrentUser, DbSession
+from kora.core.errors import BusinessRuleError
 from kora.tenancy import archive, scope_admin, scope_usage
 from kora.tenancy.commercial_scope import ScopeKind
 from kora.tenancy.deps import CompanyUpdate, allowed_when_archived
 from kora.tenancy.license_suspension import REASON_MAX_LENGTH, REASON_MIN_LENGTH
+from kora.tenancy.modules import Module
+from kora.tenancy.offer_publication import publish_offer
+from kora.tenancy.offers import OfferVersion
+from kora.tenancy.quota_policy import QuotaPolicy
 from kora.tenancy.quota_usage import Usage
 
 router = APIRouter(tags=["périmètres commerciaux"])
@@ -57,8 +69,29 @@ class UsageOut(BaseModel):
 class OfferOut(BaseModel):
     code: str
     version: int
+    modules: list[str]
     active_dossiers: int | None
     collaborators: int | None
+
+
+QuotaLimit = Annotated[StrictInt, Field(ge=0, le=2_147_483_647)]
+
+
+class OfferPublishIn(RequestBody):
+    """Version immuable : une correction se publie en version suivante."""
+
+    code: Annotated[str, Field(min_length=1, max_length=64, pattern=r"^[a-z0-9][a-z0-9-]*$")]
+    version: OfferVersionNumber
+    modules: Annotated[list[Module], Field(min_length=1)]
+    active_dossiers: Annotated[QuotaLimit | None, Field(description="null = illimité")] = None
+    collaborators: Annotated[QuotaLimit | None, Field(description="null = illimité")] = None
+
+    @field_validator("modules")
+    @classmethod
+    def unique_modules(cls, value: list[Module]) -> list[Module]:
+        if len(set(value)) != len(value):
+            raise ValueError("Modules dupliqués.")
+        return value
 
 
 class NamedOut(BaseModel):
@@ -176,6 +209,36 @@ def platform_commercial_offers(user: CurrentUser, db: DbSession) -> list[OfferOu
         OfferOut.model_validate(row, from_attributes=True)
         for row in scope_admin.list_offers(db, actor_id=user.id)
     ]
+
+
+@router.post(
+    "/platform/commercial-offers", status_code=status.HTTP_201_CREATED, responses=WRITE_ERRORS
+)
+def platform_publish_offer(body: OfferPublishIn, user: CurrentUser, db: DbSession) -> OfferOut:
+    """Publie une version d'offre (modules et plafonds), sans prix ni client attribué.
+
+    409 : version déjà publiée. 422 : module non livré ou prérequis absent.
+    """
+    try:
+        offer = OfferVersion(
+            code=body.code,
+            version=body.version,
+            modules=frozenset(body.modules),
+            quotas=QuotaPolicy(
+                active_dossiers=body.active_dossiers, collaborators=body.collaborators
+            ),
+        )
+    except ValueError as exc:
+        raise BusinessRuleError(str(exc)) from exc
+    publish_offer(db, actor_id=user.id, offer=offer)
+    db.commit()
+    return OfferOut(
+        code=offer.code,
+        version=offer.version,
+        modules=sorted(module.value for module in offer.modules),
+        active_dossiers=body.active_dossiers,
+        collaborators=body.collaborators,
+    )
 
 
 @router.get("/platform/commercial-holders", responses=TENANT_ERRORS)
