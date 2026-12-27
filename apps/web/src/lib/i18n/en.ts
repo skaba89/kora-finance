@@ -905,6 +905,11 @@ export const en: typeof fr = {
     empty: "No financial account yet: create your first account (bank, cash or Mobile Money).",
     inactive: "Inactive",
     noMovement: "No movement on this account yet.",
+    pages: {
+      movements: "Movement pages",
+      statements: "Statement pages",
+      lines: "Statement line pages",
+    },
     immutableNotice: "Movements are immutable: fix an error with a reversing movement, never by editing.",
     releves: {
       title: "Imported statements",

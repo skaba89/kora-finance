@@ -3,6 +3,7 @@ import "server-only";
 import { cache } from "react";
 
 import { api, read } from "@/lib/api/server";
+import { TREASURY_PAGE_SIZE } from "@/lib/treasury-pages";
 
 /**
  * Couche d'accès aux données (lecture). Chaque lecture passe par l'API, qui applique
@@ -166,31 +167,37 @@ export async function getTreasuryAccounts(companyId: string) {
 }
 
 /** Mouvements d'un compte financier (paginés, du plus ancien au plus récent). */
-export async function getTreasuryMovements(companyId: string, accountId: string) {
+export async function getTreasuryMovements(companyId: string, accountId: string, offset = 0) {
   return read(
     (await api()).GET("/api/v1/companies/{company_id}/treasury/accounts/{account_id}/movements", {
-      params: { path: { company_id: companyId, account_id: accountId } },
-      query: { limit: 100, offset: 0 },
+      params: {
+        path: { company_id: companyId, account_id: accountId },
+        query: { limit: TREASURY_PAGE_SIZE, offset },
+      },
     }),
   );
 }
 
 /** Relevés bancaires importés d'un compte (3B), du plus récent au plus ancien. */
-export async function getTreasuryStatements(companyId: string, accountId: string) {
+export async function getTreasuryStatements(companyId: string, accountId: string, offset = 0) {
   return read(
     (await api()).GET("/api/v1/companies/{company_id}/treasury/accounts/{account_id}/statements", {
-      params: { path: { company_id: companyId, account_id: accountId } },
-      query: { limit: 50, offset: 0 },
+      params: {
+        path: { company_id: companyId, account_id: accountId },
+        query: { limit: TREASURY_PAGE_SIZE, offset },
+      },
     }),
   );
 }
 
 /** Lignes d'un relevé importé, dans l'ordre du fichier, doublons signalés. */
-export async function getStatementLines(companyId: string, statementId: string) {
+export async function getStatementLines(companyId: string, statementId: string, offset = 0) {
   return read(
     (await api()).GET("/api/v1/companies/{company_id}/treasury/statements/{statement_id}/lines", {
-      params: { path: { company_id: companyId, statement_id: statementId } },
-      query: { limit: 500, offset: 0 },
+      params: {
+        path: { company_id: companyId, statement_id: statementId },
+        query: { limit: TREASURY_PAGE_SIZE, offset },
+      },
     }),
   );
 }
