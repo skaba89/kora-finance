@@ -66,3 +66,22 @@ export async function cancelAgentRunAction(
   refresh();
   return { status: "success", message: t.cancelled };
 }
+
+/** Pause ou reprise d'un agent pour le dossier (A10b) ; le serveur vérifie le droit. */
+export async function setAgentPausedAction(
+  companyId: string,
+  agent: string,
+  paused: boolean,
+  _: ActionState,
+  __: FormData,
+): Promise<ActionState> {
+  const path = { company_id: companyId, agent };
+  const client = await api();
+  const { error, response } = paused
+    ? await client.POST("/api/v1/companies/{company_id}/ai/agents/{agent}/pause", { params: { path } })
+    : await client.POST("/api/v1/companies/{company_id}/ai/agents/{agent}/resume", { params: { path } });
+  if (!response.ok) return failure(error);
+  const t = (await actionDictionary()).aiAgents;
+  refresh();
+  return { status: "success", message: paused ? t.pausedDone : t.resumedDone };
+}

@@ -222,3 +222,19 @@ class AiAgentProposal(Base):
         Index("ix_ai_agent_proposals_run", "tenant_id", "run_id"),
         Index("ix_ai_agent_proposals_pending", "tenant_id", "status"),
     )
+
+
+class AiAgentPause(Base):
+    """Agent mis en pause pour un dossier (A10b) : tant que la ligne existe, aucune
+    exécution de cet agent n'est créée ni lancée pour le dossier. La reprise supprime la
+    ligne ; l'historique est dans le journal d'audit."""
+
+    __tablename__ = "ai_agent_pauses"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))
+    agent: Mapped[str] = mapped_column(String(64))
+    paused_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = created_at_column()
+
+    __table_args__ = (UniqueConstraint("tenant_id", "agent"),)

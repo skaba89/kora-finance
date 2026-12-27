@@ -4,9 +4,14 @@ import Link from "next/link";
 import { AgentProposalContent } from "@/components/agents/agent-proposal-content";
 import { ActionForm } from "@/components/forms/action-form";
 import { PageHeader } from "@/components/page-header";
-import { approveAgentProposalAction, cancelAgentRunAction, rejectAgentProposalAction } from "@/lib/actions/ai-agents";
+import {
+  approveAgentProposalAction,
+  cancelAgentRunAction,
+  rejectAgentProposalAction,
+  setAgentPausedAction,
+} from "@/lib/actions/ai-agents";
 import type { components } from "@/lib/api/schema";
-import { can, getAgentProposals, getAgentRuns, getCompany, getModuleCapabilities } from "@/lib/dal";
+import { can, getAgentProposals, getAgentRuns, getAgentStates, getCompany, getModuleCapabilities } from "@/lib/dal";
 import { formatDateTime } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { getDictionary } from "@/lib/i18n/server";
@@ -46,11 +51,13 @@ export default async function AiAgentsPage({ params }: PageProps<"/[lang]/dossie
       </>
     );
   }
-  const [pending, rejected, runs] = await Promise.all([
+  const [pending, rejected, runs, states] = await Promise.all([
     getAgentProposals(companyId),
     getAgentProposals(companyId, "REJECTED", 10),
     getAgentRuns(companyId),
+    getAgentStates(companyId),
   ]);
+  const stateOf = new Map(states.map((state) => [state.agent, state]));
   const canCancel = can(company, "entries:write");
 
   const proposalCard = (proposal: Proposal) => {
@@ -207,6 +214,27 @@ export default async function AiAgentsPage({ params }: PageProps<"/[lang]/dossie
               <p className="text-xs">
                 {a.catalogueEffect} : {agent.effect}
               </p>
+              {(() => {
+                const state = stateOf.get(agent.agent);
+                if (!state) return <p className="text-muted-foreground text-xs">{a.agentUnavailable}</p>;
+                return (
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+                    <p className={state.paused ? "text-warning text-xs" : "text-muted-foreground text-xs"} role="status">
+                      {state.paused && state.paused_at
+                        ? interpolate(a.pausedSince, { date: formatDateTime(state.paused_at, locale) })
+                        : a.notPaused}
+                    </p>
+                    {canCancel ? (
+                      <ActionForm
+                        action={setAgentPausedAction.bind(null, companyId, agent.agent, !state.paused)}
+                        submitLabel={state.paused ? a.resume : a.pause}
+                        pendingLabel={t.common.pending}
+                        variant="outline"
+                      />
+                    ) : null}
+                  </div>
+                );
+              })()}
             </li>
           ))}
         </ul>

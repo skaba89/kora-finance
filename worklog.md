@@ -3,6 +3,23 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-26 — A10b-2 : pause d'un agent pour un dossier (P01-F)
+
+- Migration 0075 : table `ai_agent_pauses` (une ligne par dossier et agent, RLS forcée,
+  `kora_app` : SELECT, INSERT, DELETE).
+- `executor.submit` ne crée rien pour un agent en pause ; `executor.execute` annule
+  l'exécution en file (`agent_paused`) au lieu de la lancer. Les propositions déjà écrites
+  restent à décider.
+- API : `GET /ai/agents` (agents inscrits et pause), `POST /ai/agents/{agent}/pause` et
+  `/resume` (droit `entries:write`, comme l'annulation ; nom validé ; agent inconnu = 404),
+  idempotentes, auditées une seule fois (`ai_agent.paused` / `ai_agent.resumed`).
+- Écran : état et bouton « Mettre en pause » / « Reprendre » sur chaque carte du catalogue.
+- Vérifié : `tests/test_a10b_pause_agent.py` (3 cas : file annulée et création bloquée,
+  reprise ; idempotence et audit, 404/422 ; lecteur refusé, autre dossier non touché) ;
+  deux mutations détectées (création, exécution) ; 939 tests API ciblés (A03–A08, A10b,
+  isolation, migrations, catalogue) ; ruff, mypy ; web : tsc, ESLint, Vitest 343/343.
+- Reste A10b : tableau d'administration (quotas, erreurs, disponibilité de la passerelle).
+
 ## 2026-12-26 — A10b-1 : rejet d'une proposition d'agent avec motif (P01-F)
 
 - Migration 0074 : colonne `decision_reason` de `ai_agent_proposals` (texte facultatif),
