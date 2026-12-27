@@ -10,6 +10,10 @@
 import { vi } from "vitest";
 
 export type SentRequest = { method: string; path: string; body: unknown };
+
+/** En-têtes des requêtes du dernier `stubApi`, dans l'ordre d'envoi (hors `SentRequest`
+ * pour garder des comparaisons lisibles). */
+export const sentHeaders: Headers[] = [];
 export type Reply = { status: number; body?: unknown };
 
 /** Cookies de session : jeton d'accès présent, langue française par défaut. */
@@ -29,6 +33,7 @@ export function nextHeadersMock() {
 export function stubApi(reply: (request: SentRequest) => Reply = () => ({ status: 200, body: {} })) {
   vi.stubEnv("KORA_API_INTERNAL_URL", "http://api.essai");
   const sent: SentRequest[] = [];
+  sentHeaders.length = 0;
   vi.stubGlobal(
     "fetch",
     vi.fn(async (input: Request | string | URL, init?: RequestInit) => {
@@ -39,6 +44,7 @@ export function stubApi(reply: (request: SentRequest) => Reply = () => ({ status
       const sentBody = text ? (json ? JSON.parse(text) : text) : undefined;
       const entry = { method: request.method, path: url.pathname + url.search, body: sentBody };
       sent.push(entry);
+      sentHeaders.push(request.headers);
       const { status, body } = reply(entry);
       return new Response(body === undefined || status === 204 ? null : JSON.stringify(body), {
         status,
