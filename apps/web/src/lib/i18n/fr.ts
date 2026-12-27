@@ -904,6 +904,11 @@ export const fr = {
     empty: "Aucun compte financier : créez votre premier compte (banque, caisse ou Mobile Money).",
     inactive: "Désactivé",
     noMovement: "Aucun mouvement sur ce compte pour le moment.",
+    pages: {
+      movements: "Pages des mouvements",
+      statements: "Pages des relevés",
+      lines: "Pages des lignes du relevé",
+    },
     immutableNotice:
       "Les mouvements sont immuables : une erreur se corrige par un mouvement inverse, jamais par réécriture.",
     releves: {

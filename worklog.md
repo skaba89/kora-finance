@@ -3,6 +3,26 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-27 — Trésorerie : pagination des mouvements, relevés et lignes réellement transmise
+
+Défaut relevé en écrivant les tests de `lib/dal.ts`, présent depuis la phase 3B.
+`getTreasuryMovements`, `getTreasuryStatements` et `getStatementLines` plaçaient
+`query` hors de `params` : openapi-fetch l'ignorait. L'API appliquait donc ses
+défauts, et l'écran taisait le reste sans le dire :
+- **mouvements** : 100 au plus, les plus anciens d'abord. Au-delà, les mouvements
+  récents n'apparaissaient pas ;
+- **relevés** : 50 au plus ;
+- **lignes de relevé** : 100 au plus, alors que l'en-tête annonçait « N lignes ».
+
+La limite visée de 500 aurait d'ailleurs été refusée (`MAX_PAGE_SIZE` = 200).
+Correction :
+- requêtes par pages de 200 avec un décalage (`lib/treasury-pages.ts`) ;
+- `PageNav` (bornes « x–y sur N », Précédent/Suivant) sous chacune des trois listes,
+  absente quand tout tient sur une page ;
+- paramètres `mouvements`, `releves` et `lignes` conservés dans les liens de l'écran ;
+- la liste vide est décidée par le total, et non par la page.
+Tests : 17 nouveaux, dont 3 qui échouent sur l'ancien code. tsc et eslint propres.
+Aucun changement d'API.
 ## 2026-12-27 — Couverture web, 3e lot : dossiers, facturation, bons de commande, assistant d'import, lectures
 
 Branche `final99/q-couverture-web-3`, depuis main 316f9ad. Même harnais. 139 tests

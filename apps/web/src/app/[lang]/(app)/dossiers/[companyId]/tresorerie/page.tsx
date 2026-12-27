@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/table";
 import { ReadingAutoRefresh } from "@/components/attachments/reading-auto-refresh";
 import { CounterpartField } from "@/components/treasury/counterpart-field";
+import { PageNav } from "@/components/treasury/page-nav";
 import { StatementUploadForm } from "@/components/treasury/statement-upload-form";
 import {
   applyStatementCategoryAction,
@@ -49,6 +50,7 @@ import {
 import { formatMoney } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { getDictionary } from "@/lib/i18n/server";
+import { pageOffset, TREASURY_PAGE_SIZE, treasuryHref, treasuryView } from "@/lib/treasury-pages";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();
@@ -66,10 +68,8 @@ export default async function TreasuryPage({
   searchParams,
 }: PageProps<"/[lang]/dossiers/[companyId]/tresorerie">) {
   const { companyId } = await params;
-  const { compte, releve, ligne } = await searchParams;
-  const compteParam = typeof compte === "string" ? compte : compte?.[0];
-  const releveParam = typeof releve === "string" ? releve : releve?.[0];
-  const ligneParam = typeof ligne === "string" ? ligne : ligne?.[0];
+  const view = treasuryView(await searchParams);
+  const { compte: compteParam, releve: releveParam, ligne: ligneParam } = view;
   const [{ t, locale }, company, accountList, glAccounts, capabilities] = await Promise.all([
     getDictionary(),
     getCompany(companyId),
@@ -82,13 +82,13 @@ export default async function TreasuryPage({
   const canCreate = manage && capabilities.some(row => row.module === "treasury" && row.configured_status === "enabled");
   const selectedId = compteParam ?? accounts[0]?.id;
   const selected = accounts.find((account) => account.id === selectedId);
-  const movements = selected ? await getTreasuryMovements(companyId, selected.id) : null;
+  const movements = selected ? await getTreasuryMovements(companyId, selected.id, pageOffset(view.mouvements)) : null;
   // Les relevés sont visibles dès la lecture (treasury:read) ; import et tri exigent treasury:manage.
-  const statements = selected ? await getTreasuryStatements(companyId, selected.id) : null;
+  const statements = selected ? await getTreasuryStatements(companyId, selected.id, pageOffset(view.releves)) : null;
   const selectedStatement =
     statements && releveParam ? statements.items.find((item) => item.id === releveParam) : null;
   const statementLines = selectedStatement
-    ? await getStatementLines(companyId, selectedStatement.id)
+    ? await getStatementLines(companyId, selectedStatement.id, pageOffset(view.lignes))
     : null;
   // Rapprochement (3C) : vue d'ensemble du compte, et candidats de la ligne choisie.
   // Lecture pour tout le monde (proposer n'écrit rien) ; confirmer exige treasury:manage.
@@ -177,9 +177,10 @@ export default async function TreasuryPage({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {movements.items.length === 0 ? (
+            {movements.total === 0 ? (
               <p className="text-muted-foreground">{t.treasury.noMovement}</p>
             ) : (
+              <>
               <DataTable label={t.treasury.movements}>
                 <TableHeader>
                   <TableRow>
@@ -219,6 +220,17 @@ export default async function TreasuryPage({
                   ))}
                 </TableBody>
               </DataTable>
+              <PageNav
+                label={t.treasury.pages.movements}
+                total={movements.total}
+                offset={pageOffset(view.mouvements)}
+                count={movements.items.length}
+                size={TREASURY_PAGE_SIZE}
+                previousHref={treasuryHref(view, { mouvements: view.mouvements - 1, ligne: undefined })}
+                nextHref={treasuryHref(view, { mouvements: view.mouvements + 1, ligne: undefined })}
+                text={t.common}
+              />
+              </>
             )}
           </CardContent>
         </Card>
@@ -246,7 +258,7 @@ export default async function TreasuryPage({
               <>
                 <p className="text-sm">
                   <Link
-                    href={`?compte=${selected.id}`}
+                    href={treasuryHref(view, { releve: undefined, ligne: undefined, lignes: 1 })}
                     className="underline underline-offset-4"
                   >
                     {t.treasury.releves.backToList}
@@ -382,7 +394,7 @@ export default async function TreasuryPage({
                               <div className="flex flex-wrap items-center gap-3">
                                 {line.status === "PENDING" ? (
                                   <Link
-                                    href={`?compte=${selected.id}&releve=${selectedStatement.id}&ligne=${line.id}`}
+                                    href={treasuryHref(view, { ligne: line.id })}
                                     className="text-sm underline underline-offset-4"
                                   >
                                     {t.treasury.rapprochement.propose}
@@ -420,6 +432,16 @@ export default async function TreasuryPage({
                     ))}
                   </TableBody>
                 </DataTable>
+                <PageNav
+                  label={t.treasury.pages.lines}
+                  total={statementLines.total}
+                  offset={pageOffset(view.lignes)}
+                  count={statementLines.items.length}
+                  size={TREASURY_PAGE_SIZE}
+                  previousHref={treasuryHref(view, { lignes: view.lignes - 1, ligne: undefined })}
+                  nextHref={treasuryHref(view, { lignes: view.lignes + 1, ligne: undefined })}
+                  text={t.common}
+                />
 
                 {candidates ? (
                   <div
@@ -506,7 +528,7 @@ export default async function TreasuryPage({
                     )}
                     <p className="mt-3">
                       <Link
-                        href={`?compte=${selected.id}&releve=${selectedStatement.id}`}
+                        href={treasuryHref(view, { ligne: undefined })}
                         className="text-sm underline underline-offset-4"
                       >
                         {t.treasury.rapprochement.backToLines}
@@ -515,9 +537,10 @@ export default async function TreasuryPage({
                   </div>
                 ) : null}
               </>
-            ) : statements.items.length === 0 ? (
+            ) : statements.total === 0 ? (
               <p className="text-muted-foreground">{t.treasury.releves.noStatement}</p>
             ) : (
+              <>
               <DataTable label={t.treasury.releves.title}>
                 <TableHeader>
                   <TableRow>
@@ -529,26 +552,26 @@ export default async function TreasuryPage({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {statements.items.map((view) => (
-                    <TableRow key={view.id}>
-                      <TableCell className="break-all font-medium">{view.filename}</TableCell>
+                  {statements.items.map((statement) => (
+                    <TableRow key={statement.id}>
+                      <TableCell className="break-all font-medium">{statement.filename}</TableCell>
                       <TableCell>
-                        <Badge variant="outline">{view.format}</Badge>
+                        <Badge variant="outline">{statement.format}</Badge>
                       </TableCell>
                       <TableCell className="hidden text-sm sm:table-cell">
-                        {view.period_start} → {view.period_end}
+                        {statement.period_start} → {statement.period_end}
                       </TableCell>
-                      <TableCell className="text-right tabular-nums">{view.line_count}</TableCell>
+                      <TableCell className="text-right tabular-nums">{statement.line_count}</TableCell>
                       <TableCell>
                         <div className="flex flex-wrap items-center gap-3">
                           <Link
-                            href={`?compte=${selected.id}&releve=${view.id}`}
+                            href={treasuryHref(view, { releve: statement.id, ligne: undefined, lignes: 1 })}
                             className="text-sm underline underline-offset-4"
                           >
                             {t.treasury.releves.viewLines}
                           </Link>
                           {manage ? <InlineAction
-                            action={deleteStatementAction.bind(null, companyId, view.id)}
+                            action={deleteStatementAction.bind(null, companyId, statement.id)}
                             label={t.treasury.releves.delete}
                             pendingLabel={t.common.pending}
                             variant="destructive"
@@ -560,6 +583,17 @@ export default async function TreasuryPage({
                   ))}
                 </TableBody>
               </DataTable>
+              <PageNav
+                label={t.treasury.pages.statements}
+                total={statements.total}
+                offset={pageOffset(view.releves)}
+                count={statements.items.length}
+                size={TREASURY_PAGE_SIZE}
+                previousHref={treasuryHref(view, { releves: view.releves - 1, ligne: undefined })}
+                nextHref={treasuryHref(view, { releves: view.releves + 1, ligne: undefined })}
+                text={t.common}
+              />
+              </>
             )}
           </CardContent>
         </Card>
