@@ -42,6 +42,15 @@ x-api-env: &api-env
   KORA_ANTHROPIC_API_KEY: ${KORA_ANTHROPIC_API_KEY:-}
   KORA_AI_CLAUDE_REQUESTS_PER_COMPANY_DAY: ${KORA_AI_CLAUDE_REQUESTS_PER_COMPANY_DAY:-100}
   KORA_AI_CLAUDE_REQUESTS_PER_USER_HOUR: ${KORA_AI_CLAUDE_REQUESTS_PER_USER_HOUR:-30}
+  # Mêmes valeurs par défaut que kora/core/config.py (modèle et effort de Claude).
+  KORA_AI_CLAUDE_MODEL: ${KORA_AI_CLAUDE_MODEL:-claude-opus-5-5}
+  KORA_AI_CLAUDE_EFFORT: ${KORA_AI_CLAUDE_EFFORT:-medium}
+  # Lot 7A : lecture des pièces par la passerelle IA DSIG, désactivée par défaut. L'URL
+  # (https:// exigé en production) doit être joignable DEPUIS le conteneur : un tunnel
+  # qui n'écoute que sur 127.0.0.1 de l'hôte ne l'est pas. Aussi utilisée par le mode dsig.
+  KORA_AI_READING_ENABLED: ${KORA_AI_READING_ENABLED:-false}
+  KORA_AI_GATEWAY_URL: ${KORA_AI_GATEWAY_URL:-}
+  KORA_AI_GATEWAY_KEY: ${KORA_AI_GATEWAY_KEY:-}
   # A02 : moteur des sorties structurées (claude = historique, dsig = modèle local DSIG,
   # disabled = coupe-circuit global). Le mode dsig exige une clé dédiée au scope structured.
   KORA_AI_STRUCTURED_PROVIDER: ${KORA_AI_STRUCTURED_PROVIDER:-claude}

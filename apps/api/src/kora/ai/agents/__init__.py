@@ -1,6 +1,7 @@
 """Agents IA de Kora (A03) : orchestrateur durable, registre fermé des agents, exécuteur.
 
-Aucun agent n'est enregistré par défaut, et le coupe-circuit `KORA_AI_AGENTS_ENABLED`
-est faux : ce paquet ne fait rien tant qu'un lot suivant (A04…) n'y inscrit pas un
-agent et que l'exploitation ne l'active pas.
+Agents inscrits : A04 `pieces.preparation`, A05 `releves.rapprochement`, A06
+`recouvrement.priorites`, A07 `daf.rapport_hebdo`, A08 `qualite.controle_hebdo`. Le
+coupe-circuit `KORA_AI_AGENTS_ENABLED` est faux par défaut : rien ne s'exécute tant que
+l'exploitation ne l'active pas et que le module « ai » du dossier n'est pas actif.
 """

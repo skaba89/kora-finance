@@ -229,6 +229,42 @@ les logs de déploiement et vérifier les comptes administrateurs en base.
 Le droit est relu en base à chaque requête : la désactivation de la 2FA retire
 aussitôt l'accès plateforme. Les droits dans les dossiers ne sont pas concernés.
 
+## 6 ter. Activer l'assistant IA (décision explicite, jamais automatique)
+
+Tout est désactivé par défaut. Chaque étape ci-dessous est une décision de DSIG :
+- données transmises à un sous-traitant (Anthropic en mode `claude`) ;
+- coût à l'usage ;
+- information des clients et contrat de sous-traitance.
+
+Ne rien activer sur la production sans accord écrit.
+
+| Fonction | Réglages (`deploy/vps/.env`) | Prérequis |
+|---|---|---|
+| 7A lecture des pièces | `KORA_AI_READING_ENABLED=true`, `KORA_AI_GATEWAY_URL`, `KORA_AI_GATEWAY_KEY` | passerelle DSIG en `https://` joignable depuis les conteneurs ; clé `documents:write` |
+| 7B à 7F en mode `claude` | `KORA_AI_CLAUDE_ENABLED=true`, `KORA_ANTHROPIC_API_KEY`, `KORA_AI_CLAUDE_MODEL`, `KORA_AI_CLAUDE_EFFORT` | compte Anthropic payant ; plafonds `KORA_AI_CLAUDE_REQUESTS_*` ; 7B exige aussi 7A |
+| 7B à 7F en mode `dsig` | `KORA_AI_STRUCTURED_PROVIDER=dsig`, `KORA_AI_GATEWAY_URL`, `KORA_AI_DSIG_STRUCTURED_KEY` | route `/v1/structured` déployée, registre `docs/ai/REGISTRE_DSIG_STRUCTURED.json` enregistré, modèle qualifié (A11) |
+| Agents A04 à A08 | `KORA_AI_AGENTS_ENABLED=true`, plafond et plage `KORA_AI_AGENTS_*` | A04 exige 7A et un moteur ; A05 à A08 sans modèle |
+
+Ensuite :
+
+1. Activer le module « Assistant IA » dossier par dossier, depuis
+   `/administration/modules`. Activer ensuite, si on le souhaite, les automatismes du
+   dossier (écran « Assistant » du dossier).
+2. Contrôler l'état depuis l'écran « Agents IA » du dossier. Il affiche le moteur, la
+   plage horaire, le quota et la sonde de la passerelle.
+
+Le réseau est un point d'attention. Un conteneur ne joint pas un tunnel qui n'écoute
+que sur `127.0.0.1` de l'hôte, et la configuration refuse une URL `http://` en
+production (l'API ne démarre pas). Il faut donc un point d'accès TLS vers la
+passerelle, ou un réseau Docker partagé : c'est un changement d'infrastructure à
+décider. Un réglage mal formé (clé de moins de 32 caractères, URL vide) empêche l'API
+de démarrer. Dans ce cas, `deploy.sh` revient à la version précédente.
+
+Avant d'ouvrir l'IA aux clients :
+- les textes de l'écran citent « Claude (Anthropic) » ;
+- la politique de confidentialité et le contrat doivent couvrir ce transfert ;
+- les comptes proposés restent « à valider par un expert-comptable ».
+
 ## 7. Passer à un vrai nom de domaine
 
 Créer un enregistrement DNS `A` vers l'IP du serveur, modifier `KORA_DOMAIN` dans `.env`,

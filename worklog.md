@@ -3,6 +3,34 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-27 — Réglages IA transmis par le compose de production
+
+Branche `final99/ia-reglages-compose`. L'audit du 27-12 a montré que
+`deploy/vps/compose.yml` ne transmettait ni `KORA_AI_READING_ENABLED`, ni
+`KORA_AI_GATEWAY_URL`, ni `KORA_AI_GATEWAY_KEY`, ni le modèle ou l'effort de Claude.
+Conséquences :
+- la lecture des pièces (7A) ne pouvait pas être activée en production, et avec elle
+  7B, le déclenchement « pièce déposée » et l'agent A04 ;
+- `KORA_AI_STRUCTURED_PROVIDER=dsig` exigeait une URL jamais transmise, donc l'API
+  ne démarrait pas.
+
+Le contrôle CI ne voyait rien : il ne vérifiait que les variables non commentées.
+- **compose** : les 5 variables sont transmises. Leurs valeurs par défaut sont celles
+  du code (désactivé, vide, `claude-opus-5-5`, `medium`) : rien ne change tant que le
+  `.env` n'est pas modifié.
+- **`env.example`** : section 7A documentée, modèle et effort ajoutés. La note
+  « Aucun agent n'est encore inscrit » est remplacée par la liste des agents A04 à A08.
+- **`scripts/check-compose-env.py`** : pour la production, les réglages en commentaire
+  (`# VAR=`) doivent aussi atteindre les conteneurs. Seule exception : la clé
+  d'administration des sauvegardes, qui reste hors du VPS (KF-09). Le contrôle a été
+  éprouvé : il échoue si l'on retire `KORA_AI_GATEWAY_URL`.
+- **`docs/DEPLOIEMENT.md` §6 ter** : procédure d'activation de l'IA, avec réglages,
+  prérequis, réseau (tunnel 127.0.0.1 injoignable, https exigé), module par dossier et
+  points juridiques. La docstring de `ai/agents/__init__.py` est corrigée.
+- **Non fait, sur décision** : aucune activation et aucun changement réseau. Sans
+  point d'accès TLS vers la passerelle joignable depuis les conteneurs, 7A reste
+  impossible en production.
+
 ## 2026-12-27 — Couverture web, 5e lot : synchronisation hors connexion, pièces, cabinets, financement, prévision
 
 Branche `final99/q-couverture-web-5`, depuis main 70bc41f. 62 tests ajoutés (790 au total) :
