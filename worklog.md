@@ -3,6 +3,30 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-27 — Couverture web, 5e lot : synchronisation hors connexion, pièces, cabinets, financement, prévision
+
+Branche `final99/q-couverture-web-5`, depuis main 70bc41f. 79 tests ajoutés (790 au total) :
+- **synchronisation hors connexion (`lib/offline/sync.ts`)**, stockage simulé en mémoire et
+  vraies règles de `model.ts` :
+  - ordre de saisie ; brouillon créé ou refus conservé avec son motif ;
+  - arrêt sur `auth`, sur `retry` et sur Server Action injoignable ;
+  - saisie retirée pendant l'envoi jamais recréée ; autre utilisateur ignoré ;
+  - rétention de 7 jours, sauf si une photo reste ;
+  - photos : envoyées puis effacées, refusées avec motif, arrêt sur panne ou session ;
+  - verrou Web Locks propre à l'utilisateur ;
+- **pièces justificatives** : corps brut avec nom et type ; « déjà jointe » (200) ; lecture et
+  proposition IA coupées (503) dites, sans repli ; proposition relue appliquée avec le seul
+  compte utile à l'opération ;
+- **cabinets** : nom, collaborateur et dossier exigés ; rôle collaborateur imposé ;
+- **dossier de financement** : durée de lien de 1 à 90 jours ; jeton rendu une seule fois ;
+  consultation par le corps de la requête, sans jeton de session ;
+- **prévision de trésorerie** : « 1e3 », « 0x10 », négatif et dépassement refusés ; seuil de
+  surveillance sous le critique refusé ; scénario inconnu ramené à NEUTRE.
+Mesure locale : instructions 48,69 %, branches 36,8 %, fonctions 43,07 %, lignes 49,48 %.
+Plancher relevé à 49/48/43/36.
+Contrôles par mutation : contrôle de surveillance ≥ critique retiré ; saisie recréée après
+retrait. Chacune fait échouer son test. Aucun code applicatif modifié.
+
 ## 2026-12-27 — Couverture web, 4e lot : éditeur d'écritures, contrepartie suggérée, précontrôle d'import
 
 Branche `final99/q-couverture-web-4`. 21 tests de composants clients (711 au total) :
