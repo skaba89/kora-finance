@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 
 import { api } from "@/lib/api/server";
+import { parseOfferValue } from "@/lib/commercial";
 import type { ActionState } from "./state";
 import { actionDictionary, failure, field } from "./support";
 
@@ -83,5 +84,75 @@ export async function renewLicenseAction(
   if (!response.ok) return failure(error);
   refresh();
   const t = await actionDictionary();
+  return { status: "success", message: t.common.saved };
+}
+
+/** Entier positif ou nul saisi en chiffres ; vide = null (illimité) ; sinon NaN. */
+function limit(formData: FormData, name: string): number | null {
+  const value = field(formData, name);
+  if (value === "") return null;
+  return /^\d{1,10}$/.test(value) ? Number(value) : Number.NaN;
+}
+
+/**
+ * Publie une version d'offre (C03) : modules et plafonds, sans prix. Une version
+ * déjà publiée est refusée (409) ; l'API contrôle aussi modules livrés et prérequis.
+ */
+export async function publishOfferAction(_: ActionState, formData: FormData): Promise<ActionState> {
+  const t = await actionDictionary();
+  const version = field(formData, "version");
+  const activeDossiers = limit(formData, "active_dossiers");
+  const collaborators = limit(formData, "collaborators");
+  if (!/^[1-9]\d{0,9}$/.test(version) || Number.isNaN(activeDossiers) || Number.isNaN(collaborators)) {
+    return { status: "error", message: t.licenses.invalidNumber };
+  }
+  const modules = formData
+    .getAll("modules")
+    .filter((value): value is string => typeof value === "string");
+  const { response, error } = await (await api()).POST("/api/v1/platform/commercial-offers", {
+    body: {
+      code: field(formData, "code"),
+      version: Number(version),
+      // Valeurs du formulaire transmises telles quelles : l'API refuse un module inconnu.
+      modules: modules as never,
+      active_dossiers: activeDossiers,
+      collaborators,
+    },
+  });
+  if (!response.ok) return failure(error);
+  refresh();
+  return { status: "success", message: t.common.saved };
+}
+
+/**
+ * Première attribution d'une période (C03) sur une version publiée. L'API refuse
+ * chevauchement (409), début passé ou fin non postérieure (422) ; aucun module
+ * n'est activé et aucun paiement n'est enregistré.
+ */
+export async function createLicenseAction(
+  clientId: string,
+  _: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const t = await actionDictionary();
+  const offer = parseOfferValue(field(formData, "offer"));
+  if (offer === null) return { status: "error", message: t.licenses.offerRequired };
+  const kind = field(formData, "kind") === "paid" ? "paid" : "trial";
+  const { response, error } = await (await api()).POST(
+    "/api/v1/platform/module-clients/{client_id}/licenses",
+    {
+      params: { path: { client_id: clientId } },
+      body: {
+        offer_code: offer.code,
+        offer_version: offer.version,
+        kind,
+        starts_on: field(formData, "starts_on"),
+        ends_on: field(formData, "ends_on"),
+        reason: field(formData, "reason"),
+      },
+    },
+  );
+  if (!response.ok) return failure(error);
+  refresh();
   return { status: "success", message: t.common.saved };
 }

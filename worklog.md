@@ -21,9 +21,20 @@ de recette, sans route ni écran. Une vente était donc impossible sans accès a
 - **Vérifié en local** : ruff, format, mypy (fichiers touchés), contrat régénéré (ajouts
   seuls), tsc web, vitest de `commercial.test.ts`. pytest n'a pas été lancé, il passe
   par la CI.
-- **Reste** : formulaires dans `/administration/licences` (PR suivante), essai
-  automatique à l'inscription et durée de l'essai (décision commerciale D10), alertes
-  d'expiration D2.
+- **Écran** `/administration/licences` :
+  - carte « Offres publiées » : liste avec modules, et formulaire de publication avec
+    confirmation, qui précise qu'aucun prix n'est enregistré ;
+  - carte « Nouvelle attribution » sur le dossier choisi : offre, type (essai par
+    défaut), début au plus tôt aujourd'hui, fin, motif.
+  - Les libellés des modules sont partagés dans `lib/module-names.ts`.
+  - 11 tests vitest : actions (corps envoyé, refus locaux sans appel, erreurs de l'API)
+    et formulaires. Deux mutations ont été vérifiées : type par défaut et plafond vide.
+  - Un scénario E2E a été ajouté à `administration-licences.spec.ts` (publication,
+    attribution d'un essai, 409 au double envoi).
+  - Vitest complet : 801 tests, instructions 48,88 %, branches 36,93 %.
+- **Reste** : essai automatique à l'inscription et durée de l'essai (décision
+  commerciale D10), alertes d'expiration D2, prix des offres (grille non validée).
+
 ## 2026-12-27 — Couverture web, 5e lot : synchronisation hors connexion, pièces, cabinets, financement, prévision
 
 Branche `final99/q-couverture-web-5`, depuis main 70bc41f. 62 tests ajoutés (790 au total) :

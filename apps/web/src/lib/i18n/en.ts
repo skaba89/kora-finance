@@ -30,6 +30,10 @@ export const en: typeof fr = {
     close: "Dismiss",
     skipToContent: "Skip to main content",
   },
+  licenses: {
+    invalidNumber: "Version and limits: whole positive numbers only.",
+    offerRequired: "Choose a published plan version.",
+  },
   theme: { label: "Display theme", system: "System", light: "Light", dark: "Dark" },
   table: {
     pageSize: "Page size",
