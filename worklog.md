@@ -3,6 +3,24 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-27 — Couverture web, 4e lot : éditeur d'écritures, contrepartie suggérée, précontrôle d'import
+
+Branche `final99/q-couverture-web-4`. 21 tests de composants clients (711 au total) :
+- **éditeur d'écritures** : totaux exacts au-delà de 2^53 ; compte inconnu, montant
+  invalide, débit et crédit à la fois, aucune ligne : refusés sans envoi ; contenu
+  envoyé (montants en chaînes, compte résolu par son numéro, pièce vide à null,
+  intention) ; brouillon repris ; après un refus de validation, l'identifiant du
+  brouillon créé et la même clé d'idempotence sont renvoyés ;
+- **contrepartie suggérée (L5b)** : une seule demande 400 ms après la dernière
+  frappe ; rien sous 3 caractères ; « Utiliser » sélectionne sans enregistrer ;
+  panne signalée ; réponse périmée ignorée ; changement de type et réinitialisation ;
+- **précontrôle d'import (L2)** : suivi de la tâche jusqu'au rapport ; échec du worker
+  avec motif ; anomalies page par page ; brouillons puis validation après
+  `confirm` ; sans droit de validation ; annulation ; fichier de plus de 10 Mo.
+Mesure locale (avant intégration de #587) : instructions 45,83 %, branches 34,53 %,
+fonctions 41,74 %, lignes 46,58 %. Plancher relevé à 46/45/41/34. Aucun code
+applicatif modifié.
+
 ## 2026-12-27 — Trésorerie : pagination des mouvements, relevés et lignes réellement transmise
 
 Défaut relevé en écrivant les tests de `lib/dal.ts`, présent depuis la phase 3B.
@@ -23,6 +41,7 @@ Correction :
 - la liste vide est décidée par le total, et non par la page.
 Tests : 17 nouveaux, dont 3 qui échouent sur l'ancien code. tsc et eslint propres.
 Aucun changement d'API.
+
 ## 2026-12-27 — Couverture web, 3e lot : dossiers, facturation, bons de commande, assistant d'import, lectures
 
 Branche `final99/q-couverture-web-3`, depuis main 316f9ad. Même harnais. 139 tests
