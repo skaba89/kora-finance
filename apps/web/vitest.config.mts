@@ -19,11 +19,11 @@ export default defineConfig({
       exclude: ["src/**/*.test.{ts,tsx}", "src/test/**", "src/lib/api/schema.ts", "src/**/*.d.ts"],
       reporter: ["text-summary", "json-summary"],
       reportsDirectory: "./coverage",
-      // Seuil de NON-RÉGRESSION, fixé juste sous la mesure du 18 décembre 2026
-      // (lignes 21,80 %, instructions 22,04 %, fonctions 23,85 %, branches 18,76 %).
+      // Seuil de NON-RÉGRESSION, fixé juste sous la mesure du 27 décembre 2026
+      // (lignes 31,80 %, instructions 31,41 %, fonctions 29,56 %, branches 24,74 %).
       // Il interdit la baisse ; il ne qualifie pas la couverture de suffisante.
       // À relever à chaque gain mesuré, jamais à abaisser pour faire passer la CI.
-      thresholds: { lines: 21, statements: 22, functions: 23, branches: 18 },
+      thresholds: { lines: 31, statements: 31, functions: 29, branches: 24 },
     },
   },
 });
