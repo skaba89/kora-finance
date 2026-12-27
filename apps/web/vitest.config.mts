@@ -20,10 +20,10 @@ export default defineConfig({
       reporter: ["text-summary", "json-summary"],
       reportsDirectory: "./coverage",
       // Seuil de NON-RÉGRESSION, fixé juste sous la mesure du 27 décembre 2026
-      // (lignes 39,33 %, instructions 38,63 %, fonctions 33,64 %, branches 29,75 %).
+      // (lignes 43,36 %, instructions 42,6 %, fonctions 38,59 %, branches 32,08 %).
       // Il interdit la baisse ; il ne qualifie pas la couverture de suffisante.
       // À relever à chaque gain mesuré, jamais à abaisser pour faire passer la CI.
-      thresholds: { lines: 39, statements: 38, functions: 33, branches: 29 },
+      thresholds: { lines: 43, statements: 42, functions: 38, branches: 32 },
     },
   },
 });
