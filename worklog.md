@@ -3,6 +3,24 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-27 — Couverture web : tests des Server Actions (ventes, achats, trésorerie, écritures, agents)
+
+Branche `final99/q-couverture-web`. Harnais `apps/web/src/test/server-actions.ts` :
+le VRAI client API (`api()`, openapi-fetch, `failure()`) tourne contre un `fetch`
+simulé ; seuls les cookies (`next/headers`), `refresh` (`next/cache`) et, pour les
+écritures, `redirect` sont simulés. Chaque test vérifie la requête réellement émise
+(méthode, chemin, corps JSON) : montants transmis en chaînes de chiffres, saisie
+invalide refusée **sans aucun appel**, erreur de l'API rendue telle quelle,
+erreur de validation FastAPI listée. 116 tests ajoutés (`lib/actions/{sales,
+purchases,treasury,ledger,ai-agents}.test.ts`), 462 au total.
+Mesure locale : instructions 23,81 → 31,41 %, branches 20,39 → 24,74 %,
+fonctions 25,58 → 29,56 %, lignes 23,64 → 31,80 %. Plancher de non-régression
+relevé à 31/31/29/24 (lignes/instructions/fonctions/branches), juste sous la mesure.
+Contrôle par mutation : un montant de règlement envoyé en nombre au lieu d'une
+chaîne fait échouer le test correspondant. Aucun code applicatif modifié.
+Reste non couvert : `lib/offline/store.ts`, `components/offline/*`, `lib/dal.ts`,
+`proxy.ts`, actions d'analytique, de paie, d'imports et d'authentification.
+
 ## 2026-12-27 — P10 : score recalculé sur preuves, 83/100 (CAP 99 agentique)
 
 - `docs/audits/final99/cap99-agentic/14_MATRICE_MATURITE_CAP99.md`. Référence : `main`
