@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { updateAiAutomationAction } from "@/lib/actions/ai-automation";
 import { askAiQuestionAction } from "@/lib/actions/ai-questions";
 import type { components } from "@/lib/api/schema";
-import { can, getAiAutomation, getAiQuestions, getCompany, getModuleCapabilities } from "@/lib/dal";
+import { can, getAiAutomation, getAiEngine, getAiQuestions, getCompany, getModuleCapabilities } from "@/lib/dal";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { getDictionary } from "@/lib/i18n/server";
@@ -37,7 +37,9 @@ export default async function AiQuestionsPage({ params }: PageProps<"/[lang]/dos
       </>
     );
   }
-  const [history, automation] = await Promise.all([getAiQuestions(companyId), getAiAutomation(companyId)]);
+  const [history, automation, engine] = await Promise.all([
+    getAiQuestions(companyId), getAiAutomation(companyId), getAiEngine(),
+  ]);
   const au = t.aiAutomation;
   const editable = can(company, "company:update");
   const triggers = [
@@ -103,7 +105,7 @@ export default async function AiQuestionsPage({ params }: PageProps<"/[lang]/dos
     <>
       <PageHeader title={q.title} subtitle={q.subtitle} />
       <p className="mb-4 rounded-lg border bg-info/5 p-3 text-info text-sm">
-        {q.notice} {q.expert}
+        {interpolate(q.notice, { engine: t.aiEngine[engine] })} {q.expert}
       </p>
       <section aria-labelledby="automatismes-titre" className="mb-6 flex max-w-2xl flex-col gap-3 rounded-xl border bg-card p-4 sm:p-6">
         <h2 id="automatismes-titre" className="font-medium">

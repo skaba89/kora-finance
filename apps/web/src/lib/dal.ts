@@ -16,6 +16,11 @@ export const getCurrentUser = cache(async () => read((await api()).GET("/api/v1/
 
 export const getCompanies = cache(async () => read((await api()).GET("/api/v1/companies")));
 
+/** Moteur IA réellement utilisé (Claude ou passerelle DSIG), nommé avant tout envoi. */
+export const getAiEngine = cache(
+  async () => (await read((await api()).GET("/api/v1/ai/engine"))).engine,
+);
+
 /** Cabinets accessibles à l'utilisateur (rôle appliqué par l'API). */
 export const getFirms = cache(async () => read((await api()).GET("/api/v1/firms")));
 

@@ -27,6 +27,14 @@ Le contrôle CI ne voyait rien : il ne vérifiait que les variables non comment�
 - **`docs/DEPLOIEMENT.md` §6 ter** : procédure d'activation de l'IA, avec réglages,
   prérequis, réseau (tunnel 127.0.0.1 injoignable, https exigé), module par dossier et
   points juridiques. La docstring de `ai/agents/__init__.py` est corrigée.
+- **Mention du moteur réel** : `GET /api/v1/ai/engine` renvoie le seul nom du moteur
+  (`claude`, `dsig` ou `disabled`), sans clé, URL ni donnée de dossier. Les écrans
+  Trésorerie, Questions IA, Revue et Proposition d'écriture nomment désormais le
+  destinataire réel des données, avec « {engine} » dans les textes au lieu de
+  « Claude (Anthropic) » figé, qui était faux en mode dsig. Une proposition déjà
+  rédigée nomme le moteur qui l'a produite, d'après le modèle enregistré. Tests :
+  `tests/test_ai_moteur_annonce.py` (6 cas), `lib/ai-engine.test.ts` (2) et la lecture
+  dans `dal.test.ts`. Vitest complet : 793 tests, instructions 48,7 %.
 - **Non fait, sur décision** : aucune activation et aucun changement réseau. Sans
   point d'accès TLS vers la passerelle joignable depuis les conteneurs, 7A reste
   impossible en production.

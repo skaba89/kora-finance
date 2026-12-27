@@ -4,6 +4,26 @@
  */
 
 export interface paths {
+    "/api/v1/ai/engine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Engine
+         * @description Réservé aux personnes connectées ; ne révèle ni clé, ni URL, ni réglage de dossier.
+         */
+        get: operations["ai_engine_api_v1_ai_engine_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/email/verification": {
         parameters: {
             query?: never;
@@ -5948,6 +5968,15 @@ export interface components {
              * @description Montant entier en unités mineures, sous forme de chaîne
              */
             grand_total_ttc: string;
+        };
+        /** AiEngineOut */
+        AiEngineOut: {
+            /**
+             * Engine
+             * @description Moteur des propositions IA ; disabled = aucune génération possible
+             * @enum {string}
+             */
+            engine: "claude" | "dsig" | "disabled";
         };
         /** AllocableLineOut */
         AllocableLineOut: {
@@ -14912,6 +14941,53 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    ai_engine_api_v1_ai_engine_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiEngineOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     resend_verification_api_v1_auth_email_verification_post: {
         parameters: {
             query?: never;

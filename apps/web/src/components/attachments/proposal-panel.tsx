@@ -3,8 +3,11 @@ import { InlineAction } from "@/components/forms/inline-action";
 import { applyAiProposalAction, requestAiProposalAction } from "@/lib/actions/attachments";
 import { amountInputValue } from "@/lib/amounts";
 import { api } from "@/lib/api/server";
-import { getCompany, getGuidedOptions, getModuleCapabilities } from "@/lib/dal";
+import { engineOfModel } from "@/lib/ai-engine";
+import { getAiEngine, getCompany, getGuidedOptions, getModuleCapabilities } from "@/lib/dal";
 import { currencyDecimals, formatMoney } from "@/lib/format";
+import { en } from "@/lib/i18n/en";
+import { fr } from "@/lib/i18n/fr";
 
 import { ReadingAutoRefresh } from "./reading-auto-refresh";
 
@@ -27,12 +30,17 @@ export async function ProposalPanel({ companyId, attachmentId, canWrite, posted,
   const capabilities = await getModuleCapabilities(companyId);
   if (!capabilities.some((c) => c.module === "ai" && c.configured_status === "enabled")) return null;
 
-  const [{ data, response }, company] = await Promise.all([
+  const [{ data, response }, company, engine] = await Promise.all([
     (await api()).GET("/api/v1/companies/{company_id}/attachments/{attachment_id}/ai-proposal", {
       params: { path: { company_id: companyId, attachment_id: attachmentId } },
     }),
     getCompany(companyId),
+    getAiEngine(),
   ]);
+  const engineNames = english ? en.aiEngine : fr.aiEngine;
+  // Une proposition déjà rédigée nomme le moteur qui l'a produite, pas le moteur actuel.
+  const currentName = engineNames[engine];
+  const authorName = engineNames[engineOfModel(data?.model) ?? engine];
   if (!response.ok && response.status !== 404) {
     return <p className="text-muted-foreground text-xs">{tr("Proposition indisponible.", "Proposal unavailable.")}</p>;
   }
@@ -50,8 +58,8 @@ export async function ProposalPanel({ companyId, attachmentId, canWrite, posted,
       <p className="font-medium">{tr("Proposition d'écriture (assistant IA)", "Entry proposal (AI assistant)")}</p>
       <p className="text-muted-foreground text-xs">
         {tr(
-          "Rédigée par Claude (Anthropic) à partir du seul texte reconnu. À relire : rien n'est enregistré sans votre confirmation.",
-          "Drafted by Claude (Anthropic) from the recognized text only. Review it: nothing is saved without your confirmation.",
+          `Rédigée par l'assistant IA (${authorName}) à partir du seul texte reconnu. À relire : rien n'est enregistré sans votre confirmation.`,
+          `Drafted by the AI assistant (${authorName}) from the recognized text only. Review it: nothing is saved without your confirmation.`,
         )}
       </p>
       {data?.status === "pending" && (
@@ -173,8 +181,8 @@ export async function ProposalPanel({ companyId, attachmentId, canWrite, posted,
           label={data?.status === "failed" ? tr("Réessayer la proposition", "Retry proposal") : tr("Proposer l'écriture (IA)", "Propose the entry (AI)")}
           pendingLabel={tr("Demande en cours…", "Requesting…")}
           confirm={tr(
-            "Envoyer le texte reconnu de cette pièce à l'assistant IA (Claude, Anthropic) ? L'image n'est pas transmise.",
-            "Send this document's recognized text to the AI assistant (Claude, Anthropic)? The image is not sent.",
+            `Envoyer le texte reconnu de cette pièce à l'assistant IA (${currentName}) ? L'image n'est pas transmise.`,
+            `Send this document's recognized text to the AI assistant (${currentName})? The image is not sent.`,
           )}
           showSuccess
         />

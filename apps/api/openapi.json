@@ -801,6 +801,25 @@
         "title": "AgingOut",
         "type": "object"
       },
+      "AiEngineOut": {
+        "properties": {
+          "engine": {
+            "description": "Moteur des propositions IA ; disabled = aucune génération possible",
+            "enum": [
+              "claude",
+              "dsig",
+              "disabled"
+            ],
+            "title": "Engine",
+            "type": "string"
+          }
+        },
+        "required": [
+          "engine"
+        ],
+        "title": "AiEngineOut",
+        "type": "object"
+      },
       "AllocableLineOut": {
         "properties": {
           "account_label": {
@@ -22497,6 +22516,63 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/ai/engine": {
+      "get": {
+        "description": "Réservé aux personnes connectées ; ne révèle ni clé, ni URL, ni réglage de dossier.",
+        "operationId": "ai_engine_api_v1_ai_engine_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiEngineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ai Engine",
+        "tags": [
+          "assistant IA"
+        ]
+      }
+    },
     "/api/v1/auth/email/verification": {
       "post": {
         "description": "Renvoie l'email de vérification (sans effet si l'adresse est déjà confirmée).",

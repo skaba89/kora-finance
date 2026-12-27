@@ -30,6 +30,11 @@ export const en: typeof fr = {
     close: "Dismiss",
     skipToContent: "Skip to main content",
   },
+  aiEngine: {
+    claude: "Claude, Anthropic",
+    dsig: "local model of the DSIG gateway",
+    disabled: "service off",
+  },
   theme: { label: "Display theme", system: "System", light: "Light", dark: "Dark" },
   table: {
     pageSize: "Page size",
@@ -843,10 +848,10 @@ export const en: typeof fr = {
   treasury: {
     ai: {
       title: "AI assistant categorization",
-      notice: "Claude (Anthropic) proposes a counterpart for each pending line from its label, direction and amount. Nothing is saved without your click.",
+      notice: "The AI assistant ({engine}) proposes a counterpart for each pending line from its label, direction and amount. Nothing is saved without your click.",
       request: "Categorize lines (AI)",
       retry: "Retry categorization",
-      confirmRequest: "Send this statement's pending lines (labels, dates, amounts) to the AI assistant (Claude, Anthropic)?",
+      confirmRequest: "Send this statement's pending lines (labels, dates, amounts) to the AI assistant ({engine})?",
       pending: "Categorization in progress… the result will appear automatically.",
       failed: "Categorization failed ({code}).",
       unavailable: "The AI assistant is unavailable.",
@@ -1800,7 +1805,7 @@ export const en: typeof fr = {
     title: "AI questions",
     subtitle: "Ask about the company's figures in plain language.",
     notice:
-      "The AI assistant (Claude, Anthropic) receives your question, the fiscal year dates and the chart of accounts — never an amount. It picks an indicator; Kora computes the answer from posted entries.",
+      "The AI assistant ({engine}) receives your question, the fiscal year dates and the chart of accounts — never an amount. It picks an indicator; Kora computes the answer from posted entries.",
     expert: "Account groupings match the dashboard; to be validated by a Guinean chartered accountant.",
     label: "Your question",
     placeholder: "E.g. What is my revenue since March 1st?",
@@ -2147,7 +2152,7 @@ export const en: typeof fr = {
   aiReview: {
     title: "AI assistant commentary",
     notice:
-      "The AI assistant (Claude, Anthropic) only receives the list of findings (rule, severity, count): no entry, no name, no amount. It ranks the points and suggests how to check them, without figures; nothing is corrected automatically.",
+      "The AI assistant ({engine}) only receives the list of findings (rule, severity, count): no entry, no name, no amount. It ranks the points and suggests how to check them, without figures; nothing is corrected automatically.",
     expert: "Leads to check, to be confirmed with a Guinean chartered accountant.",
     request: "Request a commentary",
     again: "Request a new commentary",

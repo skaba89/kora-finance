@@ -13,6 +13,7 @@ import { runIntegrityCheckAction } from "@/lib/actions/integrity";
 import type { components } from "@/lib/api/schema";
 import {
   can,
+  getAiEngine,
   getCompany,
   getCompanyIntegrity,
   getCompanyReview,
@@ -90,7 +91,9 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/[
     getCompanyIntegrity(companyId, year.id),
     getIntegrityRuns(companyId, year.id),
   ]);
-  const commentary = aiEnabled && result.findings.length > 0 ? await getReviewCommentary(companyId, periodQuery) : null;
+  const [commentary, engine] = aiEnabled && result.findings.length > 0
+    ? await Promise.all([getReviewCommentary(companyId, periodQuery), getAiEngine()])
+    : [null, "disabled" as const];
   const commentaryBlock = () => {
     if (!aiEnabled || result.findings.length === 0) return null;
     const busy = commentary?.status === "pending";
@@ -100,7 +103,7 @@ export default async function ReviewPage({ params, searchParams }: PageProps<"/[
           {a.title}
         </h2>
         <p className="text-muted-foreground text-sm">
-          {a.notice} {a.expert}
+          {interpolate(a.notice, { engine: t.aiEngine[engine] })} {a.expert}
         </p>
         {busy ? (
           <>
