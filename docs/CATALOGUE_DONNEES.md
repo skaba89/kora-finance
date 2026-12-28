@@ -2,7 +2,7 @@
 
 > Fichier généré depuis les modèles SQLAlchemy (`apps/api/src/kora/db/catalogue.py`, `make data-catalogue`). Ne pas modifier à la main.
 
-102 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
+103 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
 
 ## Vue d'ensemble
 
@@ -78,6 +78,7 @@
 | [`lettering_lines`](#lettering_lines) | ledger | Dossier (RLS) | Ligne d'écriture rattachée à un lettrage ; les lignes validées restent immuables. |
 | [`letterings`](#letterings) | ledger | Dossier (RLS) | Lettrage : rapprochement de lignes validées d'un compte de tiers dont la somme (débits - crédits) est nulle (ex. facture et règlement). Les lignes restent immuables ; le lettrage est stocké à part et peut être défait. |
 | [`commercial_license_periods`](#commercial_license_periods) | licenses | Dossier (RLS) | Période de licence commerciale d'un dossier : offre versionnée, bornes de dates et suspension éventuelle. |
+| [`license_expiry_notices`](#license_expiry_notices) | licenses | Dossier (RLS) | Alerte d'expiration déjà envoyée pour une période (D2-a) : une seule par palier. |
 | [`tenant_module_overrides`](#tenant_module_overrides) | modules | Dossier (RLS) | Choix administratif d'activation d'un module pour un dossier, versionné et audité. |
 | [`commercial_offer_versions`](#commercial_offer_versions) | offers | Plateforme | Version d'une offre commerciale : modules inclus et plafonds de dossiers actifs et de collaborateurs. |
 | [`fiscal_years`](#fiscal_years) | organization | Dossier (RLS) | Exercice comptable du dossier : bornes, statut (ouvert, clôturé), verrouillage de période et auteur de la clôture. |
@@ -1314,6 +1315,18 @@ Modèle `CommercialLicensePeriod` — Dossier (RLS). Période de licence commerc
 | `starts_on` | DATE | non |  |
 | `ends_on` | DATE | non |  |
 | `suspended` | BOOLEAN | non |  |
+
+### <a id="license_expiry_notices"></a>`license_expiry_notices`
+
+Modèle `LicenseExpiryNotice` — Dossier (RLS). Alerte d'expiration déjà envoyée pour une période (D2-a) : une seule par palier.
+
+| Colonne | Type | Nul | Référence |
+|---|---|:-:|---|
+| `id` | UUID | non |  |
+| `tenant_id` | UUID | non | `companies.id` |
+| `license_id` | UUID | non | `commercial_license_periods.id` |
+| `threshold_days` | INTEGER | non |  |
+| `sent_on` | DATE | non |  |
 
 ## Domaine `modules`
 

@@ -3,6 +3,21 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-28 — D2-a : alertes d'expiration de licence
+
+Branche `final99/d2-alertes-expiration`, plan validé par l'utilisateur. Migration 0076
+`license_expiry_notices` (RLS forcée, une alerte par palier), service
+`tenancy/license_expiry.py`, tâches `scan_license_expiry` / `check_license_expiry` (outbox
+dans la même transaction que l'alerte et l'audit), passage quotidien du planificateur à
+partir de 06 h UTC, gabarits `license_expiry_owner` (FR/EN) et `license_expiry_internal`.
+Tests : paliers (paramétré), idempotence et expiration de bout en bout par le worker, suite
+programmée, isolation RLS, sans adresse commerciale, planificateur une fois par jour.
+Détail : `docs/MODULARITE.md` § D2-a. Reste D2-b (bandeau et vue DSIG).
+
+Même session, hors dépôt : passerelle DSIG de Contabo mise à jour en d70ca47 avec la sortie
+structurée et qwen3:8b (script lancé en root par l'utilisateur), démo Kora sur 42b469a
+branchée en `dsig` : les 5 tâches IA répondent (59 à 141 s). Production non touchée.
+
 ## 2026-12-27 — Contrôles IA renforcés après la qualification des modèles DSIG
 
 Branche `final99/ia-dsig-controles`. Qualification sur Contabo (12 cas fictifs construits avec

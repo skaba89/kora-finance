@@ -195,6 +195,30 @@ imposée. Les deux routes sont réservées à un administrateur plateforme actif
 2FA si `KORA_PLATFORM_ADMIN_REQUIRE_MFA` est vrai. Preuves :
 `tests/test_c03_offres_licences_http.py`.
 
+## D2-a — alertes d'expiration de licence (2026-12-28)
+
+Plan validé par l'utilisateur le 27-12 (`kora-d2-alertes-expiration`). Aucune fonction
+`SECURITY DEFINER`, aucun contournement de la RLS : même modèle que les relances
+automatiques.
+
+- **Balayage quotidien** (`scan_license_expiry`), enfilé par le planificateur une fois par
+  jour à partir de 06 h UTC (heure de Conakry). Les dossiers actifs sont lus dans
+  `companies` (hors RLS), puis une tâche `check_license_expiry` par dossier lie son tenant.
+- **Paliers** : 30, 7 et 1 jour(s) avant la fin (le plus petit palier qui couvre les jours
+  restants : un balayage manqué ne fait pas sauter l'alerte), puis 0 = expirée, pendant
+  7 jours au plus (le premier balayage ne réveille pas des licences expirées depuis des mois).
+- **Une seule alerte par palier et par période** : table `license_expiry_notices` (migration
+  0076, RLS forcée, unicité `(license_id, threshold_days)`), écrite dans la même transaction
+  que l'audit `commercial.license_expiry_notified` et l'outbox des emails.
+- **Pas d'alerte** pour une période suspendue, ni quand une période suivante commence le jour
+  même de la fin (suite déjà programmée).
+- **Destinataires** : dirigeants actifs du dossier (gabarit FR/EN) et, si `KORA_SALES_EMAIL`
+  est renseigné, copie interne à DSIG (identifiant du dossier, offre).
+- **Aucun prix, aucun montant, aucun effet sur les droits** : une licence expirée ne coupe
+  toujours rien (décision D2), le message le rappelle.
+
+Reste (D2-b) : bandeau dans l'application et colonne « fin » + filtre sur l'écran Licences.
+
 ## V09c — livraison du module Immobilisations (2026-12-07)
 
 `assets` passe à `released=True` avec `default_enabled=False` (décision explicite,
