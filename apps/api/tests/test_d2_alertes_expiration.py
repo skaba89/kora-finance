@@ -392,3 +392,112 @@ def test_situation_expiree_affiche_le_bandeau(
     assert body["status"] == "expired"
     assert body["days_left"] == -2
     assert body["banner"] is True
+
+
+# --- D2-c : échéances dans la console DSIG ---------------------------------------------
+
+
+def _overview(
+    client: TestClient, headers: dict[str, str], *, expiring: bool
+) -> dict[str, dict[str, Any]]:
+    """Toutes les pages de la vue, indexées par dossier (la base de test est partagée)."""
+    items: dict[str, dict[str, Any]] = {}
+    offset = 0
+    while True:
+        response = client.get(
+            "/api/v1/platform/license-overview",
+            headers=headers,
+            params={"expiring": expiring, "limit": 200, "offset": offset},
+        )
+        assert response.status_code == 200, response.text
+        body = response.json()
+        items.update({item["id"]: item for item in body["items"]})
+        offset += 200
+        if offset >= body["total"]:
+            return items
+
+
+def test_console_echeances_et_filtre_expire_bientot(
+    client: TestClient,
+    db: Session,
+    owner_engine: Engine,
+    *,
+    make_user: MakeUser,
+    make_company: MakeCompany,
+) -> None:
+    headers = _admin_headers(client, db, make_user)
+    code = _offer(client, headers)
+    today = utcnow().date()
+
+    soon, far, renewed, none = make_company(), make_company(), make_company(), make_company()
+    _license(client, headers, soon, code, starts_on=today, ends_on=today + timedelta(days=10))
+    _license(
+        client,
+        headers,
+        far,
+        code,
+        starts_on=today,
+        ends_on=today + timedelta(days=200),
+        kind="paid",
+    )
+    end = today + timedelta(days=5)
+    _license(client, headers, renewed, code, starts_on=today, ends_on=end, kind="paid")
+    _license(
+        client,
+        headers,
+        renewed,
+        code,
+        starts_on=end,
+        ends_on=end + timedelta(days=365),
+        kind="paid",
+    )
+    expired = make_company()
+    with owner_engine.begin() as connection:
+        connection.execute(
+            text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(expired.id)}
+        )
+        connection.execute(
+            text(
+                "INSERT INTO commercial_license_periods "
+                "(id, tenant_id, offer_code, offer_version, kind, starts_on, ends_on) "
+                "VALUES (:id, :tenant, :code, 1, 'paid', :start, :end)"
+            ),
+            {
+                "id": uuid.uuid4(),
+                "tenant": expired.id,
+                "code": code,
+                "start": today - timedelta(days=60),
+                "end": today - timedelta(days=3),
+            },
+        )
+
+    every = _overview(client, headers, expiring=False)
+    assert every[str(soon.id)] == {
+        "id": str(soon.id),
+        "legal_name": every[str(soon.id)]["legal_name"],
+        "status": "trial",
+        "kind": "trial",
+        "last_day": (today + timedelta(days=9)).isoformat(),
+        "days_left": 10,
+        "expiring": True,
+    }
+    assert every[str(far.id)]["expiring"] is False
+    assert every[str(renewed.id)]["expiring"] is False
+    assert every[str(none.id)]["status"] == "none"
+
+    expiring = _overview(client, headers, expiring=True)
+    assert str(soon.id) in expiring
+    assert expiring[str(expired.id)]["status"] == "expired"
+    assert expiring[str(expired.id)]["days_left"] == -3
+    for absent in (far, renewed, none):
+        assert str(absent.id) not in expiring
+
+
+def test_console_echeances_reservee_a_la_plateforme(
+    client: TestClient, *, make_company: MakeCompany
+) -> None:
+    company = make_company()
+    assert client.get("/api/v1/platform/license-overview").status_code == 401
+    response = client.get("/api/v1/platform/license-overview", headers=company.headers)
+    assert response.status_code == 403
+    assert str(company.id) not in response.text

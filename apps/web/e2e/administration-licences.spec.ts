@@ -127,7 +127,9 @@ async function openActivationWithTrial(page: Page): Promise<void> {
   const links = page.getByRole("link", { name: new RegExp(`^${ACTIVATION} \\d+$`) });
   let names: string[] = [];
   const rendu = await waitForState(async () => {
-    names = await links.allTextContents();
+    // Nom accessible (raison sociale) : le texte du lien contient aussi l'échéance (D2-c).
+    names = await links.evaluateAll((elements) =>
+      elements.map((element) => element.getAttribute("aria-label") ?? ""));
     return names.length > 0;
   }, 8_000);
   if (!rendu) {
@@ -307,6 +309,13 @@ test("C03 : publication d'une offre puis première attribution d'un essai", asyn
   await page.getByRole("button", { name: "Attribuer", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: RENEWAL_409 })).toBeVisible();
   await expect(page.getByText("Périodes affichées : 1 / 1")).toBeVisible();
+
+  // D2-c : l'essai de 30 jours figure sous « Expire bientôt », avec sa date de fin.
+  await page.getByRole("link", { name: "Expire bientôt (30 jours)" }).click();
+  const listed = page.getByRole("link", { name: company, exact: true });
+  await expect(listed).toBeVisible();
+  await expect(listed).toContainText("Fin :");
+  await expect(listed).toContainText("Expire bientôt");
 
   // D2-b : le dossier affiche l'échéance de l'essai, masquable pour la journée.
   await page.goto(`/dossiers/${companyId}`);

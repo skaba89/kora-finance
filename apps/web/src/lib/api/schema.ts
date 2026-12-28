@@ -5435,6 +5435,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/license-overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Platform License Overview
+         * @description D2-c : fin de licence de chaque dossier (console DSIG), sans prix.
+         */
+        get: operations["platform_license_overview_api_v1_platform_license_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/module-clients": {
         parameters: {
             query?: never;
@@ -10336,6 +10356,37 @@ export interface components {
          * @enum {string}
          */
         LicenseKind: "trial" | "paid";
+        /** LicenseOverviewItem */
+        LicenseOverviewItem: {
+            /** Days Left */
+            days_left: number | null;
+            /** Expiring */
+            expiring: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string | null;
+            /** Last Day */
+            last_day: string | null;
+            /** Legal Name */
+            legal_name: string;
+            /** Status */
+            status: string;
+        };
+        /** LicenseOverviewPage */
+        LicenseOverviewPage: {
+            /** Items */
+            items: components["schemas"]["LicenseOverviewItem"][];
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
         /** LicensePeriodOut */
         LicensePeriodOut: {
             /**
@@ -37446,6 +37497,69 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    platform_license_overview_api_v1_platform_license_overview_get: {
+        parameters: {
+            query?: {
+                /** @description Taille de page */
+                limit?: number;
+                /** @description Décalage */
+                offset?: number;
+                /** @description Seulement les licences qui expirent bientôt. */
+                expiring?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenseOverviewPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

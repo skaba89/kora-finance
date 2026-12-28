@@ -3,6 +3,14 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-28 — D2-c : échéances dans la console DSIG
+
+Branche `final99/d2c-licences-echeances`. Route `GET /platform/license-overview`
+(`tenancy/license_overview.py`, filtre `expiring`, tenant lié dossier par dossier),
+écran Licences avec date de fin, badge et filtre « Expire bientôt (30 jours) ». Tests API
+(statuts, filtre, suite programmée, expirée, accès refusé hors plateforme) et E2E C03.
+Le plan D2 (alertes, bandeau, vue DSIG) est terminé ; rien n'est déployé.
+
 ## 2026-12-28 — D2-b : bandeau d'échéance de licence
 
 Branche `final99/d2b-bandeau-licence` (sur D2-a). Route `GET /companies/{id}/license-standing`

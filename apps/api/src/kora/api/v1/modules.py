@@ -26,6 +26,7 @@ from kora.tenancy.dossier_quota import read_commercial_quota_usage
 from kora.tenancy.license_activation import activate_license
 from kora.tenancy.license_creation import create_license
 from kora.tenancy.license_expiry import standing
+from kora.tenancy.license_overview import LicenseOverviewPage, license_overview
 from kora.tenancy.license_query import list_license_periods
 from kora.tenancy.license_renewal_assignment import renew_license
 from kora.tenancy.license_suspension import (
@@ -373,6 +374,22 @@ def platform_module_clients(
     user: CurrentUser, db: DbSession, limit: Limit = 50, offset: Offset = 0
 ) -> ModuleClientPage:
     return list_module_clients(db, user.id, limit=limit, offset=offset)
+
+
+@router.get("/platform/license-overview", responses=TENANT_ERRORS)
+def platform_license_overview(
+    user: CurrentUser,
+    db: DbSession,
+    limit: Limit = 50,
+    offset: Offset = 0,
+    expiring: Annotated[
+        bool, Query(description="Seulement les licences qui expirent bientôt.")
+    ] = False,
+) -> LicenseOverviewPage:
+    """D2-c : fin de licence de chaque dossier (console DSIG), sans prix."""
+    return license_overview(
+        db, user.id, today=utcnow().date(), expiring_only=expiring, limit=limit, offset=offset
+    )
 
 
 @router.get("/platform/module-clients/{client_id}/modules", responses=TENANT_ERRORS)
