@@ -13,7 +13,7 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import func, select
+from sqlalchemy import Engine, func, select, text
 from sqlalchemy.orm import Session
 
 from kora.core.config import get_settings
@@ -257,3 +257,138 @@ def test_sans_adresse_commerciale_seuls_les_dirigeants(
     sent: list[Any] = _run(mailbox, company, today)
     assert [m.to for m in sent] == [company.owner.email]
     assert "abonnement" in sent[0].text
+
+
+# --- D2-b : situation de licence montrée dans l'application --------------------------
+
+
+def _standing(client: TestClient, company: CompanyFixture) -> dict[str, Any]:
+    response = client.get(
+        f"/api/v1/companies/{company.id}/license-standing", headers=company.headers
+    )
+    assert response.status_code == 200, response.text
+    body: dict[str, Any] = response.json()
+    return body
+
+
+def test_situation_bandeau_selon_la_licence(
+    client: TestClient, db: Session, *, make_user: MakeUser, make_company: MakeCompany
+) -> None:
+    headers = _admin_headers(client, db, make_user)
+    code = _offer(client, headers)
+    today = utcnow().date()
+
+    unlicensed = make_company()
+    assert _standing(client, unlicensed) == {
+        "status": "none",
+        "kind": None,
+        "last_day": None,
+        "days_left": None,
+        "banner": False,
+    }
+
+    trial = make_company()
+    _license(client, headers, trial, code, starts_on=today, ends_on=today + timedelta(days=14))
+    assert _standing(client, trial) == {
+        "status": "trial",
+        "kind": "trial",
+        "last_day": (today + timedelta(days=13)).isoformat(),
+        "days_left": 14,
+        "banner": True,
+    }
+
+    long_paid = make_company()
+    _license(
+        client,
+        headers,
+        long_paid,
+        code,
+        starts_on=today,
+        ends_on=today + timedelta(days=365),
+        kind="paid",
+    )
+    assert _standing(client, long_paid)["banner"] is False
+
+    ending = make_company()
+    _license(
+        client,
+        headers,
+        ending,
+        code,
+        starts_on=today,
+        ends_on=today + timedelta(days=30),
+        kind="paid",
+    )
+    assert _standing(client, ending)["banner"] is True
+
+    renewed = make_company()
+    end = today + timedelta(days=5)
+    _license(client, headers, renewed, code, starts_on=today, ends_on=end, kind="paid")
+    _license(
+        client,
+        headers,
+        renewed,
+        code,
+        starts_on=end,
+        ends_on=end + timedelta(days=365),
+        kind="paid",
+    )
+    assert _standing(client, renewed) == {
+        "status": "active",
+        "kind": "paid",
+        "last_day": (end - timedelta(days=1)).isoformat(),
+        "days_left": 5,
+        "banner": False,
+    }
+
+    scheduled = make_company()
+    _license(
+        client,
+        headers,
+        scheduled,
+        code,
+        starts_on=today + timedelta(days=3),
+        ends_on=today + timedelta(days=60),
+        kind="paid",
+    )
+    assert _standing(client, scheduled)["status"] == "scheduled"
+    assert _standing(client, scheduled)["banner"] is False
+
+
+def test_situation_expiree_affiche_le_bandeau(
+    client: TestClient,
+    db: Session,
+    owner_engine: Engine,
+    *,
+    make_user: MakeUser,
+    make_company: MakeCompany,
+) -> None:
+    """Une période passée ne peut pas être créée par l'API (pas de rétroactivité) :
+    elle est insérée avec le rôle propriétaire, comme une licence arrivée à échéance."""
+    headers = _admin_headers(client, db, make_user)
+    code = _offer(client, headers)
+    company = make_company()
+    today = utcnow().date()
+    with owner_engine.begin() as connection:
+        # La RLS est forcée pour le propriétaire aussi : le tenant est lié à la transaction.
+        connection.execute(
+            text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(company.id)}
+        )
+        connection.execute(
+            text(
+                "INSERT INTO commercial_license_periods "
+                "(id, tenant_id, offer_code, offer_version, kind, starts_on, ends_on) "
+                "VALUES (:id, :tenant, :code, 1, 'paid', :start, :end)"
+            ),
+            {
+                "id": uuid.uuid4(),
+                "tenant": company.id,
+                "code": code,
+                "start": today - timedelta(days=40),
+                "end": today - timedelta(days=2),
+            },
+        )
+    body = _standing(client, company)
+    assert body["status"] == "expired"
+    assert body["days_left"] == -2
+    assert body["banner"] is True

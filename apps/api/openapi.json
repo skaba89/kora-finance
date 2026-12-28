@@ -11097,6 +11097,77 @@
         "title": "LicenseRenewalOut",
         "type": "object"
       },
+      "LicenseStandingOut": {
+        "description": "D2-b : situation de licence du dossier pour le bandeau de l'application. Aucun prix ;\naucune incidence sur les droits (une licence expirée ne coupe rien).",
+        "properties": {
+          "banner": {
+            "description": "Le bandeau doit être affiché.",
+            "title": "Banner",
+            "type": "boolean"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Jours avant la fin ; 0 ou moins si expirée.",
+            "title": "Days Left"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "trial",
+                  "paid"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "last_day": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Dernier jour couvert (inclus).",
+            "title": "Last Day"
+          },
+          "status": {
+            "enum": [
+              "none",
+              "scheduled",
+              "trial",
+              "active",
+              "suspended",
+              "expired"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "kind",
+          "last_day",
+          "days_left",
+          "banner"
+        ],
+        "title": "LicenseStandingOut",
+        "type": "object"
+      },
       "LicenseSuspensionIn": {
         "additionalProperties": false,
         "properties": {
@@ -41028,6 +41099,86 @@
         "summary": "Delete Lettering",
         "tags": [
           "lettrage"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/license-standing": {
+      "get": {
+        "operationId": "company_license_standing_api_v1_companies__company_id__license_standing_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseStandingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Company License Standing",
+        "tags": [
+          "modules"
         ]
       }
     },

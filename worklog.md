@@ -3,6 +3,15 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-28 — D2-b : bandeau d'échéance de licence
+
+Branche `final99/d2b-bandeau-licence` (sur D2-a). Route `GET /companies/{id}/license-standing`
+(`tenancy/license_expiry.standing`, décision du bandeau côté serveur, sans prix), bandeau
+masquable pour la journée dans le layout du dossier (`components/licenses/license-banner.tsx`,
+`lib/license-banner.ts`), textes FR/EN. Tests : API (sans licence, essai, payant long, fin à
+30 jours, suite programmée, à venir, expirée), vitest (message, masquage par dossier), E2E C03
+(bandeau visible puis masqué). Contrat et types régénérés. Reste : vue DSIG « expire bientôt ».
+
 ## 2026-12-28 — D2-a : alertes d'expiration de licence
 
 Branche `final99/d2-alertes-expiration`, plan validé par l'utilisateur. Migration 0076

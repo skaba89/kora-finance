@@ -3,11 +3,13 @@ import { Suspense } from "react";
 
 import { CompanyNavigation } from "@/components/company-navigation";
 import { CompanySwitcher } from "@/components/company-switcher";
+import { LicenseBanner } from "@/components/licenses/license-banner";
 import { companyNavigation } from "@/lib/company-navigation";
 import { PageSkeleton } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
-import { administers, can, getCompany, getCompanies, getModuleCapabilities } from "@/lib/dal";
+import { administers, can, getCompany, getCompanies, getLicenseStanding, getModuleCapabilities } from "@/lib/dal";
 import { getDictionary } from "@/lib/i18n/server";
+import { licenseBannerMessage } from "@/lib/license-banner";
 
 type Params = LayoutProps<"/[lang]/dossiers/[companyId]">["params"];
 
@@ -51,6 +53,17 @@ async function ArchivedBanner({ params }: { params: Params }) {
   );
 }
 
+/** D2-b : échéance de licence (essai, fin proche, expirée, suspendue). Le serveur décide
+ * de l'affichage ; aucune fonction n'est coupée. */
+async function LicenseStandingBanner({ params }: { params: Params }) {
+  const { companyId } = await params;
+  const [{ t, locale }, standing] = await Promise.all([getDictionary(), getLicenseStanding(companyId)]);
+  const message = licenseBannerMessage(standing, t.licenseBanner, locale);
+  if (message === null) return null;
+  return <LicenseBanner companyId={companyId} message={message}
+    reassurance={t.licenseBanner.reassurance} dismissLabel={t.licenseBanner.dismiss} />;
+}
+
 async function CompanySwitcherSlot({ params }: { params: Params }) {
   const { companyId } = await params;
   const [{ t }, companies] = await Promise.all([getDictionary(), getCompanies()]);
@@ -76,6 +89,9 @@ export default function CompanyLayout({ children, params }: LayoutProps<"/[lang]
         </div>
         <Suspense fallback={null}>
           <ArchivedBanner params={params} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <LicenseStandingBanner params={params} />
         </Suspense>
         <Suspense fallback={<PageSkeleton />}>{children}</Suspense>
       </main>

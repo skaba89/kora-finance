@@ -59,23 +59,39 @@ def due_threshold(*, ends_on: date, today: date) -> int | None:
     return min(covering) if covering else None
 
 
-def find_due(session: Session, *, company_id: uuid.UUID, today: date) -> DueNotice | None:
-    """Alerte due pour le dossier lié, ou None. Lecture seule, sous RLS."""
-    periods = list(
+def _periods(session: Session, company_id: uuid.UUID) -> list[CommercialLicensePeriod]:
+    return list(
         session.scalars(
             select(CommercialLicensePeriod)
             .where(CommercialLicensePeriod.tenant_id == company_id)
             .order_by(CommercialLicensePeriod.starts_on)
         )
     )
-    # Période concernée : celle en cours, sinon la dernière terminée.
+
+
+def _concerned(
+    periods: list[CommercialLicensePeriod], today: date
+) -> CommercialLicensePeriod | None:
+    """Période en cours, sinon la dernière terminée."""
     current = next((p for p in periods if p.starts_on <= today < p.ends_on), None)
     if current is None:
         ended = [p for p in periods if p.ends_on <= today]
         current = ended[-1] if ended else None
+    return current
+
+
+def _followed(periods: list[CommercialLicensePeriod], period: CommercialLicensePeriod) -> bool:
+    """Une période suivante commence le jour même de la fin : pas d'interruption."""
+    return any(p.starts_on == period.ends_on for p in periods)
+
+
+def find_due(session: Session, *, company_id: uuid.UUID, today: date) -> DueNotice | None:
+    """Alerte due pour le dossier lié, ou None. Lecture seule, sous RLS."""
+    periods = _periods(session, company_id)
+    current = _concerned(periods, today)
     if current is None or current.suspended:
         return None
-    if any(p.starts_on == current.ends_on for p in periods):
+    if _followed(periods, current):
         return None  # suite déjà programmée, sans interruption
     threshold = due_threshold(ends_on=current.ends_on, today=today)
     if threshold is None:
@@ -190,3 +206,42 @@ def notify(session: Session, *, company_id: uuid.UUID, today: date) -> list[Outg
             )
         )
     return emails
+
+
+@dataclass(frozen=True, slots=True)
+class LicenseStanding:
+    """Situation de licence montrée aux membres du dossier (D2-b), sans prix."""
+
+    status: str  # none | scheduled | trial | active | suspended | expired
+    kind: str | None
+    last_day: date | None
+    days_left: int | None
+    banner: bool
+
+
+# Au-delà, un abonnement payant en cours n'est pas signalé dans l'application.
+BANNER_DAYS = 30
+
+
+def standing(session: Session, *, company_id: uuid.UUID, today: date) -> LicenseStanding:
+    """Lecture seule sous RLS. Le bandeau est décidé ici, pas dans le navigateur :
+    essai en cours, suspension, abonnement qui finit dans 30 jours ou moins, licence
+    expirée — sauf si une période suivante est déjà programmée sans interruption."""
+    periods = _periods(session, company_id)
+    current = _concerned(periods, today)
+    if current is None:
+        upcoming = next((p for p in periods if p.starts_on > today), None)
+        status = "scheduled" if upcoming is not None else "none"
+        return LicenseStanding(status, None, None, None, banner=False)
+    last_day = date.fromordinal(current.ends_on.toordinal() - 1)
+    days_left = (current.ends_on - today).days
+    followed = _followed(periods, current)
+    if current.ends_on <= today:
+        later = any(p.starts_on > today for p in periods)
+        return LicenseStanding("expired", current.kind, last_day, days_left, banner=not later)
+    if current.suspended:
+        return LicenseStanding("suspended", current.kind, last_day, days_left, banner=True)
+    if current.kind == "trial":
+        return LicenseStanding("trial", "trial", last_day, days_left, banner=not followed)
+    banner = days_left <= BANNER_DAYS and not followed
+    return LicenseStanding("active", current.kind, last_day, days_left, banner=banner)

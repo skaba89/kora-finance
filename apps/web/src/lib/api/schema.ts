@@ -2831,6 +2831,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/license-standing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Company License Standing */
+        get: operations["company_license_standing_api_v1_companies__company_id__license_standing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/members": {
         parameters: {
             query?: never;
@@ -10377,6 +10394,35 @@ export interface components {
              * Format: date
              */
             starts_on: string;
+        };
+        /**
+         * LicenseStandingOut
+         * @description D2-b : situation de licence du dossier pour le bandeau de l'application. Aucun prix ;
+         *     aucune incidence sur les droits (une licence expirée ne coupe rien).
+         */
+        LicenseStandingOut: {
+            /**
+             * Banner
+             * @description Le bandeau doit être affiché.
+             */
+            banner: boolean;
+            /**
+             * Days Left
+             * @description Jours avant la fin ; 0 ou moins si expirée.
+             */
+            days_left: number | null;
+            /** Kind */
+            kind: ("trial" | "paid") | null;
+            /**
+             * Last Day
+             * @description Dernier jour couvert (inclus).
+             */
+            last_day: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "none" | "scheduled" | "trial" | "active" | "suspended" | "expired";
         };
         /** LicenseSuspensionIn */
         LicenseSuspensionIn: {
@@ -26918,6 +26964,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    company_license_standing_api_v1_companies__company_id__license_standing_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicenseStandingOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
