@@ -3,6 +3,16 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-28 — Production a12ed99 et lien privé chiffré vers la passerelle IA
+
+Production déployée sur a12ed99 (accord de l'utilisateur) par `deploy.sh` : sauvegarde
+pré-migration vérifiée, migrations 0058→0076, IA désactivée. Pour brancher l'IA DSIG sans
+exposer la passerelle (option validée : https privé), `KORA_AI_GATEWAY_CA_FILE` (autorité
+interne, `ai/tls.py`) est pris en compte par la lecture des pièces, le mode `dsig` et la
+sonde des agents ; vérification du nom d'hôte conservée. Tests : vrai serveur https local
+signé par une autorité de test (jointe, refusée sans autorité, autre autorité refusée, nom
+d'hôte vérifié) et validation de la configuration. Documentation : `DEPLOIEMENT.md` §6 ter.
+
 ## 2026-12-28 — D2-c : échéances dans la console DSIG
 
 Branche `final99/d2c-licences-echeances`. Route `GET /platform/license-overview`

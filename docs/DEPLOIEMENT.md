@@ -257,7 +257,22 @@ Le réseau est un point d'attention. Un conteneur ne joint pas un tunnel qui n'�
 que sur `127.0.0.1` de l'hôte, et la configuration refuse une URL `http://` en
 production (l'API ne démarre pas). Il faut donc un point d'accès TLS vers la
 passerelle, ou un réseau Docker partagé : c'est un changement d'infrastructure à
-décider. Un réglage mal formé (clé de moins de 32 caractères, URL vide) empêche l'API
+décider.
+
+Lien privé chiffré (choix du 2026-12-28) : un relais TLS local, sur le même réseau Docker
+que Kora, termine le chiffrement avec un certificat émis par une **autorité interne** et
+transmet au tunnel privé vers la passerelle. Rien n'est exposé sur internet, aucun DNS.
+Côté Kora :
+- `KORA_AI_GATEWAY_URL=https://<alias du relais>:<port>` (le certificat du relais porte
+  cet alias en nom alternatif) ;
+- `KORA_AI_GATEWAY_CA_FILE=/run/kora/passerelle-ca.pem` : chemin **dans le conteneur** de
+  l'autorité interne (PEM), montée en lecture seule par un compose local, par exemple
+  `compose.kora-prod.yml` (services `api`, `worker`, `scheduler`) ;
+- cette autorité remplace celles du système pour la passerelle seulement (`ai/tls.py`) ; le
+  nom d'hôte et la chaîne restent vérifiés, rien ne désactive la vérification. Fichier
+  absent ou URL `http://` = l'API ne démarre pas.
+
+Un réglage mal formé (clé de moins de 32 caractères, URL vide) empêche l'API
 de démarrer. Dans ce cas, `deploy.sh` revient à la version précédente.
 
 Avant d'ouvrir l'IA aux clients :

@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 
 from kora.ai import provider
 from kora.ai.agents import executor
+from kora.ai.tls import gateway_opener
 from kora.core.config import get_settings
 from kora.models.agents import AiAgentRun, RunStatus
 from kora.tenancy.module_config import effective_modules
@@ -76,7 +77,7 @@ def probe_gateway(base_url: str) -> Gateway:
     ou délai = injoignable. Aucune clé envoyée, aucune redirection suivie."""
     if not base_url.startswith(("https://", "http://")):
         return "unreachable"
-    opener = urllib.request.build_opener(_NoRedirect())
+    opener = gateway_opener(_NoRedirect())
     request = urllib.request.Request(base_url + "/readyz", method="GET")  # noqa: S310
     try:
         with opener.open(request, timeout=PROBE_TIMEOUT_SECONDS) as response:

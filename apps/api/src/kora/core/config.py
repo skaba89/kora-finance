@@ -160,6 +160,9 @@ class Settings(BaseSettings):
     ai_gateway_url: str = ""
     ai_gateway_key: SecretStr | None = None
     ai_gateway_timeout_seconds: int = Field(default=120, ge=5, le=600)
+    # Autorité interne (PEM) du lien privé chiffré vers la passerelle, à la place des
+    # autorités du système (`ai/tls.py`). Vide = autorités du système.
+    ai_gateway_ca_file: str = ""
     # Texte reconnu conservé au plus (caractères) : une pièce n'est pas un livre.
     ai_reading_max_chars: int = Field(default=20_000, ge=1000, le=200_000)
 
@@ -229,6 +232,7 @@ class Settings(BaseSettings):
             if not self.ai_claude_model.strip():
                 raise ValueError("KORA_AI_CLAUDE_MODEL ne peut pas être vide.")
         self._check_dsig_structured()
+        self._check_gateway_ca()
         if self.is_production:
             if self.email_backend == "smtp" and self.smtp_security == "none":
                 raise ValueError("KORA_SMTP_SECURITY=none est interdit en production.")
@@ -237,6 +241,15 @@ class Settings(BaseSettings):
             if not self.s3_endpoint_url.startswith("https://"):
                 raise ValueError("KORA_S3_ENDPOINT_URL doit être en https:// en production.")
         return self
+
+    def _check_gateway_ca(self) -> None:
+        """Autorité interne de la passerelle : https obligatoire, fichier présent."""
+        if not self.ai_gateway_ca_file:
+            return
+        if not self.ai_gateway_url.startswith("https://"):
+            raise ValueError("KORA_AI_GATEWAY_CA_FILE n'a de sens qu'avec une URL https://.")
+        if not os.path.isfile(self.ai_gateway_ca_file):
+            raise ValueError("KORA_AI_GATEWAY_CA_FILE : fichier introuvable.")
 
     def _check_dsig_structured(self) -> None:
         """Mode dsig des sorties structurées : URL et clé dédiée exigées."""

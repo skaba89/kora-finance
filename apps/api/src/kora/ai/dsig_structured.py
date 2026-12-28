@@ -28,6 +28,7 @@ from typing import Any, override
 from pydantic import BaseModel, ValidationError
 
 from kora.ai.claude import ClaudeError, Structured
+from kora.ai.tls import gateway_opener
 from kora.core.config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -167,7 +168,7 @@ def _post(url: str, key: str, body: bytes, timeout: float) -> tuple[int, bytes, 
             "Accept": "application/json",
         },
     )
-    opener = urllib.request.build_opener(_NoRedirect())
+    opener = gateway_opener(_NoRedirect())
     try:
         with opener.open(request, timeout=timeout) as response:
             return response.status, response.read(MAX_RESPONSE_BYTES + 1), response.headers
