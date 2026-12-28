@@ -22,6 +22,7 @@ import { api, read, readOrForbidden } from "@/lib/api/server";
 import { offerLabel, offerValue } from "@/lib/commercial";
 import { nextDay, renewalAvailability } from "@/lib/licenses";
 import { getCurrentUser } from "@/lib/dal";
+import { formatDate } from "@/lib/format";
 import { getDictionary } from "@/lib/i18n/server";
 import { MODULE_NAMES, OFFERABLE_MODULES } from "@/lib/module-names";
 
@@ -48,9 +49,11 @@ async function LicenseList({ searchParams }: { searchParams: Query }) {
   const licencesBase = `/${locale}/administration/licences`;
   const offset = typeof query.offset === "string" && /^\d{1,8}$/.test(query.offset)
     ? Number(query.offset) : 0;
+  // D2-c : filtre « expire bientôt » appliqué par le serveur sur tous les dossiers.
+  const expiringOnly = query.expire === "1";
   const client = await api();
-  const companies = await readOrForbidden(client.GET("/api/v1/platform/module-clients", {
-    params: { query: { limit: 50, offset } },
+  const companies = await readOrForbidden(client.GET("/api/v1/platform/license-overview", {
+    params: { query: { limit: 50, offset, expiring: expiringOnly } },
   }));
   if (companies === null) {
     return (
@@ -74,7 +77,7 @@ async function LicenseList({ searchParams }: { searchParams: Query }) {
   const requestedStatus = typeof query.status === "string" ? query.status : "";
   const status = requestedStatus && Object.hasOwn(statuses, requestedStatus)
     ? requestedStatus : "";
-  const statusSuffix = status ? `&status=${status}` : "";
+  const statusSuffix = `${status ? `&status=${status}` : ""}${expiringOnly ? "&expire=1" : ""}`;
   const licenses = selected
     ? await read(client.GET("/api/v1/platform/module-clients/{client_id}/licenses", {
         params: { path: { client_id: selected.id }, query: { as_of: asOf } },
@@ -253,17 +256,44 @@ async function LicenseList({ searchParams }: { searchParams: Query }) {
             <CardTitle>{label("Dossiers clients", "Client companies")} ({companies.total})</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
+            <nav aria-label={label("Filtre des échéances", "Expiry filter")} className="flex flex-wrap gap-2 text-sm">
+              <Link
+                href={`${licencesBase}?as_of=${asOf}${status ? `&status=${status}` : ""}`}
+                aria-current={expiringOnly ? undefined : "page"}
+                className={expiringOnly ? "underline underline-offset-4" : "font-semibold"}
+              >
+                {label("Tous", "All")}
+              </Link>
+              <Link
+                href={`${licencesBase}?as_of=${asOf}${status ? `&status=${status}` : ""}&expire=1`}
+                aria-current={expiringOnly ? "page" : undefined}
+                className={expiringOnly ? "font-semibold" : "underline underline-offset-4"}
+              >
+                {label("Expire bientôt (30 jours)", "Expiring soon (30 days)")}
+              </Link>
+            </nav>
             {companies.items.length === 0
-              ? <p>{label("Aucun dossier sur cette page.", "No companies on this page.")}</p>
+              ? <p>{expiringOnly
+                ? label("Aucune licence n’expire dans les 30 jours.", "No license expires within 30 days.")
+                : label("Aucun dossier sur cette page.", "No companies on this page.")}</p>
               : null}
             {companies.items.map((item) => (
               <Link
                 key={item.id}
                 href={`${licencesBase}?offset=${offset}&client=${item.id}&as_of=${asOf}${statusSuffix}`}
                 aria-current={selected?.id === item.id ? "page" : undefined}
+                // Nom accessible = raison sociale ; l'échéance est la description du lien.
+                aria-label={item.legal_name}
+                aria-describedby={`echeance-${item.id}`}
                 className={`block break-words rounded-lg border px-3 py-2 text-sm hover:bg-accent ${selected?.id === item.id ? "border-primary font-semibold" : ""}`}
               >
-                {item.legal_name}
+                <span className="block">{item.legal_name}</span>
+                <span id={`echeance-${item.id}`} className="text-muted-foreground block text-xs">
+                  {item.last_day
+                    ? `${label("Fin", "End")} : ${formatDate(item.last_day, locale)} · ${statuses[item.status]?.[en ? 1 : 0] ?? item.status}`
+                    : label("Aucune licence", "No license")}
+                  {item.expiring ? <Badge variant="outline" className="ml-2">{label("Expire bientôt", "Expiring soon")}</Badge> : null}
+                </span>
               </Link>
             ))}
             <nav aria-label={label("Pagination des dossiers", "Company pagination")} className="flex flex-wrap gap-3 text-sm">

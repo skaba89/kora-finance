@@ -227,7 +227,20 @@ automatiques.
 - Le layout du dossier affiche le bandeau (FR/EN), masquable pour la journée dans l'onglet
   (`sessionStorage`, clé datée par dossier) ; il rappelle que les données restent accessibles.
 
-Reste : colonne « fin » et filtre « expire bientôt » sur l'écran Licences DSIG.
+### D2-c — échéances dans la console DSIG
+
+- `GET /api/v1/platform/license-overview` (administration plateforme, MFA comme les autres
+  routes `platform`) : pour chaque dossier, statut, type, dernier jour couvert, jours
+  restants et `expiring`. Chaque dossier est lu tenant lié puis le contexte plateforme est
+  rétabli : pas de `SECURITY DEFINER`, pas de prix.
+- `expiring=true` : fin dans 30 jours ou moins, ou expirée depuis moins de 30 jours, sans
+  période suivante programmée ni suspension ; filtre appliqué par le serveur sur tous les
+  dossiers actifs, les plus urgents en tête. Une requête par dossier : acceptable pour
+  quelques centaines de dossiers, à revoir au-delà.
+- Écran `/administration/licences` : date de fin et statut sous chaque dossier (description
+  du lien), badge « Expire bientôt », filtre Tous / Expire bientôt conservé dans l'URL.
+
+Le plan D2 est terminé.
 
 ## V09c — livraison du module Immobilisations (2026-12-07)
 

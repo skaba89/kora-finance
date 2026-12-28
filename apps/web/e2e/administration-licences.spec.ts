@@ -308,6 +308,13 @@ test("C03 : publication d'une offre puis première attribution d'un essai", asyn
   await expect(page.getByRole("alert").filter({ hasText: RENEWAL_409 })).toBeVisible();
   await expect(page.getByText("Périodes affichées : 1 / 1")).toBeVisible();
 
+  // D2-c : l'essai de 30 jours figure sous « Expire bientôt », avec sa date de fin.
+  await page.getByRole("link", { name: "Expire bientôt (30 jours)" }).click();
+  const listed = page.getByRole("link", { name: company, exact: true });
+  await expect(listed).toBeVisible();
+  await expect(listed).toContainText("Fin :");
+  await expect(listed).toContainText("Expire bientôt");
+
   // D2-b : le dossier affiche l'échéance de l'essai, masquable pour la journée.
   await page.goto(`/dossiers/${companyId}`);
   const banner = page.getByRole("note").filter({ hasText: "Période d'essai : il reste 30 jour(s)" });
