@@ -15,6 +15,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any, override
 
+from kora.ai.tls import gateway_opener
+
 logger = logging.getLogger(__name__)
 
 # Réponse OCR d'une pièce : quelques centaines de Ko au plus ; au-delà, refus.
@@ -154,7 +156,7 @@ def extract(
         },
     )
     try:
-        opener = urllib.request.build_opener(_NoRedirect())
+        opener = gateway_opener(_NoRedirect())
         with opener.open(request, timeout=timeout) as response:
             status = response.status
             payload = response.read(MAX_RESPONSE_BYTES + 1)

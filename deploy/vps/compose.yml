@@ -51,6 +51,9 @@ x-api-env: &api-env
   KORA_AI_READING_ENABLED: ${KORA_AI_READING_ENABLED:-false}
   KORA_AI_GATEWAY_URL: ${KORA_AI_GATEWAY_URL:-}
   KORA_AI_GATEWAY_KEY: ${KORA_AI_GATEWAY_KEY:-}
+  # Autorité interne (PEM) d'un lien privé chiffré vers la passerelle (ai/tls.py) : chemin
+  # DANS le conteneur ; le fichier est monté par un compose local (docs/DEPLOIEMENT.md).
+  KORA_AI_GATEWAY_CA_FILE: ${KORA_AI_GATEWAY_CA_FILE:-}
   # A02 : moteur des sorties structurées (claude = historique, dsig = modèle local DSIG,
   # disabled = coupe-circuit global). Le mode dsig exige une clé dédiée au scope structured.
   KORA_AI_STRUCTURED_PROVIDER: ${KORA_AI_STRUCTURED_PROVIDER:-claude}
