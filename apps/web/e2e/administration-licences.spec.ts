@@ -127,7 +127,9 @@ async function openActivationWithTrial(page: Page): Promise<void> {
   const links = page.getByRole("link", { name: new RegExp(`^${ACTIVATION} \\d+$`) });
   let names: string[] = [];
   const rendu = await waitForState(async () => {
-    names = await links.allTextContents();
+    // Nom accessible (raison sociale) : le texte du lien contient aussi l'échéance (D2-c).
+    names = await links.evaluateAll((elements) =>
+      elements.map((element) => element.getAttribute("aria-label") ?? ""));
     return names.length > 0;
   }, 8_000);
   if (!rendu) {
