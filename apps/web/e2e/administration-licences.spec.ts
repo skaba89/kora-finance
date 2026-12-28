@@ -280,7 +280,7 @@ test("C03 : publication d'une offre puis première attribution d'un essai", asyn
   const code = `e2e-c03-${stamp}`;
   // Dossier neuf, sans période : nom trié en tête de la première page de la console.
   const company = `A Recette Licences Attribution ${stamp}`;
-  await createCompany(page, company);
+  const companyId = await createCompany(page, company);
 
   await page.goto("/administration/licences");
   await page.getByText("Publier une version d’offre").click();
@@ -307,6 +307,13 @@ test("C03 : publication d'une offre puis première attribution d'un essai", asyn
   await page.getByRole("button", { name: "Attribuer", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: RENEWAL_409 })).toBeVisible();
   await expect(page.getByText("Périodes affichées : 1 / 1")).toBeVisible();
+
+  // D2-b : le dossier affiche l'échéance de l'essai, masquable pour la journée.
+  await page.goto(`/dossiers/${companyId}`);
+  const banner = page.getByRole("note").filter({ hasText: "Période d'essai : il reste 30 jour(s)" });
+  await expect(banner).toBeVisible();
+  await banner.getByRole("button", { name: "Masquer pour aujourd'hui" }).click();
+  await expect(banner).toHaveCount(0);
 });
 
 test("la console des licences est consultable en anglais", async ({ page }) => {

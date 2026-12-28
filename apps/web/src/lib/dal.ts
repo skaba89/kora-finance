@@ -52,6 +52,15 @@ export async function getFirmAssignments(firmId: string) {
 }
 
 
+/** D2-b : situation de licence du dossier (bandeau), sans prix ni effet sur les droits. */
+export const getLicenseStanding = cache(async (companyId: string) =>
+  read(
+    (await api()).GET("/api/v1/companies/{company_id}/license-standing", {
+      params: { path: { company_id: companyId } },
+    }),
+  ),
+);
+
 export const getCompany = cache(async (companyId: string) =>
   read(
     (await api()).GET("/api/v1/companies/{company_id}", {

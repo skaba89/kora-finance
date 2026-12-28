@@ -217,7 +217,17 @@ automatiques.
 - **Aucun prix, aucun montant, aucun effet sur les droits** : une licence expirée ne coupe
   toujours rien (décision D2), le message le rappelle.
 
-Reste (D2-b) : bandeau dans l'application et colonne « fin » + filtre sur l'écran Licences.
+### D2-b — bandeau dans l'application
+
+- `GET /api/v1/companies/{id}/license-standing` (lecture `company:read`, sous RLS) :
+  `status` (none, scheduled, trial, active, suspended, expired), dernier jour couvert,
+  jours restants et `banner`. Le serveur décide de l'affichage : essai en cours, suspension,
+  abonnement qui finit dans 30 jours ou moins, licence expirée — jamais quand une période
+  suivante est déjà programmée. Aucun prix.
+- Le layout du dossier affiche le bandeau (FR/EN), masquable pour la journée dans l'onglet
+  (`sessionStorage`, clé datée par dossier) ; il rappelle que les données restent accessibles.
+
+Reste : colonne « fin » et filtre « expire bientôt » sur l'écran Licences DSIG.
 
 ## V09c — livraison du module Immobilisations (2026-12-07)
 

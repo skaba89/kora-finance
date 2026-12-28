@@ -220,6 +220,14 @@ export const fr = {
     clientFirm: "Cabinet gestionnaire",
     clientFirmNone: "Non — dossier de mon entreprise",
   },
+  licenseBanner: {
+    trial: "Période d'essai : il reste {days} jour(s), jusqu'au {date} inclus.",
+    ending: "Votre abonnement se termine le {date} (il reste {days} jour(s)).",
+    expired: "Votre licence a pris fin le {date}.",
+    suspended: "Votre licence est suspendue.",
+    reassurance: "Vos données restent accessibles : contactez DSIG Consulting pour la suite.",
+    dismiss: "Masquer pour aujourd'hui",
+  },
   archive: {
     badge: "Archivé",
     banner: "Dossier archivé : lecture seule. Les données restent consultables et exportables.",

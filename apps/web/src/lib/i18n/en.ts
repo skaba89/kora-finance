@@ -222,6 +222,14 @@ export const en: typeof fr = {
     clientFirm: "Managing firm",
     clientFirmNone: "No — my own company",
   },
+  licenseBanner: {
+    trial: "Trial period: {days} day(s) left, until {date} included.",
+    ending: "Your subscription ends on {date} ({days} day(s) left).",
+    expired: "Your licence ended on {date}.",
+    suspended: "Your licence is suspended.",
+    reassurance: "Your data stays available: contact DSIG Consulting to continue.",
+    dismiss: "Hide for today",
+  },
   archive: {
     badge: "Archived",
     banner: "Archived company: read-only. Data can still be viewed and exported.",

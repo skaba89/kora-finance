@@ -1,6 +1,7 @@
 """Configuration plateforme et lecture des capacités d'un dossier."""
 
 import uuid
+from dataclasses import asdict
 from datetime import date
 from typing import Annotated, Literal
 
@@ -24,6 +25,7 @@ from kora.tenancy.deps import CompanyRead
 from kora.tenancy.dossier_quota import read_commercial_quota_usage
 from kora.tenancy.license_activation import activate_license
 from kora.tenancy.license_creation import create_license
+from kora.tenancy.license_expiry import standing
 from kora.tenancy.license_query import list_license_periods
 from kora.tenancy.license_renewal_assignment import renew_license
 from kora.tenancy.license_suspension import (
@@ -422,3 +424,20 @@ def company_module_capabilities(tenant: CompanyRead, db: DbSession) -> list[Modu
         ModuleCapability(module=row.module, configured_status=row.configured_status)
         for row in module_configuration(db, tenant.company_id)
     ]
+
+
+class LicenseStandingOut(BaseModel):
+    """D2-b : situation de licence du dossier pour le bandeau de l'application. Aucun prix ;
+    aucune incidence sur les droits (une licence expirée ne coupe rien)."""
+
+    status: Literal["none", "scheduled", "trial", "active", "suspended", "expired"]
+    kind: Literal["trial", "paid"] | None
+    last_day: date | None = Field(description="Dernier jour couvert (inclus).")
+    days_left: int | None = Field(description="Jours avant la fin ; 0 ou moins si expirée.")
+    banner: bool = Field(description="Le bandeau doit être affiché.")
+
+
+@router.get("/companies/{company_id}/license-standing", responses=TENANT_ERRORS)
+def company_license_standing(tenant: CompanyRead, db: DbSession) -> LicenseStandingOut:
+    value = standing(db, company_id=tenant.company_id, today=utcnow().date())
+    return LicenseStandingOut.model_validate(asdict(value))
