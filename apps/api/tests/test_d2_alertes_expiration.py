@@ -370,6 +370,10 @@ def test_situation_expiree_affiche_le_bandeau(
     company = make_company()
     today = utcnow().date()
     with owner_engine.begin() as connection:
+        # La RLS est forcée pour le propriétaire aussi : le tenant est lié à la transaction.
+        connection.execute(
+            text("SELECT set_config('app.tenant_id', :t, true)"), {"t": str(company.id)}
+        )
         connection.execute(
             text(
                 "INSERT INTO commercial_license_periods "
