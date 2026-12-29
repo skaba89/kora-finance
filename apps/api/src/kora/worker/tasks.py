@@ -441,6 +441,20 @@ def answer_question(tenant_id: str, question_id: str) -> None:
         ai_questions.perform(session, uuid.UUID(question_id))
 
 
+@dramatiq.actor(max_retries=0, time_limit=5 * 60_000)
+def draft_guided_entry(tenant_id: str, draft_id: str) -> None:
+    """Saisie en langage naturel (7G) : paramètres de la saisie guidée proposés par
+    l'IA, contrôlés par Kora ; aucune écriture créée. Aucun réessai automatique (coût) :
+    un échec est enregistré, la personne renvoie sa phrase."""
+    from kora.accounting import ai_guided  # noqa: PLC0415  (même cycle d'import)
+
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("draft_guided_entry", tenant_id)
+            return
+        ai_guided.perform(session, uuid.UUID(draft_id))
+
+
 @dramatiq.actor(max_retries=0, time_limit=20 * 60_000)
 def run_import_job(tenant_id: str, job_id: str) -> None:
     """Précontrôle, confirmation ou validation en masse d'un import (lot L2).

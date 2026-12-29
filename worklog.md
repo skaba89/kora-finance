@@ -3,6 +3,26 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-29 — 7G : saisie en langage naturel
+
+Une phrase (« Vendu des marchandises pour 1 250 000 GNF en espèces le 05/12/2026 ») →
+paramètres de la saisie guidée. Migration 0077 `ai_guided_drafts` (RLS forcée, même
+contrat que `ai_questions`), service `accounting/ai_guided.py`, module pur
+`ai/guided_drafting.py` (schéma `kora.guided_draft` v1 ajouté au registre DSIG), tâche
+`draft_guided_entry`, routes `/ai/guided-drafts` (`entries:write`, 202 puis
+pending/succeeded/failed, historique par personne). Contrôles : montant exigé en chiffres
+dans la phrase, date reprise seulement si elle y figure, numéros pris dans les listes
+fermées, cohérence opération/nature/tiers/trésorerie. Web : encadré « Décrire l'opération
+en une phrase » sur la page Saisie guidée (module IA + moteur ouvert, sinon message),
+historique, lien « Ouvrir dans la saisie guidée » qui pré-remplit le formulaire par l'URL
+(`lib/guided-prefill.ts`, valeurs revalidées) avec l'avertissement « l'IA peut se
+tromper ». Aucune écriture créée par l'IA : la personne passe par l'aperçu puis le
+brouillon existants. Tests : pytest (contrôles purs + parcours base/worker/RLS), vitest
+du pré-remplissage, E2E du pré-remplissage par l'URL (aucun E2E existant ne simule le
+moteur IA : la génération elle-même n'est pas jouée en E2E). Reste : enregistrer
+`kora.guided_draft` dans le registre structured de la passerelle Contabo (opérateur),
+puis recette sur la démo.
+
 ## 2026-12-29 — Raccourcis d'ajout en haut des pages Tiers et Utilisateurs
 
 Retour de l'utilisateur : les formulaires « Nouveau tier » et « Donner accès à une personne »

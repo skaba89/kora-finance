@@ -891,6 +891,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/ai/guided-drafts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Guided Drafts
+         * @description Vingt dernières demandes de la personne connectée dans ce dossier.
+         */
+        get: operations["list_guided_drafts_api_v1_companies__company_id__ai_guided_drafts_get"];
+        put?: never;
+        /**
+         * Create Guided Draft
+         * @description Décrit une opération en une phrase (tâche de fond). L'IA propose les paramètres
+         *     de la saisie guidée ; Kora les contrôle. Aucune écriture n'est créée.
+         */
+        post: operations["create_guided_draft_api_v1_companies__company_id__ai_guided_drafts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/companies/{company_id}/ai/guided-drafts/{draft_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Guided Draft */
+        get: operations["get_guided_draft_api_v1_companies__company_id__ai_guided_drafts__draft_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/ai/questions": {
         parameters: {
             query?: never;
@@ -9373,6 +9415,83 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /** GuidedDraftAccounts */
+        GuidedDraftAccounts: {
+            /** Nature */
+            nature: string | null;
+            /** Party */
+            party: string | null;
+            /** Target Treasury */
+            target_treasury: string | null;
+            /** Treasury */
+            treasury: string | null;
+        };
+        /** GuidedDraftIn */
+        GuidedDraftIn: {
+            /** Text */
+            text: string;
+        };
+        /** GuidedDraftOut */
+        GuidedDraftOut: {
+            /** Completed At */
+            completed_at: string | null;
+            /** Created At */
+            created_at: string;
+            /** Error Code */
+            error_code: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Model */
+            model: string | null;
+            result: components["schemas"]["GuidedDraftResult"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "succeeded" | "failed" | "expired";
+            /** Text */
+            text: string;
+        };
+        /**
+         * GuidedDraftResult
+         * @description Paramètres contrôlés par Kora, à vérifier par la personne avant tout envoi.
+         */
+        GuidedDraftResult: {
+            /** @description Comptes choisis (numéro — libellé) */
+            accounts: components["schemas"]["GuidedDraftAccounts"];
+            /**
+             * Amount
+             * @description Montant TTC en unités mineures, lu dans la phrase
+             */
+            amount: string | null;
+            /** Checks */
+            checks: string[];
+            /**
+             * Entry Date
+             * @description Date ISO, seulement si écrite dans la phrase
+             */
+            entry_date: string | null;
+            /** Label */
+            label: string | null;
+            /** Nature Account Id */
+            nature_account_id: string | null;
+            operation: components["schemas"]["Operation"];
+            /** Party Account Id */
+            party_account_id: string | null;
+            /** Reference */
+            reference: string | null;
+            /** Target Treasury Account Id */
+            target_treasury_account_id: string | null;
+            /** Treasury Account Id */
+            treasury_account_id: string | null;
+            /** Understood As */
+            understood_as: string;
+            /** Vat Included */
+            vat_included: boolean;
         };
         /** GuidedIn */
         GuidedIn: {
@@ -18872,6 +18991,215 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_guided_drafts_api_v1_companies__company_id__ai_guided_drafts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuidedDraftOut"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_guided_draft_api_v1_companies__company_id__ai_guided_drafts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuidedDraftIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuidedDraftOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Content */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_guided_draft_api_v1_companies__company_id__ai_guided_drafts__draft_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                draft_id: string;
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GuidedDraftOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

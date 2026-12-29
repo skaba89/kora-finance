@@ -217,6 +217,50 @@ class AiQuestion(Base):
     )
 
 
+class AiGuidedDraft(Base):
+    """Lot 7G : phrase décrivant une opération courante. L'IA n'en tire que les
+    paramètres de la saisie guidée (opération, éléments de listes fermées, montant et
+    date recopiés de la phrase) ; `result` contient ces paramètres **contrôlés par
+    Kora**, qui pré-remplissent le formulaire. Aucune écriture n'est créée ici.
+    Historique propre à chaque personne ; jamais supprimé par l'application."""
+
+    __tablename__ = "ai_guided_drafts"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))
+    text: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16))
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    error_code: Mapped[str | None] = mapped_column(String(40))
+    model: Mapped[str | None] = mapped_column(String(64))
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    requested_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = created_at_column()
+    updated_at: Mapped[datetime] = updated_at_column()
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        Index(
+            "ix_ai_guided_drafts_tenant_user_created",
+            "tenant_id",
+            "requested_by_user_id",
+            "created_at",
+        ),
+        CheckConstraint("status IN ('pending', 'succeeded', 'failed')", name="status_valid"),
+        CheckConstraint("(status = 'failed') = (error_code IS NOT NULL)", name="error_iff_failed"),
+        CheckConstraint(
+            "(status = 'succeeded') = (result IS NOT NULL)", name="result_iff_succeeded"
+        ),
+        CheckConstraint("char_length(text) BETWEEN 1 AND 500", name="text_length"),
+        CheckConstraint(
+            "(input_tokens IS NULL OR input_tokens >= 0) "
+            "AND (output_tokens IS NULL OR output_tokens >= 0)",
+            name="tokens_positive",
+        ),
+    )
+
+
 class AiReviewCommentary(Base):
     """Lot 7E : commentaire de l'IA sur la revue automatique d'une période. `review`
     fige les constats commentés (codes de règle, gravité, nombre, période, seuils) au
