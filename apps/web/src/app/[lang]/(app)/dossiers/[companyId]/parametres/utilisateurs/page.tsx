@@ -6,6 +6,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { Field, SelectField } from "@/components/forms/field";
 import { InlineAction } from "@/components/forms/inline-action";
 import { PageHeader } from "@/components/page-header";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -49,7 +50,10 @@ export default async function MembersPage({
 
   return (
     <>
-      <PageHeader title={t.members.title} subtitle={t.members.subtitle} />
+      <PageHeader title={t.members.title} subtitle={t.members.subtitle} actions={manage ? (
+        // Le formulaire est sous les listes : raccourci visible dès l'arrivée sur la page.
+        <Button asChild><a href="#donner-acces">{t.members.addTitle}</a></Button>
+      ) : undefined} />
       <DataTable label={t.members.title}>
         <TableHeader>
           <TableRow>
@@ -168,7 +172,7 @@ export default async function MembersPage({
       </section>
 
       {manage ? (
-        <Card className="mt-8 max-w-xl">
+        <Card id="donner-acces" className="mt-8 max-w-xl scroll-mt-4">
           <CardHeader>
             <CardTitle className="text-base">{t.members.addTitle}</CardTitle>
             <p className="text-muted-foreground text-sm">{t.members.addHint}</p>
