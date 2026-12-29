@@ -3,6 +3,7 @@ import { Field, SelectField } from "@/components/forms/field";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createDocumentAction, sendDocumentEmailAction } from "@/lib/actions/sales";
 import { formatMoney } from "@/lib/format";
+import type { SalesPrefill } from "@/lib/sales-prefill";
 import { salesDocPrefix, salesKindLabel } from "./labels";
 import type { Dictionary, PartnersPage, SalesDocumentsPage } from "./types";
 
@@ -69,6 +70,7 @@ export function SalesCreateDocumentCard({
   partners,
   rateOptions,
   accountOptions,
+  prefill,
   t,
 }: {
   companyId: string;
@@ -76,8 +78,11 @@ export function SalesCreateDocumentCard({
   rateOptions: { value: string; label: string }[];
   /** Comptes de produits imputables (classe 7, sans sous-compte). */
   accountOptions: { value: string; label: string }[];
+  /** Proposition « facture depuis une phrase » (7H) : valeurs contrôlées par Kora. */
+  prefill?: SalesPrefill;
   t: Dictionary;
 }) {
+  const line = (slot: number) => prefill?.lines[slot - 1];
   return (
     <Card className="mt-6">
       <CardHeader>
@@ -90,11 +95,18 @@ export function SalesCreateDocumentCard({
           submitLabel={t.sales.create}
           pendingLabel={t.common.pending}
         >
+          {prefill ? (
+            <p className="text-warning text-sm" role="note">
+              {t.aiSales.prefilled}
+              {prefill.omitted > 0 ? ` ${t.aiSales.omittedLines.replace("{count}", String(prefill.omitted))}` : ""}
+            </p>
+          ) : null}
           <div className="grid gap-4 sm:grid-cols-3">
             <SelectField
               label={t.sales.kindLabel}
               name="doc_kind"
               required
+              defaultValue={prefill?.docKind || undefined}
               options={[
                 { value: "invoice", label: t.sales.kinds.invoice },
                 { value: "quote", label: t.sales.kinds.quote },
@@ -105,6 +117,7 @@ export function SalesCreateDocumentCard({
               label={t.sales.partnerLabel}
               name="partner_id"
               required
+              defaultValue={prefill?.partnerId || undefined}
               options={[
                 { value: "", label: t.sales.partnerPlaceholder },
                 ...partners.items.map((partner) => ({
@@ -121,7 +134,7 @@ export function SalesCreateDocumentCard({
                 {t.sales.lineTitle} {slot}
               </legend>
               <div className="sm:col-span-2">
-                <Field label={t.sales.lineLabel} name={`label_${slot}`} />
+                <Field label={t.sales.lineLabel} name={`label_${slot}`} defaultValue={line(slot)?.label} />
               </div>
               <Field
                 label={t.sales.lineQty}
@@ -129,8 +142,15 @@ export function SalesCreateDocumentCard({
                 type="number"
                 step="0.001"
                 min="0.001"
+                defaultValue={line(slot)?.qty}
               />
-              <Field label={t.sales.linePrice} name={`price_${slot}`} type="number" min="0" />
+              <Field
+                label={t.sales.linePrice}
+                name={`price_${slot}`}
+                type="number"
+                min="0"
+                defaultValue={line(slot)?.price}
+              />
               <Field
                 label={t.sales.lineDiscount}
                 name={`discount_${slot}`}
@@ -151,6 +171,7 @@ export function SalesCreateDocumentCard({
                 <SelectField
                   label={t.sales.lineTaxRateChoice}
                   name={`tax_rate_${slot}`}
+                  defaultValue={line(slot)?.taxRateId || undefined}
                   options={[
                     { value: "", label: t.sales.lineTaxNone },
                     ...rateOptions,
@@ -170,7 +191,7 @@ export function SalesCreateDocumentCard({
             </fieldset>
           ))}
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label={t.sales.dueOn} name="due_on" type="date" />
+            <Field label={t.sales.dueOn} name="due_on" type="date" defaultValue={prefill?.dueOn || undefined} />
             <Field label={t.sales.validUntil} name="valid_until" type="date" />
           </div>
           <p className="text-muted-foreground text-xs">{t.sales.createHint}</p>

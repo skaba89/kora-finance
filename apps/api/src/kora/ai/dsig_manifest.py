@@ -21,6 +21,7 @@ from kora.ai import (
     questions,
     reminder_drafting,
     review_commentary,
+    sales_drafting,
 )
 
 TENANT = "kora-finance"
@@ -33,6 +34,7 @@ TASKS: tuple[tuple[type[BaseModel], str], ...] = (
     (review_commentary.ReviewCommentary, review_commentary.SYSTEM),
     (reminder_drafting.ReminderDrafts, reminder_drafting.SYSTEM),
     (guided_drafting.GuidedDraft, guided_drafting.SYSTEM),
+    (sales_drafting.SalesDraft, sales_drafting.SYSTEM),
 )
 
 

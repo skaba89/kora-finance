@@ -3,6 +3,26 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-30 — 7H : facture ou devis depuis une phrase
+
+Une phrase (« Facture à Boutique Diallo : 3 sacs de riz à 450 000 GNF avec TVA ») →
+brouillon de vente proposé. Migration 0078 `ai_sales_drafts` (RLS forcée, mêmes droits
+que 0077, plus `applied_at`/`applied_by_user_id`/`document_id`), module pur
+`ai/sales_drafting.py` (schéma `kora.sales_draft` v1, consignes sans chiffre), service
+`sales/ai_drafts.py`, tâche `draft_sales_document`, routes `/ai/sales-drafts`
+(`sales:manage`, 202 puis pending/succeeded/failed, historique par personne, `apply`).
+Contrôles : quantité et prix exigés en chiffres dans la phrase (sinon ligne « à
+compléter »), prix TTC jamais pris pour du HT, client nommé ou retrouvé par son nom,
+taux seulement si la phrase parle de taxe, numéro hors liste jamais suivi, échéance
+écrite et non passée, 10 lignes au plus ; refus seulement hors champ. « Créer le
+brouillon » = `create_document` (brouillon, jamais émis ni numéroté), idempotent sous
+verrou ; proposition incomplète → formulaire de création pré-rempli
+(`lib/sales-prefill.ts`, proposition relue côté serveur). Tests : pytest pur (sans base)
+et parcours base/worker/RLS avec moteur simulé (CI), vitest du pré-remplissage ; aucun
+E2E existant ne simule le moteur IA : pas d'E2E de la génération. Reste : enregistrer
+`kora.sales_draft` dans le registre de la passerelle Contabo (opérateur), puis recette
+sur la démo.
+
 ## 2026-12-29 — 7G : tiers nommé retrouvé par Kora
 
 Troisième essai sur la démo (v3, 02287a3) : 5 phrases sur 5 pré-remplies avec la bonne

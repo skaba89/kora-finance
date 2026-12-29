@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import type { Dictionary } from "@/components/sales/types";
 
 import { PageHeader } from "@/components/page-header";
+import { AiSalesBox } from "@/components/sales/ai-sales-box";
 import { activeRateOptions, SALES_KINDS, SALES_STATUSES } from "@/components/sales/labels";
 import { SalesAgingCard } from "@/components/sales/sales-aging-card";
 import { SalesKpisCard } from "@/components/sales/sales-kpis-card";
@@ -29,7 +30,10 @@ import {
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   can,
+  getAiEngine,
   getAiReminderDrafts,
+  getAiSalesDraft,
+  getAiSalesDrafts,
   getCompany,
   getModuleCapabilities,
   getPartners,
@@ -46,6 +50,9 @@ import {
 } from "@/lib/dal";
 import { lineAccountOptions } from "@/lib/document-lines";
 import { getDictionary } from "@/lib/i18n/server";
+import type { Locale } from "@/lib/i18n/config";
+import { UUID } from "@/lib/payloads";
+import { salesPrefill } from "@/lib/sales-prefill";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { tablePreferences, tableRange } from "@/lib/table-preferences";
 
@@ -144,11 +151,25 @@ async function CollectionView({ companyId, t, manage, currency, aiEnabled }: Vie
   );
 }
 
-async function CreateView({ companyId, t }: { companyId: string; t: Dictionary }) {
-  const [partners, rates, accounts] = await Promise.all([
+/** Facture ou devis depuis une phrase (7H) : encart proposé à qui peut créer un
+ * document de vente ; module IA du dossier et moteur du serveur requis (sinon message). */
+async function AiSalesView({ companyId, t, currency, locale, aiEnabled }: {
+  companyId: string; t: Dictionary; currency: string; locale: Locale; aiEnabled: boolean;
+}) {
+  const engine = aiEnabled ? await getAiEngine() : "disabled";
+  const drafts = aiEnabled && engine !== "disabled" ? await getAiSalesDrafts(companyId) : [];
+  return <AiSalesBox companyId={companyId} moduleOn={aiEnabled} engine={engine} drafts={drafts} currency={currency} locale={locale} t={t} />;
+}
+
+async function CreateView({ companyId, t, proposition }: { companyId: string; t: Dictionary; proposition?: string }) {
+  const [partners, rates, accounts, draft] = await Promise.all([
     getPartners(companyId, { active: true, limit: 200, offset: 0 }), getTaxRates(companyId),
     getActiveAccounts(companyId),
+    proposition && UUID.test(proposition) ? getAiSalesDraft(companyId, proposition) : null,
   ]);
+  const prefill = draft?.result
+    ? salesPrefill(draft.result, partners.items.map((partner) => partner.id))
+    : undefined;
   if (partners.total === 0) {
     return (
       <Card>
@@ -162,12 +183,12 @@ async function CreateView({ companyId, t }: { companyId: string; t: Dictionary }
       </Card>
     );
   }
-  return <SalesCreateDocumentCard companyId={companyId} partners={partners} rateOptions={activeRateOptions(rates)} accountOptions={lineAccountOptions(accounts, ["7"])} t={t} />;
+  return <SalesCreateDocumentCard companyId={companyId} partners={partners} rateOptions={activeRateOptions(rates)} accountOptions={lineAccountOptions(accounts, ["7"])} prefill={prefill} t={t} />;
 }
 
 export default async function SalesPage({ params, searchParams }: PageProps<"/[lang]/dossiers/[companyId]/ventes">) {
   const { companyId } = await params;
-  const [query, { t }, company, capabilities] = await Promise.all([searchParams, getDictionary(), getCompany(companyId), getModuleCapabilities(companyId)]);
+  const [query, { t, locale }, company, capabilities] = await Promise.all([searchParams, getDictionary(), getCompany(companyId), getModuleCapabilities(companyId)]);
   const manage = can(company, "sales:manage");
   const canCreate = manage && capabilities.some(row => row.module === "sales" && row.configured_status === "enabled");
   const canPost = can(company, "entries:post");
@@ -197,10 +218,15 @@ export default async function SalesPage({ params, searchParams }: PageProps<"/[l
         ))}
       </nav>
       <p className="text-muted-foreground mb-4 max-w-prose text-sm">{t.sales.noPostingNotice}</p>
+      {selected === "documents" && canCreate && (
+        <AiSalesView companyId={companyId} currency={company.company.currency} locale={locale} aiEnabled={aiEnabled} t={t} />
+      )}
       {selected === "documents" && <DocumentsView companyId={companyId} query={query} manage={manage} canPost={canPost} t={t} />}
       {selected === "encaissements" && <PaymentsView companyId={companyId} manage={manage} canPost={canPost} t={t} />}
       {selected === "recouvrement" && <CollectionView companyId={companyId} currency={company.company.currency} manage={manage} aiEnabled={aiEnabled} t={t} />}
-      {selected === "nouveau" && <CreateView companyId={companyId} t={t} />}
+      {selected === "nouveau" && (
+        <CreateView companyId={companyId} t={t} proposition={typeof query.proposition === "string" ? query.proposition : undefined} />
+      )}
     </>
   );
 }
