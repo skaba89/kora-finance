@@ -242,7 +242,7 @@ Ne rien activer sur la production sans accord écrit.
 |---|---|---|
 | 7A lecture des pièces | `KORA_AI_READING_ENABLED=true`, `KORA_AI_GATEWAY_URL`, `KORA_AI_GATEWAY_KEY` | passerelle DSIG en `https://` joignable depuis les conteneurs ; clé `documents:write` |
 | 7B à 7F en mode `claude` | `KORA_AI_CLAUDE_ENABLED=true`, `KORA_ANTHROPIC_API_KEY`, `KORA_AI_CLAUDE_MODEL`, `KORA_AI_CLAUDE_EFFORT` | compte Anthropic payant ; plafonds `KORA_AI_CLAUDE_REQUESTS_*` ; 7B exige aussi 7A |
-| 7B à 7F en mode `dsig` | `KORA_AI_STRUCTURED_PROVIDER=dsig`, `KORA_AI_GATEWAY_URL`, `KORA_AI_DSIG_STRUCTURED_KEY`, `KORA_AI_DSIG_STRUCTURED_TIMEOUT_SECONDS` (300 conseillés) | route `/v1/structured` déployée, registre `docs/ai/REGISTRE_DSIG_STRUCTURED.json` enregistré, modèle qualifié (A11) |
+| 7B à 7G en mode `dsig` | `KORA_AI_STRUCTURED_PROVIDER=dsig`, `KORA_AI_GATEWAY_URL`, `KORA_AI_DSIG_STRUCTURED_KEY`, `KORA_AI_DSIG_STRUCTURED_TIMEOUT_SECONDS` (300 conseillés) | route `/v1/structured` déployée, registre `docs/ai/REGISTRE_DSIG_STRUCTURED.json` enregistré, modèle qualifié (A11) |
 | Agents A04 à A08 | `KORA_AI_AGENTS_ENABLED=true`, plafond et plage `KORA_AI_AGENTS_*` | A04 exige 7A et un moteur ; A05 à A08 sans modèle |
 
 Ensuite :

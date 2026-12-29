@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { AiGuidedBox } from "@/components/guided/ai-guided-box";
 import { GuidedForm } from "@/components/guided/guided-form";
 import { GUIDED_GROUPS, guidedChoices } from "@/components/guided/options";
 import { PageHeader } from "@/components/page-header";
@@ -9,8 +10,9 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { guidedEntryAction } from "@/lib/actions/guided";
 import type { components } from "@/lib/api/schema";
-import { can, getCompany, getGuidedOptions } from "@/lib/dal";
+import { can, getAiEngine, getAiGuidedDrafts, getCompany, getGuidedOptions, getModuleCapabilities } from "@/lib/dal";
 import { currencyDecimals } from "@/lib/format";
+import { hasPrefill, parsePrefill } from "@/lib/guided-prefill";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { getDictionary } from "@/lib/i18n/server";
 
@@ -28,16 +30,33 @@ export default async function GuidedEntryPage({
   searchParams,
 }: PageProps<"/[lang]/dossiers/[companyId]/saisie-guidee">) {
   const { companyId } = await params;
-  const { operation: raw } = await searchParams;
+  const query = await searchParams;
+  const raw = query.operation;
   const [{ t, locale }, company] = await Promise.all([getDictionary(), getCompany(companyId)]);
   if (!can(company, "entries:write")) notFound();
   const base = `/dossiers/${companyId}/saisie-guidee`;
   const operation = typeof raw === "string" && ALL.includes(raw) ? (raw as Operation) : null;
 
   if (!operation) {
+    // Saisie en langage naturel (7G) : proposée si le module IA du dossier est actif
+    // et le moteur ouvert au serveur (même règle que l'écran Questions IA).
+    const capabilities = await getModuleCapabilities(companyId);
+    const moduleOn = capabilities.some((row) => row.module === "ai" && row.configured_status === "enabled");
+    const engine = moduleOn ? await getAiEngine() : "disabled";
+    const drafts = moduleOn && engine !== "disabled" ? await getAiGuidedDrafts(companyId) : [];
     return (
       <>
         <PageHeader title={t.guided.title} subtitle={t.guided.subtitle} />
+        <AiGuidedBox
+          companyId={companyId}
+          base={base}
+          moduleOn={moduleOn}
+          engine={engine}
+          drafts={drafts}
+          currency={company.company.currency}
+          locale={locale}
+          t={t}
+        />
         {GUIDED_GROUPS.map((group) => (
           <section key={group.key} className="mb-6" aria-labelledby={`group-${group.key}`}>
             <h2 id={`group-${group.key}`} className="mb-2 font-medium">
@@ -68,6 +87,21 @@ export default async function GuidedEntryPage({
   const choices = guidedChoices(options, operation, t.guided, locale);
   if (!choices) notFound();
   const currency = company.company.currency;
+  const prefilled = hasPrefill(query);
+  const prefill = prefilled
+    ? parsePrefill(
+        query,
+        {
+          natures: choices.natures,
+          treasury: choices.treasury,
+          target: choices.target,
+          parties: choices.parties,
+          vatAllowed: choices.vat !== null && (choices.natures ?? []).some((n) => n.vatPossible),
+        },
+        currencyDecimals(currency),
+      )
+    : null;
+  const defaultDate = new Date().toISOString().slice(0, 10);
 
   return (
     <>
@@ -77,6 +111,15 @@ export default async function GuidedEntryPage({
           <AlertDescription>{interpolate(t.guided.noAccount, { what: choices.missing })}</AlertDescription>
         </Alert>
       ) : (
+        <>
+        {prefill ? (
+          <Alert role="note" className="mb-4 max-w-xl">
+            <AlertDescription>
+              <p>{t.aiGuided.prefilled}</p>
+              <p className="font-medium">{t.aiGuided.warning}</p>
+            </AlertDescription>
+          </Alert>
+        ) : null}
         <GuidedForm
           action={guidedEntryAction.bind(null, companyId, operation, currencyDecimals(currency))}
           labels={choices.labels}
@@ -85,12 +128,18 @@ export default async function GuidedEntryPage({
           target={choices.target}
           parties={choices.parties}
           vat={choices.vat}
-          defaultDate={new Date().toISOString().slice(0, 10)}
+          defaultDate={defaultDate}
           canPost={can(company, "entries:post")}
           currency={currency}
           locale={locale}
           companyId={companyId}
+          initial={
+            prefill
+              ? { ...prefill, entryDate: prefill.entryDate ?? defaultDate, amount: prefill.amount ?? "" }
+              : undefined
+          }
         />
+        </>
       )}
       <p className="text-muted-foreground mt-6 max-w-xl text-sm">{t.guided.expertNotice}</p>
       <p className="mt-4">

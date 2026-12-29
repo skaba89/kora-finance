@@ -753,6 +753,15 @@ export async function getAgentRuns(companyId: string) {
   );
 }
 
+/** Phrases analysées pour la saisie guidée (7G) : historique de la personne connectée. */
+export async function getAiGuidedDrafts(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/ai/guided-drafts", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
+
 export async function getAiQuestions(companyId: string) {
   return read(
     (await api()).GET("/api/v1/companies/{company_id}/ai/questions", {

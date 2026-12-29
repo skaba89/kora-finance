@@ -58,3 +58,36 @@ test("saisie guidée : facture fournisseur en brouillon et choix incohérent ref
   await page.getByRole("button", { name: "Voir l'écriture" }).click();
   await expect(page.getByRole("region", { name: "Écriture qui sera enregistrée" })).toContainText("Journal CA — Caisse");
 });
+
+test("saisie guidée : pré-remplissage par l'URL (7G), valeurs contrôlées et avertissement", async ({ page }) => {
+  await registerAndLogin(page);
+  const companyId = await createCompany(page, "Comptoir de Kindia SARL");
+  const base = `/dossiers/${companyId}/saisie-guidee`;
+
+  // Sans module « Assistant IA », la saisie en une phrase est annoncée, pas proposée.
+  await page.goto(base);
+  await expect(page.getByRole("region", { name: "Décrire l'opération en une phrase" })).toContainText("module « Assistant IA »");
+
+  await page.goto(`${base}?operation=VENTE_COMPTANT`);
+  const cash = await page
+    .getByRole("combobox", { name: "Encaissé sur" })
+    .locator("option", { hasText: "571 — Caisse siège social" })
+    .getAttribute("value");
+  expect(cash).toBeTruthy();
+
+  const query = new URLSearchParams({
+    operation: "VENTE_COMPTANT",
+    montant: "1250000",
+    date: "2026-02-30", // date impossible : ignorée
+    tresorerie: cash ?? "",
+    nature: "00000000-0000-4000-8000-000000000000", // hors des choix : ignorée
+    libelle: "Vente comptoir",
+  });
+  await page.goto(`${base}?${query.toString()}`);
+  await expect(page.getByRole("note").filter({ hasText: "l'IA peut se tromper" })).toBeVisible();
+  await expect(page.getByRole("textbox", { name: "Montant" })).toHaveValue("1250000");
+  await expect(page.getByRole("combobox", { name: "Encaissé sur" })).toHaveValue(cash ?? "");
+  await expect(page.getByRole("combobox", { name: "Nature de la recette" })).toHaveValue("");
+  await expect(page.getByRole("textbox", { name: "Libellé" })).toHaveValue("Vente comptoir");
+  await expect(page.getByLabel("Date")).not.toHaveValue("2026-02-30");
+});

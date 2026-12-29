@@ -456,6 +456,30 @@ l'IA (sans chiffre ni menace, refusés par Kora ; montant, numéro et échéance
 Kora) ; tout échec (IA en panne, message refusé, plafond, personne disparue) laisse
 partir le texte standard ; l'audit indique `message` = `ia` ou `standard`.
 
+**État (2026-12-29).** ✅ **7G** saisie en langage naturel (`ai/guided_drafting.py`,
+`accounting/ai_guided.py`, `POST/GET /companies/{id}/ai/guided-drafts`, migration 0077
+`ai_guided_drafts`, permission `entries:write`). La personne décrit l'opération en une
+phrase sur la page Saisie guidée ; en tâche de fond, le moteur des sorties structurées
+(claude ou dsig, schéma `kora.guided_draft` v1) reçoit la phrase, les 7 opérations et des
+listes fermées numérotées (natures de la saisie guidée, comptes de trésorerie, comptes de
+tiers : numéros et libellés, jamais un solde ni un identifiant interne ; 60 natures, 40
+comptes de trésorerie et 50 comptes par type de tiers au plus). Kora contrôle sa réponse :
+montant exigé en chiffres dans la phrase (sinon refus `amount_not_in_text`), date
+reprise seulement si elle figure dans la phrase (`_date_in_text` de 7B), numéro hors
+liste refusé (`unknown_account`), opération incohérente avec le sens de la nature, le
+type du tiers ou la présence d'un compte de trésorerie refusée (`operation_mismatch`),
+TVA décochée si la nature n'en comporte pas, référence absente de la phrase écartée,
+reformulation contenant un chiffre non affichée. Le résultat **pré-remplit seulement**
+le formulaire guidé par l'URL (valeurs revalidées par le web : opération connue, montant
+en chiffres, date ISO réelle, identifiants présents dans les choix) ; la personne vérifie
+(« l'IA peut se tromper »), puis l'aperçu et le brouillon idempotent existants créent
+l'écriture. Rien n'est validé par l'IA, aucun montant n'est calculé ni aucun taux fixé
+par elle. Mêmes garde-fous que 7D : désactivée par défaut (serveur + module), plafonds
+communs, aucune transaction ouverte pendant l'appel, historique propre à chaque personne,
+audit `ai_guided_draft.requested` (longueur seule). En mode `dsig`, l'entrée
+`kora.guided_draft` du registre `docs/ai/REGISTRE_DSIG_STRUCTURED.json` doit être ajoutée
+au registre de la passerelle par son opérateur avant usage (sinon échec explicite).
+
 ## Phase 8 — Espace cabinet et abonnements
 Tableau de bord de portefeuille, affectation des collaborateurs, plans et limites,
 période d'essai, paiement Mobile Money et carte, webhooks idempotents.
