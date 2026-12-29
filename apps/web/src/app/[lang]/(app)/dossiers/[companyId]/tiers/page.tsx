@@ -93,7 +93,10 @@ export default async function PartnersPage({
 
   return (
     <>
-      <PageHeader title={t.partners.title} subtitle={t.partners.subtitle} />
+      <PageHeader title={t.partners.title} subtitle={t.partners.subtitle} actions={manage && !editing ? (
+        // Le formulaire est sous la liste : raccourci visible dès l'arrivée sur la page.
+        <Button asChild><a href="#fiche-tiers">{t.partners.addTitle}</a></Button>
+      ) : undefined} />
       <p className="text-muted-foreground -mt-4 mb-4 text-xs">{t.partners.noPostingNotice}</p>
 
       <form method="get" className="mb-4 flex flex-wrap items-end gap-3 text-sm">

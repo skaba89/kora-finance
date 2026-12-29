@@ -3,6 +3,13 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-29 — Raccourcis d'ajout en haut des pages Tiers et Utilisateurs
+
+Retour de l'utilisateur : les formulaires « Nouveau tier » et « Donner accès à une personne »
+sont sous les listes et passent inaperçus. Bouton dans l'en-tête de chaque page (droits
+`partners:manage` / `members:manage`), qui descend au formulaire (`#fiche-tiers`,
+`#donner-acces`). E2E achats : le raccourci mène au formulaire.
+
 ## 2026-12-28 — Production a12ed99 et lien privé chiffré vers la passerelle IA
 
 Production déployée sur a12ed99 (accord de l'utilisateur) par `deploy.sh` : sauvegarde

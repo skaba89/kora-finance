@@ -5,6 +5,9 @@ test("achats : brouillon fournisseur, préférences du tableau et accès à l'é
   await registerAndLogin(page);
   const id = await createCompany(page, "Commerce des achats");
   await page.goto(`/dossiers/${id}/tiers`);
+  // Raccourci en haut de page vers le formulaire placé sous la liste.
+  await page.getByRole("link", { name: "Nouveau tier", exact: true }).click();
+  await expect(page).toHaveURL(/#fiche-tiers$/);
   await page.getByRole("textbox", { name: "Nom / raison sociale" }).fill("Fournisseur de Madina");
   await page.getByRole("checkbox", { name: "Fournisseur", exact: true }).check();
   await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
