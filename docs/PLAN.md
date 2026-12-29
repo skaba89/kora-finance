@@ -489,6 +489,37 @@ audit `ai_guided_draft.requested` (longueur seule). En mode `dsig`, l'entrée
 `kora.guided_draft` du registre `docs/ai/REGISTRE_DSIG_STRUCTURED.json` doit être ajoutée
 au registre de la passerelle par son opérateur avant usage (sinon échec explicite).
 
+**État (2026-12-30).** ✅ **7H** facture ou devis depuis une phrase (`ai/sales_drafting.py`,
+`sales/ai_drafts.py`, `POST/GET /companies/{id}/ai/sales-drafts`, `POST
+…/ai/sales-drafts/{id}/apply`, migration 0078 `ai_sales_drafts`, permission
+`sales:manage`, module Ventes requis). La personne décrit la vente en une phrase dans
+l'encadré « Décrire la facture en une phrase » de la page Ventes ; en tâche de fond, le
+moteur des sorties structurées (schéma `kora.sales_draft` v1) reçoit la phrase, la liste
+fermée numérotée des clients actifs (noms seulement, 80 au plus) et celle des taux de
+taxe actifs (libellé, taux et code, 20 au plus) ; jamais un montant, un solde ni un
+identifiant interne. L'IA rend le type (facture ou devis), un numéro de client, et par
+ligne une désignation, la quantité et le prix unitaire recopiés tels qu'écrits et un
+numéro de taux ; elle ne calcule ni total, ni taxe, ni remise. Contrôles de Kora :
+quantité et prix repris seulement s'ils sont écrits en chiffres dans la phrase
+(`amounts_in_text` de 7G ; quantité en millièmes, prix en unités mineures, chaînes dans
+l'API) ; prix écrit « TTC » jamais repris comme prix HT (aucune conversion) ; le mot
+« total » fait vérifier les prix unitaires ; client gardé seulement s'il est nommé dans
+la phrase, sinon l'unique client dont tous les mots du nom y figurent, sinon « client à
+choisir » ; taux repris seulement si la phrase parle de taxe ; numéro hors liste jamais
+suivi ; échéance reprise seulement si elle est écrite dans la phrase et non passée ; 10
+lignes au plus. Seule une phrase hors champ fait refuser la demande (`out_of_scope`).
+Si tout est complet, « Créer le brouillon » appelle `sales.service.create_document` :
+brouillon jamais émis, numéroté ni envoyé, montants et taxes calculés par le service,
+une seule fois par proposition (`applied_at` sous verrou, second clic = même
+brouillon, audit `ai_sales_draft.applied`). Sinon, « Compléter dans le formulaire »
+ouvre le formulaire de création pré-rempli (`?vue=nouveau&proposition=<id>` : la
+proposition est relue côté serveur, rien dans l'URL que son identifiant ; 3 lignes au
+plus, les suivantes signalées). Mêmes garde-fous que 7G : désactivée par défaut
+(serveur + module IA), plafonds communs, aucun appel externe sous transaction,
+historique propre à chaque personne, audit `ai_sales_draft.requested` (longueur seule).
+En mode `dsig`, l'entrée `kora.sales_draft` du registre doit être ajoutée à la
+passerelle par son opérateur avant usage.
+
 ## Phase 8 — Espace cabinet et abonnements
 Tableau de bord de portefeuille, affectation des collaborateurs, plans et limites,
 période d'essai, paiement Mobile Money et carte, webhooks idempotents.

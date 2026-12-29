@@ -2,7 +2,7 @@
 
 > Fichier généré depuis les modèles SQLAlchemy (`apps/api/src/kora/db/catalogue.py`, `make data-catalogue`). Ne pas modifier à la main.
 
-104 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
+105 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
 
 ## Vue d'ensemble
 
@@ -20,6 +20,7 @@
 | [`ai_questions`](#ai_questions) | ai | Dossier (RLS) | Lot 7D : question en langage naturel sur les chiffres du dossier. L'IA ne produit qu'un plan (indicateur du catalogue, période, préfixe de compte) ; `answer` contient les chiffres **calculés par Kora** sur les écritures validées au moment de la réponse. Historique propre à chaque personne ; jamais supprimé par l'application. |
 | [`ai_reminder_drafts`](#ai_reminder_drafts) | ai | Dossier (RLS) | Lot 7F2 : message de relance rédigé par l'IA pour une facture échue et un niveau de relance. `message` est un modèle sans chiffre, dont les champs {client}, {facture} et {echeance} sont remplis par Kora à l'affichage. Jamais envoyé par l'IA : une personne le relit et crée la relance. |
 | [`ai_review_commentaries`](#ai_review_commentaries) | ai | Dossier (RLS) | Lot 7E : commentaire de l'IA sur la revue automatique d'une période. `review` fige les constats commentés (codes de règle, gravité, nombre, période, seuils) au moment de la demande ; `commentary` contient la synthèse et un commentaire par constat, **sans aucun chiffre** (contrôlé). Partagé par les membres du dossier ; jamais supprimé par l'application. |
+| [`ai_sales_drafts`](#ai_sales_drafts) | ai | Dossier (RLS) | Lot 7H : phrase décrivant une facture ou un devis. L'IA n'en tire que le type, un client et des taux de listes fermées, et les désignations, quantités et prix recopiés de la phrase ; `result` contient ces valeurs **contrôlées par Kora**. Le brouillon de vente n'est créé que sur un clic de la personne (`applied_at`, une seule fois ; `document_id` = brouillon créé, simple référence : un brouillon peut être supprimé ensuite). Historique propre à chaque personne ; jamais supprimé par l'application. |
 | [`ai_statement_categorizations`](#ai_statement_categorizations) | ai | Dossier (RLS) | Lot 7C : contreparties proposées par l'IA pour les lignes en attente d'un relevé. Jamais appliquées seules : chaque ligne attend le clic d'une personne, qui crée alors le mouvement (écriture validée) et le rapproche ; `proposals[ligne] ["applied_movement_id"]` le trace et empêche une seconde application. |
 | [`attachment_readings`](#attachment_readings) | ai | Dossier (RLS) | Lecture assistée d'une pièce par la passerelle IA : texte reconnu, confiance et suggestions jamais appliquées seules. |
 | [`analytic_allocation_corrections`](#analytic_allocation_corrections) | analytics | Dossier (RLS) | Version motivée de la ventilation d'une ligne (V08d) ; l'initiale reste intacte. |
@@ -354,6 +355,29 @@ Modèle `AiReviewCommentary` — Dossier (RLS). Lot 7E : commentaire de l'IA sur
 | `input_tokens` | INTEGER | oui |  |
 | `output_tokens` | INTEGER | oui |  |
 | `requested_by_user_id` | UUID | non | `users.id` |
+| `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
+| `completed_at` | TIMESTAMP WITH TIME ZONE | oui |  |
+
+### <a id="ai_sales_drafts"></a>`ai_sales_drafts`
+
+Modèle `AiSalesDraft` — Dossier (RLS). Lot 7H : phrase décrivant une facture ou un devis. L'IA n'en tire que le type, un client et des taux de listes fermées, et les désignations, quantités et prix recopiés de la phrase ; `result` contient ces valeurs **contrôlées par Kora**. Le brouillon de vente n'est créé que sur un clic de la personne (`applied_at`, une seule fois ; `document_id` = brouillon créé, simple référence : un brouillon peut être supprimé ensuite). Historique propre à chaque personne ; jamais supprimé par l'application.
+
+| Colonne | Type | Nul | Référence |
+|---|---|:-:|---|
+| `id` | UUID | non |  |
+| `tenant_id` | UUID | non | `companies.id` |
+| `text` | TEXT | non |  |
+| `status` | VARCHAR(16) | non |  |
+| `result` | JSONB | oui |  |
+| `error_code` | VARCHAR(40) | oui |  |
+| `model` | VARCHAR(64) | oui |  |
+| `input_tokens` | INTEGER | oui |  |
+| `output_tokens` | INTEGER | oui |  |
+| `requested_by_user_id` | UUID | non | `users.id` |
+| `applied_at` | TIMESTAMP WITH TIME ZONE | oui |  |
+| `applied_by_user_id` | UUID | oui | `users.id` |
+| `document_id` | UUID | oui |  |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `completed_at` | TIMESTAMP WITH TIME ZONE | oui |  |
