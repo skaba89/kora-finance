@@ -98,6 +98,8 @@ class DocumentData:
     notes: str | None = None
     origin_document_id: uuid.UUID | None = None
     reverses_document_id: uuid.UUID | None = None
+    # Identifiant fixé par l'appelant (7H : référencé dans la même transaction).
+    document_id: uuid.UUID | None = None
 
 
 def _clean(value: str | None) -> str | None:
@@ -445,7 +447,7 @@ def create_document(session: Session, actor: Actor, data: DocumentData) -> Sales
     if data.due_on is not None and data.due_on < today:
         raise BusinessRuleError("L'échéance d'un document ne peut pas être passée.")
     document = SalesDocument(
-        id=uuid.uuid4(),
+        id=data.document_id or uuid.uuid4(),
         tenant_id=actor.company_id,
         doc_kind=doc_kind.value,
         fiscal_year_id=fiscal_year.id,

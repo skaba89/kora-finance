@@ -148,8 +148,8 @@ def apply(session: Session, actor: Actor, draft_id: uuid.UUID) -> tuple[AiSalesD
     row = get(session, actor.company_id, actor.user_id, draft_id, lock=True)
     if row.applied_at is not None:
         session.rollback()
-        if row.document_id is None:
-            raise ConflictError("Le brouillon de cette proposition est en cours de création.")
+        if row.document_id is None:  # impossible depuis l'écriture en un seul commit
+            raise ConflictError("Le brouillon de cette proposition est introuvable.")
         return row, row.document_id
     result = row.result
     if row.status != ProposalStatus.SUCCEEDED or result is None:
@@ -165,16 +165,20 @@ def apply(session: Session, actor: Actor, draft_id: uuid.UUID) -> tuple[AiSalesD
     if partner is None or partner.tenant_id != actor.company_id or not partner.is_client:
         session.rollback()
         raise ConflictError("Le client proposé n'est plus un client du dossier.")
+    document_id = uuid.uuid4()
     data = sales.DocumentData(
+        document_id=document_id,
         doc_kind=str(result["doc_kind"]),
         partner_id=partner_id,
         lines=tuple(_line_data(line) for line in result["lines"]),
         due_on=date.fromisoformat(str(result["due_on"])) if result.get("due_on") else None,
     )
-    # Marquée appliquée dans la même transaction que la création du brouillon :
-    # `create_document` valide les deux ensemble ; en cas de refus, rien n'est gardé.
+    # Marquée appliquée, avec l'identifiant du brouillon fixé d'avance, dans la même
+    # transaction que sa création : `create_document` valide le tout d'un seul commit ;
+    # en cas de refus, rien n'est gardé. Aucun état intermédiaire possible.
     row.applied_at = utcnow()
     row.applied_by_user_id = actor.user_id
+    row.document_id = document_id
     record_event(
         session,
         action="ai_sales_draft.applied",
@@ -185,9 +189,7 @@ def apply(session: Session, actor: Actor, draft_id: uuid.UUID) -> tuple[AiSalesD
         ip_address=actor.ctx.ip_address,
     )
     document = sales.create_document(session, actor, data)
-    row = get(session, actor.company_id, actor.user_id, draft_id, lock=True)
-    row.document_id = document.id
-    session.commit()
+    session.refresh(row)
     return row, document.id
 
 
