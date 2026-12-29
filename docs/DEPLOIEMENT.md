@@ -242,7 +242,7 @@ Ne rien activer sur la production sans accord écrit.
 |---|---|---|
 | 7A lecture des pièces | `KORA_AI_READING_ENABLED=true`, `KORA_AI_GATEWAY_URL`, `KORA_AI_GATEWAY_KEY` | passerelle DSIG en `https://` joignable depuis les conteneurs ; clé `documents:write` |
 | 7B à 7F en mode `claude` | `KORA_AI_CLAUDE_ENABLED=true`, `KORA_ANTHROPIC_API_KEY`, `KORA_AI_CLAUDE_MODEL`, `KORA_AI_CLAUDE_EFFORT` | compte Anthropic payant ; plafonds `KORA_AI_CLAUDE_REQUESTS_*` ; 7B exige aussi 7A |
-| 7B à 7F en mode `dsig` | `KORA_AI_STRUCTURED_PROVIDER=dsig`, `KORA_AI_GATEWAY_URL`, `KORA_AI_DSIG_STRUCTURED_KEY` | route `/v1/structured` déployée, registre `docs/ai/REGISTRE_DSIG_STRUCTURED.json` enregistré, modèle qualifié (A11) |
+| 7B à 7F en mode `dsig` | `KORA_AI_STRUCTURED_PROVIDER=dsig`, `KORA_AI_GATEWAY_URL`, `KORA_AI_DSIG_STRUCTURED_KEY`, `KORA_AI_DSIG_STRUCTURED_TIMEOUT_SECONDS` (300 conseillés) | route `/v1/structured` déployée, registre `docs/ai/REGISTRE_DSIG_STRUCTURED.json` enregistré, modèle qualifié (A11) |
 | Agents A04 à A08 | `KORA_AI_AGENTS_ENABLED=true`, plafond et plage `KORA_AI_AGENTS_*` | A04 exige 7A et un moteur ; A05 à A08 sans modèle |
 
 Ensuite :
@@ -271,6 +271,12 @@ Côté Kora :
 - cette autorité remplace celles du système pour la passerelle seulement (`ai/tls.py`) ; le
   nom d'hôte et la chaîne restent vérifiés, rien ne désactive la vérification. Fichier
   absent ou URL `http://` = l'API ne démarre pas.
+
+Mesures en production (2026-12-28, qwen3:8b sur processeur, Contabo) : environ 30 s par
+réponse modèle chaud, jusqu'à 290 s au premier appel après un redémarrage ; une réponse à
+la fois. Les commandes `docker compose` lancées à la main doivent préciser l'image de la
+release (`KORA_IMAGE_TAG=$(cat .release) docker compose up -d --no-build …`) : sans cela,
+une valeur ancienne fait reconstruire une image sous un autre nom.
 
 Un réglage mal formé (clé de moins de 32 caractères, URL vide) empêche l'API
 de démarrer. Dans ce cas, `deploy.sh` revient à la version précédente.

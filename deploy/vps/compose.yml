@@ -58,6 +58,9 @@ x-api-env: &api-env
   # disabled = coupe-circuit global). Le mode dsig exige une clé dédiée au scope structured.
   KORA_AI_STRUCTURED_PROVIDER: ${KORA_AI_STRUCTURED_PROVIDER:-claude}
   KORA_AI_DSIG_STRUCTURED_KEY: ${KORA_AI_DSIG_STRUCTURED_KEY:-}
+  # Délai d'une réponse du modèle local (défaut 120 s ; 300 s conseillés pour qwen3:8b sur
+  # processeur : premier appel après inactivité jusqu'à 5 minutes).
+  KORA_AI_DSIG_STRUCTURED_TIMEOUT_SECONDS: ${KORA_AI_DSIG_STRUCTURED_TIMEOUT_SECONDS:-120}
   # A03 : orchestrateur des agents IA, coupe-circuit global (désactivé par défaut).
   KORA_AI_AGENTS_ENABLED: ${KORA_AI_AGENTS_ENABLED:-false}
   KORA_AI_AGENTS_DAILY_RUNS_PER_DOSSIER: ${KORA_AI_AGENTS_DAILY_RUNS_PER_DOSSIER:-50}
