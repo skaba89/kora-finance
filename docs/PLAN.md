@@ -464,7 +464,9 @@ phrase sur la page Saisie guidée ; en tâche de fond, le moteur des sorties str
 listes fermées numérotées (natures de la saisie guidée, comptes de trésorerie, comptes de
 tiers : numéros et libellés, jamais un solde ni un identifiant interne ; 60 natures, 40
 comptes de trésorerie et 50 comptes par type de tiers au plus). Kora contrôle sa réponse :
-montant exigé en chiffres dans la phrase (sinon refus `amount_not_in_text`), date
+montant repris seulement s'il est écrit en chiffres dans la phrase (v1–v2 : refus
+`amount_not_in_text` ; **v3** : jamais pré-rempli, signalé `montant_non_repris`, le reste
+de la proposition gardé), date
 reprise seulement si elle figure dans la phrase (`_date_in_text` de 7B). **Depuis le
 v2 (essai sur la démo du 29-12 : qwen3:8b remplissait des champs inutiles et choisissait
 parfois une nature du mauvais sens, d'où 3 refus sur 4 phrases valides)**, un choix
@@ -474,7 +476,7 @@ ne figure pas dans la phrase** sont laissés vides et signalés (`checks` :
 `compte_hors_liste`, `champ_sans_objet`, `nature_a_choisir`, `tiers_a_choisir`,
 `tresorerie_a_choisir`, `arrivee_a_choisir`) ; la personne les choisit dans le
 formulaire. Consignes v2 : champs à remplir par opération, dépense payée = achat
-comptant. TVA décochée si la nature retenue n'en comporte pas (mention TTC gardée si la
+comptant ; v3 : « facture à » quelqu'un = facture client. TVA décochée si la nature retenue n'en comporte pas (mention TTC gardée si la
 nature reste à choisir), référence absente de la phrase écartée,
 reformulation contenant un chiffre non affichée. Le résultat **pré-remplit seulement**
 le formulaire guidé par l'URL (valeurs revalidées par le web : opération connue, montant

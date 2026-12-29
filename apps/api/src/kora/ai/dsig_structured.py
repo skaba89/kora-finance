@@ -42,7 +42,7 @@ SCHEMAS: dict[str, tuple[str, int]] = {
     "kora.ai.questions.QuestionPlan": ("kora.question_plan", 1),
     "kora.ai.review_commentary.ReviewCommentary": ("kora.review_commentary", 1),
     "kora.ai.reminder_drafting.ReminderDrafts": ("kora.reminder_drafts", 1),
-    "kora.ai.guided_drafting.GuidedDraft": ("kora.guided_draft", 2),
+    "kora.ai.guided_drafting.GuidedDraft": ("kora.guided_draft", 3),
 }
 
 # Bornes du contrat v1 de la passerelle (docs/STRUCTURED-V1.md du dépôt DSIG).

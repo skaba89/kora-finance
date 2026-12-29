@@ -1892,6 +1892,7 @@ export const en: typeof fr = {
       montant_a_saisir: "No amount in figures in the sentence: enter it.",
       tva_sans_objet: "This nature has no VAT: box left unticked.",
       reference_absente_du_texte: "The suggested reference is not in the sentence: not kept.",
+      montant_non_repris: "The amount suggested by the AI is not in the sentence: not used, enter it.",
       compte_hors_liste: "A suggested account is not among the company's choices: not used.",
       champ_sans_objet: "Fields not used by this transaction were ignored.",
       nature_a_choisir: "Nature to choose: the suggestion did not match the transaction.",

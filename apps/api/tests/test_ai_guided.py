@@ -257,16 +257,14 @@ def test_audit_sans_la_phrase(ledger: Ledger, ia: _FakeEngine, db: Session) -> N
 
 
 @pytest.mark.usefixtures("activee")
-def test_montant_absent_de_la_phrase_refuse(
+def test_montant_absent_de_la_phrase_laisse_a_saisir(
     ledger: Ledger, ia: _FakeEngine, mailbox: Mailbox
 ) -> None:
     ia.fields = lambda prompt: {**_FakeEngine.nominal(prompt), "amount": "1 300 000"}
     data = _run(ledger, mailbox)
-    assert (data["status"], data["error_code"], data["result"]) == (
-        "failed",
-        "amount_not_in_text",
-        None,
-    )
+    assert data["status"] == "succeeded"
+    assert data["result"]["amount"] is None
+    assert data["result"]["checks"] == ["montant_non_repris"]
 
 
 @pytest.mark.usefixtures("activee")

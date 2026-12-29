@@ -1895,6 +1895,7 @@ export const fr = {
       montant_a_saisir: "Aucun montant en chiffres dans la phrase : saisissez-le.",
       tva_sans_objet: "Cette nature ne comporte pas de TVA : case non cochée.",
       reference_absente_du_texte: "La référence proposée ne figure pas dans la phrase : non reprise.",
+      montant_non_repris: "Le montant proposé par l'IA ne figure pas dans la phrase : non repris, saisissez-le.",
       compte_hors_liste: "Un compte proposé ne fait pas partie des choix du dossier : non repris.",
       champ_sans_objet: "Des champs inutiles pour cette opération ont été ignorés.",
       nature_a_choisir: "Nature à choisir : la proposition ne correspondait pas à l'opération.",
