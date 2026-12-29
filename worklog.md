@@ -3,6 +3,19 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-29 — 7G v2 : contrôles tolérants après l'essai sur la démo
+
+Démo e1ae180, qwen3:8b sur Contabo, 4 phrases réelles : 1 refus juste (montant inventé
+pour une phrase sans montant) et 3 refus injustes (`operation_mismatch`) : le modèle
+remplit des champs inutiles (nature sur un encaissement, compte d'arrivée hors virement)
+ou choisit une nature d'achat pour une facture client et un client non nommé. v2 : seul
+un montant absent de la phrase ou une phrase hors champ fait refuser ; tout compte
+douteux est laissé vide et signalé (`checks`), tiers repris seulement si son nom figure
+dans la phrase (sans accents ni casse, formes juridiques ignorées). Consignes enrichies
+(champs par opération, dépense payée = achat comptant) : schéma `kora.guided_draft` v2,
+registre de la passerelle à mettre à jour. Rejeu des 3 réponses : 3 formulaires
+pré-remplis exploitables.
+
 ## 2026-12-29 — 7G : saisie en langage naturel
 
 Une phrase (« Vendu des marchandises pour 1 250 000 GNF en espèces le 05/12/2026 ») →

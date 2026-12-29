@@ -279,17 +279,24 @@ def test_date_absente_non_pre_remplie(ledger: Ledger, ia: _FakeEngine, mailbox: 
 
 
 @pytest.mark.usefixtures("activee")
-def test_compte_hors_liste_refuse(ledger: Ledger, ia: _FakeEngine, mailbox: Mailbox) -> None:
+def test_compte_hors_liste_laisse_vide(ledger: Ledger, ia: _FakeEngine, mailbox: Mailbox) -> None:
     ia.fields = lambda prompt: {**_FakeEngine.nominal(prompt), "treasury": 999}
     data = _run(ledger, mailbox)
-    assert (data["status"], data["error_code"]) == ("failed", "unknown_account")
+    assert data["status"] == "succeeded"
+    assert data["result"]["treasury_account_id"] is None
+    assert data["result"]["checks"] == ["compte_hors_liste", "tresorerie_a_choisir"]
 
 
 @pytest.mark.usefixtures("activee")
-def test_operation_incoherente_refusee(ledger: Ledger, ia: _FakeEngine, mailbox: Mailbox) -> None:
+def test_nature_incoherente_laissee_a_choisir(
+    ledger: Ledger, ia: _FakeEngine, mailbox: Mailbox
+) -> None:
     ia.fields = lambda prompt: {**_FakeEngine.nominal(prompt), "operation": "ACHAT_COMPTANT"}
     data = _run(ledger, mailbox)
-    assert (data["status"], data["error_code"]) == ("failed", "operation_mismatch")
+    assert data["status"] == "succeeded"
+    assert data["result"]["operation"] == "ACHAT_COMPTANT"
+    assert data["result"]["nature_account_id"] is None
+    assert data["result"]["checks"] == ["nature_a_choisir"]
 
 
 @pytest.mark.usefixtures("activee")

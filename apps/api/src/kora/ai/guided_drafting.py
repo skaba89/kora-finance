@@ -24,6 +24,7 @@ reste calculée par Kora avec le taux paramétré du dossier.
 from __future__ import annotations
 
 import re
+import unicodedata
 import uuid
 from dataclasses import dataclass
 from datetime import date
@@ -150,9 +151,20 @@ Règles :
   operation=null, et explique pourquoi dans understood_as.
 - nature, treasury, target_treasury et party sont des NUMÉROS pris dans les listes
   fournies, jamais inventés. Si rien ne correspond clairement, mets null : la personne
-  choisira. Une recette (vente, facture client) prend une nature « recette » ; une
-  dépense prend une nature « dépense ». party : un client pour une vente ou un règlement
-  client, un fournisseur pour un achat ou un règlement fournisseur.
+  choisira. Remplis seulement les champs de l'opération choisie, les autres à null :
+  VENTE_COMPTANT : nature « recette » et treasury ;
+  FACTURE_CLIENT : nature « recette » et party (client) ;
+  ENCAISSEMENT_CLIENT : treasury et party (client) ;
+  ACHAT_COMPTANT : nature « dépense » et treasury ;
+  FACTURE_FOURNISSEUR : nature « dépense » et party (fournisseur) ;
+  PAIEMENT_FOURNISSEUR : treasury et party (fournisseur) ;
+  VIREMENT_INTERNE : treasury (départ) et target_treasury (arrivée).
+- Une dépense déjà payée (espèces, banque, Mobile Money) est un ACHAT_COMPTANT, sauf si
+  la phrase parle du règlement d'une facture fournisseur déjà reçue. Une vente payée
+  sur le moment est une VENTE_COMPTANT. Vendre à un client sans paiement immédiat est une
+  FACTURE_CLIENT, avec une nature « recette ».
+- party : seulement si le nom du client ou du fournisseur figure dans la phrase et dans
+  la liste ; sinon null.
 - amount : recopie le montant exactement comme il est écrit en chiffres dans la phrase.
   Ne convertis pas un montant écrit en lettres, n'additionne rien, ne calcule aucune
   taxe. S'il n'y a pas de montant en chiffres, mets null.
@@ -220,13 +232,48 @@ class DraftRejected(Exception):  # noqa: N818  (motif métier, pas une erreur te
         self.code = code
 
 
-def _pick(options: list[Option], number: int | None) -> Option | None:
-    """Élément choisi par son numéro (1 à n) ; un numéro hors liste est refusé."""
+def _pick(options: list[Option], number: int | None, checks: list[str]) -> Option | None:
+    """Élément choisi par son numéro (1 à n). Un numéro hors liste n'est jamais suivi :
+    le champ reste vide et la personne choisit."""
     if number is None:
         return None
     if not 1 <= number <= len(options):
-        raise DraftRejected("unknown_account")
+        checks.append("compte_hors_liste")
+        return None
     return options[number - 1]
+
+
+# Mots trop génériques pour identifier un tiers (formes juridiques, intitulés de compte).
+_GENERIC_WORDS = frozenset(
+    {
+        "client",
+        "clients",
+        "fournisseur",
+        "fournisseurs",
+        "sarl",
+        "suarl",
+        "ets",
+        "etablissement",
+        "etablissements",
+        "societe",
+        "entreprise",
+        "compagnie",
+        "divers",
+    }
+)
+
+
+def _words(value: str) -> set[str]:
+    plain = unicodedata.normalize("NFKD", value.casefold())
+    plain = "".join(ch for ch in plain if not unicodedata.combining(ch))
+    return set(re.findall(r"[a-z]{4,}", plain))
+
+
+def party_named_in_text(party: Option, text: str) -> bool:
+    """Un tiers n'est repris que si son nom figure dans la phrase ; un compte générique
+    (« Clients », « Fournisseurs divers ») n'a pas de nom à vérifier."""
+    distinctive = _words(party.label) - _GENERIC_WORDS
+    return not distinctive or bool(distinctive & _words(text))
 
 
 def _clean(value: str | None, limit: int) -> str | None:
@@ -253,38 +300,59 @@ def _amount(draft: GuidedDraft, text: str, decimals: int) -> int | None:
 
 
 def _accounts(
-    draft: GuidedDraft, operation: str, lists: Lists
+    draft: GuidedDraft, operation: str, lists: Lists, text: str, checks: list[str]
 ) -> tuple[Option | None, Option | None, Option | None, Option | None]:
-    nature = _pick(lists.natures, draft.nature)
-    treasury = _pick(lists.treasury, draft.treasury)
-    target = _pick(lists.treasury, draft.target_treasury)
-    party = _pick(lists.parties, draft.party)
+    """Comptes retenus. Un choix sans objet pour l'opération est ignoré ; un choix
+    incohérent (nature du mauvais sens, tiers du mauvais type ou absent de la phrase)
+    est laissé vide : la personne le choisit dans le formulaire. Rien n'est deviné."""
+    nature = _pick(lists.natures, draft.nature, checks)
+    treasury = _pick(lists.treasury, draft.treasury, checks)
+    target = _pick(lists.treasury, draft.target_treasury, checks)
+    party = _pick(lists.parties, draft.party, checks)
+    ignored = False
     expected_sense = NATURE_SENSE[operation]
-    if nature is not None and nature.sense != expected_sense:
-        raise DraftRejected("operation_mismatch")
+    if nature is not None and expected_sense is None:
+        nature, ignored = None, True
+    elif nature is not None and nature.sense != expected_sense:
+        nature = None
     expected_party = PARTY_KIND[operation]
-    if party is not None and party.sense != expected_party:
-        raise DraftRejected("operation_mismatch")
+    if party is not None and expected_party is None:
+        party, ignored = None, True
+    elif party is not None and (
+        party.sense != expected_party or not party_named_in_text(party, text)
+    ):
+        party = None
     if treasury is not None and operation not in TREASURY:
-        raise DraftRejected("operation_mismatch")
+        treasury, ignored = None, True
     if target is not None and operation != "VIREMENT_INTERNE":
-        raise DraftRejected("operation_mismatch")
+        target, ignored = None, True
     if treasury is not None and target is not None and treasury.id == target.id:
-        raise DraftRejected("operation_mismatch")
+        target = None
+    if ignored:
+        checks.append("champ_sans_objet")
+    if expected_sense is not None and nature is None:
+        checks.append("nature_a_choisir")
+    if expected_party is not None and party is None:
+        checks.append("tiers_a_choisir")
+    if operation in TREASURY and treasury is None:
+        checks.append("tresorerie_a_choisir")
+    if operation == "VIREMENT_INTERNE" and target is None:
+        checks.append("arrivee_a_choisir")
     return nature, treasury, target, party
 
 
 def check(draft: GuidedDraft, *, text: str, lists: Lists, decimals: int) -> dict[str, Any]:
     """Paramètres contrôlés de la saisie guidée, prêts à pré-remplir le formulaire.
     Montant en chaîne de chiffres (unités mineures). Lève `DraftRejected(code)` ; codes :
-    out_of_scope, amount_not_in_text, unknown_account, operation_mismatch."""
+    out_of_scope, amount_not_in_text. Les comptes douteux sont laissés vides et signalés
+    dans `checks`, jamais devinés."""
     if not draft.answerable or draft.operation not in OPERATIONS:
         raise DraftRejected("out_of_scope")
     operation = draft.operation
     amount = _amount(draft, text, decimals)
-    nature, treasury, target, party = _accounts(draft, operation, lists)
-
     checks: list[str] = []
+    nature, treasury, target, party = _accounts(draft, operation, lists, text, checks)
+
     entry_date = _parse_date(draft.entry_date)
     if draft.entry_date and (entry_date is None or not _date_in_text(entry_date, text)):
         entry_date = None
@@ -292,7 +360,9 @@ def check(draft: GuidedDraft, *, text: str, lists: Lists, decimals: int) -> dict
     if amount is None:
         checks.append("montant_a_saisir")
     vat_included = draft.vat_included
-    if vat_included and (nature is None or not nature.vat_possible):
+    # Nature laissée à choisir : la mention TTC de la phrase est gardée ; le formulaire
+    # guidé refuse la TVA si la nature choisie n'en comporte pas.
+    if vat_included and nature is not None and not nature.vat_possible:
         vat_included = False
         checks.append("tva_sans_objet")
     reference = _clean(draft.reference, 60)
