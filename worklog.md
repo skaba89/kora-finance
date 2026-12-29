@@ -3,6 +3,15 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-29 — 7G v3 : montant à saisir, « facture à » = facture client
+
+Second essai sur la démo (v2, 8db6d87) : loyer payé par Orange Money pré-rempli
+exactement ; règlement client pré-rempli (client à choisir) ; « Facture à Diallo SARL »
+lu comme une facture fournisseur ; phrase sans montant toujours refusée (montant inventé
+par le modèle). v3 : un montant absent de la phrase n'est jamais pré-rempli mais ne fait
+plus refuser la demande (`montant_non_repris`) ; consigne « facture à » quelqu'un =
+facture client. Schéma `kora.guided_draft` v3.
+
 ## 2026-12-29 — 7G v2 : contrôles tolérants après l'essai sur la démo
 
 Démo e1ae180, qwen3:8b sur Contabo, 4 phrases réelles : 1 refus juste (montant inventé

@@ -162,7 +162,9 @@ Règles :
 - Une dépense déjà payée (espèces, banque, Mobile Money) est un ACHAT_COMPTANT, sauf si
   la phrase parle du règlement d'une facture fournisseur déjà reçue. Une vente payée
   sur le moment est une VENTE_COMPTANT. Vendre à un client sans paiement immédiat est une
-  FACTURE_CLIENT, avec une nature « recette ».
+  FACTURE_CLIENT, avec une nature « recette ». « Facture à » quelqu'un, ou une facture
+  envoyée, est une FACTURE_CLIENT ; une facture reçue d'un fournisseur (« facture de »,
+  « reçu la facture ») est une FACTURE_FOURNISSEUR.
 - party : seulement si le nom du client ou du fournisseur figure dans la phrase et dans
   la liste ; sinon null.
 - amount : recopie le montant exactement comme il est écrit en chiffres dans la phrase.
@@ -290,12 +292,17 @@ def _parse_date(value: str | None) -> date | None:
         return None
 
 
-def _amount(draft: GuidedDraft, text: str, decimals: int) -> int | None:
+def _amount(draft: GuidedDraft, text: str, decimals: int, checks: list[str]) -> int | None:
+    """Montant repris seulement s'il est écrit en chiffres dans la phrase. Sinon (montant
+    inventé, calculé ou mal recopié), il n'est jamais pré-rempli : la personne le saisit,
+    et le reste de la proposition reste utilisable."""
     if draft.amount is None or not draft.amount.strip():
+        checks.append("montant_a_saisir")
         return None
     value = parse_amount(draft.amount, decimals)
     if value is None or value <= 0 or value not in amounts_in_text(text, decimals):
-        raise DraftRejected("amount_not_in_text")
+        checks.append("montant_non_repris")
+        return None
     return value
 
 
@@ -344,21 +351,20 @@ def _accounts(
 def check(draft: GuidedDraft, *, text: str, lists: Lists, decimals: int) -> dict[str, Any]:
     """Paramètres contrôlés de la saisie guidée, prêts à pré-remplir le formulaire.
     Montant en chaîne de chiffres (unités mineures). Lève `DraftRejected(code)` ; codes :
-    out_of_scope, amount_not_in_text. Les comptes douteux sont laissés vides et signalés
+    out_of_scope seulement. Un montant absent de la phrase et les comptes douteux sont
+    laissés vides et signalés
     dans `checks`, jamais devinés."""
     if not draft.answerable or draft.operation not in OPERATIONS:
         raise DraftRejected("out_of_scope")
     operation = draft.operation
-    amount = _amount(draft, text, decimals)
     checks: list[str] = []
+    amount = _amount(draft, text, decimals, checks)
     nature, treasury, target, party = _accounts(draft, operation, lists, text, checks)
 
     entry_date = _parse_date(draft.entry_date)
     if draft.entry_date and (entry_date is None or not _date_in_text(entry_date, text)):
         entry_date = None
         checks.append("date_absente_du_texte")
-    if amount is None:
-        checks.append("montant_a_saisir")
     vat_included = draft.vat_included
     # Nature laissée à choisir : la mention TTC de la phrase est gardée ; le formulaire
     # guidé refuse la TVA si la nature choisie n'en comporte pas.

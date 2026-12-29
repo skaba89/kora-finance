@@ -1,7 +1,7 @@
 """Saisie en langage naturel (7G) — contrôles déterministes, sans base ni réseau.
 
 L'IA ne choisit que dans des listes fermées numérotées et recopie montant et date de
-la phrase : tout montant absent de la phrase est refusé ; un numéro hors liste, un champ
+la phrase : un montant absent de la phrase n'est jamais pré-rempli ; un numéro hors liste, un champ
 sans objet ou un compte incohérent est laissé vide et signalé (la personne choisit) ; une
 date absente de la phrase n'est pas pré-remplie."""
 
@@ -61,10 +61,11 @@ def test_cas_nominal_pre_remplit_la_saisie_guidee() -> None:
 
 
 @pytest.mark.parametrize("amount", ["1 300 000", "125000", "2026", "1 250 000,50", "-5"])
-def test_montant_absent_de_la_phrase_refuse(amount: str) -> None:
-    with pytest.raises(gd.DraftRejected) as exc:
-        _check(_draft(amount=amount))
-    assert exc.value.code == "amount_not_in_text"
+def test_montant_absent_de_la_phrase_jamais_pre_rempli(amount: str) -> None:
+    result = _check(_draft(amount=amount))
+    assert result["amount"] is None
+    assert result["checks"] == ["montant_non_repris"]
+    assert result["nature_account_id"] == str(NATURE_VENTE.id)  # le reste est gardé
 
 
 def test_montant_sous_d_autres_ecritures_accepte() -> None:
