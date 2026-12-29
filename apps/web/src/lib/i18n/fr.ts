@@ -1895,6 +1895,12 @@ export const fr = {
       montant_a_saisir: "Aucun montant en chiffres dans la phrase : saisissez-le.",
       tva_sans_objet: "Cette nature ne comporte pas de TVA : case non cochée.",
       reference_absente_du_texte: "La référence proposée ne figure pas dans la phrase : non reprise.",
+      compte_hors_liste: "Un compte proposé ne fait pas partie des choix du dossier : non repris.",
+      champ_sans_objet: "Des champs inutiles pour cette opération ont été ignorés.",
+      nature_a_choisir: "Nature à choisir : la proposition ne correspondait pas à l'opération.",
+      tiers_a_choisir: "Client ou fournisseur à choisir : aucun tiers de la liste n'est nommé dans la phrase.",
+      tresorerie_a_choisir: "Compte de trésorerie à choisir.",
+      arrivee_a_choisir: "Compte d'arrivée du virement à choisir.",
     } as Record<string, string>,
     errors: {
       out_of_scope: "Cette phrase ne correspond à aucune opération de la saisie guidée.",

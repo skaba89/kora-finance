@@ -1,8 +1,9 @@
 """Saisie en langage naturel (7G) — contrôles déterministes, sans base ni réseau.
 
 L'IA ne choisit que dans des listes fermées numérotées et recopie montant et date de
-la phrase : tout montant absent de la phrase, numéro hors liste ou opération
-incohérente est refusé ; une date absente de la phrase n'est pas pré-remplie."""
+la phrase : tout montant absent de la phrase est refusé ; un numéro hors liste, un champ
+sans objet ou un compte incohérent est laissé vide et signalé (la personne choisit) ; une
+date absente de la phrase n'est pas pré-remplie."""
 
 import re
 import uuid
@@ -102,35 +103,89 @@ def test_date_en_lettres_acceptee() -> None:
 
 
 @pytest.mark.parametrize(
-    "fields",
-    [{"nature": 3}, {"nature": 0}, {"treasury": 9}, {"treasury": -1}, {"party": 5}],
+    ("fields", "emptied"),
+    [
+        ({"nature": 3}, "nature_account_id"),
+        ({"nature": 0}, "nature_account_id"),
+        ({"treasury": 9}, "treasury_account_id"),
+        ({"treasury": -1}, "treasury_account_id"),
+    ],
 )
-def test_numero_hors_liste_refuse(fields: dict[str, Any]) -> None:
-    with pytest.raises(gd.DraftRejected) as exc:
-        _check(_draft(**fields))
-    assert exc.value.code == "unknown_account"
+def test_numero_hors_liste_jamais_suivi(fields: dict[str, Any], emptied: str) -> None:
+    result = _check(_draft(**fields))
+    assert result[emptied] is None
+    assert "compte_hors_liste" in result["checks"]
+
+
+def test_tiers_hors_liste_sur_une_vente_ignore() -> None:
+    result = _check(_draft(party=5))
+    assert result["party_account_id"] is None
+    assert "compte_hors_liste" in result["checks"]
 
 
 @pytest.mark.parametrize(
-    "fields",
+    ("fields", "emptied", "check"),
     [
-        {"nature": 2},  # nature de dépense pour une vente
-        {"operation": "ACHAT_COMPTANT"},  # nature de recette pour une dépense
-        {"operation": "FACTURE_CLIENT", "treasury": None, "party": 2},  # fournisseur
-        {"operation": "FACTURE_CLIENT", "party": 1},  # trésorerie sur une facture
-        {"target_treasury": 2},  # compte d'arrivée hors virement
-        {
-            "operation": "VIREMENT_INTERNE",
-            "nature": None,
-            "treasury": 1,
-            "target_treasury": 1,
-        },
+        ({"nature": 2}, "nature_account_id", "nature_a_choisir"),  # dépense pour une vente
+        ({"operation": "ACHAT_COMPTANT"}, "nature_account_id", "nature_a_choisir"),
+        (
+            {"operation": "FACTURE_CLIENT", "treasury": None, "party": 2},  # fournisseur
+            "party_account_id",
+            "tiers_a_choisir",
+        ),
+        (
+            {"operation": "FACTURE_CLIENT", "party": 1},  # trésorerie sur une facture
+            "treasury_account_id",
+            "champ_sans_objet",
+        ),
+        ({"target_treasury": 2}, "target_treasury_account_id", "champ_sans_objet"),
+        (
+            {"operation": "VIREMENT_INTERNE", "nature": None, "treasury": 1, "target_treasury": 1},
+            "target_treasury_account_id",
+            "arrivee_a_choisir",
+        ),
+        (
+            {"operation": "ENCAISSEMENT_CLIENT", "nature": 1, "party": 1},  # nature sans objet
+            "nature_account_id",
+            "champ_sans_objet",
+        ),
     ],
 )
-def test_operation_incoherente_refusee(fields: dict[str, Any]) -> None:
-    with pytest.raises(gd.DraftRejected) as exc:
-        _check(_draft(**fields))
-    assert exc.value.code == "operation_mismatch"
+def test_choix_incoherent_laisse_vide_et_signale(
+    fields: dict[str, Any], emptied: str, check: str
+) -> None:
+    result = _check(_draft(**fields))
+    assert result["operation"] == fields.get("operation", "VENTE_COMPTANT")
+    assert result[emptied] is None
+    assert check in result["checks"]
+    assert result["amount"] == "1250000"  # le reste du pré-remplissage est conservé
+
+
+DIALLO = gd.Option(uuid.uuid4(), "4111", "Client Diallo SARL", "CLIENT")
+SAHEL = gd.Option(uuid.uuid4(), "4112", "Client Sahel Agro SARL", "CLIENT")
+
+
+@pytest.mark.parametrize(("party", "kept"), [(DIALLO, True), (SAHEL, False), (CLIENT, True)])
+def test_tiers_repris_seulement_s_il_est_nomme(party: gd.Option, kept: bool) -> None:
+    lists = gd.Lists.bounded([NATURE_VENTE], [CAISSE], [party])
+    text = "Facture à Diallo SARL : ciment pour 1 700 000 GNF"
+    draft = _draft(
+        operation="FACTURE_CLIENT",
+        amount="1 700 000",
+        entry_date=None,
+        treasury=None,
+        party=1,
+        reference=None,
+    )
+    result = gd.check(draft, text=text, lists=lists, decimals=0)
+    assert (result["party_account_id"] == str(party.id)) is kept
+    assert ("tiers_a_choisir" in result["checks"]) is not kept
+
+
+def test_nom_de_tiers_compare_sans_accents_ni_casse() -> None:
+    evee = gd.Option(uuid.uuid4(), "4011", "Fournisseur Énergie Kankan", "FOURNISSEUR")
+    assert gd.party_named_in_text(evee, "payé ENERGIE kankan")
+    assert not gd.party_named_in_text(evee, "payé le fournisseur")
 
 
 @pytest.mark.parametrize(
@@ -194,3 +249,10 @@ def test_listes_bornees() -> None:
 def test_montants_lus_hors_dates() -> None:
     found = gd.amounts_in_text("Le 05/12/2026, 2 sacs à 15 000 et 1.250.000 GNF", 0)
     assert found == {2, 15000, 1250000}
+
+
+def test_mention_ttc_gardee_quand_la_nature_reste_a_choisir() -> None:
+    result = _check(_draft(nature=2, vat_included=True))  # nature de dépense sur une vente
+    assert result["nature_account_id"] is None
+    assert result["vat_included"] is True
+    assert "tva_sans_objet" not in result["checks"]
