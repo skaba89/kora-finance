@@ -1899,6 +1899,7 @@ export const fr = {
       compte_hors_liste: "Un compte proposé ne fait pas partie des choix du dossier : non repris.",
       champ_sans_objet: "Des champs inutiles pour cette opération ont été ignorés.",
       nature_a_choisir: "Nature à choisir : la proposition ne correspondait pas à l'opération.",
+      tiers_repris_du_texte: "Client ou fournisseur retrouvé par Kora d'après son nom dans la phrase : vérifiez-le.",
       tiers_a_choisir: "Client ou fournisseur à choisir : aucun tiers de la liste n'est nommé dans la phrase.",
       tresorerie_a_choisir: "Compte de trésorerie à choisir.",
       arrivee_a_choisir: "Compte d'arrivée du virement à choisir.",

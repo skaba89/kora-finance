@@ -3,6 +3,17 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-29 — 7G : tiers nommé retrouvé par Kora
+
+Troisième essai sur la démo (v3, 02287a3) : 5 phrases sur 5 pré-remplies avec la bonne
+opération (loyer Orange Money exact ; facture à Diallo SARL = facture client ; règlement
+client ; carburant sans montant = montant à saisir, nature 605 et caisse ; facture F-88
+reçue de Mamaya Import). Seul défaut : Mamaya Import, présent dans la liste, reçoit un
+numéro hors liste du modèle. Kora retrouve désormais seul le tiers quand **un seul**
+tiers du bon type a tous les mots de son nom (hors formes juridiques) dans la phrase
+(`tiers_repris_du_texte`, à vérifier par la personne). Code seul : consignes et
+registre DSIG inchangés.
+
 ## 2026-12-29 — 7G v3 : montant à saisir, « facture à » = facture client
 
 Second essai sur la démo (v2, 8db6d87) : loyer payé par Orange Money pré-rempli

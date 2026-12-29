@@ -1896,6 +1896,7 @@ export const en: typeof fr = {
       compte_hors_liste: "A suggested account is not among the company's choices: not used.",
       champ_sans_objet: "Fields not used by this transaction were ignored.",
       nature_a_choisir: "Nature to choose: the suggestion did not match the transaction.",
+      tiers_repris_du_texte: "Customer or supplier found by Kora from its name in the sentence: check it.",
       tiers_a_choisir: "Customer or supplier to choose: no listed party is named in the sentence.",
       tresorerie_a_choisir: "Cash account to choose.",
       arrivee_a_choisir: "Destination account of the transfer to choose.",
