@@ -257,3 +257,47 @@ def test_mention_ttc_gardee_quand_la_nature_reste_a_choisir() -> None:
     assert result["nature_account_id"] is None
     assert result["vat_included"] is True
     assert "tva_sans_objet" not in result["checks"]
+
+
+MAMAYA = gd.Option(uuid.uuid4(), "4011", "Fournisseur Mamaya Import", "FOURNISSEUR")
+MAMAYA_BIS = gd.Option(uuid.uuid4(), "4012", "Fournisseur Mamaya Import Kindia", "FOURNISSEUR")
+NATURE_ACHAT = gd.Option(uuid.uuid4(), "601", "Achat de marchandises", "CHARGE", True)
+FACTURE_RECUE = "Reçu la facture F-88 de Mamaya Import : 3 200 000 GNF de marchandises"
+
+
+def _facture_recue(party: int | None, parties: list[gd.Option]) -> dict[str, Any]:
+    lists = gd.Lists.bounded([NATURE_ACHAT], [CAISSE], parties)
+    draft = _draft(
+        operation="FACTURE_FOURNISSEUR",
+        amount="3 200 000",
+        entry_date=None,
+        nature=1,
+        treasury=None,
+        party=party,
+        reference="F-88",
+    )
+    return gd.check(draft, text=FACTURE_RECUE, lists=lists, decimals=0)
+
+
+@pytest.mark.parametrize("party", [None, 9])  # aucun tiers, ou numéro hors liste
+def test_tiers_nomme_retrouve_par_kora(party: int | None) -> None:
+    result = _facture_recue(party, [CLIENT, MAMAYA])
+    assert result["party_account_id"] == str(MAMAYA.id)
+    assert "tiers_repris_du_texte" in result["checks"]
+    assert "tiers_a_choisir" not in result["checks"]
+
+
+def test_tiers_nomme_ambigu_ou_partiel_laisse_a_choisir() -> None:
+    # Deux fournisseurs dont tous les mots figurent ? Seul MAMAYA ; MAMAYA_BIS exige « Kindia ».
+    assert _facture_recue(None, [MAMAYA, MAMAYA_BIS])["party_account_id"] == str(MAMAYA.id)
+    autre = gd.Option(uuid.uuid4(), "4013", "Fournisseur Mamaya", "FOURNISSEUR")
+    ambigu = _facture_recue(None, [MAMAYA, autre])
+    assert ambigu["party_account_id"] is None
+    assert "tiers_a_choisir" in ambigu["checks"]
+
+
+def test_tiers_jamais_repris_d_un_autre_type() -> None:
+    client_mamaya = gd.Option(uuid.uuid4(), "4115", "Client Mamaya Import", "CLIENT")
+    result = _facture_recue(None, [client_mamaya])
+    assert result["party_account_id"] is None
+    assert "tiers_a_choisir" in result["checks"]

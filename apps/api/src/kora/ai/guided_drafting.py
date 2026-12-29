@@ -306,6 +306,37 @@ def _amount(draft: GuidedDraft, text: str, decimals: int, checks: list[str]) -> 
     return value
 
 
+def _party_from_text(parties: list[Option], kind: str, text: str) -> Option | None:
+    """Tiers retrouvé par Kora seul quand l'IA n'en a pas donné de valable : retenu
+    seulement si **un seul** tiers du bon type a tous les mots de son nom (hors formes
+    juridiques) écrits dans la phrase. Aucune ressemblance approximative."""
+    words = _words(text)
+    found = [
+        p
+        for p in parties
+        if p.sense == kind and (name := _words(p.label) - _GENERIC_WORDS) and name <= words
+    ]
+    return found[0] if len(found) == 1 else None
+
+
+def _party(
+    draft: GuidedDraft, operation: str, lists: Lists, text: str, checks: list[str]
+) -> tuple[Option | None, bool]:
+    """Tiers retenu et indicateur « champ sans objet ». Le choix de l'IA n'est gardé que
+    s'il est du bon type et nommé dans la phrase ; à défaut, Kora cherche le tiers nommé."""
+    party = _pick(lists.parties, draft.party, checks)
+    expected = PARTY_KIND[operation]
+    if expected is None:
+        return None, party is not None
+    if party is not None and (party.sense != expected or not party_named_in_text(party, text)):
+        party = None
+    if party is None:
+        party = _party_from_text(lists.parties, expected, text)
+        if party is not None:
+            checks.append("tiers_repris_du_texte")
+    return party, False
+
+
 def _accounts(
     draft: GuidedDraft, operation: str, lists: Lists, text: str, checks: list[str]
 ) -> tuple[Option | None, Option | None, Option | None, Option | None]:
@@ -315,20 +346,13 @@ def _accounts(
     nature = _pick(lists.natures, draft.nature, checks)
     treasury = _pick(lists.treasury, draft.treasury, checks)
     target = _pick(lists.treasury, draft.target_treasury, checks)
-    party = _pick(lists.parties, draft.party, checks)
-    ignored = False
+    party, ignored = _party(draft, operation, lists, text, checks)
     expected_sense = NATURE_SENSE[operation]
     if nature is not None and expected_sense is None:
         nature, ignored = None, True
     elif nature is not None and nature.sense != expected_sense:
         nature = None
     expected_party = PARTY_KIND[operation]
-    if party is not None and expected_party is None:
-        party, ignored = None, True
-    elif party is not None and (
-        party.sense != expected_party or not party_named_in_text(party, text)
-    ):
-        party = None
     if treasury is not None and operation not in TREASURY:
         treasury, ignored = None, True
     if target is not None and operation != "VIREMENT_INTERNE":
