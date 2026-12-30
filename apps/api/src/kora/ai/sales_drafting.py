@@ -17,7 +17,12 @@ hors champ) :
 - taux de taxe repris seulement si la phrase parle de taxe ; numéro hors liste jamais
   suivi ; v2 : si la phrase cite un pourcentage (« TVA 18 % ») qui correspond à un seul
   taux du dossier, Kora retient ce taux lui-même, à la place du choix de l'IA ;
-  échéance reprise seulement si elle est écrite dans la phrase et non passée.
+  échéance reprise seulement si elle est écrite dans la phrase et non passée ;
+- v3 : quand l'IA laisse vide la quantité ou le prix d'une ligne, Kora les reprend
+  lui-même dans la phrase, seulement sans ambiguïté : quantité = l'unique nombre (sans
+  devise ni %) suivi de près d'un mot de la désignation ; prix = l'unique montant suivi
+  d'une devise entre cette désignation et la suivante ; jamais avec un prix TTC ou un
+  total. Signalé par « quantite_reprise_du_texte » / « prix_repris_du_texte ».
 
 Les montants (HT, taxes, TTC) restent calculés par `sales/service.py` à la création du
 brouillon, qui n'est jamais émis, numéroté ni envoyé ici.
@@ -26,6 +31,7 @@ brouillon, qui n'est jamais émis, numéroté ni envoyé ici.
 from __future__ import annotations
 
 import re
+import unicodedata
 from dataclasses import dataclass
 from datetime import date
 from typing import Any
@@ -34,6 +40,8 @@ from pydantic import BaseModel, Field
 
 from kora.ai.drafting import _date_in_text, parse_amount
 from kora.ai.guided_drafting import (
+    _DATES,
+    _NUMBER,
     DraftRejected,
     Option,
     _clean,
@@ -62,6 +70,13 @@ _TAX_WORDS = frozenset({"taxe", "taxes", "exonere", "exoneree", "exoneres"})
 _TAX_TOKENS = re.compile(r"\b(tva|ht|h\.t\.?)\b", re.IGNORECASE)
 _TTC = re.compile(r"\bttc\b", re.IGNORECASE)
 _TOTAL = re.compile(r"\btotal", re.IGNORECASE)
+# v3 : nombre suivi d'une devise (prix) ou d'un pourcentage (jamais une quantité).
+_CURRENCY_AFTER = re.compile(
+    r"\s*(gnf|fg|francs?|f\.g\.?|€|eur|euros?|usd|\$)(?![a-z])", re.IGNORECASE
+)
+_PERCENT_AFTER = re.compile(r"\s*%")
+_WORD = re.compile(r"\w+")
+_QUANTITY_WINDOW = 4  # mots examinés après un nombre pour y trouver la désignation
 _PERCENT_IN_TEXT = re.compile(r"(?<![\d,.])(\d{1,2}(?:[.,]\d{1,2})?)\s?%")
 _PERCENT_IN_LABEL = re.compile(r"\((\d{1,2}(?:,\d{1,2})?) %\)$")
 
@@ -181,6 +196,68 @@ def tax_from_text(taxes: list[Option], text: str) -> Option | None:
     return found[0] if len(found) == 1 else None
 
 
+def _stem(word: str) -> str:
+    plain = unicodedata.normalize("NFKD", word.casefold())
+    plain = "".join(ch for ch in plain if not unicodedata.combining(ch))
+    return plain[:-1] if len(plain) > 3 and plain[-1] in "sx" else plain
+
+
+def _label_stems(label: str | None) -> set[str]:
+    """Mots significatifs d'une désignation (3 lettres et plus, pluriel retiré)."""
+    if not label:
+        return set()
+    return {_stem(w) for w in _WORD.findall(label) if len(w) >= 3 and not w.isdigit()}
+
+
+def _anchor(stems: set[str], text: str) -> int | None:
+    """Position du premier mot de la phrase qui appartient à la désignation."""
+    for match in _WORD.finditer(text):
+        if _stem(match[0]) in stems:
+            return match.start()
+    return None
+
+
+def _numbers(text: str) -> list[re.Match[str]]:
+    """Nombres écrits en chiffres hors dates, avec leur position dans la phrase."""
+    masked = _DATES.sub(lambda m: " " * len(m[0]), text)
+    return list(_NUMBER.finditer(masked))
+
+
+def quantity_from_text(label: str | None, text: str) -> int | None:
+    """L'unique quantité (millièmes) écrite juste avant un mot de la désignation, sans
+    devise ni pourcentage après elle ; sinon None."""
+    stems = _label_stems(label)
+    if not stems:
+        return None
+    found: set[int] = set()
+    for match in _numbers(text):
+        rest = text[match.end() :]
+        if _CURRENCY_AFTER.match(rest) or _PERCENT_AFTER.match(rest):
+            continue
+        following = _WORD.findall(rest)[:_QUANTITY_WINDOW]
+        if any(_stem(w) in stems for w in following):
+            value = parse_amount(match[0], QUANTITY_DECIMALS)
+            if value is not None and value > 0:
+                found.add(value)
+    return found.pop() if len(found) == 1 else None
+
+
+def price_from_text(label: str | None, text: str, end: int | None, decimals: int) -> int | None:
+    """L'unique montant suivi d'une devise entre la désignation et la ligne suivante
+    (`end`), en unités mineures ; sinon None."""
+    start = _anchor(_label_stems(label), text)
+    if start is None:
+        return None
+    segment = text[start:end]
+    found: set[int] = set()
+    for match in _numbers(segment):
+        if _CURRENCY_AFTER.match(segment[match.end() :]):
+            value = parse_amount(match[0], decimals)
+            if value is not None and value > 0:
+                found.add(value)
+    return found.pop() if len(found) == 1 else None
+
+
 def _number(raw: str | None, allowed: set[int], decimals: int) -> tuple[int | None, str | None]:
     """Valeur reprise seulement si elle figure dans la phrase ; sinon le motif."""
     if raw is None or not raw.strip():
@@ -200,12 +277,18 @@ def _line(
     ttc: bool,
     tax_ok: bool,
     cited_tax: Option | None,
+    segment_end: int | None = None,
+    found_in_text: list[str] | None = None,
 ) -> dict[str, Any]:
     checks: list[str] = []
+    found = found_in_text if found_in_text is not None else []
     label = _clean(draft.label, _LABEL_CHARS)
     if label is None:
         checks.append("designation_a_saisir")
     quantity, why = _number(draft.quantity, amounts_in_text(text, QUANTITY_DECIMALS), 3)
+    if why == "a_saisir" and (quantity := quantity_from_text(label, text)) is not None:
+        why = None
+        found.append("quantite_reprise_du_texte")
     if why:
         checks.append(f"quantite_{why}")
     price: int | None = None
@@ -213,6 +296,13 @@ def _line(
         checks.append("prix_ttc_a_convertir")
     else:
         price, why = _number(draft.unit_price, amounts_in_text(text, decimals), decimals)
+        if (
+            why == "a_saisir"
+            and not _TOTAL.search(text)
+            and (price := price_from_text(label, text, segment_end, decimals)) is not None
+        ):
+            why = None
+            found.append("prix_repris_du_texte")
         if why:
             checks.append(f"prix_{why}")
     tax = None
@@ -266,6 +356,9 @@ def check(
     if len(raw_lines) > MAX_LINES:
         raw_lines = raw_lines[:MAX_LINES]
         checks.append("lignes_tronquees")
+    # v3 : chaque ligne cherche son prix entre sa désignation et la suivante.
+    anchors = [_anchor(_label_stems(_clean(line.label, _LABEL_CHARS)), text) for line in raw_lines]
+    found: list[str] = []
     lines = [
         _line(
             line,
@@ -275,9 +368,15 @@ def check(
             ttc=ttc,
             tax_ok=tax_ok,
             cited_tax=cited_tax,
+            segment_end=min(
+                (a for a in anchors if a is not None and pos is not None and a > pos),
+                default=None,
+            ),
+            found_in_text=found,
         )
-        for line in raw_lines
+        for line, pos in zip(raw_lines, anchors, strict=True)
     ]
+    checks.extend(dict.fromkeys(found))
     if cited_tax is not None and lines:
         checks.append("taxe_reprise_du_texte")
     if not lines:
