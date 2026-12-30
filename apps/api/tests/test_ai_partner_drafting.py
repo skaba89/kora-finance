@@ -155,3 +155,52 @@ def test_cles_de_doublon() -> None:
     assert phone_key("+224 622 12 34 56") == phone_key("622123456") == "22123456"
     assert phone_key("12 34") == ""
     assert name_key("Société  Guinéenne, de Négoce") == name_key("societe guineenne de negoce")
+
+
+# --- v2 : le dossier lui-même n'est jamais proposé comme nom ni comme contact
+
+DOSSIER = ["Djouma Distribution SARL", "Djouma"]
+FACTURE = (
+    "Facture n° 2026-118 de Bobo Transport SA, Matoto, Conakry – tél 664 12 34 56 – "
+    "NIF 123456789 – à l'attention de Djouma Distribution"
+)
+
+
+def test_v2_contact_egal_au_dossier_ecarte() -> None:
+    draft = _draft(
+        name="Bobo Transport SA",
+        contact_name="Djouma Distribution",
+        phone="664 12 34 56",
+        email=None,
+        address="Matoto, Conakry",
+        tax_id="123456789",
+        rccm=None,
+    )
+    result = partner_drafting.drop_own_company(check(draft, text=FACTURE), DOSSIER)
+    assert result["name"] == "Bobo Transport SA"
+    assert result["contact_name"] is None
+    assert "contact_est_le_dossier" in result["checks"]
+    assert "nom_est_le_dossier" not in result["checks"]
+
+
+def test_v2_nom_egal_au_dossier_laisse_a_saisir() -> None:
+    draft = _draft(
+        name="Djouma Distribution",
+        contact_name=None,
+        phone=None,
+        email=None,
+        address=None,
+        tax_id=None,
+        rccm=None,
+    )
+    result = partner_drafting.drop_own_company(check(draft, text=FACTURE), DOSSIER)
+    assert result["name"] is None
+    assert {"nom_est_le_dossier", "nom_a_saisir"} <= set(result["checks"])
+
+
+def test_v2_nom_proche_mais_different_conserve() -> None:
+    assert not partner_drafting.is_own_company("Djouma Transport", DOSSIER)
+    assert not partner_drafting.is_own_company("SARL", DOSSIER)
+    assert not partner_drafting.is_own_company(None, DOSSIER)
+    assert partner_drafting.is_own_company("DJOUMA DISTRIBUTION", DOSSIER)
+    assert not partner_drafting.is_own_company("Djouma Distribution", [])

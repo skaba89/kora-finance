@@ -1908,6 +1908,8 @@ export const fr = {
       nif_non_repris: "Le NIF proposé ne figure pas dans le texte : non repris.",
       rccm_non_repris: "Le RCCM proposé ne figure pas dans le texte : non repris.",
       doublon_possible: "Un tier actif du dossier porte déjà ce nom, cet e-mail ou ce téléphone.",
+      nom_est_le_dossier: "Le nom proposé est celui de votre dossier : saisissez le nom du tiers.",
+      contact_est_le_dossier: "Le contact proposé est votre dossier : il a été écarté.",
     } as Record<string, string>,
     errors: {
       out_of_scope: "Ce texte ne décrit aucune entreprise ni personne.",
