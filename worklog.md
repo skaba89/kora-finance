@@ -4666,3 +4666,15 @@ base (`--noconftest`, vrai serveur HTTP local), contrat OpenAPI et
 Non activé : activation subordonnée à la qualification OVH de la passerelle, à
 l'ajout des variables `KORA_AI_*` aux Compose et à une décision DSIG (données
 comptables de clients envoyées à un service DSIG distinct).
+
+## 2026-12-30 — 7H v3 : quantités et prix retrouvés par Kora
+
+- Essai v2 sur la démo (37c606c) : TVA 18 % retenue par Kora, mais qwen3:8b laisse
+  encore vides des quantités (« 3 tables », « 2 jours ») et un prix (« 600 000 GNF »).
+- `sales_drafting.quantity_from_text` / `price_from_text` : seulement quand l'IA laisse le
+  champ vide ; quantité = l'unique nombre sans devise ni % suivi (≤ 4 mots) d'un mot de
+  la désignation ; prix = l'unique montant suivi d'une devise entre la désignation et la
+  ligne suivante ; jamais avec TTC ni « total ». Notes `quantite_reprise_du_texte`,
+  `prix_repris_du_texte` (FR/EN). Valeur de l'IA absente de la phrase : toujours non reprise.
+- Ni schéma ni consignes modifiés : registre DSIG inchangé (pas de script Contabo).
+- 6 tests v3 ; 74 tests sans base OK, ruff, mypy.

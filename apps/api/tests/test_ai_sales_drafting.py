@@ -251,3 +251,73 @@ def test_v2_taux_ambigu_non_retenu() -> None:
     assert sd.tax_from_text([EXO, TVA], "TVA 18%") == TVA
     assert sd.tax_from_text([EXO, TVA], "TVA à 0 %") == EXO
     assert sd.tax_from_text([EXO, TVA], "118 % de TVA") is None
+
+
+# --- v3 : quantité et prix laissés vides par l'IA, retrouvés par Kora sans ambiguïté
+
+
+def test_v3_quantite_et_prix_vides_retrouves_dans_la_phrase() -> None:
+    text = "Facture à Boutique Diallo : 20 sacs de ciment à 85 000 GNF le sac"
+    line = _line(label="sacs de ciment", quantity=None, unit_price=None, tax=None)
+    result = _check(_draft(lines=[line], due_date=None), text=text)
+    (got,) = result["lines"]
+    assert got["quantity"] == 20000
+    assert got["unit_price_ht"] == "85000"
+    assert got["checks"] == ["taxe_a_choisir"]
+    assert "quantite_reprise_du_texte" in result["checks"]
+    assert "prix_repris_du_texte" in result["checks"]
+
+
+def test_v3_plusieurs_lignes_chacune_son_prix() -> None:
+    text = (
+        "Devis pour Boutique Diallo : 3 tables à 450 000 GNF et 12 chaises à 75 000 GNF, TVA 18 %"
+    )
+    lines = [
+        _line(label="tables", quantity=None, unit_price=None),
+        _line(label="chaises", quantity=None, unit_price=None),
+    ]
+    result = _check(_draft(doc_kind="quote", lines=lines, due_date=None), text=text)
+    tables, chaises = result["lines"]
+    assert (tables["quantity"], tables["unit_price_ht"]) == (3000, "450000")
+    assert (chaises["quantity"], chaises["unit_price_ht"]) == (12000, "75000")
+
+
+def test_v3_unite_avant_la_designation() -> None:
+    text = (
+        "Facture à Boutique Diallo de 2 jours de transport de marchandises à 600 000 GNF par jour"
+    )
+    line = _line(label="transport de marchandises", quantity=None, unit_price=None)
+    result = _check(_draft(lines=[line], due_date=None), text=text)
+    assert result["lines"][0]["quantity"] == 2000
+    assert result["lines"][0]["unit_price_ht"] == "600000"
+
+
+def test_v3_ambiguite_ou_total_laisse_a_saisir() -> None:
+    ambigu = "Facture à Boutique Diallo : 3 sacs ou 4 sacs de riz à 450 000 GNF ou 500 000 GNF"
+    line = _line(label="sacs de riz", quantity=None, unit_price=None)
+    result = _check(_draft(lines=[line], due_date=None), text=ambigu)
+    assert result["lines"][0]["quantity"] is None
+    assert result["lines"][0]["unit_price_ht"] is None
+    assert result["lines"][0]["checks"][:2] == ["quantite_a_saisir", "prix_a_saisir"]
+    total = "Facture à Boutique Diallo : 3 sacs de riz pour un total de 1 350 000 GNF"
+    result = _check(_draft(lines=[line], due_date=None), text=total)
+    assert result["lines"][0]["quantity"] == 3000
+    assert result["lines"][0]["unit_price_ht"] is None
+    assert "prix_repris_du_texte" not in result["checks"]
+
+
+def test_v3_valeur_de_l_ia_hors_phrase_jamais_remplacee() -> None:
+    text = "Facture à Boutique Diallo : 20 sacs de ciment à 85 000 GNF le sac"
+    line = _line(label="sacs de ciment", quantity="25", unit_price="90 000")
+    result = _check(_draft(lines=[line], due_date=None), text=text)
+    got = result["lines"][0]
+    assert (got["quantity"], got["unit_price_ht"]) == (None, None)
+    assert got["checks"][:2] == ["quantite_non_repris", "prix_non_repris"]
+
+
+def test_v3_prix_ttc_jamais_repris() -> None:
+    text = "Facture à Boutique Diallo : 3 sacs de riz à 450 000 GNF TTC"
+    line = _line(label="sacs de riz", quantity=None, unit_price=None)
+    result = _check(_draft(lines=[line], due_date=None), text=text)
+    assert result["lines"][0]["unit_price_ht"] is None
+    assert "prix_ttc_a_convertir" in result["lines"][0]["checks"]
