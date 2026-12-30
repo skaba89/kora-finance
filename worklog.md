@@ -3,6 +3,22 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-30 — 7I : fiche tiers depuis un texte collé
+
+Un texte collé (signature d'e-mail, en-tête de facture, carte de visite) → formulaire
+« Nouveau tier » pré-rempli. Migration 0079 `ai_partner_drafts` (RLS forcée, mêmes droits
+que 0077), module pur `ai/partner_drafting.py` (schéma `kora.tier_draft` v1), service
+`partners/ai_drafts.py`, tâche `draft_partner`, routes `/ai/partner-drafts`
+(`partners:manage`, 202 puis pending/succeeded/failed, historique par personne). L'IA ne
+reçoit que le texte ; chaque valeur n'est reprise que si elle y figure (comparaison
+normalisée), e-mail et téléphone validés, doublons possibles (nom, e-mail, téléphone d'un
+tier actif) signalés après l'appel ; refus seulement hors champ. Aucune fiche créée par
+l'IA : `?proposition=<id>#fiche-tiers` pré-remplit le formulaire habituel. Tests : pytest
+pur (contrôles) et parcours base/worker/RLS avec moteur simulé (CI), vitest du
+pré-remplissage ; pas d'E2E de la génération (aucun E2E ne simule le moteur IA). Reste :
+enregistrer `kora.tier_draft` dans le registre de la passerelle Contabo (opérateur), puis
+recette sur la démo.
+
 ## 2026-12-30 — 7H v2 : taux cité retenu par Kora, exemples dans les consignes
 
 - Essai sur la démo (main 69c6976, qwen3:8b) : 3 phrases sur 3 préremplies, type juste,

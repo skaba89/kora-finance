@@ -520,6 +520,30 @@ historique propre à chaque personne, audit `ai_sales_draft.requested` (longueur
 En mode `dsig`, l'entrée `kora.sales_draft` du registre doit être ajoutée à la
 passerelle par son opérateur avant usage.
 
+**État (2026-12-30).** ✅ **7I** fiche tiers depuis un texte collé
+(`ai/partner_drafting.py`, `partners/ai_drafts.py`, `POST/GET
+/companies/{id}/ai/partner-drafts`, migration 0079 `ai_partner_drafts`, permission
+`partners:manage`). La personne colle une signature d'e-mail, un en-tête de facture ou
+une carte de visite recopiée (1 000 caractères au plus) dans l'encadré « Créer la fiche
+depuis un texte collé » de la page Tiers ; en tâche de fond, le moteur des sorties
+structurées (schéma `kora.tier_draft` v1) reçoit **ce texte seulement** : aucune donnée
+du dossier, pas même la liste des tiers. L'IA recopie le nom, le contact, un téléphone,
+un e-mail, l'adresse, le NIF et le RCCM, et propose client, fournisseur ou les deux.
+Contrôles de Kora : chaque valeur reprise seulement si elle figure dans le texte (sans
+casse, accents ni espaces superflus ; chiffres seuls pour le téléphone ; lettres et
+chiffres seuls pour le NIF et le RCCM), sinon note `x_non_repris` ; e-mail et téléphone
+(8 à 15 chiffres) de forme valide ; nom manquant → `nom_a_saisir`, type absent →
+`type_a_choisir` ; seul un texte hors champ fait refuser la demande (`out_of_scope`).
+Après l'appel, Kora signale les doublons possibles (`doublon_possible`, 5 au plus) : tier
+actif au même nom normalisé, au même e-mail ou au même téléphone (8 derniers chiffres).
+« Ouvrir le formulaire pré-rempli » mène au formulaire « Nouveau tier »
+(`?proposition=<id>#fiche-tiers` : la proposition est relue côté serveur) ; la fiche
+n'est créée que par l'enregistrement habituel. Mêmes garde-fous que 7G/7H : désactivée
+par défaut (serveur + module IA), plafonds communs, aucun appel externe sous
+transaction, historique propre à chaque personne, audit `ai_partner_draft.requested`
+(longueur seule). En mode `dsig`, l'entrée `kora.tier_draft` du registre doit être
+ajoutée à la passerelle par son opérateur avant usage.
+
 ## Phase 8 — Espace cabinet et abonnements
 Tableau de bord de portefeuille, affectation des collaborateurs, plans et limites,
 période d'essai, paiement Mobile Money et carte, webhooks idempotents.

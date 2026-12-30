@@ -5,6 +5,7 @@ import { ActionForm } from "@/components/forms/action-form";
 import { Field, SelectField } from "@/components/forms/field";
 import { InlineAction } from "@/components/forms/inline-action";
 import { PageHeader } from "@/components/page-header";
+import { AiPartnerBox } from "@/components/partners/ai-partner-box";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,9 +22,21 @@ import {
   setPartnerActiveAction,
   updatePartnerAction,
 } from "@/lib/actions/partners";
-import { can, getActiveAccounts, getCompany, getPartner, getPartners } from "@/lib/dal";
+import {
+  can,
+  getActiveAccounts,
+  getAiEngine,
+  getAiPartnerDraft,
+  getAiPartnerDrafts,
+  getCompany,
+  getModuleCapabilities,
+  getPartner,
+  getPartners,
+} from "@/lib/dal";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { getDictionary } from "@/lib/i18n/server";
+import { partnerPrefill } from "@/lib/partner-prefill";
+import { UUID } from "@/lib/payloads";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();
@@ -40,7 +53,7 @@ export default async function PartnersPage({
   searchParams,
 }: PageProps<"/[lang]/dossiers/[companyId]/tiers">) {
   const { companyId } = await params;
-  const { q, kind, tous, edit } = await searchParams;
+  const { q, kind, tous, edit, proposition } = await searchParams;
   const qParam = typeof q === "string" ? q : undefined;
   const kindParam =
     typeof kind === "string" && KINDS.includes(kind as (typeof KINDS)[number])
@@ -48,7 +61,9 @@ export default async function PartnersPage({
       : undefined;
   const showInactive = tous === "1";
   const editParam = typeof edit === "string" ? edit : undefined;
-  const [{ t }, company, partners, glAccounts] = await Promise.all([
+  const propositionParam =
+    typeof proposition === "string" && UUID.test(proposition) ? proposition : undefined;
+  const [{ t }, company, partners, glAccounts, capabilities] = await Promise.all([
     getDictionary(),
     getCompany(companyId),
     getPartners(companyId, {
@@ -59,8 +74,17 @@ export default async function PartnersPage({
       offset: 0,
     }),
     getActiveAccounts(companyId),
+    getModuleCapabilities(companyId),
   ]);
   const manage = can(company, "partners:manage");
+  // Fiche tiers depuis un texte collé (7I) : module IA du dossier et moteur du serveur.
+  const aiEnabled = capabilities.some((row) => row.module === "ai" && row.configured_status === "enabled");
+  const engine = manage && aiEnabled ? await getAiEngine() : "disabled";
+  const aiReady = manage && aiEnabled && engine !== "disabled";
+  const [aiDrafts, proposed] = await Promise.all([
+    aiReady ? getAiPartnerDrafts(companyId) : [],
+    aiReady && propositionParam ? getAiPartnerDraft(companyId, propositionParam) : null,
+  ]);
   // Lien « Modifier » périmé (fiche filtrée, id invalide) : retour au formulaire de création.
   let editing = editParam ? (partners.items.find((p) => p.id === editParam) ?? null) : null;
   if (!editing && editParam && manage) {
@@ -70,6 +94,8 @@ export default async function PartnersPage({
       editing = null;
     }
   }
+  // Formulaire de création pré-rempli par une proposition 7I (jamais en modification).
+  const prefill = !editing && proposed?.result ? partnerPrefill(proposed.result) : undefined;
   // Lier ?edit à la vue courante : les filtres restent appliqués.
   const keepFilters = new URLSearchParams();
   if (qParam) keepFilters.set("q", qParam);
@@ -98,6 +124,9 @@ export default async function PartnersPage({
         <Button asChild><a href="#fiche-tiers">{t.partners.addTitle}</a></Button>
       ) : undefined} />
       <p className="text-muted-foreground -mt-4 mb-4 text-xs">{t.partners.noPostingNotice}</p>
+      {manage ? (
+        <AiPartnerBox companyId={companyId} moduleOn={aiEnabled} engine={engine} drafts={aiDrafts} t={t} />
+      ) : null}
 
       <form method="get" className="mb-4 flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
@@ -226,6 +255,11 @@ export default async function PartnersPage({
             </CardTitle>
           </CardHeader>
           <CardContent>
+            {prefill ? (
+              <p className="text-warning mb-4 text-sm font-medium" role="note">
+                {t.aiPartners.prefilled}
+              </p>
+            ) : null}
             <ActionForm
               action={
                 editing
@@ -241,7 +275,7 @@ export default async function PartnersPage({
                 name="name"
                 required
                 maxLength={200}
-                defaultValue={editing?.name ?? ""}
+                defaultValue={editing?.name ?? prefill?.name ?? ""}
               />
               <fieldset className="flex flex-wrap gap-6">
                 <legend className="text-muted-foreground mb-2 text-xs">{t.partners.kindHint}</legend>
@@ -249,7 +283,7 @@ export default async function PartnersPage({
                   <input
                     type="checkbox"
                     name="is_client"
-                    defaultChecked={editing?.is_client ?? false}
+                    defaultChecked={editing?.is_client ?? prefill?.isClient ?? false}
                   />
                   {t.partners.isClient}
                 </label>
@@ -257,7 +291,7 @@ export default async function PartnersPage({
                   <input
                     type="checkbox"
                     name="is_supplier"
-                    defaultChecked={editing?.is_supplier ?? false}
+                    defaultChecked={editing?.is_supplier ?? prefill?.isSupplier ?? false}
                   />
                   {t.partners.isSupplier}
                 </label>
@@ -267,20 +301,20 @@ export default async function PartnersPage({
                   label={t.partners.taxId}
                   name="tax_id"
                   maxLength={50}
-                  defaultValue={editing?.tax_id ?? ""}
+                  defaultValue={editing?.tax_id ?? prefill?.taxId ?? ""}
                 />
                 <Field
                   label={t.partners.rccm}
                   name="rccm"
                   maxLength={50}
-                  defaultValue={editing?.rccm ?? ""}
+                  defaultValue={editing?.rccm ?? prefill?.rccm ?? ""}
                 />
               </div>
               <Field
                 label={t.partners.address}
                 name="address"
                 maxLength={300}
-                defaultValue={editing?.address ?? ""}
+                defaultValue={editing?.address ?? prefill?.address ?? ""}
               />
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
@@ -288,20 +322,20 @@ export default async function PartnersPage({
                   name="email"
                   type="email"
                   maxLength={254}
-                  defaultValue={editing?.email ?? ""}
+                  defaultValue={editing?.email ?? prefill?.email ?? ""}
                 />
                 <Field
                   label={t.partners.phone}
                   name="phone"
                   maxLength={30}
-                  defaultValue={editing?.phone ?? ""}
+                  defaultValue={editing?.phone ?? prefill?.phone ?? ""}
                 />
               </div>
               <Field
                 label={t.partners.contactName}
                 name="contact_name"
                 maxLength={120}
-                defaultValue={editing?.contact_name ?? ""}
+                defaultValue={editing?.contact_name ?? prefill?.contactName ?? ""}
               />
               <SelectField
                 label={t.partners.defaultClientAccount}
