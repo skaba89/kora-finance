@@ -2001,6 +2001,8 @@ export const en: typeof fr = {
       client_a_choisir: "Client to choose: no client of the dossier is named in the sentence.",
       client_repris_du_texte: "Client found by Kora from its name in the sentence: check it.",
       taxe_reprise_du_texte: "Tax rate chosen by Kora from the percentage written in the sentence: check it.",
+      quantite_reprise_du_texte: "Quantity found by Kora in the sentence: check it.",
+      prix_repris_du_texte: "Unit price found by Kora in the sentence: check it.",
       compte_hors_liste: "A proposed choice is not in the dossier's lists: not used.",
       lignes_a_saisir: "No line recognised: enter them.",
       lignes_tronquees: "Too many lines: only the first ones are used.",

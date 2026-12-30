@@ -4678,6 +4678,17 @@ comptables de clients envoyées à un service DSIG distinct).
   (FR/EN). Le nom du dossier n'est pas envoyé à l'IA : comparaison faite par Kora après l'appel.
 - Ni schéma ni consignes modifiés : registre DSIG inchangé.
 - 3 tests v2 ; 60 tests sans base OK, ruff, mypy.
+## 2026-12-30 — 7H v3 : quantités et prix retrouvés par Kora
+
+- Essai v2 sur la démo (37c606c) : TVA 18 % retenue par Kora, mais qwen3:8b laisse
+  encore vides des quantités (« 3 tables », « 2 jours ») et un prix (« 600 000 GNF »).
+- `sales_drafting.quantity_from_text` / `price_from_text` : seulement quand l'IA laisse le
+  champ vide ; quantité = l'unique nombre sans devise ni % suivi (≤ 4 mots) d'un mot de
+  la désignation ; prix = l'unique montant suivi d'une devise entre la désignation et la
+  ligne suivante ; jamais avec TTC ni « total ». Notes `quantite_reprise_du_texte`,
+  `prix_repris_du_texte` (FR/EN). Valeur de l'IA absente de la phrase : toujours non reprise.
+- Ni schéma ni consignes modifiés : registre DSIG inchangé (pas de script Contabo).
+- 6 tests v3 ; 74 tests sans base OK, ruff, mypy.
 ## 2026-12-30 — SCA : avis npm du 30-12 corrigés
 
 - `npm audit` (CI SCA) rouge sur toutes les PR : js-yaml (GHSA-2xrw-5p2q-h55j, haute, via
