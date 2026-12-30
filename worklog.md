@@ -4678,3 +4678,10 @@ comptables de clients envoyées à un service DSIG distinct).
   (FR/EN). Le nom du dossier n'est pas envoyé à l'IA : comparaison faite par Kora après l'appel.
 - Ni schéma ni consignes modifiés : registre DSIG inchangé.
 - 3 tests v2 ; 60 tests sans base OK, ruff, mypy.
+## 2026-12-30 — SCA : avis npm du 30-12 corrigés
+
+- `npm audit` (CI SCA) rouge sur toutes les PR : js-yaml (GHSA-2xrw-5p2q-h55j, haute, via
+  @redocly/openapi-core), minimatch (GHSA-p9q2-3w37-w9wr, -49wm-jrhm-7jr8, -2mvf-44v5-7m6v),
+  postcss-selector-parser (GHSA-67xj-gfww-g738).
+- `npm audit fix --package-lock-only --ignore-scripts` (Node 24) : dépendances transitives
+  seulement, montées de correctif/mineures ; package.json inchangé ; 0 vulnérabilité.
