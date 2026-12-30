@@ -3,6 +3,19 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2026-12-30 — 7H v2 : taux cité retenu par Kora, exemples dans les consignes
+
+- Essai sur la démo (main 69c6976, qwen3:8b) : 3 phrases sur 3 préremplies, type juste,
+  aucun nombre inventé ; mais quantités « 20 » et « 2 », prix « 600 000 » et « TVA 18 % »
+  laissés vides par le modèle.
+- `sales_drafting.tax_from_text` : si la phrase parle de taxe et cite un pourcentage qui
+  correspond à un seul taux actif du dossier, Kora retient ce taux (il prime sur le choix
+  de l'IA) et ajoute la note `taxe_reprise_du_texte` ; aucun taux si plusieurs taux ont ce
+  pourcentage ou si la phrase ne parle pas de taxe (« remise 18 % »).
+- Consignes : exemples avec Q et P (toujours sans chiffre) pour la quantité et le prix
+  unitaire, y compris « Q sacs à P GNF le sac ». Schéma DSIG `kora.sales_draft` v2,
+  registre régénéré (script Contabo à lancer en root).
+
 ## 2026-12-30 — 7H : facture ou devis depuis une phrase
 
 Une phrase (« Facture à Boutique Diallo : 3 sacs de riz à 450 000 GNF avec TVA ») →

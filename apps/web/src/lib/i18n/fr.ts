@@ -1953,6 +1953,7 @@ export const fr = {
       type_a_choisir: "Type de document à choisir (facture ou devis).",
       client_a_choisir: "Client à choisir : aucun client du dossier n'est nommé dans la phrase.",
       client_repris_du_texte: "Client retrouvé par Kora d'après son nom dans la phrase : vérifiez-le.",
+      taxe_reprise_du_texte: "Taux de taxe retenu par Kora d'après le pourcentage écrit dans la phrase : vérifiez-le.",
       compte_hors_liste: "Un choix proposé ne fait pas partie des listes du dossier : non repris.",
       lignes_a_saisir: "Aucune ligne reconnue : saisissez-les.",
       lignes_tronquees: "Trop de lignes : seules les premières sont reprises.",
