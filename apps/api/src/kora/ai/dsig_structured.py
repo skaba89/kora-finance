@@ -44,6 +44,7 @@ SCHEMAS: dict[str, tuple[str, int]] = {
     "kora.ai.reminder_drafting.ReminderDrafts": ("kora.reminder_drafts", 1),
     "kora.ai.guided_drafting.GuidedDraft": ("kora.guided_draft", 3),
     "kora.ai.sales_drafting.SalesDraft": ("kora.sales_draft", 2),
+    "kora.ai.partner_drafting.PartnerDraft": ("kora.tier_draft", 1),
 }
 
 # Bornes du contrat v1 de la passerelle (docs/STRUCTURED-V1.md du dépôt DSIG).

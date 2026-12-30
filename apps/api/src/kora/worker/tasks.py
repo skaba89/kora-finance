@@ -456,6 +456,20 @@ def draft_guided_entry(tenant_id: str, draft_id: str) -> None:
 
 
 @dramatiq.actor(max_retries=0, time_limit=5 * 60_000)
+def draft_partner(tenant_id: str, draft_id: str) -> None:
+    """Fiche tiers depuis un texte collé (7I) : coordonnées recopiées par l'IA,
+    contrôlées par Kora ; aucune fiche créée. Aucun réessai automatique (coût) : un échec
+    est enregistré, la personne renvoie son texte."""
+    from kora.partners import ai_drafts  # noqa: PLC0415  (même cycle d'import)
+
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("draft_partner", tenant_id)
+            return
+        ai_drafts.perform(session, uuid.UUID(draft_id))
+
+
+@dramatiq.actor(max_retries=0, time_limit=5 * 60_000)
 def draft_sales_document(tenant_id: str, draft_id: str) -> None:
     """Facture ou devis depuis une phrase (7H) : brouillon de vente proposé par l'IA,
     contrôlé par Kora ; aucun document créé ici. Aucun réessai automatique (coût) :

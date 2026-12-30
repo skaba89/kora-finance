@@ -18,6 +18,7 @@ from kora.ai import (
     drafting,
     dsig_structured,
     guided_drafting,
+    partner_drafting,
     questions,
     reminder_drafting,
     review_commentary,
@@ -35,6 +36,7 @@ TASKS: tuple[tuple[type[BaseModel], str], ...] = (
     (reminder_drafting.ReminderDrafts, reminder_drafting.SYSTEM),
     (guided_drafting.GuidedDraft, guided_drafting.SYSTEM),
     (sales_drafting.SalesDraft, sales_drafting.SYSTEM),
+    (partner_drafting.PartnerDraft, partner_drafting.SYSTEM),
 )
 
 

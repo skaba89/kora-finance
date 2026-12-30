@@ -779,6 +779,24 @@ export async function getAiSalesDraft(companyId: string, draftId: string) {
   return read(Promise.resolve(result));
 }
 
+/** Textes collés pour une fiche tiers (7I) : historique de la personne connectée. */
+export async function getAiPartnerDrafts(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/ai/partner-drafts", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
+
+/** Proposition 7I de la personne connectée, ou null (introuvable, autre personne). */
+export async function getAiPartnerDraft(companyId: string, draftId: string) {
+  const result = await (await api()).GET("/api/v1/companies/{company_id}/ai/partner-drafts/{draft_id}", {
+    params: { path: { company_id: companyId, draft_id: draftId } },
+  });
+  if (result.response.status === 404) return null;
+  return read(Promise.resolve(result));
+}
+
 export async function getAiQuestions(companyId: string) {
   return read(
     (await api()).GET("/api/v1/companies/{company_id}/ai/questions", {

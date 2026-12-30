@@ -70,6 +70,16 @@
       "schema_sha256": "2e016d0cae4ce778d8b446b289c7b4f464198089cbdc91cdf11ceddb384c3f6e",
       "instructions_sha256": "afae1483773bdd9dea92230b8c9706c29e29b6ae6632e0ef1a9fd1476ec2a8a6",
       "max_tokens": 1024
+    },
+    {
+      "id": "kora.tier_draft",
+      "version": 1,
+      "tenants": [
+        "kora-finance"
+      ],
+      "schema_sha256": "30a80687a767a102b0610de42e33f8cc84b006272c122b35de3f9cbef9341a14",
+      "instructions_sha256": "52dfdd0182672ffc5a280d9399ba1a0a47698dfe6c90b003266aa241c0956c1f",
+      "max_tokens": 1024
     }
   ]
 }
