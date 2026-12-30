@@ -4666,3 +4666,15 @@ base (`--noconftest`, vrai serveur HTTP local), contrat OpenAPI et
 Non activé : activation subordonnée à la qualification OVH de la passerelle, à
 l'ajout des variables `KORA_AI_*` aux Compose et à une décision DSIG (données
 comptables de clients envoyées à un service DSIG distinct).
+
+## 2026-12-30 — 7I v2 : le dossier lui-même écarté de la fiche tiers
+
+- Essai sur la démo (37c606c) : signature d'e-mail parfaite ; sur un en-tête de facture
+  reçue, qwen3:8b a proposé le destinataire (« Djouma Distribution », le dossier) comme
+  contact du fournisseur.
+- `partner_drafting.drop_own_company` / `is_own_company` : nom ou contact dont tous les mots
+  significatifs (formes juridiques ignorées) appartiennent à la raison sociale ou au nom
+  commercial du dossier → champ vidé, notes `nom_est_le_dossier` / `contact_est_le_dossier`
+  (FR/EN). Le nom du dossier n'est pas envoyé à l'IA : comparaison faite par Kora après l'appel.
+- Ni schéma ni consignes modifiés : registre DSIG inchangé.
+- 3 tests v2 ; 60 tests sans base OK, ruff, mypy.

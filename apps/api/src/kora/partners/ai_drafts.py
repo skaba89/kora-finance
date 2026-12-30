@@ -28,6 +28,7 @@ from kora.core.config import get_settings
 from kora.core.errors import BusinessRuleError, NotFoundError
 from kora.models.ai import AiPartnerDraft, ProposalStatus
 from kora.models.common import utcnow
+from kora.models.identity import Company
 from kora.models.partners import Partner
 from kora.tenancy.module_config import require_enabled_module
 from kora.tenancy.modules import Module
@@ -193,6 +194,8 @@ def perform(session: Session, draft_id: uuid.UUID) -> None:
         session.rollback()
         return
     text = row.text
+    company = session.get(Company, row.tenant_id)
+    own_names = [company.legal_name, company.trade_name or ""] if company is not None else []
     if not provider.ready(settings):
         session.rollback()
         _finish(session, draft_id, error_code="disabled")
@@ -210,6 +213,7 @@ def perform(session: Session, draft_id: uuid.UUID) -> None:
         return
     try:
         result = partner_drafting.check(structured.value, text=text)
+        result = partner_drafting.drop_own_company(result, own_names)
     except DraftRejected as exc:
         _finish(session, draft_id, structured=structured, error_code=exc.code)
         return

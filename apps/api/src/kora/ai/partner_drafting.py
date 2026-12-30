@@ -14,6 +14,11 @@ fournisseur. Kora contrôle ici chaque valeur de façon déterministe :
   « type_a_choisir » ;
 - seul « out_of_scope » (le texte ne décrit aucun tiers) fait échouer la demande.
 
+v2 : le dossier lui-même (destinataire d'une facture reçue, par exemple) n'est jamais
+proposé comme nom ni comme contact : `drop_own_company`, appelé par le service avec le
+nom du dossier, laisse le champ vide et le signale (« nom_est_le_dossier »,
+« contact_est_le_dossier »).
+
 Les doublons possibles (même nom, e-mail ou téléphone qu'un tier actif) sont signalés
 par le service, après l'appel (`partners/ai_drafts.py`) : la liste des tiers n'est
 jamais envoyée à l'IA. Rien n'est créé ici : la personne vérifie puis enregistre la
@@ -211,6 +216,40 @@ def check(draft: PartnerDraft, *, text: str) -> dict[str, Any]:
         "checks": checks,
         "duplicates": [],
     }
+
+
+# Formes juridiques et mots vides ignorés pour reconnaître le nom du dossier.
+_OWN_NAME_IGNORED = frozenset(
+    {"sarl", "sarlu", "sasu", "societe", "entreprise", "groupe", "etablissements"}
+)
+
+
+def _name_words(value: str | None) -> set[str]:
+    return {
+        w for w in re.findall(r"[0-9a-z]{3,}", _plain(value or "")) if w not in _OWN_NAME_IGNORED
+    }
+
+
+def is_own_company(value: str | None, own_names: list[str]) -> bool:
+    """Vrai si tous les mots significatifs de `value` appartiennent au nom du dossier
+    (raison sociale ou nom commercial) : « Djouma Distribution » pour « Djouma
+    Distribution SARL »."""
+    words = _name_words(value)
+    return bool(words) and any(words <= _name_words(own) for own in own_names if own)
+
+
+def drop_own_company(result: dict[str, Any], own_names: list[str]) -> dict[str, Any]:
+    """Fiche sans le dossier lui-même comme nom ou comme contact."""
+    out = dict(result)
+    checks = list(out["checks"])
+    for field, code in (("name", "nom_est_le_dossier"), ("contact_name", "contact_est_le_dossier")):
+        if is_own_company(out.get(field), own_names):
+            out[field] = None
+            checks.append(code)
+            if field == "name" and "nom_a_saisir" not in checks:
+                checks.append("nom_a_saisir")
+    out["checks"] = checks
+    return out
 
 
 def phone_key(value: str | None) -> str:

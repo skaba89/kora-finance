@@ -1905,6 +1905,8 @@ export const en: typeof fr = {
       nif_non_repris: "The proposed tax ID is not in the text: not used.",
       rccm_non_repris: "The proposed RCCM is not in the text: not used.",
       doublon_possible: "An active partner of this file already has this name, email or phone.",
+      nom_est_le_dossier: "The proposed name is your own company: enter the partner's name.",
+      contact_est_le_dossier: "The proposed contact is your own company: it was left out.",
     } as Record<string, string>,
     errors: {
       out_of_scope: "This text does not describe any company or person.",
