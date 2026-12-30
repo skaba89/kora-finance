@@ -15,7 +15,9 @@ hors champ) :
 - client repris seulement s'il est nommé dans la phrase ; à défaut, l'unique client dont
   tous les mots du nom figurent dans la phrase ; sinon « client à choisir » ;
 - taux de taxe repris seulement si la phrase parle de taxe ; numéro hors liste jamais
-  suivi ; échéance reprise seulement si elle est écrite dans la phrase et non passée.
+  suivi ; v2 : si la phrase cite un pourcentage (« TVA 18 % ») qui correspond à un seul
+  taux du dossier, Kora retient ce taux lui-même, à la place du choix de l'IA ;
+  échéance reprise seulement si elle est écrite dans la phrase et non passée.
 
 Les montants (HT, taxes, TTC) restent calculés par `sales/service.py` à la création du
 brouillon, qui n'est jamais émis, numéroté ni envoyé ici.
@@ -60,6 +62,8 @@ _TAX_WORDS = frozenset({"taxe", "taxes", "exonere", "exoneree", "exoneres"})
 _TAX_TOKENS = re.compile(r"\b(tva|ht|h\.t\.?)\b", re.IGNORECASE)
 _TTC = re.compile(r"\bttc\b", re.IGNORECASE)
 _TOTAL = re.compile(r"\btotal", re.IGNORECASE)
+_PERCENT_IN_TEXT = re.compile(r"(?<![\d,.])(\d{1,2}(?:[.,]\d{1,2})?)\s?%")
+_PERCENT_IN_LABEL = re.compile(r"\((\d{1,2}(?:,\d{1,2})?) %\)$")
 
 
 class LineDraft(BaseModel):
@@ -121,8 +125,13 @@ Règles :
   quantity et unit_price : recopie exactement les nombres écrits en chiffres dans la
   phrase ; s'il manque l'un d'eux, mets null. Ne convertis pas un nombre écrit en
   lettres, n'additionne rien, ne divise pas un total par une quantité.
+  Exemples (Q et P désignent les nombres écrits dans la phrase) : « Q cartons de savon
+  à P GNF le carton » → label « cartons de savon », quantity Q, unit_price P. « Q mois
+  de location à P GNF par mois » → label « location », quantity Q, unit_price P.
+  « Q sacs à P GNF le sac » : quantity Q même si l'unité est répétée après le prix.
 - tax : NUMÉRO pris dans la liste des taux, seulement si la phrase parle de TVA ou de
-  taxe ; sinon null.
+  taxe ; sinon null. Si la phrase cite un pourcentage, prends le taux de la liste qui a
+  ce pourcentage.
 - due_date : seulement si une échéance est écrite dans la phrase, au format AAAA-MM-JJ ;
   sinon null.
 - understood_as : une phrase courte et neutre, sans aucun chiffre.
@@ -151,6 +160,27 @@ def mentions_tax(text: str) -> bool:
     return bool(_TAX_TOKENS.search(text)) or bool(_words(text) & _TAX_WORDS)
 
 
+def _normalized_percent(raw: str) -> str:
+    """« 18 », « 18,0 », « 18.00 » → « 18 » ; « 12.5 » → « 12,5 »."""
+    whole, _, rest = raw.replace(".", ",").partition(",")
+    rest = rest.rstrip("0")
+    return f"{int(whole)},{rest}" if rest else str(int(whole))
+
+
+def tax_from_text(taxes: list[Option], text: str) -> Option | None:
+    """L'unique taux du dossier dont le pourcentage est cité dans la phrase, sinon None
+    (aucun pourcentage, aucun taux correspondant ou plusieurs taux possibles)."""
+    cited = {_normalized_percent(m) for m in _PERCENT_IN_TEXT.findall(text)}
+    if not cited:
+        return None
+    found = []
+    for tax in taxes:
+        match = _PERCENT_IN_LABEL.search(tax.label)
+        if match and _normalized_percent(match.group(1)) in cited:
+            found.append(tax)
+    return found[0] if len(found) == 1 else None
+
+
 def _number(raw: str | None, allowed: set[int], decimals: int) -> tuple[int | None, str | None]:
     """Valeur reprise seulement si elle figure dans la phrase ; sinon le motif."""
     if raw is None or not raw.strip():
@@ -162,7 +192,14 @@ def _number(raw: str | None, allowed: set[int], decimals: int) -> tuple[int | No
 
 
 def _line(
-    draft: LineDraft, *, text: str, lists: Lists, decimals: int, ttc: bool, tax_ok: bool
+    draft: LineDraft,
+    *,
+    text: str,
+    lists: Lists,
+    decimals: int,
+    ttc: bool,
+    tax_ok: bool,
+    cited_tax: Option | None,
 ) -> dict[str, Any]:
     checks: list[str] = []
     label = _clean(draft.label, _LABEL_CHARS)
@@ -178,7 +215,11 @@ def _line(
         price, why = _number(draft.unit_price, amounts_in_text(text, decimals), decimals)
         if why:
             checks.append(f"prix_{why}")
-    tax = _pick(lists.taxes, draft.tax, checks) if tax_ok else None
+    tax = None
+    if cited_tax is not None:
+        tax = cited_tax  # pourcentage écrit dans la phrase : prime sur le choix de l'IA
+    elif tax_ok:
+        tax = _pick(lists.taxes, draft.tax, checks)
     if tax is None:
         checks.append("taxe_a_choisir")
     return {
@@ -220,14 +261,25 @@ def check(
     client = _client(draft, lists, text, checks)
     ttc = bool(_TTC.search(text))
     tax_ok = mentions_tax(text)
+    cited_tax = tax_from_text(lists.taxes, text) if tax_ok else None
     raw_lines = draft.lines
     if len(raw_lines) > MAX_LINES:
         raw_lines = raw_lines[:MAX_LINES]
         checks.append("lignes_tronquees")
     lines = [
-        _line(line, text=text, lists=lists, decimals=decimals, ttc=ttc, tax_ok=tax_ok)
+        _line(
+            line,
+            text=text,
+            lists=lists,
+            decimals=decimals,
+            ttc=ttc,
+            tax_ok=tax_ok,
+            cited_tax=cited_tax,
+        )
         for line in raw_lines
     ]
+    if cited_tax is not None and lines:
+        checks.append("taxe_reprise_du_texte")
     if not lines:
         checks.append("lignes_a_saisir")
     if _TOTAL.search(text):

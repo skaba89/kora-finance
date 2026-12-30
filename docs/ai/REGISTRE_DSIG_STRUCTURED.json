@@ -63,12 +63,12 @@
     },
     {
       "id": "kora.sales_draft",
-      "version": 1,
+      "version": 2,
       "tenants": [
         "kora-finance"
       ],
       "schema_sha256": "2e016d0cae4ce778d8b446b289c7b4f464198089cbdc91cdf11ceddb384c3f6e",
-      "instructions_sha256": "2b5617b870f6fbaff837e5aaeaccb4a4d7d6aa03138b5552db2939b76e0c7b2c",
+      "instructions_sha256": "afae1483773bdd9dea92230b8c9706c29e29b6ae6632e0ef1a9fd1476ec2a8a6",
       "max_tokens": 1024
     }
   ]

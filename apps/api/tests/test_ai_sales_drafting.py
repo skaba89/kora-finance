@@ -207,3 +207,47 @@ def test_listes_bornees() -> None:
     lists = sd.Lists.bounded(many, [TVA] * 50)
     assert len(lists.clients) == sd.MAX_CLIENTS
     assert len(lists.taxes) == sd.MAX_TAXES
+
+
+EXO = gd.Option(uuid.uuid4(), "TVA_EXONERE", "Opérations exonérées de TVA (0 %)")
+LISTS_2 = sd.Lists.bounded([DIALLO], [EXO, TVA])
+
+
+def test_v2_taux_cite_en_pourcentage_retenu_par_kora() -> None:
+    text = "Devis pour Boutique Diallo : 3 sacs de riz à 450 000 GNF, TVA 18 %"
+    draft = _draft(doc_kind="quote", due_date=None, lines=[_line(tax=None)])
+    result = sd.check(draft, text=text, lists=LISTS_2, decimals=0, today=TODAY)
+    line = result["lines"][0]
+    assert line["tax_rate_id"] == str(TVA.id)
+    assert line["checks"] == []
+    assert "taxe_reprise_du_texte" in result["checks"]
+
+
+def test_v2_pourcentage_ecrit_prime_sur_le_choix_de_l_ia() -> None:
+    text = "Facture à Boutique Diallo : 3 sacs de riz à 450 000 GNF avec TVA à 18,0%"
+    draft = _draft(due_date=None, lines=[_line(tax=1)])  # l'IA choisit l'exonération
+    result = sd.check(draft, text=text, lists=LISTS_2, decimals=0, today=TODAY)
+    assert result["lines"][0]["tax_rate_id"] == str(TVA.id)
+
+
+def test_v2_pourcentage_sans_taux_correspondant_ou_sans_mot_taxe() -> None:
+    # Aucun taux à 10 % : choix de l'IA conservé, sans note.
+    text = "Facture à Boutique Diallo : 3 sacs de riz à 450 000 GNF, TVA 10 %"
+    draft = _draft(due_date=None, lines=[_line(tax=2)])
+    result = sd.check(draft, text=text, lists=LISTS_2, decimals=0, today=TODAY)
+    assert result["lines"][0]["tax_rate_id"] == str(TVA.id)
+    assert "taxe_reprise_du_texte" not in result["checks"]
+    # Un pourcentage sans parler de taxe (remise) ne choisit aucun taux.
+    text = "Facture à Boutique Diallo : 3 sacs de riz à 450 000 GNF, remise 18 %"
+    result = sd.check(draft, text=text, lists=LISTS_2, decimals=0, today=TODAY)
+    assert result["lines"][0]["tax_rate_id"] is None
+    assert result["lines"][0]["checks"] == ["taxe_a_choisir"]
+
+
+def test_v2_taux_ambigu_non_retenu() -> None:
+    double = gd.Option(uuid.uuid4(), "TVA_BIS", "TVA bis (18 %)")
+    lists = sd.Lists.bounded([DIALLO], [TVA, double])
+    assert sd.tax_from_text(lists.taxes, "TVA 18 %") is None
+    assert sd.tax_from_text([EXO, TVA], "TVA 18%") == TVA
+    assert sd.tax_from_text([EXO, TVA], "TVA à 0 %") == EXO
+    assert sd.tax_from_text([EXO, TVA], "118 % de TVA") is None
