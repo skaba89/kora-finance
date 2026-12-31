@@ -56,6 +56,7 @@ Un même correctif a donc été fait deux fois (#548 / #549). Ce manifeste sert 
 | P10 score vérifié | Claude Code (session du 27-12) | `final99/p10-score-agents`, `~/kora-wt/final99-a10b` | `docs/audits/final99/cap99-agentic/14_*`, `13_*` | `535dd35` | à ouvrir | en cours |
 | P00 pypdf | Claude Code (session du 26-12) | `final99/p00-pypdf` | `apps/api/pyproject.toml`, `uv.lock` | `4812150` | #573 | fusionnée |
 | P00 SCA passerelle | Claude Code (session du 25-12) | `final99/p00-sca-exceptions` (dépôt DSIG), `~/kora-wt/final99-gw-p00` | `.github/workflows/ci.yml`, `docs/EXCEPTIONS_SCA.md`, `tests/security/test_exceptions_sca.py` | `f089e76` | dsig-ai-gateway#221 | fusionnée (par l'utilisateur) |
+| A09 questions sur les pièces (plein texte) | Claude Code (session du 31-12) | `final99/a09-documentaire`, `~/kora-wt/a09-documentaire` | migration 0082, `ai/doc_answering.py`, `attachments/ai_questions.py`, `api/v1/ai_doc_questions.py`, `components/ai/ai-doc-box.tsx`, page `assistant`, registre DSIG | `1b9df94` | à ouvrir | en cours |
 
 Prochains lots réservés par Claude Code : A03 (orchestrateur durable, `kora/ai/agents/`,
 migration à attribuer), A11 (protocole de qualification, dossier

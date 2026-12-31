@@ -80,6 +80,16 @@
       "schema_sha256": "30a80687a767a102b0610de42e33f8cc84b006272c122b35de3f9cbef9341a14",
       "instructions_sha256": "52dfdd0182672ffc5a280d9399ba1a0a47698dfe6c90b003266aa241c0956c1f",
       "max_tokens": 1024
+    },
+    {
+      "id": "kora.doc_answer",
+      "version": 1,
+      "tenants": [
+        "kora-finance"
+      ],
+      "schema_sha256": "fcba4c7ce9c9661c6860cd346d7b93f5c21c3dc09da6b55fd53914297df89acd",
+      "instructions_sha256": "25ed4021dc732a50ea04c7fd8dbdbe94581324148ed263e2bda8a4e6aca77a95",
+      "max_tokens": 1024
     }
   ]
 }

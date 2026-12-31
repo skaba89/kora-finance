@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 
+import { AiDocBox } from "@/components/ai/ai-doc-box";
 import { ReadingAutoRefresh } from "@/components/attachments/reading-auto-refresh";
 import { ActionForm } from "@/components/forms/action-form";
 import { PageHeader } from "@/components/page-header";
@@ -7,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { updateAiAutomationAction } from "@/lib/actions/ai-automation";
 import { askAiQuestionAction } from "@/lib/actions/ai-questions";
 import type { components } from "@/lib/api/schema";
-import { can, getAiAutomation, getAiEngine, getAiQuestions, getCompany, getModuleCapabilities } from "@/lib/dal";
+import { can, getAiAutomation, getAiDocQuestions, getAiEngine, getAiQuestions, getCompany, getModuleCapabilities } from "@/lib/dal";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { getDictionary } from "@/lib/i18n/server";
@@ -37,8 +38,11 @@ export default async function AiQuestionsPage({ params }: PageProps<"/[lang]/dos
       </>
     );
   }
-  const [history, automation, engine] = await Promise.all([
+  // Questions sur les pièces (A09) : lecture des écritures et de leurs pièces exigée.
+  const readsPieces = can(company, "entries:read");
+  const [history, automation, engine, docQuestions] = await Promise.all([
     getAiQuestions(companyId), getAiAutomation(companyId), getAiEngine(),
+    readsPieces ? getAiDocQuestions(companyId) : Promise.resolve([]),
   ]);
   const au = t.aiAutomation;
   const editable = can(company, "company:update");
@@ -107,6 +111,7 @@ export default async function AiQuestionsPage({ params }: PageProps<"/[lang]/dos
       <p className="mb-4 rounded-lg border bg-info/5 p-3 text-info text-sm">
         {interpolate(q.notice, { engine: t.aiEngine[engine] })} {q.expert}
       </p>
+      {readsPieces ? <AiDocBox companyId={companyId} engine={engine} questions={docQuestions} t={t} /> : null}
       <section aria-labelledby="automatismes-titre" className="mb-6 flex max-w-2xl flex-col gap-3 rounded-xl border bg-card p-4 sm:p-6">
         <h2 id="automatismes-titre" className="font-medium">
           {au.title}

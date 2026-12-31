@@ -1883,6 +1883,36 @@ export const fr = {
     } as Record<string, string>,
     failed: "Pas de réponse ({code}).",
   },
+  aiDocs: {
+    title: "Question sur vos pièces",
+    intro:
+      "Posez une question en langage courant (ex. : « que dit le bail sur le préavis ? »). Kora cherche lui-même dans le texte reconnu des pièces du dossier ; l'assistant IA ({engine}) ne reçoit que quelques courts passages et répond en les citant. Kora vérifie les citations et les chiffres.",
+    label: "Votre question",
+    placeholder: "Ex. : Quel est le préavis prévu par le contrat de bail ?",
+    submit: "Chercher dans les pièces",
+    asked: "Question envoyée. La réponse s'affiche dans quelques instants.",
+    unavailable: "L'assistant IA est indisponible.",
+    engineOff: "L'assistant IA n'est pas activé sur ce service.",
+    readOnly: "Seules les pièces déjà lues par l'assistant (texte reconnu) sont consultées. Rien n'est modifié.",
+    warning: "Vérifiez la réponse dans la pièce citée : l'IA peut se tromper.",
+    history: "Vos dernières questions",
+    none: "Aucune question posée pour l'instant.",
+    pending: "Recherche en cours…",
+    expired: "Sans réponse : la tâche a été interrompue. Reposez la question.",
+    sources: "Sources",
+    openEntry: "Ouvrir l'écriture",
+    checks: {
+      rien_trouve: "Je ne trouve rien à ce sujet dans le texte de vos pièces.",
+      pas_de_reponse: "Les passages trouvés ne permettent pas de répondre.",
+      reponse_sans_source: "Réponse écartée : elle ne citait aucun passage de vos pièces.",
+      chiffre_non_trouve: "Réponse écartée : elle contenait un chiffre absent des passages cités.",
+      citation_inconnue_retiree: "Une citation qui ne correspondait à aucun passage a été retirée.",
+    } as Record<string, string>,
+    errors: {
+      disabled: "L'assistant IA est désactivé.",
+    } as Record<string, string>,
+    failed: "Pas de réponse ({code}).",
+  },
   aiPartners: {
     title: "Créer la fiche depuis un texte collé",
     intro:

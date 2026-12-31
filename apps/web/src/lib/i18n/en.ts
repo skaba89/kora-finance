@@ -1880,6 +1880,36 @@ export const en: typeof fr = {
     } as Record<string, string>,
     failed: "No answer ({code}).",
   },
+  aiDocs: {
+    title: "Ask about your documents",
+    intro:
+      "Ask a question in plain language (e.g. \"what does the lease say about notice?\"). Kora itself searches the recognised text of the company's documents; the AI assistant ({engine}) only receives a few short excerpts and answers by citing them. Kora checks the citations and the figures.",
+    label: "Your question",
+    placeholder: "E.g. What notice period does the lease provide?",
+    submit: "Search the documents",
+    asked: "Question sent. The answer will appear shortly.",
+    unavailable: "The AI assistant is unavailable.",
+    engineOff: "The AI assistant is not enabled on this service.",
+    readOnly: "Only documents already read by the assistant (recognised text) are searched. Nothing is changed.",
+    warning: "Check the answer in the cited document: the AI can make mistakes.",
+    history: "Your latest questions",
+    none: "No question asked yet.",
+    pending: "Searching…",
+    expired: "No answer: the task was interrupted. Ask again.",
+    sources: "Sources",
+    openEntry: "Open the entry",
+    checks: {
+      rien_trouve: "I can't find anything about this in the text of your documents.",
+      pas_de_reponse: "The excerpts found do not answer the question.",
+      reponse_sans_source: "Answer discarded: it cited no excerpt from your documents.",
+      chiffre_non_trouve: "Answer discarded: it contained a figure missing from the cited excerpts.",
+      citation_inconnue_retiree: "A citation matching no excerpt was removed.",
+    } as Record<string, string>,
+    errors: {
+      disabled: "The AI assistant is disabled.",
+    } as Record<string, string>,
+    failed: "No answer ({code}).",
+  },
   aiPartners: {
     title: "Create the record from pasted text",
     intro:

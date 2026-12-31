@@ -467,3 +467,47 @@ class AiReminderDraft(Base):
         CheckConstraint("level >= 1", name="level_valid"),
         CheckConstraint("char_length(message) BETWEEN 1 AND 800", name="message_length"),
     )
+
+
+class AiDocQuestion(Base):
+    """Lot A09 : question en langage courant sur les pièces du dossier. Kora cherche
+    lui-même les extraits pertinents (recherche plein texte PostgreSQL sur le texte déjà
+    lu des pièces) ; l'IA ne voit que ces extraits bornés. `result` contient la réponse
+    **contrôlée par Kora** et ses citations (pièce + extrait). Historique propre à chaque
+    personne ; jamais supprimé par l'application."""
+
+    __tablename__ = "ai_doc_questions"
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    tenant_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("companies.id", ondelete="CASCADE"))
+    question: Mapped[str] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(16))
+    result: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    error_code: Mapped[str | None] = mapped_column(String(40))
+    model: Mapped[str | None] = mapped_column(String(64))
+    input_tokens: Mapped[int | None] = mapped_column(Integer)
+    output_tokens: Mapped[int | None] = mapped_column(Integer)
+    requested_by_user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = created_at_column()
+    updated_at: Mapped[datetime] = updated_at_column()
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (
+        Index(
+            "ix_ai_doc_questions_tenant_user_created",
+            "tenant_id",
+            "requested_by_user_id",
+            "created_at",
+        ),
+        CheckConstraint("status IN ('pending', 'succeeded', 'failed')", name="status_valid"),
+        CheckConstraint("(status = 'failed') = (error_code IS NOT NULL)", name="error_iff_failed"),
+        CheckConstraint(
+            "(status = 'succeeded') = (result IS NOT NULL)", name="result_iff_succeeded"
+        ),
+        CheckConstraint("char_length(question) BETWEEN 1 AND 500", name="question_length"),
+        CheckConstraint(
+            "(input_tokens IS NULL OR input_tokens >= 0) "
+            "AND (output_tokens IS NULL OR output_tokens >= 0)",
+            name="tokens_positive",
+        ),
+    )

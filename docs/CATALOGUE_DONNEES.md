@@ -2,7 +2,7 @@
 
 > Fichier généré depuis les modèles SQLAlchemy (`apps/api/src/kora/db/catalogue.py`, `make data-catalogue`). Ne pas modifier à la main.
 
-106 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
+107 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
 
 ## Vue d'ensemble
 
@@ -15,6 +15,7 @@
 | [`ai_agent_run_events`](#ai_agent_run_events) | agents | Dossier (RLS) | Journal des transitions d'une exécution d'agent, en ajout seul (droits PostgreSQL) : qui a fait passer l'exécution d'un état à l'autre, quand et pourquoi. L'identifiant croissant donne l'ordre exact des transitions, même dans une seule transaction. |
 | [`ai_agent_runs`](#ai_agent_runs) | agents | Dossier (RLS) | Exécution d'un agent IA sur un objet du dossier : état persistant, bail du worker, réessais bornés, budgets consommés, politique et modèle figés à la création. |
 | [`ai_automation_settings`](#ai_automation_settings) | ai | Dossier (RLS) | Lot 7F : déclenchements automatiques de l'assistant IA, par dossier. Tout est désactivé par défaut ; chaque changement est audité. Un déclenchement automatique ne fait que **demander** ce qu'une personne aurait demandé d'un clic (lecture, proposition, catégorisation) : rien n'est validé ni appliqué en comptabilité. |
+| [`ai_doc_questions`](#ai_doc_questions) | ai | Dossier (RLS) | Lot A09 : question en langage courant sur les pièces du dossier. Kora cherche lui-même les extraits pertinents (recherche plein texte PostgreSQL sur le texte déjà lu des pièces) ; l'IA ne voit que ces extraits bornés. `result` contient la réponse **contrôlée par Kora** et ses citations (pièce + extrait). Historique propre à chaque personne ; jamais supprimé par l'application. |
 | [`ai_guided_drafts`](#ai_guided_drafts) | ai | Dossier (RLS) | Lot 7G : phrase décrivant une opération courante. L'IA n'en tire que les paramètres de la saisie guidée (opération, éléments de listes fermées, montant et date recopiés de la phrase) ; `result` contient ces paramètres **contrôlés par Kora**, qui pré-remplissent le formulaire. Aucune écriture n'est créée ici. Historique propre à chaque personne ; jamais supprimé par l'application. |
 | [`ai_partner_drafts`](#ai_partner_drafts) | ai | Dossier (RLS) | Lot 7I : texte collé (signature d'e-mail, en-tête de facture, carte de visite) dont l'IA ne tire que des valeurs recopiées ; `result` contient ces valeurs **contrôlées par Kora** et les doublons possibles. La fiche tiers n'est créée que par le formulaire habituel, sur un clic de la personne. Historique propre à chaque personne ; jamais supprimé par l'application. |
 | [`ai_proposals`](#ai_proposals) | ai | Dossier (RLS) | Lot 7B : proposition d'écriture rédigée par l'IA à partir de la lecture d'une pièce. Jamais appliquée seule : la personne la corrige puis la confirme, ce qui remplace le brouillon de l'écriture de la pièce (`applied_at`). |
@@ -259,6 +260,26 @@ Modèle `AiAutomationSettings` — Dossier (RLS). Lot 7F : déclenchements autom
 | `revision` | INTEGER | non |  |
 | `updated_by_user_id` | UUID | non | `users.id` |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
+
+### <a id="ai_doc_questions"></a>`ai_doc_questions`
+
+Modèle `AiDocQuestion` — Dossier (RLS). Lot A09 : question en langage courant sur les pièces du dossier. Kora cherche lui-même les extraits pertinents (recherche plein texte PostgreSQL sur le texte déjà lu des pièces) ; l'IA ne voit que ces extraits bornés. `result` contient la réponse **contrôlée par Kora** et ses citations (pièce + extrait). Historique propre à chaque personne ; jamais supprimé par l'application.
+
+| Colonne | Type | Nul | Référence |
+|---|---|:-:|---|
+| `id` | UUID | non |  |
+| `tenant_id` | UUID | non | `companies.id` |
+| `question` | TEXT | non |  |
+| `status` | VARCHAR(16) | non |  |
+| `result` | JSONB | oui |  |
+| `error_code` | VARCHAR(40) | oui |  |
+| `model` | VARCHAR(64) | oui |  |
+| `input_tokens` | INTEGER | oui |  |
+| `output_tokens` | INTEGER | oui |  |
+| `requested_by_user_id` | UUID | non | `users.id` |
+| `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
+| `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
+| `completed_at` | TIMESTAMP WITH TIME ZONE | oui |  |
 
 ### <a id="ai_guided_drafts"></a>`ai_guided_drafts`
 

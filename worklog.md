@@ -4744,3 +4744,21 @@ comptables de clients envoyées à un service DSIG distinct).
 - Web : vue Encaissements et actions du tableau des règlements sur `sales:collect`.
 - Tests : sonde `sales:collect` dans la matrice de bout en bout, garde des routes et
   liste des rôles encaisseurs (`test_roles_metier.py`), vitest du tableau des règlements.
+
+## 2026-12-31 — A09 : questions sur les pièces du dossier (recherche plein texte)
+
+- Choix validé par l'utilisateur : A09 sans bge-m3 ni pgvector (pgvector absent de la base
+  de production). Recherche plein texte PostgreSQL (`to_tsvector('simple',
+  unaccent(text))`, requête par préfixes) sur `attachment_readings.text` du dossier, sous
+  RLS ; 5 pièces au plus, 6 passages de 500 caractères au plus envoyés à l'IA.
+- `ai/doc_answering.py` (pur) : mots de la question sans accents ni mots vides, passages,
+  consigne, contrôle (citations inconnues retirées ; réponse écartée sans source ou avec
+  un chiffre absent des passages cités ; aucun appel si rien n'est trouvé).
+- `attachments/ai_questions.py` + `api/v1/ai_doc_questions.py` (POST 202 / GET, permission
+  `entries:read`, module IA), acteur `answer_doc_question`, migration 0082
+  (`ai_doc_questions`, RLS forcée, extension `unaccent`). Parente provisoire 0080 :
+  0081 est réservée à la supervision A12.
+- Schéma DSIG `kora.doc_answer` v1 : registre régénéré ; script Contabo à lancer par
+  l'utilisateur avant tout usage en dsig.
+- Web : encart « Question sur vos pièces » sur la page Assistant, sources cliquables
+  (pièce + écriture). Tests : 16 sans base, 6 API (CI), 6 vitest.
