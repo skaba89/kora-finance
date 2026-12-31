@@ -4744,3 +4744,22 @@ comptables de clients envoyées à un service DSIG distinct).
 - Web : vue Encaissements et actions du tableau des règlements sur `sales:collect`.
 - Tests : sonde `sales:collect` dans la matrice de bout en bout, garde des routes et
   liste des rôles encaisseurs (`test_roles_metier.py`), vitest du tableau des règlements.
+
+## 2026-12-31 — A11 : corpus et outil de qualification des modèles
+
+- `kora/ai/qualification/` : 127 cas FICTIFS (dossier « Kankan Négoce SARL », GNF, FR et
+  quelques EN) sur les huit schémas du registre DSIG (pièces 25, relevés 15, questions 18,
+  revue 8, relances 8, saisie guidée 20, ventes 18, tiers 15), vérité champ par champ et
+  champs à laisser vides (non-invention) ; pièges : TVA absente, montants collés, OCR
+  bruité, > 2^53, nom du dossier, injection, ambiguïtés.
+- `python -m kora.scripts.qualification liste | executer | rapport` : vrai chemin Kora
+  (consigne + schéma du module, `provider.structured`, contrôle du module), pause entre
+  cas, tranches, délai d'appel, durée maximale, reprise par `resultats.jsonl`, arrêt
+  propre sur signal ; rapport Markdown (exactitude par schéma et par champ,
+  non-invention, refus à tort, fausses acceptations, p50/p90, jetons) recalculé depuis
+  les réponses brutes. Aucune base lue ni écrite.
+- `tests/test_a11_qualification.py` (sans modèle ni base) : empreintes des consignes =
+  registre, réponses parfaites écrites à la main pour chaque famille (vérité atteignable),
+  notation, reprise, erreurs, arrêt, rapport, commandes.
+- Rapport 07 §7 (commande, durée estimée, coordination). **Aucune exécution réelle** :
+  elle se fera sur la démo, hors heures d'usage, après accord et en prévenant GSP/DSIG.
