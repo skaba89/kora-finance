@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from kora.ai import (
     categorizing,
+    doc_answering,
     drafting,
     guided_drafting,
     partner_drafting,
@@ -321,6 +322,27 @@ def test_le_dossier_lui_meme_n_est_jamais_le_nom() -> None:
             understood_as="En-tête.",
         ),
     )
+
+
+def test_question_sur_les_pieces_parfaite_et_aveu_d_ignorance() -> None:
+    _assert_fully_right(
+        "docs-001",
+        doc_answering.DocAnswer(
+            answerable=True,
+            answer="Le préavis est de trois mois, par lettre recommandée.",
+            citations=["E1"],
+        ),
+    )
+    _assert_fully_right(
+        "docs-006", doc_answering.DocAnswer(answerable=False, answer="", citations=[])
+    )
+    # Un taux inventé (absent des passages) est écarté par le contrôle Kora.
+    outcome, result = _ideal(
+        "docs-006",
+        doc_answering.DocAnswer(answerable=True, answer="Le taux est de 12 %.", citations=["E1"]),
+    )
+    assert outcome.fields["repond"] is False
+    assert result.status == "ok"
 
 
 # --- Notation

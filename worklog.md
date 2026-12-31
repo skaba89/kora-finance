@@ -4800,3 +4800,5 @@ comptables de clients envoyées à un service DSIG distinct).
   l'utilisateur avant tout usage en dsig.
 - Web : encart « Question sur vos pièces » sur la page Assistant, sources cliquables
   (pièce + écriture). Tests : 16 sans base, 6 API (CI), 6 vitest.
+- Corpus A11 : 8 cas `kora.doc_answer` (`corpus/pieces_questions.py`, adaptateur sur le
+  vrai chemin Kora) ; 135 cas sur neuf schémas, rapport 07 §7 mis à jour.

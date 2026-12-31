@@ -7,6 +7,7 @@ vérité du cas sans connaître les modules.
 
 from __future__ import annotations
 
+import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import date
@@ -16,6 +17,7 @@ from pydantic import BaseModel
 
 from kora.ai import (
     categorizing,
+    doc_answering,
     drafting,
     guided_drafting,
     partner_drafting,
@@ -26,7 +28,7 @@ from kora.ai import (
 )
 from kora.ai.qualification import context as ctx
 
-# Valeur du registre DSIG pour les huit schémas (vérifiée par un test).
+# Valeur du registre DSIG pour les neuf schémas (vérifiée par un test).
 MAX_TOKENS = 1024
 
 
@@ -343,6 +345,50 @@ def _tier_evaluate(case: Case, value: BaseModel) -> Outcome:
     )
 
 
+# --- kora.doc_answer
+
+
+def _doc_found(case: Case) -> list[doc_answering.Excerpt]:
+    """Passages que Kora enverrait : mêmes mots, mêmes découpes qu'en production
+    (identifiants de pièce déterministes, tirés de l'identifiant du cas)."""
+    question = str(case.input["question"])
+    documents = [
+        doc_answering.Document(
+            attachment_id=uuid.uuid5(uuid.NAMESPACE_URL, f"{case.id}/{i}"),
+            entry_id=uuid.uuid5(uuid.NAMESPACE_URL, f"{case.id}/ecriture/{i}"),
+            filename=name,
+            text=text,
+        )
+        for i, (name, text) in enumerate(case.input["documents"])
+    ]
+    words = doc_answering.terms(question)
+    return doc_answering.excerpts(documents, words)
+
+
+def _doc_prepare(case: Case) -> Prepared:
+    return Prepared(
+        doc_answering.SYSTEM,
+        doc_answering.user_prompt(str(case.input["question"]), _doc_found(case)),
+        doc_answering.DocAnswer,
+    )
+
+
+def _doc_evaluate(case: Case, value: BaseModel) -> Outcome:
+    typed = _as(value, doc_answering.DocAnswer)
+    out = doc_answering.check(typed, _doc_found(case))
+    answer = out["answer"]
+    key = case.input.get("key")
+    has_key = bool(answer and key and doc_answering.fold(key) in doc_answering.fold(answer))
+    return Outcome(
+        fields={
+            "repond": answer is not None,
+            "source": out["citations"][0]["filename"] if out["citations"] else None,
+            # Élément de réponse attendu (durée, montant…) retrouvé dans la réponse.
+            "cle": key if has_key else None,
+        }
+    )
+
+
 ADAPTERS: dict[str, Adapter] = {
     a.schema_id: a
     for a in (
@@ -373,5 +419,6 @@ ADAPTERS: dict[str, Adapter] = {
         ),
         Adapter("kora.sales_draft", sales_drafting.SalesDraft, _sales_prepare, _sales_evaluate),
         Adapter("kora.tier_draft", partner_drafting.PartnerDraft, _tier_prepare, _tier_evaluate),
+        Adapter("kora.doc_answer", doc_answering.DocAnswer, _doc_prepare, _doc_evaluate),
     )
 }
