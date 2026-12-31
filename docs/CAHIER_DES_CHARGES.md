@@ -18,7 +18,7 @@ Kora Finance résout ça :
 - **Partenaire financier** (banque, FODIP) : accès en lecture, uniquement aux dossiers que la PME a explicitement partagés.
 - **Super-admin plateforme** : gestion des abonnements et du support.
 
-Rôles RBAC : SUPER_ADMIN, CABINET_ADMIN, CABINET_COLLABORATEUR, PME_DIRIGEANT, PME_COMPTABLE, PME_LECTEUR, PARTENAIRE_FINANCIER.
+Rôles RBAC : SUPER_ADMIN, CABINET_ADMIN, CABINET_COLLABORATEUR, PME_DIRIGEANT, PME_COMPTABLE, PME_LECTEUR, PARTENAIRE_FINANCIER. Ajout du 2026-12-31 : rôles métier PME_COMMERCIAL, PME_ACHETEUR, PME_APPROBATEUR, PME_CAISSIER, PME_RH (`docs/PERMISSIONS.md`).
 
 ## Stack technique
 - Backend : FastAPI (Python 3.11+), SQLAlchemy 2.x, Alembic (jamais `create_all()`), Pydantic v2.

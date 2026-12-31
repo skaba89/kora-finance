@@ -15,7 +15,7 @@ from kora.tenancy.module_admin import bind_module_client
 from kora.tenancy.module_config import set_module_override
 from kora.tenancy.modules import Module
 from kora.tenancy.permissions import ROLE_PERMISSIONS, Permission, render_markdown
-from kora.tenancy.roles import Role
+from kora.tenancy.roles import COMPANY_ROLES, Role
 from tests.conftest import CompanyFixture, UserFixture
 from tests.ledger_helpers import account_id, entry_body
 
@@ -28,15 +28,19 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 class Scenario:
     company_id: uuid.UUID
     headers: dict[str, str]
+    # Propriétaire du dossier : sert seulement aux recherches de préparation (comptes,
+    # journaux, exercices), pour que les rôles métier sans lecture comptable soient
+    # sondés sur la seule permission visée.
+    owner: dict[str, str]
 
 
 def _scenario(
     role: Role, client: TestClient, make_user: MakeUser, make_company: MakeCompany
 ) -> Scenario:
-    if role in (Role.PME_DIRIGEANT, Role.PME_COMPTABLE, Role.PME_LECTEUR):
+    if role in COMPANY_ROLES:
         company = make_company()
         if role == Role.PME_DIRIGEANT:
-            return Scenario(company.id, company.headers)
+            return Scenario(company.id, company.headers, company.headers)
         member = make_user()
         added = client.post(
             f"/api/v1/companies/{company.id}/members",
@@ -44,14 +48,14 @@ def _scenario(
             json={"email": member.email, "role": role.value},
         )
         assert added.status_code == 201, added.text
-        return Scenario(company.id, member.headers(client))
+        return Scenario(company.id, member.headers(client), company.headers)
 
     admin = make_user()
     admin_headers = admin.headers(client)
     firm = client.post("/api/v1/firms", headers=admin_headers, json={"name": "Cabinet Test"}).json()
     company = make_company(owner=admin, firm_id=firm["id"])
     if role == Role.CABINET_ADMIN:
-        return Scenario(company.id, admin_headers)
+        return Scenario(company.id, admin_headers, admin_headers)
     collaborator = make_user()
     membership = client.post(
         f"/api/v1/firms/{firm['id']}/members",
@@ -64,7 +68,7 @@ def _scenario(
         json={"firm_membership_id": membership["id"], "company_id": str(company.id)},
     )
     assert assigned.status_code == 201, assigned.text
-    return Scenario(company.id, collaborator.headers(client))
+    return Scenario(company.id, collaborator.headers(client), admin_headers)
 
 
 def _probe(permission: Permission, client: TestClient, s: Scenario, make_user: MakeUser) -> int:
@@ -143,7 +147,7 @@ def _probe(permission: Permission, client: TestClient, s: Scenario, make_user: M
             client.post(
                 f"{base}/letterings/auto",
                 headers=s.headers,
-                json={"account_id": account_id(client, base, s.headers, "411")},
+                json={"account_id": account_id(client, base, s.owner, "411")},
             ).status_code
         ),
         Permission.ENTRIES_POST: lambda: (
@@ -161,7 +165,7 @@ def _probe(permission: Permission, client: TestClient, s: Scenario, make_user: M
                 json={
                     "name": f"Banque test {uuid.uuid4().hex[:6]}",
                     "kind": "BANQUE",
-                    "gl_account_id": account_id(client, base, s.headers, "521"),
+                    "gl_account_id": account_id(client, base, s.owner, "521"),
                 },
             ).status_code
         ),
@@ -278,20 +282,30 @@ def _purchases_manage_probe(client: TestClient, base: str, s: Scenario) -> int:
 def _purchases_approve_probe(client: TestClient, base: str, s: Scenario) -> int:
     """Sonde d'approbation d'un bon de commande soumis. Le rôle sondé prépare
     lui-même le bon (fournisseur, brouillon, soumission) quand il en a le droit ;
-    sinon l'approbation vise un bon inexistant : la permission est contrôlée
-    avant toute lecture, donc un rôle non habilité reçoit 403 et non 404. Les
-    rôles habilités sont seuls approbateurs de leur dossier de test :
-    l'auto-validation tracée est alors permise (séparation des tâches)."""
+    sinon le propriétaire du dossier le prépare. La permission est contrôlée avant
+    toute lecture : un rôle non habilité reçoit 403. Un rôle habilité qui a préparé
+    le bon en est le seul approbateur dans son dossier de test : l'auto-validation
+    tracée est alors permise (séparation des tâches)."""
     order_id = str(uuid.uuid4())
     fournisseur = client.post(
         f"{base}/partners",
         headers=s.headers,
         json={"name": f"Fournisseur BC {uuid.uuid4().hex[:6]}", "is_supplier": True},
     )
+    # Rôle sans création (approbateur pur, séparation des tâches, ou rôle non habilité) :
+    # le bon est préparé par le propriétaire du dossier, puis approuvé par le rôle sondé.
+    preparer = s.headers
+    if fournisseur.status_code != 201:
+        preparer = s.owner
+        fournisseur = client.post(
+            f"{base}/partners",
+            headers=preparer,
+            json={"name": f"Fournisseur BC {uuid.uuid4().hex[:6]}", "is_supplier": True},
+        )
     if fournisseur.status_code == 201:
         created = client.post(
             f"{base}/purchase-orders",
-            headers=s.headers,
+            headers=preparer,
             json={
                 "partner_id": fournisseur.json()["id"],
                 "order_date": "2026-06-15",
@@ -307,7 +321,7 @@ def _purchases_approve_probe(client: TestClient, base: str, s: Scenario) -> int:
         )
         if created.status_code == 201:
             submitted = client.post(
-                f"{base}/purchase-orders/{created.json()['id']}/submit", headers=s.headers
+                f"{base}/purchase-orders/{created.json()['id']}/submit", headers=preparer
             )
             if submitted.status_code == 200:
                 order_id = created.json()["id"]
@@ -324,13 +338,13 @@ def _close_probe(client: TestClient, base: str, s: Scenario) -> int:
             headers=s.headers,
             json={"start_date": f"{year}-01-01", "end_date": f"{year}-12-31"},
         )
-    years = client.get(f"{base}/fiscal-years", headers=s.headers).json()
+    years = client.get(f"{base}/fiscal-years", headers=s.owner).json()
     target = next((y["id"] for y in years if y["start_date"] == "2030-01-01"), years[0]["id"])
     return client.post(f"{base}/fiscal-years/{target}/closing", headers=s.headers).status_code
 
 
 def _create_draft(client: TestClient, base: str, s: Scenario) -> Any:
-    body = entry_body(client, base, s.headers, [("571", 1000, 0), ("701", 0, 1000)])
+    body = entry_body(client, base, s.owner, [("571", 1000, 0), ("701", 0, 1000)])
     return client.post(f"{base}/entries", headers=s.headers, json=body)
 
 
@@ -339,13 +353,7 @@ def _draft_id_or_random(client: TestClient, base: str, s: Scenario) -> str:
     return str(created.json()["id"]) if created.status_code == 201 else str(uuid.uuid4())
 
 
-TENANT_ROLES = [
-    Role.PME_DIRIGEANT,
-    Role.PME_COMPTABLE,
-    Role.PME_LECTEUR,
-    Role.CABINET_ADMIN,
-    Role.CABINET_COLLABORATEUR,
-]
+TENANT_ROLES = [*COMPANY_ROLES, Role.CABINET_ADMIN, Role.CABINET_COLLABORATEUR]
 
 
 @pytest.mark.parametrize("role", TENANT_ROLES)

@@ -4,6 +4,7 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { api } from "@/lib/api/server";
+import { companyRoleOrReader } from "@/lib/company-roles";
 import type { components } from "@/lib/api/schema";
 import { interpolate } from "@/lib/i18n/interpolate";
 import { percentToBasisPoints } from "@/lib/rates";
@@ -12,8 +13,6 @@ import type { ActionState } from "./state";
 import { actionDictionary, failure, field, optionalField } from "./support";
 
 type LegalForm = components["schemas"]["LegalForm"];
-type CompanyRole = "PME_DIRIGEANT" | "PME_COMPTABLE" | "PME_LECTEUR";
-const COMPANY_ROLES: readonly string[] = ["PME_DIRIGEANT", "PME_COMPTABLE", "PME_LECTEUR"];
 
 async function ok(): Promise<ActionState> {
   const t = await actionDictionary();
@@ -157,7 +156,7 @@ export async function addMemberAction(
     params: { path: { company_id: companyId } },
     body: {
       email: field(formData, "email"),
-      role: (COMPANY_ROLES.includes(role) ? role : "PME_LECTEUR") as CompanyRole,
+      role: companyRoleOrReader(role),
     },
   });
   if (!data) return failure(error);
@@ -208,7 +207,7 @@ export async function changeMemberRoleAction(
     "/api/v1/companies/{company_id}/members/{membership_id}",
     {
       params: { path: { company_id: companyId, membership_id: membershipId } },
-      body: { role: (COMPANY_ROLES.includes(role) ? role : "PME_LECTEUR") as CompanyRole },
+      body: { role: companyRoleOrReader(role) },
     },
   );
   return response.ok ? ok() : failure(error);

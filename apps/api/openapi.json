@@ -20432,6 +20432,11 @@
           "PME_DIRIGEANT",
           "PME_COMPTABLE",
           "PME_LECTEUR",
+          "PME_COMMERCIAL",
+          "PME_ACHETEUR",
+          "PME_APPROBATEUR",
+          "PME_CAISSIER",
+          "PME_RH",
           "PARTENAIRE_FINANCIER"
         ],
         "title": "Role",

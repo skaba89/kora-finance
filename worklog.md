@@ -4705,3 +4705,25 @@ comptables de clients envoyées à un service DSIG distinct).
   désignation = 1, seulement si la phrase ne contient aucun autre nombre nu (sans devise
   ni %) ; une quantité du modèle hors phrase est gardée seulement si la phrase la confirme.
 - 4 tests `test_v4_*`. Logique côté Kora seulement : pas de changement de registre Contabo.
+
+## 2026-12-31 — Rôles métier du dossier (commercial, achats, caisse, paie)
+
+- Demande de l'utilisateur : plusieurs types d'utilisateur. Cinq rôles ajoutés à
+  `COMPANY_ROLES` : `PME_COMMERCIAL`, `PME_ACHETEUR`, `PME_APPROBATEUR`, `PME_CAISSIER`,
+  `PME_RH` (matrice dans `tenancy/permissions.py`, `docs/PERMISSIONS.md` régénéré).
+- Aucun rôle métier n'a members:manage, audit:read, entries:write/post, exercices,
+  plan comptable/taxes en écriture, fiche entreprise en écriture ni dossier de
+  financement. Séparation des tâches achats : l'acheteur crée et paie sans approuver,
+  l'approbateur approuve sans créer ni payer.
+- Points assumés : `sales:manage` inclut l'enregistrement des encaissements clients
+  (le commercial encaisse, le caissier non) ; `purchases:manage` inclut les paiements
+  fournisseurs (l'acheteur paie) ; `treasury:manage` crée l'écriture validée des
+  dépôts/retraits/frais et permet le rapprochement (le caissier les passe).
+- Migration 0080 : contraintes `role_valid` de `company_memberships` et `invitations`
+  remplacées ; retour arrière refusé tant qu'un rôle métier est attribué.
+- Web : `lib/company-roles.ts` (liste unique, valeur inconnue → lecture seule),
+  libellés FR/EN, aide « Ce que chaque rôle peut faire » dans Paramètres →
+  Utilisateurs, profil d'accueil `metier` (modules autorisés seulement).
+- Tests : matrice de bout en bout étendue aux 5 rôles (`test_matrice_des_permissions`,
+  recherches de préparation faites avec le propriétaire du dossier),
+  `test_roles_metier.py` (invariants sans base), vitest cockpit/actions/rôles.
