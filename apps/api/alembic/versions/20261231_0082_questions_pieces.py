@@ -9,8 +9,7 @@ propriétaire de la base) : la recherche plein texte compare les mots sans accen
 n'est pas retirée au retour arrière (d'autres objets pourraient s'en servir).
 
 Révision : 0082
-Parente  : 0080 (provisoire : 0081 sera la supervision A12 ; la chaîne sera recousue
-avant fusion si 0081 est fusionnée la première)
+Parente  : 0081
 """
 
 from collections.abc import Sequence
@@ -20,7 +19,7 @@ from alembic import op
 from sqlalchemy.dialects import postgresql
 
 revision: str = "0082"
-down_revision: str | None = "0080"
+down_revision: str | None = "0081"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

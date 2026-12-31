@@ -4745,6 +4745,44 @@ comptables de clients envoyées à un service DSIG distinct).
 - Tests : sonde `sales:collect` dans la matrice de bout en bout, garde des routes et
   liste des rôles encaisseurs (`test_roles_metier.py`), vitest du tableau des règlements.
 
+## 2026-12-31 — A11 : corpus et outil de qualification des modèles
+
+- `kora/ai/qualification/` : 127 cas FICTIFS (dossier « Kankan Négoce SARL », GNF, FR et
+  quelques EN) sur les huit schémas du registre DSIG (pièces 25, relevés 15, questions 18,
+  revue 8, relances 8, saisie guidée 20, ventes 18, tiers 15), vérité champ par champ et
+  champs à laisser vides (non-invention) ; pièges : TVA absente, montants collés, OCR
+  bruité, > 2^53, nom du dossier, injection, ambiguïtés.
+- `python -m kora.scripts.qualification liste | executer | rapport` : vrai chemin Kora
+  (consigne + schéma du module, `provider.structured`, contrôle du module), pause entre
+  cas, tranches, délai d'appel, durée maximale, reprise par `resultats.jsonl`, arrêt
+  propre sur signal ; rapport Markdown (exactitude par schéma et par champ,
+  non-invention, refus à tort, fausses acceptations, p50/p90, jetons) recalculé depuis
+  les réponses brutes. Aucune base lue ni écrite.
+- `tests/test_a11_qualification.py` (sans modèle ni base) : empreintes des consignes =
+  registre, réponses parfaites écrites à la main pour chaque famille (vérité atteignable),
+  notation, reprise, erreurs, arrêt, rapport, commandes.
+- Rapport 07 §7 (commande, durée estimée, coordination). **Aucune exécution réelle** :
+  elle se fera sur la démo, hors heures d'usage, après accord et en prévenant GSP/DSIG.
+## 2026-12-31 — A12 : supervision du moteur IA par Kora
+
+- Planificateur : sonde `GET /readyz` de la passerelle (même sonde que l'état des agents,
+  aucune clé, aucune redirection, 3 s) toutes les `KORA_AI_MONITOR_INTERVAL_SECONDS`
+  (300 par défaut) ; l'horloge bat au plus court des deux intervalles, les balayages
+  métier gardent le leur (`tick_seconds`, `scans_due`).
+- `ai_engine_probes` (migration 0081) : donnée plateforme sans `tenant_id` ni RLS, comme
+  `demo_requests` ; état générique (prêt, pas prêt, injoignable) et durée, jamais d'URL ni
+  d'erreur brute ; purge par lots au-delà de 30 jours ; TRUNCATE retiré au rôle applicatif.
+- Bascules (`monitor.decide`) : tombé après `KORA_AI_MONITOR_FAILURE_THRESHOLD` échecs
+  consécutifs (3), rétabli à la première sonde prête ; une alerte par bascule, décision
+  sérialisée par verrou consultatif ; e-mails FR/EN aux administrateurs plateforme actifs
+  par l'outbox durable, dans la transaction de la ligne de bascule.
+- `GET /api/v1/platform/ai-engine/availability` (administration plateforme, 2FA selon
+  réglage) et écran `/administration/moteur-ia` : disponibilité 24 h / 7 jours, durée
+  médiane et maximale des sondes, 10 dernières pannes.
+- Supervision active seulement si `KORA_AI_GATEWAY_URL` est renseignée ;
+  `KORA_AI_MONITOR_ENABLED=false` la coupe. Hors Kora (non fait) : supervision du tunnel,
+  du relais TLS et de Contabo côté serveurs.
+
 ## 2026-12-31 — A09 : questions sur les pièces du dossier (recherche plein texte)
 
 - Choix validé par l'utilisateur : A09 sans bge-m3 ni pgvector (pgvector absent de la base
@@ -4756,8 +4794,8 @@ comptables de clients envoyées à un service DSIG distinct).
   un chiffre absent des passages cités ; aucun appel si rien n'est trouvé).
 - `attachments/ai_questions.py` + `api/v1/ai_doc_questions.py` (POST 202 / GET, permission
   `entries:read`, module IA), acteur `answer_doc_question`, migration 0082
-  (`ai_doc_questions`, RLS forcée, extension `unaccent`). Parente provisoire 0080 :
-  0081 est réservée à la supervision A12.
+  (`ai_doc_questions`, RLS forcée, extension `unaccent`), parente 0081 (supervision
+  A12).
 - Schéma DSIG `kora.doc_answer` v1 : registre régénéré ; script Contabo à lancer par
   l'utilisateur avant tout usage en dsig.
 - Web : encart « Question sur vos pièces » sur la page Assistant, sources cliquables

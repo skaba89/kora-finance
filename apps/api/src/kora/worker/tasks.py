@@ -687,3 +687,22 @@ def run_integrity_checks(tenant_id: str) -> None:
             recorded += run is not None
         session.commit()
     logger.info("contrôle d'intégrité planifié", extra={"dossier": tenant_id, "passages": recorded})
+
+
+@dramatiq.actor(max_retries=0, time_limit=60_000)
+def probe_ai_engine() -> None:
+    """Supervision du moteur IA (A12) : une sonde `/readyz`, historique, alerte des
+    administrateurs plateforme à chaque bascule (tombé / rétabli). Sans passerelle
+    configurée ou KORA_AI_MONITOR_ENABLED=false, ne fait rien."""
+    from kora.ai import monitor  # noqa: PLC0415
+    from kora.models.common import utcnow  # noqa: PLC0415
+
+    if not get_settings().ai_monitor_active:
+        return
+    with get_sessionmaker()() as session:
+        queued = monitor.run(session, utcnow())
+        session.commit()
+    for message in queued:
+        _enqueue_with_outbox(message)
+    if queued:
+        logger.info("bascule du moteur IA notifiée", extra={"emails": len(queued)})

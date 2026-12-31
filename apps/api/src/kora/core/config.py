@@ -191,6 +191,15 @@ class Settings(BaseSettings):
     ai_dsig_structured_max_tokens: int = Field(default=1024, ge=64, le=2048)
     ai_dsig_structured_timeout_seconds: int = Field(default=120, ge=5, le=600)
 
+    # --- Assistant IA, A12 : supervision du moteur IA par Kora. Le planificateur sonde
+    # `GET {KORA_AI_GATEWAY_URL}/readyz` toutes les N secondes (aucune clé envoyée),
+    # garde 30 jours d'historique et écrit aux administrateurs plateforme quand le moteur
+    # tombe (K échecs consécutifs) puis revient. Sans passerelle configurée, rien n'est
+    # sondé (voir `ai_monitor_active`) ; KORA_AI_MONITOR_ENABLED=false coupe tout.
+    ai_monitor_enabled: bool = True
+    ai_monitor_interval_seconds: int = Field(default=300, ge=60, le=3_600)
+    ai_monitor_failure_threshold: int = Field(default=3, ge=1, le=20)
+
     # --- Assistant IA, A03 : orchestrateur durable des agents (exécutions en base, bail
     # du worker, réessais bornés). Coupe-circuit global : tant que
     # KORA_AI_AGENTS_ENABLED n'est pas vrai, aucune exécution n'est créée ni lancée,
@@ -267,6 +276,11 @@ class Settings(BaseSettings):
             )
         if self.is_production and not self.ai_gateway_url.startswith("https://"):
             raise ValueError("KORA_AI_GATEWAY_URL doit être en https:// en production.")
+
+    @property
+    def ai_monitor_active(self) -> bool:
+        """Supervision effective (A12) : jamais sans passerelle à sonder."""
+        return self.ai_monitor_enabled and bool(self.ai_gateway_url)
 
     @property
     def is_production(self) -> bool:

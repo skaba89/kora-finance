@@ -801,6 +801,84 @@
         "title": "AgingOut",
         "type": "object"
       },
+      "AiEngineAvailabilityOut": {
+        "properties": {
+          "active": {
+            "description": "Supervision active (passerelle configurée, non coupée)",
+            "title": "Active",
+            "type": "boolean"
+          },
+          "down": {
+            "description": "Une panne notifiée est en cours",
+            "title": "Down",
+            "type": "boolean"
+          },
+          "failure_threshold": {
+            "description": "Échecs consécutifs avant l'alerte",
+            "title": "Failure Threshold",
+            "type": "integer"
+          },
+          "interval_seconds": {
+            "title": "Interval Seconds",
+            "type": "integer"
+          },
+          "last_24h": {
+            "$ref": "#/components/schemas/AiEngineWindowOut"
+          },
+          "last_7d": {
+            "$ref": "#/components/schemas/AiEngineWindowOut"
+          },
+          "last_probe_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Probe At"
+          },
+          "last_status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ready",
+                  "not_ready",
+                  "unreachable"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Status"
+          },
+          "outages": {
+            "description": "10 dernières pannes, récentes d'abord",
+            "items": {
+              "$ref": "#/components/schemas/AiEngineOutageOut"
+            },
+            "title": "Outages",
+            "type": "array"
+          }
+        },
+        "required": [
+          "active",
+          "interval_seconds",
+          "failure_threshold",
+          "last_probe_at",
+          "last_status",
+          "down",
+          "last_24h",
+          "last_7d",
+          "outages"
+        ],
+        "title": "AiEngineAvailabilityOut",
+        "type": "object"
+      },
       "AiEngineOut": {
         "properties": {
           "engine": {
@@ -818,6 +896,94 @@
           "engine"
         ],
         "title": "AiEngineOut",
+        "type": "object"
+      },
+      "AiEngineOutageOut": {
+        "properties": {
+          "ended_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Bascule « rétabli » ; null si en cours",
+            "title": "Ended At"
+          },
+          "started_at": {
+            "description": "Bascule « tombé » notifiée",
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "started_at",
+          "ended_at"
+        ],
+        "title": "AiEngineOutageOut",
+        "type": "object"
+      },
+      "AiEngineWindowOut": {
+        "properties": {
+          "availability_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Part des sondes prêtes, en pourcentage ; null sans sonde",
+            "title": "Availability Pct"
+          },
+          "latency_max_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Durée maximale d'une sonde (ms)",
+            "title": "Latency Max Ms"
+          },
+          "latency_median_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Durée médiane d'une sonde (ms)",
+            "title": "Latency Median Ms"
+          },
+          "probes": {
+            "description": "Sondes de la période",
+            "title": "Probes",
+            "type": "integer"
+          },
+          "ready": {
+            "description": "Sondes où le moteur était prêt",
+            "title": "Ready",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "probes",
+          "ready",
+          "availability_pct",
+          "latency_median_ms",
+          "latency_max_ms"
+        ],
+        "title": "AiEngineWindowOut",
         "type": "object"
       },
       "AllocableLineOut": {
@@ -57568,6 +57734,63 @@
         "summary": "Preview",
         "tags": [
           "invitations"
+        ]
+      }
+    },
+    "/api/v1/platform/ai-engine/availability": {
+      "get": {
+        "description": "Réservé à l'administration plateforme (double authentification selon réglage).",
+        "operationId": "ai_engine_availability_api_v1_platform_ai_engine_availability_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiEngineAvailabilityOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Ai Engine Availability",
+        "tags": [
+          "assistant IA"
         ]
       }
     },
