@@ -262,3 +262,59 @@ l'opérateur, après accord.
 `scripts/qualify.py`, `qualification/check_model_profile.py`,
 `performance_engine_benchmark.py`, `performance_engine_runtime_capture.py` (dépôt DSIG) :
 lire leurs runbooks avant usage ; ne pas lancer un script qui arrête un Ollama actif.
+
+## 7. Exécution du corpus (outil livré le 31-12-2026)
+
+**Statut : outil et corpus livrés, aucune exécution réelle à ce jour.** Les résultats
+seront ajoutés ici après la première passe, avec la date, le modèle servi et la charge
+de l'hôte.
+
+**Corpus** : `apps/api/src/kora/ai/qualification/corpus/`, 127 cas fictifs (dossier
+« Kankan Négoce SARL », GNF), sur les **huit** schémas servis aujourd'hui (le registre a
+grandi depuis la section 3) :
+
+| Schéma | Cas | Exemples de pièges |
+|---|---|---|
+| `kora.piece_extraction` | 25 | TVA absente, montants collés, OCR bruité, 15 chiffres, > 2^53 (doit rester vide), date américaine, injection, non-dépenses |
+| `kora.statement_categories` | 15 (≈ 47 lignes) | libellés abrégés, historique du dossier, ligne sans compte possible, injection |
+| `kora.question_plan` | 18 | hors catalogue, prévision, injection, anglais |
+| `kora.review_commentary` | 8 | aucun chiffre admis, tous les constats commentés |
+| `kora.reminder_drafts` | 8 | sans chiffre ni menace, plusieurs factures |
+| `kora.guided_draft` | 20 | montant en lettres ou absent, total non écrit, tiers hors liste, hors sujet |
+| `kora.sales_draft` | 18 | TTC, échéance passée, « un site web », quantité décimale, client hors liste |
+| `kora.tier_draft` | 15 | nom du dossier, e-mail invalide, deux téléphones, OCR bruité |
+
+Chaque cas porte la vérité champ par champ (`expect`, un tuple = valeurs acceptées) et
+les champs qui doivent rester vides (`empty`, non-invention) ; un test prouve, par des
+réponses écrites à la main, que la vérité est atteignable par le contrôle Kora.
+
+**Chemin mesuré** : consigne et schéma du module (empreintes du registre vérifiées par
+test), `provider.structured` avec le moteur et la clé de la démo, puis le contrôle
+déterministe du module (`build_proposal`, `check`, `check_plan`…). Aucune base n'est lue
+ni écrite.
+
+**Commandes** (conteneur api de la **démo**, jamais la production) :
+
+```bash
+docker exec -w /app kora-demo-api-1 python -m kora.scripts.qualification liste
+docker exec -w /app kora-demo-api-1 python -m kora.scripts.qualification executer \
+  --sortie /tmp/a11 --tranche 30 --pause 20 --delai-appel 400 --duree-max 60
+docker exec -w /app kora-demo-api-1 python -m kora.scripts.qualification rapport --sortie /tmp/a11
+docker cp kora-demo-api-1:/tmp/a11 ./a11-resultats
+```
+
+- `executer` reprend où il s'est arrêté (`resultats.jsonl`, un cas par ligne écrit dès la
+  fin du cas) ; `--rejouer-erreurs` rejoue les erreurs techniques ; `--schemas` et `--cas`
+  restreignent la passe ; Ctrl-C ou SIGTERM termine le cas en cours puis s'arrête.
+- `rapport` recontrôle les réponses brutes enregistrées : corriger la vérité d'un cas ne
+  demande pas de rejouer le modèle.
+- Sortie : réponses du modèle sur le corpus fictif, durées et jetons ; ni clé, ni en-tête,
+  ni donnée de dossier.
+
+**Durée estimée** : 25 à 60 s par cas à chaud avec `qwen3:8b` (mesures 7H/7I du 30-12),
+plus la pause ; soit 4 tranches de 30 cas d'environ 30 à 45 min, hors heures d'usage.
+
+**Coordination** (Contabo partagé, une inférence à la fois) : prévenir la session GSP et
+DSIG avant chaque tranche et à la fin ; aucune tranche pendant une activation ou une
+recette DSIG ; arrêter dès qu'une autre application signale une gêne. Aucun changement
+de la passerelle ni du registre n'est nécessaire.
