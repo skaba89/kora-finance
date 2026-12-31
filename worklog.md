@@ -4763,3 +4763,22 @@ comptables de clients envoyées à un service DSIG distinct).
   notation, reprise, erreurs, arrêt, rapport, commandes.
 - Rapport 07 §7 (commande, durée estimée, coordination). **Aucune exécution réelle** :
   elle se fera sur la démo, hors heures d'usage, après accord et en prévenant GSP/DSIG.
+## 2026-12-31 — A12 : supervision du moteur IA par Kora
+
+- Planificateur : sonde `GET /readyz` de la passerelle (même sonde que l'état des agents,
+  aucune clé, aucune redirection, 3 s) toutes les `KORA_AI_MONITOR_INTERVAL_SECONDS`
+  (300 par défaut) ; l'horloge bat au plus court des deux intervalles, les balayages
+  métier gardent le leur (`tick_seconds`, `scans_due`).
+- `ai_engine_probes` (migration 0081) : donnée plateforme sans `tenant_id` ni RLS, comme
+  `demo_requests` ; état générique (prêt, pas prêt, injoignable) et durée, jamais d'URL ni
+  d'erreur brute ; purge par lots au-delà de 30 jours ; TRUNCATE retiré au rôle applicatif.
+- Bascules (`monitor.decide`) : tombé après `KORA_AI_MONITOR_FAILURE_THRESHOLD` échecs
+  consécutifs (3), rétabli à la première sonde prête ; une alerte par bascule, décision
+  sérialisée par verrou consultatif ; e-mails FR/EN aux administrateurs plateforme actifs
+  par l'outbox durable, dans la transaction de la ligne de bascule.
+- `GET /api/v1/platform/ai-engine/availability` (administration plateforme, 2FA selon
+  réglage) et écran `/administration/moteur-ia` : disponibilité 24 h / 7 jours, durée
+  médiane et maximale des sondes, 10 dernières pannes.
+- Supervision active seulement si `KORA_AI_GATEWAY_URL` est renseignée ;
+  `KORA_AI_MONITOR_ENABLED=false` la coupe. Hors Kora (non fait) : supervision du tunnel,
+  du relais TLS et de Contabo côté serveurs.

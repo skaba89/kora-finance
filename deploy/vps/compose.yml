@@ -66,6 +66,11 @@ x-api-env: &api-env
   KORA_AI_AGENTS_DAILY_RUNS_PER_DOSSIER: ${KORA_AI_AGENTS_DAILY_RUNS_PER_DOSSIER:-50}
   KORA_AI_AGENTS_WINDOW_START_HOUR: ${KORA_AI_AGENTS_WINDOW_START_HOUR:-19}
   KORA_AI_AGENTS_WINDOW_END_HOUR: ${KORA_AI_AGENTS_WINDOW_END_HOUR:-7}
+  # A12 : supervision du moteur IA par Kora (sonde /readyz de la passerelle, alerte e-mail
+  # des administrateurs plateforme). Sans KORA_AI_GATEWAY_URL, rien n'est sondé.
+  KORA_AI_MONITOR_ENABLED: ${KORA_AI_MONITOR_ENABLED:-true}
+  KORA_AI_MONITOR_INTERVAL_SECONDS: ${KORA_AI_MONITOR_INTERVAL_SECONDS:-300}
+  KORA_AI_MONITOR_FAILURE_THRESHOLD: ${KORA_AI_MONITOR_FAILURE_THRESHOLD:-3}
   KORA_WEB_PUBLIC_URL: https://${KORA_DOMAIN:?}
   # Emails : « disabled » tant qu'aucun fournisseur SMTP n'est configuré.
   KORA_EMAIL_BACKEND: ${KORA_EMAIL_BACKEND:-disabled}

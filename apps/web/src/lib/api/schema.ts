@@ -5196,6 +5196,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/ai-engine/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ai Engine Availability
+         * @description Réservé à l'administration plateforme (double authentification selon réglage).
+         */
+        get: operations["ai_engine_availability_api_v1_platform_ai_engine_availability_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/billing/invoices": {
         parameters: {
             query?: never;
@@ -6168,6 +6188,37 @@ export interface components {
              */
             grand_total_ttc: string;
         };
+        /** AiEngineAvailabilityOut */
+        AiEngineAvailabilityOut: {
+            /**
+             * Active
+             * @description Supervision active (passerelle configurée, non coupée)
+             */
+            active: boolean;
+            /**
+             * Down
+             * @description Une panne notifiée est en cours
+             */
+            down: boolean;
+            /**
+             * Failure Threshold
+             * @description Échecs consécutifs avant l'alerte
+             */
+            failure_threshold: number;
+            /** Interval Seconds */
+            interval_seconds: number;
+            last_24h: components["schemas"]["AiEngineWindowOut"];
+            last_7d: components["schemas"]["AiEngineWindowOut"];
+            /** Last Probe At */
+            last_probe_at: string | null;
+            /** Last Status */
+            last_status: ("ready" | "not_ready" | "unreachable") | null;
+            /**
+             * Outages
+             * @description 10 dernières pannes, récentes d'abord
+             */
+            outages: components["schemas"]["AiEngineOutageOut"][];
+        };
         /** AiEngineOut */
         AiEngineOut: {
             /**
@@ -6176,6 +6227,48 @@ export interface components {
              * @enum {string}
              */
             engine: "claude" | "dsig" | "disabled";
+        };
+        /** AiEngineOutageOut */
+        AiEngineOutageOut: {
+            /**
+             * Ended At
+             * @description Bascule « rétabli » ; null si en cours
+             */
+            ended_at: string | null;
+            /**
+             * Started At
+             * Format: date-time
+             * @description Bascule « tombé » notifiée
+             */
+            started_at: string;
+        };
+        /** AiEngineWindowOut */
+        AiEngineWindowOut: {
+            /**
+             * Availability Pct
+             * @description Part des sondes prêtes, en pourcentage ; null sans sonde
+             */
+            availability_pct: number | null;
+            /**
+             * Latency Max Ms
+             * @description Durée maximale d'une sonde (ms)
+             */
+            latency_max_ms: number | null;
+            /**
+             * Latency Median Ms
+             * @description Durée médiane d'une sonde (ms)
+             */
+            latency_median_ms: number | null;
+            /**
+             * Probes
+             * @description Sondes de la période
+             */
+            probes: number;
+            /**
+             * Ready
+             * @description Sondes où le moteur était prêt
+             */
+            ready: number;
         };
         /** AllocableLineOut */
         AllocableLineOut: {
@@ -37058,6 +37151,53 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ai_engine_availability_api_v1_platform_ai_engine_availability_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiEngineAvailabilityOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -244,6 +244,7 @@ Ne rien activer sur la production sans accord écrit.
 | 7B à 7F en mode `claude` | `KORA_AI_CLAUDE_ENABLED=true`, `KORA_ANTHROPIC_API_KEY`, `KORA_AI_CLAUDE_MODEL`, `KORA_AI_CLAUDE_EFFORT` | compte Anthropic payant ; plafonds `KORA_AI_CLAUDE_REQUESTS_*` ; 7B exige aussi 7A |
 | 7B à 7G en mode `dsig` | `KORA_AI_STRUCTURED_PROVIDER=dsig`, `KORA_AI_GATEWAY_URL`, `KORA_AI_DSIG_STRUCTURED_KEY`, `KORA_AI_DSIG_STRUCTURED_TIMEOUT_SECONDS` (300 conseillés) | route `/v1/structured` déployée, registre `docs/ai/REGISTRE_DSIG_STRUCTURED.json` enregistré, modèle qualifié (A11) |
 | Agents A04 à A08 | `KORA_AI_AGENTS_ENABLED=true`, plafond et plage `KORA_AI_AGENTS_*` | A04 exige 7A et un moteur ; A05 à A08 sans modèle |
+| Supervision A12 (active par défaut si une passerelle est configurée) | `KORA_AI_MONITOR_ENABLED` (vrai), `KORA_AI_MONITOR_INTERVAL_SECONDS` (300), `KORA_AI_MONITOR_FAILURE_THRESHOLD` (3) | `KORA_AI_GATEWAY_URL` ; e-mails sortants configurés ; écran `/administration/moteur-ia` |
 
 Ensuite :
 
@@ -252,6 +253,12 @@ Ensuite :
    dossier (écran « Assistant » du dossier).
 2. Contrôler l'état depuis l'écran « Agents IA » du dossier. Il affiche le moteur, la
    plage horaire, le quota et la sonde de la passerelle.
+3. Suivre la disponibilité du moteur dans `/administration/moteur-ia` (A12). Le
+   planificateur sonde `GET /readyz` de la passerelle (aucune clé envoyée), conserve
+   30 jours d'historique et écrit aux administrateurs plateforme actifs quand le moteur
+   tombe (K échecs consécutifs) puis quand il revient : une alerte par bascule. La sonde
+   ne remplace pas la supervision des serveurs (tunnel, relais, Contabo), qui reste du
+   ressort de l'exploitation.
 
 Le réseau est un point d'attention. Un conteneur ne joint pas un tunnel qui n'écoute
 que sur `127.0.0.1` de l'hôte, et la configuration refuse une URL `http://` en

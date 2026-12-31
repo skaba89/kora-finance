@@ -97,6 +97,51 @@ _TEMPLATES: dict[str, dict[Locale, _Template]] = {
             outro="Données personnelles : à traiter selon la politique de confidentialité.",
         ),
     },
+    # Supervision du moteur IA (A12) : administrateurs plateforme seulement, sans URL de
+    # passerelle ni détail technique (état générique et heure UTC).
+    "ai_engine_down": {
+        "fr": _Template(
+            subject="Kora : moteur IA indisponible",
+            intro=(
+                "Bonjour {name},\n\nLe moteur IA ne répond plus depuis {at} "
+                "({threshold} sondes consécutives en échec, dernier état : {status}). "
+                "Les propositions de l'assistant IA et les agents sont en attente ; "
+                "aucune donnée n'est perdue."
+            ),
+            action="Voir la disponibilité du moteur IA",
+            outro="Un second message vous sera envoyé au retour du moteur.",
+        ),
+        "en": _Template(
+            subject="Kora: AI engine unavailable",
+            intro=(
+                "Hello {name},\n\nThe AI engine has not been responding since {at} "
+                "({threshold} consecutive failed probes, last state: {status}). "
+                "AI assistant proposals and agents are on hold; no data is lost."
+            ),
+            action="View AI engine availability",
+            outro="You will receive another message when the engine is back.",
+        ),
+    },
+    "ai_engine_up": {
+        "fr": _Template(
+            subject="Kora : moteur IA rétabli",
+            intro=(
+                "Bonjour {name},\n\nLe moteur IA répond de nouveau depuis {at}. "
+                "Les demandes en attente peuvent être relancées."
+            ),
+            action="Voir la disponibilité du moteur IA",
+            outro="Aucune action n'est nécessaire.",
+        ),
+        "en": _Template(
+            subject="Kora: AI engine back",
+            intro=(
+                "Hello {name},\n\nThe AI engine has been responding again since {at}. "
+                "Pending requests can be retried."
+            ),
+            action="View AI engine availability",
+            outro="No action is needed.",
+        ),
+    },
     "password_reset": {
         "fr": _Template(
             subject="Réinitialisation de votre mot de passe Kora Finance",
