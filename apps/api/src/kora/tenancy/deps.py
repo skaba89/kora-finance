@@ -100,6 +100,7 @@ PartnersRead = Annotated[TenantContext, Depends(require(Permission.PARTNERS_READ
 PartnersManage = Annotated[TenantContext, Depends(require(Permission.PARTNERS_MANAGE))]
 SalesRead = Annotated[TenantContext, Depends(require(Permission.SALES_READ))]
 SalesManage = Annotated[TenantContext, Depends(require(Permission.SALES_MANAGE))]
+SalesCollect = Annotated[TenantContext, Depends(require(Permission.SALES_COLLECT))]
 PurchasesRead = Annotated[TenantContext, Depends(require(Permission.PURCHASES_READ))]
 PurchasesManage = Annotated[TenantContext, Depends(require(Permission.PURCHASES_MANAGE))]
 PurchasesApprove = Annotated[TenantContext, Depends(require(Permission.PURCHASES_APPROVE))]

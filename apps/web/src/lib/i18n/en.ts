@@ -1648,7 +1648,7 @@ export const en: typeof fr = {
       PME_COMMERCIAL: "Customers, quotes, invoices and receipts, with the AI assistant; no accounting or purchases.",
       PME_ACHETEUR: "Suppliers, purchase orders, supplier invoices and payments; cannot approve own orders.",
       PME_APPROBATEUR: "Approves or rejects submitted purchase orders; does not create or pay.",
-      PME_CAISSIER: "Cash, bank and Mobile Money: deposits, withdrawals, transfers and reconciliation; views invoices and partners.",
+      PME_CAISSIER: "Cash, bank and Mobile Money: deposits, withdrawals, transfers, reconciliation and customer invoice receipts; cannot create or cancel invoices.",
       PME_RH: "Employees, contracts and simulated payroll only.",
     },
     addTitle: "Give someone access",

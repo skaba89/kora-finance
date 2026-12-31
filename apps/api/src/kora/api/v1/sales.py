@@ -53,7 +53,7 @@ from kora.sales import (
     service,
 )
 from kora.sales.service import DocumentData, LineData
-from kora.tenancy.deps import EntriesPost, SalesManage, SalesRead, TenantContext
+from kora.tenancy.deps import EntriesPost, SalesCollect, SalesManage, SalesRead, TenantContext
 from kora.tenancy.module_config import effective_modules
 from kora.tenancy.modules import Module, ModuleStatus
 from kora.worker.enqueue import enqueue_best_effort
@@ -676,7 +676,7 @@ def list_payments(
 
 
 @router.post("/payments", status_code=status.HTTP_201_CREATED, responses=WRITE_ERRORS)
-def create_payment(body: PaymentIn, tenant: SalesManage, db: DbSession, ctx: Ctx) -> PaymentOut:
+def create_payment(body: PaymentIn, tenant: SalesCollect, db: DbSession, ctx: Ctx) -> PaymentOut:
     """Enregistre un règlement client et son lettrage : le solde des factures
     visées est contrôlé sous verrou — jamais d'affectation au-delà du restant dû."""
     created = payments.create_payment(db, _actor(tenant, ctx), _payment_data(body))
@@ -694,7 +694,7 @@ def get_payment(payment_id: uuid.UUID, tenant: SalesRead, db: DbSession) -> Paym
 
 
 @router.delete("/payments/{payment_id}", status_code=204, responses=WRITE_ERRORS)
-def delete_payment(payment_id: uuid.UUID, tenant: SalesManage, db: DbSession, ctx: Ctx) -> None:
+def delete_payment(payment_id: uuid.UUID, tenant: SalesCollect, db: DbSession, ctx: Ctx) -> None:
     """Supprime un règlement (correction de saisie) : les soldes des factures
     sont libérés et l'action est journalisée. Refusé tant que le règlement est
     comptabilisé : l'écriture se contre-passe d'abord au grand livre."""
@@ -758,7 +758,7 @@ def post_payment_entry(
 def allocate_payment(
     payment_id: uuid.UUID,
     body: AllocationTargetsIn,
-    tenant: SalesManage,
+    tenant: SalesCollect,
     db: DbSession,
     ctx: Ctx,
 ) -> PaymentOut:
@@ -788,7 +788,7 @@ def allocate_payment(
     "/payments/{payment_id}/refund", status_code=status.HTTP_201_CREATED, responses=WRITE_ERRORS
 )
 def create_payment_refund(
-    payment_id: uuid.UUID, body: RefundIn, tenant: SalesManage, db: DbSession, ctx: Ctx
+    payment_id: uuid.UUID, body: RefundIn, tenant: SalesCollect, db: DbSession, ctx: Ctx
 ) -> RefundOut:
     """**Remboursement** (lot B-3) : rend au client une part du reste non affecté
     du règlement — jamais au-delà du disponible contrôlé sous verrou. Aucune
@@ -811,7 +811,7 @@ def create_payment_refund(
 
 @router.delete("/payment-refunds/{refund_id}", status_code=204, responses=WRITE_ERRORS)
 def delete_payment_refund(
-    refund_id: uuid.UUID, tenant: SalesManage, db: DbSession, ctx: Ctx
+    refund_id: uuid.UUID, tenant: SalesCollect, db: DbSession, ctx: Ctx
 ) -> None:
     """Supprime un remboursement (correction de saisie) : le disponible du
     règlement porteur est restitué, l'action est journalisée. Refusé tant que
