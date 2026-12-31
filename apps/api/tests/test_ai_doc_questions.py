@@ -244,4 +244,8 @@ def test_audit_sans_la_question_et_historique_personnel(
     assert asked.status_code == 202, asked.text
     mine = client.get(f"{ledger.base}/ai/doc-questions", headers=headers).json()
     assert [q["question"] for q in mine] == ["Quel est le préavis ?"]
-    assert db.execute(select(AttachmentReading.id)).first() is not None
+    # Lecture seule : la pièce lue du dossier est intacte (vue sous la RLS du dossier).
+    bind_tenant(db, ledger.company.id)
+    db.expire_all()
+    texts = db.execute(select(AttachmentReading.text)).scalars().all()
+    assert texts == [BAIL]
