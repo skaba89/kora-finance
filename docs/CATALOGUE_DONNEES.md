@@ -2,7 +2,7 @@
 
 > Fichier généré depuis les modèles SQLAlchemy (`apps/api/src/kora/db/catalogue.py`, `make data-catalogue`). Ne pas modifier à la main.
 
-106 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
+107 tables. Isolation « Dossier (RLS) » : la table porte `tenant_id`, filtrée par l'application et par une politique RLS PostgreSQL (FORCE), vérifiée par `test_toute_table_avec_tenant_id_est_sous_rls`. « Plateforme » : table hors dossier, accédée par des services testés. Montants : entiers en unités mineures (`BIGINT`).
 
 ## Vue d'ensemble
 
@@ -24,6 +24,7 @@
 | [`ai_sales_drafts`](#ai_sales_drafts) | ai | Dossier (RLS) | Lot 7H : phrase décrivant une facture ou un devis. L'IA n'en tire que le type, un client et des taux de listes fermées, et les désignations, quantités et prix recopiés de la phrase ; `result` contient ces valeurs **contrôlées par Kora**. Le brouillon de vente n'est créé que sur un clic de la personne (`applied_at`, une seule fois ; `document_id` = brouillon créé, simple référence : un brouillon peut être supprimé ensuite). Historique propre à chaque personne ; jamais supprimé par l'application. |
 | [`ai_statement_categorizations`](#ai_statement_categorizations) | ai | Dossier (RLS) | Lot 7C : contreparties proposées par l'IA pour les lignes en attente d'un relevé. Jamais appliquées seules : chaque ligne attend le clic d'une personne, qui crée alors le mouvement (écriture validée) et le rapproche ; `proposals[ligne] ["applied_movement_id"]` le trace et empêche une seconde application. |
 | [`attachment_readings`](#attachment_readings) | ai | Dossier (RLS) | Lecture assistée d'une pièce par la passerelle IA : texte reconnu, confiance et suggestions jamais appliquées seules. |
+| [`ai_engine_probes`](#ai_engine_probes) | ai_monitor | Plateforme | Une sonde `GET /readyz` de la passerelle IA ; `alert` marque une bascule notifiée. |
 | [`analytic_allocation_corrections`](#analytic_allocation_corrections) | analytics | Dossier (RLS) | Version motivée de la ventilation d'une ligne (V08d) ; l'initiale reste intacte. |
 | [`analytic_allocations`](#analytic_allocations) | analytics | Dossier (RLS) | Ventilation séparée du grand livre, non modifiable par le rôle runtime. |
 | [`analytic_axes`](#analytic_axes) | analytics | Dossier (RLS) | Catalogue d'axes (identité) ; aucune ventilation stockée ici (pas de double comptage). |
@@ -445,6 +446,20 @@ Modèle `AttachmentReading` — Dossier (RLS). Lecture assistée d'une pièce pa
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `updated_at` | TIMESTAMP WITH TIME ZONE | non |  |
 | `completed_at` | TIMESTAMP WITH TIME ZONE | oui |  |
+
+## Domaine `ai_monitor`
+
+### <a id="ai_engine_probes"></a>`ai_engine_probes`
+
+Modèle `AiEngineProbe` — Plateforme. Une sonde `GET /readyz` de la passerelle IA ; `alert` marque une bascule notifiée.
+
+| Colonne | Type | Nul | Référence |
+|---|---|:-:|---|
+| `id` | UUID | non |  |
+| `probed_at` | TIMESTAMP WITH TIME ZONE | non |  |
+| `status` | VARCHAR(16) | non |  |
+| `latency_ms` | INTEGER | non |  |
+| `alert` | VARCHAR(8) | oui |  |
 
 ## Domaine `analytics`
 

@@ -83,6 +83,15 @@ async function PlatformDashboard() {
             </Link>
           </CardContent>
         </Card>
+        <Card>
+          <CardHeader><CardTitle>{label("Moteur IA", "AI engine")}</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-muted-foreground text-sm">{label("Disponibilité de la passerelle IA vue par Kora, pannes et alertes envoyées.", "AI gateway availability seen by Kora, outages and alerts sent.")}</p>
+            <Link href="/administration/moteur-ia" className="text-primary font-medium underline underline-offset-4">
+              {label("Voir la disponibilité", "View availability")}
+            </Link>
+          </CardContent>
+        </Card>
       </div>
     </main>
   );
