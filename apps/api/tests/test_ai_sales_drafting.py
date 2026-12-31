@@ -321,3 +321,37 @@ def test_v3_prix_ttc_jamais_repris() -> None:
     result = _check(_draft(lines=[line], due_date=None), text=text)
     assert result["lines"][0]["unit_price_ht"] is None
     assert "prix_ttc_a_convertir" in result["lines"][0]["checks"]
+
+
+def test_v4_article_singulier_vaut_une_unite() -> None:
+    text = "facture de creation d'un site web de 11000000gnf"
+    line = _line(label="creation d'un site web", quantity=None, unit_price="11000000", tax=None)
+    result = _check(_draft(lines=[line], due_date=None), text=text)
+    (got,) = result["lines"]
+    assert got["quantity"] == 1000
+    assert "quantite_a_saisir" not in got["checks"]
+    assert "quantite_reprise_du_texte" in result["checks"]
+
+
+def test_v4_quantite_1_du_modele_confirmee_par_l_article() -> None:
+    text = "Devis pour une formation Excel à 2 500 000 GNF"
+    line = _line(label="formation Excel", quantity="1", unit_price="2500000", tax=None)
+    (got,) = _check(_draft(lines=[line], due_date=None), text=text)["lines"]
+    assert got["quantity"] == 1000
+
+
+def test_v4_article_ignore_si_un_autre_nombre_nu_existe() -> None:
+    # « 40 m² » : la quantité réelle est ambiguë, rien n'est deviné.
+    text = "Facture pour la pose d'un carrelage de 40 m2 à 3 000 000 GNF"
+    line = _line(label="pose d'un carrelage", quantity=None, unit_price=None, tax=None)
+    (got,) = _check(_draft(lines=[line], due_date=None), text=text)["lines"]
+    assert got["quantity"] is None
+    assert "quantite_a_saisir" in got["checks"]
+
+
+def test_v4_quantite_du_modele_non_confirmee_reste_refusee() -> None:
+    text = "Facture d'un site web à 11 000 000 GNF"
+    line = _line(label="site web", quantity="3", unit_price="11000000", tax=None)
+    (got,) = _check(_draft(lines=[line], due_date=None), text=text)["lines"]
+    assert got["quantity"] is None
+    assert "quantite_non_repris" in got["checks"]

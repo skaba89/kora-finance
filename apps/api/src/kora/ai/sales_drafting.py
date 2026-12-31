@@ -57,7 +57,7 @@ MAX_TEXT = 500
 MAX_CLIENTS = 80
 MAX_TAXES = 20
 MAX_LINES = 10
-QUANTITY_DECIMALS = 3  # quantités en millièmes (2,5 = 2500), comme `sales.LineData`
+QUANTITY_DECIMALS: int = 3  # quantités en millièmes (2,5 = 2500), comme `sales.LineData`
 _LABEL_CHARS = 200
 
 DOC_KINDS: dict[str, str] = {
@@ -77,6 +77,7 @@ _CURRENCY_AFTER = re.compile(
 _PERCENT_AFTER = re.compile(r"\s*%")
 _WORD = re.compile(r"\w+")
 _QUANTITY_WINDOW = 4  # mots examinés après un nombre pour y trouver la désignation
+_SINGULAR = frozenset({"un", "une", "a", "an", "one"})  # article singulier = quantité 1
 _PERCENT_IN_TEXT = re.compile(r"(?<![\d,.])(\d{1,2}(?:[.,]\d{1,2})?)\s?%")
 _PERCENT_IN_LABEL = re.compile(r"\((\d{1,2}(?:,\d{1,2})?) %\)$")
 
@@ -230,16 +231,31 @@ def quantity_from_text(label: str | None, text: str) -> int | None:
     if not stems:
         return None
     found: set[int] = set()
+    bare_numbers = False
     for match in _numbers(text):
         rest = text[match.end() :]
         if _CURRENCY_AFTER.match(rest) or _PERCENT_AFTER.match(rest):
             continue
+        bare_numbers = True
         following = _WORD.findall(rest)[:_QUANTITY_WINDOW]
         if any(_stem(w) in stems for w in following):
             value = parse_amount(match[0], QUANTITY_DECIMALS)
             if value is not None and value > 0:
                 found.add(value)
+    if not found and not bare_numbers and _single_article(stems, text):
+        return int(10**QUANTITY_DECIMALS)
     return found.pop() if len(found) == 1 else None
+
+
+def _single_article(stems: set[str], text: str) -> bool:
+    """« un site web », « d'une formation » : article singulier juste avant un mot de
+    la désignation. Utilisé seulement si la phrase n'a aucun autre nombre nu."""
+    words = _WORD.findall(text)
+    return any(
+        _stem(word) in stems and words[i - 1].casefold() in _SINGULAR
+        for i, word in enumerate(words)
+        if i > 0
+    )
 
 
 def price_from_text(label: str | None, text: str, end: int | None, decimals: int) -> int | None:
@@ -286,9 +302,16 @@ def _line(
     if label is None:
         checks.append("designation_a_saisir")
     quantity, why = _number(draft.quantity, amounts_in_text(text, QUANTITY_DECIMALS), 3)
-    if why == "a_saisir" and (quantity := quantity_from_text(label, text)) is not None:
-        why = None
-        found.append("quantite_reprise_du_texte")
+    if why:
+        # Vide : la phrase la donne. Hors phrase : gardée seulement si la phrase la confirme
+        # (« un site web » = 1 quand le modèle a écrit 1).
+        guessed = None
+        if why == "non_repris" and draft.quantity:
+            guessed = parse_amount(draft.quantity, 3)
+        from_text = quantity_from_text(label, text)
+        if from_text is not None and (why == "a_saisir" or from_text == guessed):
+            quantity, why = from_text, None
+            found.append("quantite_reprise_du_texte")
     if why:
         checks.append(f"quantite_{why}")
     price: int | None = None
