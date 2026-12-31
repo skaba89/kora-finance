@@ -135,21 +135,15 @@ def test_panne_puis_retour_notifies_une_fois_chacun(
         .order_by(AiEngineProbe.probed_at)
     ).scalars().all()  # fmt: skip
     assert alerts == ["DOWN", "UP"]
-    subjects = [
-        row.payload["subject"]
-        for row in db.scalars(select(EmailOutbox).order_by(EmailOutbox.created_at.desc()).limit(50))
-        if row.payload.get("to") == admin.email
-    ]
-    assert "Kora : moteur IA indisponible" in subjects
-    assert "Kora : moteur IA rétabli" in subjects
+    # Tous les administrateurs plateforme de la base de test sont destinataires : la
+    # recherche se limite aux messages de celui-ci.
+    mine = db.scalars(
+        select(EmailOutbox).where(EmailOutbox.payload["to"].astext == admin.email)
+    ).all()
+    subjects = [row.payload["subject"] for row in mine]
+    assert sorted(subjects) == ["Kora : moteur IA indisponible", "Kora : moteur IA rétabli"]
     # Aucun détail technique dans le message : ni URL de passerelle, ni clé.
-    bodies = [
-        row.payload["text"]
-        for row in db.scalars(select(EmailOutbox).limit(500))
-        if row.payload.get("to") == admin.email
-    ]
-    assert bodies
-    assert all("passerelle.invalid" not in body for body in bodies)
+    assert all("passerelle.invalid" not in row.payload["text"] for row in mine)
 
 
 @pytest.mark.usefixtures("supervision")
