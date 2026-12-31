@@ -4696,3 +4696,12 @@ comptables de clients envoyées à un service DSIG distinct).
   postcss-selector-parser (GHSA-67xj-gfww-g738).
 - `npm audit fix --package-lock-only --ignore-scripts` (Node 24) : dépendances transitives
   seulement, montées de correctif/mineures ; package.json inchangé ; 0 vulnérabilité.
+
+## 2026-12-31 — 7H v4 : « un site web » = quantité 1
+
+- Premier essai réel en production : « facture de creation d'un site web de 11000000gnf »
+  → prix repris, mais quantité laissée à saisir (aucun chiffre devant la désignation).
+- `quantity_from_text` : article singulier (un, une, a, an, one) juste avant un mot de la
+  désignation = 1, seulement si la phrase ne contient aucun autre nombre nu (sans devise
+  ni %) ; une quantité du modèle hors phrase est gardée seulement si la phrase la confirme.
+- 4 tests `test_v4_*`. Logique côté Kora seulement : pas de changement de registre Contabo.
