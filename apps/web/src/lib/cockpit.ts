@@ -34,7 +34,7 @@ export type CockpitBlockId =
   | "footnote";
 
 /** Famille de vue affichée (plusieurs rôles peuvent partager le même profil). */
-export type CockpitProfileId = "dirigeant" | "comptable" | "lecteur" | "vide";
+export type CockpitProfileId = "dirigeant" | "comptable" | "lecteur" | "metier" | "vide";
 
 export type CockpitSelection = {
   profile: CockpitProfileId;
@@ -108,6 +108,10 @@ const LECTEUR_BLOCKS: readonly CockpitBlockId[] = [
   "footnote",
 ];
 
+/** Rôles métier (commercial, achats, caisse, paie) : sans lecture comptable, l'accueil
+ * se limite aux modules autorisés ; chaque écran filtre ensuite par permission. */
+const METIER_BLOCKS: readonly CockpitBlockId[] = ["modules"];
+
 /** Profil métier par rôle effectif (résolu côté API, exposé sur le dossier). */
 export function cockpitProfileFor(role: CompanyRole): {
   profile: CockpitProfileId;
@@ -123,6 +127,12 @@ export function cockpitProfileFor(role: CompanyRole): {
       return { profile: "comptable", kpis: COMPTABLE_KPIS, blocks: COMPTABLE_BLOCKS };
     case "PME_LECTEUR":
       return { profile: "lecteur", kpis: LECTEUR_KPIS, blocks: LECTEUR_BLOCKS };
+    case "PME_COMMERCIAL":
+    case "PME_ACHETEUR":
+    case "PME_APPROBATEUR":
+    case "PME_CAISSIER":
+    case "PME_RH":
+      return { profile: "metier", kpis: [], blocks: METIER_BLOCKS };
     case "SUPER_ADMIN":
     case "PARTENAIRE_FINANCIER":
       return { profile: "vide", kpis: [], blocks: [] };
@@ -180,6 +190,11 @@ export function cockpitProfileLabel(profile: CockpitProfileId, english: boolean)
           title: "Read-only cockpit",
           hint: "Indicators and reports you are allowed to consult.",
         };
+      case "metier":
+        return {
+          title: "Your workspace",
+          hint: "The modules of your role in this company file.",
+        };
       case "vide":
         return {
           title: "No company cockpit",
@@ -202,6 +217,11 @@ export function cockpitProfileLabel(profile: CockpitProfileId, english: boolean)
       return {
         title: "Cockpit lecture seule",
         hint: "Indicateurs et états que vos droits vous permettent de consulter.",
+      };
+    case "metier":
+      return {
+        title: "Votre espace",
+        hint: "Les modules de votre rôle dans ce dossier.",
       };
     case "vide":
       return {

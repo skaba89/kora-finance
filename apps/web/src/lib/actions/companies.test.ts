@@ -164,6 +164,21 @@ describe("membres et invitations", () => {
     expect(sent[0]).toEqual({ method: "POST", path: `${base}/members`, body: { email: "a@essai.gn", role: "PME_LECTEUR" } });
   });
 
+  it("rôles métier transmis tels quels à l'API", async () => {
+    const sent = stubApi(() => ({ status: 201, body: { status: "member" } }));
+    for (const role of ["PME_COMMERCIAL", "PME_ACHETEUR", "PME_APPROBATEUR", "PME_CAISSIER", "PME_RH"]) {
+      await companies.addMemberAction(C, IDLE, form({ email: "c@essai.gn", role }));
+      await companies.changeMemberRoleAction(C, "m1", IDLE, form({ role }));
+    }
+    expect(sent.map(({ body }) => (body as { role: string }).role)).toEqual([
+      "PME_COMMERCIAL", "PME_COMMERCIAL",
+      "PME_ACHETEUR", "PME_ACHETEUR",
+      "PME_APPROBATEUR", "PME_APPROBATEUR",
+      "PME_CAISSIER", "PME_CAISSIER",
+      "PME_RH", "PME_RH",
+    ]);
+  });
+
   it("invitation mise en file : succès avec l'adresse", async () => {
     stubApi(() => ({ status: 201, body: { status: "invited", email_queued: true, invitation: { email: "b@essai.gn" } } }));
     expect(await companies.addMemberAction(C, IDLE, form({ email: "b@essai.gn", role: "PME_COMPTABLE" }))).toEqual({

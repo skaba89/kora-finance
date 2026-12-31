@@ -269,11 +269,21 @@ ROLE_LABELS: dict[Locale, dict[str, str]] = {
         "PME_DIRIGEANT": "Dirigeant",
         "PME_COMPTABLE": "Comptable",
         "PME_LECTEUR": "Lecture seule",
+        "PME_COMMERCIAL": "Commercial",
+        "PME_ACHETEUR": "Acheteur",
+        "PME_APPROBATEUR": "Approbateur des achats",
+        "PME_CAISSIER": "Caissier / trésorerie",
+        "PME_RH": "Gestionnaire paie (RH)",
     },
     "en": {
         "PME_DIRIGEANT": "Director",
         "PME_COMPTABLE": "Accountant",
         "PME_LECTEUR": "Read only",
+        "PME_COMMERCIAL": "Sales",
+        "PME_ACHETEUR": "Buyer",
+        "PME_APPROBATEUR": "Purchase approver",
+        "PME_CAISSIER": "Cashier / treasury",
+        "PME_RH": "Payroll manager (HR)",
     },
 }
 

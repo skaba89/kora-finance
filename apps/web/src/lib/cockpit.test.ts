@@ -95,12 +95,31 @@ describe("sélecteur de cockpit (P10-B)", () => {
       "PME_DIRIGEANT",
       "PME_COMPTABLE",
       "PME_LECTEUR",
+      "PME_COMMERCIAL",
+      "PME_ACHETEUR",
+      "PME_APPROBATEUR",
+      "PME_CAISSIER",
+      "PME_RH",
       "PARTENAIRE_FINANCIER",
     ];
     for (const role of roles) {
       const selection = selectCockpit(role, FULL);
       expect(selection.role).toBe(role);
-      expect(["dirigeant", "comptable", "lecteur", "vide"]).toContain(selection.profile);
+      expect(["dirigeant", "comptable", "lecteur", "metier", "vide"]).toContain(selection.profile);
     }
+  });
+
+  it("rôles métier : espace limité aux modules, sans KPI ni bloc comptable", () => {
+    const commercial = ["company:read", "partners:read", "partners:manage", "sales:read", "sales:manage"];
+    for (const role of ["PME_COMMERCIAL", "PME_ACHETEUR", "PME_APPROBATEUR", "PME_CAISSIER", "PME_RH"] as const) {
+      expect(cockpitProfileFor(role).profile).toBe("metier");
+      const selection = selectCockpit(role, commercial);
+      expect(selection.kpis).toEqual([]);
+      expect(selection.blocks).toEqual(["modules"]);
+      // Même avec toutes les permissions, le profil métier n'ajoute aucun bloc financier.
+      expect(selectCockpit(role, FULL).blocks).toEqual(["modules"]);
+    }
+    expect(cockpitProfileLabel("metier", false).title).toBe("Votre espace");
+    expect(cockpitProfileLabel("metier", true).title).toBe("Your workspace");
   });
 });

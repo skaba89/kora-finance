@@ -14132,7 +14132,7 @@ export interface components {
          * Role
          * @enum {string}
          */
-        Role: "SUPER_ADMIN" | "CABINET_ADMIN" | "CABINET_COLLABORATEUR" | "PME_DIRIGEANT" | "PME_COMPTABLE" | "PME_LECTEUR" | "PARTENAIRE_FINANCIER";
+        Role: "SUPER_ADMIN" | "CABINET_ADMIN" | "CABINET_COLLABORATEUR" | "PME_DIRIGEANT" | "PME_COMPTABLE" | "PME_LECTEUR" | "PME_COMMERCIAL" | "PME_ACHETEUR" | "PME_APPROBATEUR" | "PME_CAISSIER" | "PME_RH" | "PARTENAIRE_FINANCIER";
         /**
          * Rule
          * @enum {string}

@@ -17,6 +17,7 @@ import {
   resendInvitationAction,
   revokeInvitationAction,
 } from "@/lib/actions/companies";
+import { COMPANY_ROLES } from "@/lib/company-roles";
 import { administers, can, getCompany, getCurrentUser, getInvitations, getMembers } from "@/lib/dal";
 import { formatDate } from "@/lib/format";
 import { interpolate } from "@/lib/i18n/interpolate";
@@ -26,8 +27,6 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getDictionary();
   return { title: t.members.title };
 }
-
-const COMPANY_ROLES = ["PME_DIRIGEANT", "PME_COMPTABLE", "PME_LECTEUR"] as const;
 
 export default async function MembersPage({
   params,
@@ -187,6 +186,17 @@ export default async function MembersPage({
               <Field label={t.members.email} name="email" type="email" required />
               <SelectField label={t.members.role} name="role" defaultValue="PME_COMPTABLE" options={roleOptions} />
             </ActionForm>
+            <details className="mt-4 text-sm" data-testid="guide-roles">
+              <summary className="cursor-pointer font-medium">{t.members.roleGuideTitle}</summary>
+              <dl className="mt-2 grid gap-2">
+                {COMPANY_ROLES.map((role) => (
+                  <div key={role}>
+                    <dt className="font-medium">{t.roles[role]}</dt>
+                    <dd className="text-muted-foreground">{t.members.roleGuide[role]}</dd>
+                  </div>
+                ))}
+              </dl>
+            </details>
           </CardContent>
         </Card>
       ) : null}

@@ -129,6 +129,42 @@ _ACCOUNTING = _READ | {
 }
 _FULL = frozenset(Permission)
 
+# Rôles métier : une seule activité. Base commune = fiche de l'entreprise ; les
+# lectures de référentiel (plan comptable, taxes, exercices) ne sont ajoutées que là
+# où les formulaires de l'activité en ont besoin. Aucun n'a members:manage,
+# audit:read, entries:post, entries:write, fiscal_years:close.
+_BUSINESS_BASE = frozenset({Permission.COMPANY_READ})
+_SALES_ROLE = _BUSINESS_BASE | {
+    Permission.PARTNERS_READ,
+    Permission.PARTNERS_MANAGE,
+    Permission.SALES_READ,
+    Permission.SALES_MANAGE,
+    Permission.ACCOUNTS_READ,  # compte de produit des lignes de facture
+    Permission.TAXES_READ,  # taux de TVA des lignes
+}
+_PURCHASES_READ_ROLE = _BUSINESS_BASE | {
+    Permission.PARTNERS_READ,
+    Permission.PURCHASES_READ,
+    Permission.ACCOUNTS_READ,  # compte de charge des lignes
+    Permission.TAXES_READ,
+    Permission.FISCAL_YEARS_READ,  # budgets d'achat par exercice
+}
+_BUYER_ROLE = _PURCHASES_READ_ROLE | {
+    Permission.PARTNERS_MANAGE,
+    Permission.PURCHASES_MANAGE,
+}
+# Séparation des tâches : l'approbateur valide, il ne crée ni ne paie.
+_APPROVER_ROLE = _PURCHASES_READ_ROLE | {Permission.PURCHASES_APPROVE}
+_CASHIER_ROLE = _BUSINESS_BASE | {
+    Permission.TREASURY_READ,
+    Permission.TREASURY_MANAGE,
+    Permission.ACCOUNTS_READ,  # contrepartie d'un dépôt, retrait ou frais
+    Permission.PARTNERS_READ,
+    Permission.SALES_READ,
+    Permission.PURCHASES_READ,
+}
+_PAYROLL_ROLE = _BUSINESS_BASE | {Permission.PAYROLL_READ, Permission.PAYROLL_MANAGE}
+
 ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.SUPER_ADMIN: frozenset(),
     Role.CABINET_ADMIN: _FULL,
@@ -136,6 +172,11 @@ ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
     Role.PME_DIRIGEANT: _FULL,
     Role.PME_COMPTABLE: _ACCOUNTING | {Permission.AUDIT_READ},
     Role.PME_LECTEUR: _READ,
+    Role.PME_COMMERCIAL: _SALES_ROLE,
+    Role.PME_ACHETEUR: _BUYER_ROLE,
+    Role.PME_APPROBATEUR: _APPROVER_ROLE,
+    Role.PME_CAISSIER: _CASHIER_ROLE,
+    Role.PME_RH: _PAYROLL_ROLE,
     Role.PARTENAIRE_FINANCIER: frozenset(),
 }
 
@@ -166,6 +207,12 @@ def render_markdown() -> str:
         "SUPER_ADMIN : aucune permission sur les dossiers (administration de la plateforme "
         "uniquement). PARTENAIRE_FINANCIER : accès limité aux dossiers de financement "
         "partagés (phase 6).",
+        "",
+        "Rôles métier : PME_COMMERCIAL (clients, devis, factures, encaissements), "
+        "PME_ACHETEUR (fournisseurs, commandes, factures et paiements fournisseurs), "
+        "PME_APPROBATEUR (validation des bons de commande, sans création ni paiement), "
+        "PME_CAISSIER (caisses, banques, Mobile Money ; les mouvements créent leur "
+        "écriture de trésorerie), PME_RH (salariés et paie simulée).",
         "",
     ]
     return "\n".join(lines)
