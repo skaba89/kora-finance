@@ -108,22 +108,24 @@ async function DocumentsView({ companyId, t, manage, canPost, query }: ViewProps
   );
 }
 
-async function PaymentsView({ companyId, t, manage, canPost }: ViewProps & { canPost: boolean }) {
+/** Encaissements : `sales:collect` (dirigeant, comptable, commercial, caissier), distinct de
+ * la création des documents (`sales:manage`). */
+async function PaymentsView({ companyId, t, collect, canPost }: Omit<ViewProps, "manage"> & { collect: boolean; canPost: boolean }) {
   const [payments, documents, partners] = await Promise.all([
     getSalesPayments(companyId, { limit: 50, offset: 0 }),
     getSalesDocuments(companyId, { limit: 100, offset: 0 }),
-    manage ? getPartners(companyId, { active: true, limit: 200, offset: 0 }) : null,
+    collect ? getPartners(companyId, { active: true, limit: 200, offset: 0 }) : null,
   ]);
   return (
     <>
-      {manage && <SalesPaymentFormCard companyId={companyId} documents={documents} t={t} />}
+      {collect && <SalesPaymentFormCard companyId={companyId} documents={documents} t={t} />}
       {partners && <SalesDepositFormCard companyId={companyId} partners={partners} t={t} />}
       <Card className="mt-6">
         <CardHeader><CardTitle>{t.sales.paymentsTitle}</CardTitle></CardHeader>
         <CardContent>
           {payments.items.length ? (
             <SalesPaymentsTable companyId={companyId} payments={payments} documents={documents}
-              t={t} manage={manage} canPost={canPost} />
+              t={t} collect={collect} canPost={canPost} />
           ) : <p className="text-muted-foreground text-sm">{t.sales.paymentsEmpty}</p>}
         </CardContent>
       </Card>
@@ -190,6 +192,7 @@ export default async function SalesPage({ params, searchParams }: PageProps<"/[l
   const { companyId } = await params;
   const [query, { t, locale }, company, capabilities] = await Promise.all([searchParams, getDictionary(), getCompany(companyId), getModuleCapabilities(companyId)]);
   const manage = can(company, "sales:manage");
+  const collect = can(company, "sales:collect");
   const canCreate = manage && capabilities.some(row => row.module === "sales" && row.configured_status === "enabled");
   const canPost = can(company, "entries:post");
   const aiEnabled = capabilities.some(row => row.module === "ai" && row.configured_status === "enabled");
@@ -222,7 +225,7 @@ export default async function SalesPage({ params, searchParams }: PageProps<"/[l
         <AiSalesView companyId={companyId} currency={company.company.currency} locale={locale} aiEnabled={aiEnabled} t={t} />
       )}
       {selected === "documents" && <DocumentsView companyId={companyId} query={query} manage={manage} canPost={canPost} t={t} />}
-      {selected === "encaissements" && <PaymentsView companyId={companyId} manage={manage} canPost={canPost} t={t} />}
+      {selected === "encaissements" && <PaymentsView companyId={companyId} collect={collect} canPost={canPost} t={t} />}
       {selected === "recouvrement" && <CollectionView companyId={companyId} currency={company.company.currency} manage={manage} aiEnabled={aiEnabled} t={t} />}
       {selected === "nouveau" && (
         <CreateView companyId={companyId} t={t} proposition={typeof query.proposition === "string" ? query.proposition : undefined} />

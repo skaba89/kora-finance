@@ -181,6 +181,7 @@ def _probe(permission: Permission, client: TestClient, s: Scenario, make_user: M
         ),
         Permission.SALES_READ: lambda: client.get(f"{base}/sales", headers=s.headers).status_code,
         Permission.SALES_MANAGE: lambda: _sales_manage_probe(client, base, s),
+        Permission.SALES_COLLECT: lambda: _sales_collect_probe(client, base, s),
         Permission.PURCHASES_READ: lambda: (
             client.get(f"{base}/purchases", headers=s.headers).status_code
         ),
@@ -245,6 +246,27 @@ def _sales_manage_probe(client: TestClient, base: str, s: Scenario) -> int:
                     "tax_exempt_reason": "Sonde hors champ de la TVA",
                 }
             ],
+        },
+    ).status_code
+
+
+def _sales_collect_probe(client: TestClient, base: str, s: Scenario) -> int:
+    """Sonde d'encaissement : acompte reçu d'un client créé par le propriétaire du
+    dossier (le caissier encaisse sans gérer les tiers)."""
+    tier = client.post(
+        f"{base}/partners",
+        headers=s.owner,
+        json={"name": f"Client encaissement {uuid.uuid4().hex[:6]}", "is_client": True},
+    )
+    assert tier.status_code == 201, tier.text
+    return client.post(
+        f"{base}/payments",
+        headers=s.headers,
+        json={
+            "paid_on": "2026-06-15",
+            "method": "CASH",
+            "amount": "1000",
+            "partner_id": tier.json()["id"],
         },
     ).status_code
 

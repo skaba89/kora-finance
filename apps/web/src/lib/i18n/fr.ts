@@ -1649,7 +1649,7 @@ export const fr = {
       PME_COMMERCIAL: "Clients, devis, factures et encaissements, avec l'assistant IA ; pas de comptabilité ni d'achats.",
       PME_ACHETEUR: "Fournisseurs, bons de commande, factures et paiements fournisseurs ; ne valide pas ses commandes.",
       PME_APPROBATEUR: "Approuve ou refuse les bons de commande soumis ; ne crée ni ne paie.",
-      PME_CAISSIER: "Caisses, banques et Mobile Money : dépôts, retraits, virements et rapprochement ; consulte factures et tiers.",
+      PME_CAISSIER: "Caisses, banques et Mobile Money : dépôts, retraits, virements, rapprochement et encaissement des factures clients ; ne crée ni n'annule de facture.",
       PME_RH: "Salariés, contrats et paie simulée uniquement.",
     },
     addTitle: "Donner accès à une personne",

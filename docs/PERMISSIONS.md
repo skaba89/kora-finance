@@ -27,6 +27,7 @@
 | `partners:manage` | Créer, modifier et désactiver des tiers | — | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | — | — | — | — |
 | `sales:read` | Consulter les devis, factures et avoirs | — | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | — | — | ✅ | — | — |
 | `sales:manage` | Créer, émettre (numérotation définitive), convertir et annuler devis, factures et avoirs | — | ✅ | ✅ | ✅ | ✅ | — | ✅ | — | — | — | — | — |
+| `sales:collect` | Enregistrer et supprimer les encaissements clients (règlements, acomptes), les affecter aux factures et rembourser un trop-perçu | — | ✅ | ✅ | ✅ | ✅ | — | ✅ | — | — | ✅ | — | — |
 | `purchases:read` | Consulter les factures et avoirs fournisseurs | — | ✅ | ✅ | ✅ | ✅ | ✅ | — | ✅ | ✅ | ✅ | — | — |
 | `purchases:manage` | Créer, émettre (numérotation définitive), annuler et payer factures et avoirs fournisseurs | — | ✅ | ✅ | ✅ | ✅ | — | — | ✅ | — | — | — | — |
 | `purchases:approve` | Approuver ou refuser les bons de commande fournisseurs soumis (circuit de validation) | — | ✅ | — | ✅ | — | — | — | — | ✅ | — | — | — |
@@ -36,4 +37,4 @@
 
 SUPER_ADMIN : aucune permission sur les dossiers (administration de la plateforme uniquement). PARTENAIRE_FINANCIER : accès limité aux dossiers de financement partagés (phase 6).
 
-Rôles métier : PME_COMMERCIAL (clients, devis, factures, encaissements), PME_ACHETEUR (fournisseurs, commandes, factures et paiements fournisseurs), PME_APPROBATEUR (validation des bons de commande, sans création ni paiement), PME_CAISSIER (caisses, banques, Mobile Money ; les mouvements créent leur écriture de trésorerie), PME_RH (salariés et paie simulée).
+Rôles métier : PME_COMMERCIAL (clients, devis, factures, encaissements), PME_ACHETEUR (fournisseurs, commandes, factures et paiements fournisseurs), PME_APPROBATEUR (validation des bons de commande, sans création ni paiement), PME_CAISSIER (caisses, banques, Mobile Money, encaissements de factures ; les mouvements créent leur écriture de trésorerie), PME_RH (salariés et paie simulée).

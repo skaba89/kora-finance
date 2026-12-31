@@ -29,14 +29,15 @@ export function SalesPaymentsTable({
   payments,
   documents,
   t,
-  manage,
+  collect,
   canPost,
 }: {
   companyId: string;
   payments: SalesPaymentsPage;
   documents: SalesDocumentsPage;
   t: Dictionary;
-  manage: boolean;
+  /** `sales:collect` : affecter, rembourser, supprimer un encaissement. */
+  collect: boolean;
   canPost: boolean;
 }) {
   return (
@@ -107,7 +108,7 @@ export function SalesPaymentsTable({
                     pendingLabel={t.common.pending}
                   />
                 )}
-              {manage && payment.unallocated > 0 && (
+              {collect && payment.unallocated > 0 && (
                 <details className="mt-1">
                   <summary className="cursor-pointer text-xs underline">
                     {t.sales.allocateAction}
@@ -146,7 +147,7 @@ export function SalesPaymentsTable({
                   </ActionForm>
                 </details>
               )}
-              {manage && payment.unallocated > 0 && (
+              {collect && payment.unallocated > 0 && (
                 <details className="mt-1">
                   <summary className="cursor-pointer text-xs underline">
                     {t.sales.refundAction}
@@ -170,7 +171,7 @@ export function SalesPaymentsTable({
                   </ActionForm>
                 </details>
               )}
-              {manage &&
+              {collect &&
                 payment.refunds.map((refund) => (
                   <div key={refund.id} className="mt-1 text-xs">
                     <span className="text-muted-foreground">{t.sales.refundsTitle} :</span>{" "}
@@ -182,7 +183,7 @@ export function SalesPaymentsTable({
                         pendingLabel={t.common.pending}
                       />
                     )}
-                    {manage && refund.entry_id == null && (
+                    {collect && refund.entry_id == null && (
                       <InlineAction
                         action={deleteRefundAction.bind(null, companyId, refund.id)}
                         label={t.common.remove}
@@ -191,7 +192,7 @@ export function SalesPaymentsTable({
                     )}
                   </div>
                 ))}
-              {manage && (
+              {collect && (
                 <InlineAction
                   action={deletePaymentAction.bind(null, companyId, payment.id)}
                   confirm={t.sales.confirmPaymentDelete}

@@ -4727,3 +4727,20 @@ comptables de clients envoyées à un service DSIG distinct).
 - Tests : matrice de bout en bout étendue aux 5 rôles (`test_matrice_des_permissions`,
   recherches de préparation faites avec le propriétaire du dossier),
   `test_roles_metier.py` (invariants sans base), vitest cockpit/actions/rôles.
+
+## 2026-12-31 — Permission `sales:collect` : le caissier encaisse
+
+- Décision de l'utilisateur (PR #620) : le caissier doit pouvoir encaisser une facture.
+- Nouvelle permission `sales:collect` (« enregistrer et supprimer les encaissements
+  clients, les affecter, rembourser un trop-perçu »), distincte de `sales:manage`
+  (création, émission, annulation des devis/factures/avoirs).
+- Routes passées de `sales:manage` à `sales:collect` : `POST /payments`,
+  `DELETE /payments/{id}`, `POST /payments/{id}/allocations`,
+  `POST /payments/{id}/refund`, `DELETE /payment-refunds/{id}`. La comptabilisation
+  (`…/entry`) reste `entries:post`.
+- Accordée à dirigeant et administrateur de cabinet (toutes permissions), comptable et
+  collaborateur de cabinet, commercial, caissier. Le caissier ne crée, n'émet ni
+  n'annule aucun document. Aucune migration (permissions dans le code).
+- Web : vue Encaissements et actions du tableau des règlements sur `sales:collect`.
+- Tests : sonde `sales:collect` dans la matrice de bout en bout, garde des routes et
+  liste des rôles encaisseurs (`test_roles_metier.py`), vitest du tableau des règlements.

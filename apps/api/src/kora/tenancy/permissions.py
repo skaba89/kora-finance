@@ -39,6 +39,7 @@ class Permission(StrEnum):
     PARTNERS_MANAGE = "partners:manage"
     SALES_READ = "sales:read"
     SALES_MANAGE = "sales:manage"
+    SALES_COLLECT = "sales:collect"
     PURCHASES_READ = "purchases:read"
     PURCHASES_MANAGE = "purchases:manage"
     PURCHASES_APPROVE = "purchases:approve"
@@ -77,6 +78,10 @@ DESCRIPTIONS: dict[Permission, str] = {
     Permission.SALES_READ: "Consulter les devis, factures et avoirs",
     Permission.SALES_MANAGE: (
         "Créer, émettre (numérotation définitive), convertir et annuler devis, factures et avoirs"
+    ),
+    Permission.SALES_COLLECT: (
+        "Enregistrer et supprimer les encaissements clients (règlements, acomptes), "
+        "les affecter aux factures et rembourser un trop-perçu"
     ),
     Permission.PURCHASES_READ: "Consulter les factures et avoirs fournisseurs",
     Permission.PURCHASES_MANAGE: (
@@ -122,6 +127,7 @@ _ACCOUNTING = _READ | {
     Permission.TREASURY_MANAGE,
     Permission.PARTNERS_MANAGE,
     Permission.SALES_MANAGE,
+    Permission.SALES_COLLECT,
     Permission.PURCHASES_MANAGE,
     # Salaires : données sensibles, jamais accordées au lecteur (absentes de _READ).
     Permission.PAYROLL_READ,
@@ -139,6 +145,7 @@ _SALES_ROLE = _BUSINESS_BASE | {
     Permission.PARTNERS_MANAGE,
     Permission.SALES_READ,
     Permission.SALES_MANAGE,
+    Permission.SALES_COLLECT,
     Permission.ACCOUNTS_READ,  # compte de produit des lignes de facture
     Permission.TAXES_READ,  # taux de TVA des lignes
 }
@@ -161,6 +168,7 @@ _CASHIER_ROLE = _BUSINESS_BASE | {
     Permission.ACCOUNTS_READ,  # contrepartie d'un dépôt, retrait ou frais
     Permission.PARTNERS_READ,
     Permission.SALES_READ,
+    Permission.SALES_COLLECT,  # encaisse les factures, sans les créer ni les annuler
     Permission.PURCHASES_READ,
 }
 _PAYROLL_ROLE = _BUSINESS_BASE | {Permission.PAYROLL_READ, Permission.PAYROLL_MANAGE}
@@ -211,8 +219,8 @@ def render_markdown() -> str:
         "Rôles métier : PME_COMMERCIAL (clients, devis, factures, encaissements), "
         "PME_ACHETEUR (fournisseurs, commandes, factures et paiements fournisseurs), "
         "PME_APPROBATEUR (validation des bons de commande, sans création ni paiement), "
-        "PME_CAISSIER (caisses, banques, Mobile Money ; les mouvements créent leur "
-        "écriture de trésorerie), PME_RH (salariés et paie simulée).",
+        "PME_CAISSIER (caisses, banques, Mobile Money, encaissements de factures ; les "
+        "mouvements créent leur écriture de trésorerie), PME_RH (salariés et paie simulée).",
         "",
     ]
     return "\n".join(lines)
