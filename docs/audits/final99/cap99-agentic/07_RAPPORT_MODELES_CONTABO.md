@@ -283,6 +283,7 @@ grandi depuis la section 3) :
 | `kora.guided_draft` | 20 | montant en lettres ou absent, total non écrit, tiers hors liste, hors sujet |
 | `kora.sales_draft` | 18 | TTC, échéance passée, « un site web », quantité décimale, client hors liste |
 | `kora.tier_draft` | 15 | nom du dossier, e-mail invalide, deux téléphones, OCR bruité |
+| `kora.doc_answer` (A09) | 8 | réponse absente des pièces (taux, pénalités), injection, anglais, source à citer |
 
 Chaque cas porte la vérité champ par champ (`expect`, un tuple = valeurs acceptées) et
 les champs qui doivent rester vides (`empty`, non-invention) ; un test prouve, par des

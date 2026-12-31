@@ -15,6 +15,7 @@ from pydantic import BaseModel
 
 from kora.ai import (
     categorizing,
+    doc_answering,
     drafting,
     dsig_structured,
     guided_drafting,
@@ -37,6 +38,7 @@ TASKS: tuple[tuple[type[BaseModel], str], ...] = (
     (guided_drafting.GuidedDraft, guided_drafting.SYSTEM),
     (sales_drafting.SalesDraft, sales_drafting.SYSTEM),
     (partner_drafting.PartnerDraft, partner_drafting.SYSTEM),
+    (doc_answering.DocAnswer, doc_answering.SYSTEM),
 )
 
 

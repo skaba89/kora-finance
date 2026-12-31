@@ -4782,3 +4782,23 @@ comptables de clients envoyées à un service DSIG distinct).
 - Supervision active seulement si `KORA_AI_GATEWAY_URL` est renseignée ;
   `KORA_AI_MONITOR_ENABLED=false` la coupe. Hors Kora (non fait) : supervision du tunnel,
   du relais TLS et de Contabo côté serveurs.
+
+## 2026-12-31 — A09 : questions sur les pièces du dossier (recherche plein texte)
+
+- Choix validé par l'utilisateur : A09 sans bge-m3 ni pgvector (pgvector absent de la base
+  de production). Recherche plein texte PostgreSQL (`to_tsvector('simple',
+  unaccent(text))`, requête par préfixes) sur `attachment_readings.text` du dossier, sous
+  RLS ; 5 pièces au plus, 6 passages de 500 caractères au plus envoyés à l'IA.
+- `ai/doc_answering.py` (pur) : mots de la question sans accents ni mots vides, passages,
+  consigne, contrôle (citations inconnues retirées ; réponse écartée sans source ou avec
+  un chiffre absent des passages cités ; aucun appel si rien n'est trouvé).
+- `attachments/ai_questions.py` + `api/v1/ai_doc_questions.py` (POST 202 / GET, permission
+  `entries:read`, module IA), acteur `answer_doc_question`, migration 0082
+  (`ai_doc_questions`, RLS forcée, extension `unaccent`), parente 0081 (supervision
+  A12).
+- Schéma DSIG `kora.doc_answer` v1 : registre régénéré ; script Contabo à lancer par
+  l'utilisateur avant tout usage en dsig.
+- Web : encart « Question sur vos pièces » sur la page Assistant, sources cliquables
+  (pièce + écriture). Tests : 16 sans base, 6 API (CI), 6 vitest.
+- Corpus A11 : 8 cas `kora.doc_answer` (`corpus/pieces_questions.py`, adaptateur sur le
+  vrai chemin Kora) ; 135 cas sur neuf schémas, rapport 07 §7 mis à jour.

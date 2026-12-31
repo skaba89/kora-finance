@@ -797,6 +797,14 @@ export async function getAiPartnerDraft(companyId: string, draftId: string) {
   return read(Promise.resolve(result));
 }
 
+export async function getAiDocQuestions(companyId: string) {
+  return read(
+    (await api()).GET("/api/v1/companies/{company_id}/ai/doc-questions", {
+      params: { path: { company_id: companyId } },
+    }),
+  );
+}
+
 export async function getAiQuestions(companyId: string) {
   return read(
     (await api()).GET("/api/v1/companies/{company_id}/ai/questions", {

@@ -470,6 +470,19 @@ def draft_partner(tenant_id: str, draft_id: str) -> None:
 
 
 @dramatiq.actor(max_retries=0, time_limit=5 * 60_000)
+def answer_doc_question(tenant_id: str, question_id: str) -> None:
+    """Question sur les pièces (A09) : recherche plein texte par Kora, réponse citée par
+    l'IA, contrôlée par Kora ; rien n'est modifié. Aucun réessai automatique (coût)."""
+    from kora.attachments import ai_questions  # noqa: PLC0415  (même cycle d'import)
+
+    with get_sessionmaker()() as session:
+        if not bind_active_dossier(session, uuid.UUID(tenant_id)):
+            _skip_archived("answer_doc_question", tenant_id)
+            return
+        ai_questions.perform(session, uuid.UUID(question_id))
+
+
+@dramatiq.actor(max_retries=0, time_limit=5 * 60_000)
 def draft_sales_document(tenant_id: str, draft_id: str) -> None:
     """Facture ou devis depuis une phrase (7H) : brouillon de vente proposé par l'IA,
     contrôlé par Kora ; aucun document créé ici. Aucun réessai automatique (coût) :
