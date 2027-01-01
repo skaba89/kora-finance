@@ -186,11 +186,13 @@ def test_tout_membre_voit_l_alerte_seul_le_gestionnaire_cree(
     today = utcnow().date()
     end = today + timedelta(days=10)
     company = _company(make_company, end - timedelta(days=364), end)
+    # Lecteur (et non un rôle métier 0080) : un rôle métier resté en base bloquerait le
+    # retour arrière de schéma exercé par tests/test_ledger_invariants.py.
     member = make_user()
     added = client.post(
         f"/api/v1/companies/{company.id}/members",
         headers=company.headers,
-        json={"email": member.email, "role": Role.PME_RH.value},
+        json={"email": member.email, "role": Role.PME_LECTEUR.value},
     )
     assert added.status_code == 201, added.text
     headers = member.headers(client)
