@@ -23,6 +23,7 @@ from kora.db.session import get_sessionmaker
 from kora.db.tenant import bind_tenant
 from kora.models.common import utcnow
 from tests.conftest import CompanyFixture, UserFixture
+from tests.exercice_glissant import ANNEE, DEBUT, EXERCICE_SUIVANT, jour_passe
 from tests.ledger_helpers import account_id
 from tests.test_l03_bons_de_commande import Orders, _body, _member, _refused_by_database
 from tests.test_purchases import _creer_fournisseur
@@ -32,7 +33,7 @@ MakeCompany = Callable[..., CompanyFixture]
 MakeUser = Callable[..., UserFixture]
 
 
-def _year_id(client: TestClient, company: CompanyFixture, start: str = "2026-01-01") -> str:
+def _year_id(client: TestClient, company: CompanyFixture, start: str = DEBUT) -> str:
     years = client.get(
         f"/api/v1/companies/{company.id}/fiscal-years", headers=company.headers
     ).json()
@@ -88,7 +89,7 @@ def _v07_row(client: TestClient, company: CompanyFixture, budget_id: str) -> dic
 def _small_order(client: TestClient, company: CompanyFixture, amount: str) -> dict[str, object]:
     return {
         "partner_id": _creer_fournisseur(client, company),
-        "order_date": "2026-06-20",
+        "order_date": jour_passe("06-20"),
         "lines": [
             {
                 "label": "Fournitures de chantier",
@@ -101,7 +102,7 @@ def _small_order(client: TestClient, company: CompanyFixture, amount: str) -> di
 
 
 def _insert_rule(company: CompanyFixture, threshold: int | None, alert_bp: int = 8000) -> None:
-    """Version de règle datée du 1er janvier 2026, insérée directement : le service
+    """Version de règle datée du début de l'exercice (passé), insérée directement : le service
     refuse une date d'effet passée, pour ne pas changer les bons en attente."""
     with get_sessionmaker()() as session:
         bind_tenant(session, company.id)
@@ -109,11 +110,12 @@ def _insert_rule(company: CompanyFixture, threshold: int | None, alert_bp: int =
             text(
                 "INSERT INTO purchase_approval_rules (id, tenant_id, effective_from, "
                 "dual_approval_threshold_ttc, budget_alert_bp, currency, created_by_user_id) "
-                "VALUES (:id, :tenant, '2026-01-01', :threshold, :alert, 'GNF', :user)"
+                "VALUES (:id, :tenant, :effective_from, :threshold, :alert, 'GNF', :user)"
             ),
             {
                 "id": uuid.uuid4(),
                 "tenant": company.id,
+                "effective_from": DEBUT,
                 "threshold": threshold,
                 "alert": alert_bp,
                 "user": company.owner.id,
@@ -205,7 +207,7 @@ def test_la_facture_comptabilisee_passe_de_l_engage_au_realise(
     issued = client.post(
         f"{base}/purchases/{invoice_id}/issue",
         headers=company.headers,
-        json={"issued_on": "2026-06-25"},
+        json={"issued_on": jour_passe("06-25")},
     )
     assert issued.status_code == 200, issued.text
     # Émise mais pas encore comptabilisée : toujours engagée, pas encore réalisée.
@@ -270,12 +272,14 @@ def test_budget_du_meme_exercice(client: TestClient, make_company: MakeCompany) 
     created = client.post(
         f"/api/v1/companies/{company.id}/fiscal-years",
         headers=company.headers,
-        json={"start_date": "2027-01-01", "end_date": "2027-12-31"},
+        json=EXERCICE_SUIVANT,
     )
     assert created.status_code == 201, created.text
-    next_year = _budget(client, company, "5000000", year=_year_id(client, company, "2027-01-01"))
+    next_year = _budget(
+        client, company, "5000000", year=_year_id(client, company, EXERCICE_SUIVANT["start_date"])
+    )
 
-    # Bon daté de 2026 sur un budget de 2027 : refusé.
+    # Bon daté de l'exercice en cours sur un budget de l'exercice suivant : refusé.
     mismatch = orders.create({**_small_order(client, company, "1000"), "budget_id": next_year})
     assert mismatch.status_code == 422
     assert "autre exercice" in mismatch.json()["detail"]
@@ -290,7 +294,7 @@ def test_budget_du_meme_exercice(client: TestClient, make_company: MakeCompany) 
     moved = client.patch(
         f"/api/v1/companies/{company.id}/purchase-orders/{draft['id']}",
         headers=company.headers,
-        json={"order_date": "2027-02-01"},
+        json={"order_date": f"{ANNEE + 1}-02-01"},
     )
     assert moved.status_code == 422
     detached = client.patch(
@@ -301,11 +305,11 @@ def test_budget_du_meme_exercice(client: TestClient, make_company: MakeCompany) 
     assert detached.status_code == 200, detached.text
     assert detached.json()["budget_id"] is None
 
-    # Filtre par exercice : seuls les budgets de 2027.
+    # Filtre par exercice : seuls les budgets de l'exercice suivant.
     filtered = client.get(
         f"/api/v1/companies/{company.id}/purchase-budget-commitments",
         headers=company.headers,
-        params={"fiscal_year_id": _year_id(client, company, "2027-01-01")},
+        params={"fiscal_year_id": _year_id(client, company, EXERCICE_SUIVANT["start_date"])},
     ).json()
     assert [item["budget_id"] for item in filtered["items"]] == [next_year]
 
@@ -351,9 +355,9 @@ def test_regles_datees_jamais_modifiees(
     past = client.post(
         base,
         headers=company.headers,
-        json={"effective_from": "2026-01-01", "budget_alert_bp": 9000},
+        json={"effective_from": DEBUT, "budget_alert_bp": 9000},
     )
-    if today.isoformat() > "2026-01-01":
+    if today.isoformat() > DEBUT:
         assert past.status_code == 422
         assert "passé" in past.json()["detail"]
     body = {

@@ -3,6 +3,36 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2027-01-01 — CI : suite de tests indépendante du changement d'année
+
+Au 1er janvier 2027, la CI de main (1ed3755, verte la veille) a cassé : 183 tests API en
+422 « Aucun exercice ne couvre le 01/01/2027 » et 17 parcours E2E en « Aucun exercice ne
+couvre le …/2026 ». Cause : dates en dur d'un côté (premier exercice 2026 de
+`make_company`, règlements et bons datés de 2026), date du jour de l'autre (émission,
+envoi, brouillons, échéances relatives, exercice proposé par l'écran de création).
+
+- API : `tests/exercice_glissant.py`. Les dossiers commerciaux de test
+  (`tests.test_sales._dossier`, fixture `dossier` de test_ai_sales, scénarios de
+  test_permissions, dossier non conforme de test_sales_pdf) reçoivent un premier exercice
+  de 24 mois (plafond admis) : année précédente + année en cours. Le jour présent y tombe
+  toujours ; les dates fixes passent dans l'année précédente (toujours passées, comme à
+  l'écriture des tests) ; l'exercice suivant est l'année prochaine ; numéros attendus
+  (`FAC-AAAA-00001`, `BC-…`) calculés sur l'année de début. Les autres tests gardent
+  l'exercice 2026 en dur : leurs dates sont toutes fixes.
+- E2E : `ANNEE`, `jour()` et `jourAffiche()` dans `e2e/helpers.ts` ; les parcours gardent
+  l'exercice proposé par l'écran (année en cours) et y datent leurs écritures, CSV,
+  verrouillages, exercices suivants et noms de fichiers exportés.
+- Aucune assertion affaiblie, aucun test retiré ni ignoré ; deux contrôles renforcés
+  (nom de fichier exporté comparé exactement ; parcours-dossier crée de nouveau un vrai
+  exercice suivant au lieu de heurter l'exercice en cours).
+- time-machine écarté : `created_at` vient de `now()` PostgreSQL (horloge réelle) et est
+  comparé à `utcnow()` dans une douzaine de contrôles ; inopérant sur la pile E2E.
+- Production (signalé, non modifié) : un dossier sans exercice couvrant le jour ne peut
+  plus émettre ni saisir au jour même (créer l'exercice 2027) ; `seed_demo.py` et
+  `seed_platform_recette.py` créent un exercice 2026 en dur.
+- Limite connue, antérieure : les tests de relance qui sautent à J+30 touchent l'année
+  suivante après le 1er décembre (déjà noté dans test_sales_reminders).
+
 ## 2026-12-30 — 7I : fiche tiers depuis un texte collé
 
 Un texte collé (signature d'e-mail, en-tête de facture, carte de visite) → formulaire

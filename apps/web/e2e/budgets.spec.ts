@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompany, postEntry, registerAndLogin, uniqueEmail } from "./helpers";
+import { ANNEE, createCompany, jour, postEntry, registerAndLogin, uniqueEmail } from "./helpers";
 
 /** V07d/V07e : budget créé, dépassement signalé, révision auditée, profil mensuel. */
 test("budgets : dépassement signalé, révision avec motif et réalisé mensuel", async ({ page }) => {
@@ -9,7 +9,7 @@ test("budgets : dépassement signalé, révision avec motif et réalisé mensuel
   const companyId = await createCompany(page, "Budgets E2E SARL");
   await postEntry(page, companyId, {
     journal: "AC — Achats",
-    date: "2026-02-10",
+    date: jour("02-10"),
     label: "Achat de marchandises",
     debit: "601",
     credit: "521",
@@ -43,7 +43,7 @@ test("budgets : dépassement signalé, révision avec motif et réalisé mensuel
   await expect(page.locator("[data-budget='601']")).not.toContainText("Dépassé");
 
   const monthly = page.getByRole("table", { name: "Budget et réalisé mensuels des comptes budgétés" });
-  await expect(monthly.getByRole("columnheader", { name: "2026-02" })).toBeVisible();
+  await expect(monthly.getByRole("columnheader", { name: `${ANNEE}-02` })).toBeVisible();
   await expect(monthly.getByRole("row").filter({ hasText: "601 · réalisé" })).toContainText(/1\s500\s000/);
 
   // V07e : tout le budget en février ; la part mensuelle suit le profil.
@@ -51,7 +51,7 @@ test("budgets : dépassement signalé, révision avec motif et réalisé mensuel
   await expect(budgetCard).toContainText("Répartition linéaire");
   await budgetCard.getByText("Répartir par mois").click();
   for (let month = 1; month <= 12; month += 1) {
-    const label = `Poids 2026-${String(month).padStart(2, "0")}`;
+    const label = `Poids ${ANNEE}-${String(month).padStart(2, "0")}`;
     await budgetCard.getByRole("textbox", { name: label }).fill(month === 2 ? "1" : "0");
   }
   await budgetCard.getByRole("button", { name: "Enregistrer le profil" }).click();

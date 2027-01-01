@@ -1,9 +1,9 @@
 import { expect, type Page, test } from "@playwright/test";
 
-import { createCompany, registerAndLogin } from "./helpers";
+import { createCompany, jour, jourAffiche, registerAndLogin } from "./helpers";
 
 const CSV_RELEVE =
-  "Date;Libellé;Débit;Crédit\r\n01/03/2026;Virement client SOTRACOM;;1500000\r\n";
+  `Date;Libellé;Débit;Crédit\r\n${jourAffiche("01/03")};Virement client SOTRACOM;;1500000\r\n`;
 
 /** Accepte toutes les boîtes de confirmation (window.confirm des actions en ligne). */
 function acceptDialogs(page: Page) {
@@ -30,13 +30,13 @@ test("rapprochement bancaire : proposition assistée, confirmation humaine, rév
   await expect(page.getByRole("cell", { name: "BCRG principal" })).toBeVisible();
   await expect(page.getByRole("link", { name: "BCRG principal" })).toHaveAttribute("aria-current", "page");
 
-  // --- Mouvement correspondant : dépôt du 01/03/2026, 1 500 000 GNF ---
+  // --- Mouvement correspondant : dépôt du 01/03 de l'exercice, 1 500 000 GNF ---
   const movementForm = page
     .locator("form")
     .filter({ has: page.getByRole("button", { name: "Mouvement", exact: true }) });
   await movementForm.getByLabel("Type de mouvement").selectOption({ label: "Dépôt" });
   await movementForm.getByLabel("Montant (GNF)", { exact: true }).fill("1500000");
-  await movementForm.getByLabel("Date", { exact: true }).fill("2026-03-01");
+  await movementForm.getByLabel("Date", { exact: true }).fill(jour("03-01"));
   await movementForm.getByLabel("Libellé", { exact: true }).fill("Virement client SOTRACOM");
   await movementForm
     .getByLabel("Compte de contrepartie")

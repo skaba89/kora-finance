@@ -26,6 +26,7 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 
 from tests.conftest import CompanyFixture, UserFixture
+from tests.exercice_glissant import FIN, jour_passe
 from tests.test_sales import (
     Sales,
     _creer_tier,
@@ -107,7 +108,7 @@ class Deposits:
         return self.client.post(
             f"{self.base}/entries/{entry_id}/reversal",
             headers=self.company.headers,
-            json={"entry_date": "2026-12-31"},
+            json={"entry_date": FIN},
         )
 
     def list_entries(self, company: CompanyFixture | None = None) -> Response:
@@ -120,7 +121,7 @@ def _acompte(
     partner_id: str,
     montant: int,
     *,
-    paid_on: str = "2026-06-15",
+    paid_on: str = jour_passe("06-15"),
 ) -> Response:
     return deposits.create(
         {
@@ -174,10 +175,14 @@ def test_acompte_exige_montant_et_tier_client(
     deposits = Deposits(client, company)
     tier = _creer_tier(client, company)
     # Sans montant : un règlement sans facture n'a rien à lettrer.
-    sans_montant = deposits.create({"paid_on": "2026-06-15", "method": "CASH", "partner_id": tier})
+    sans_montant = deposits.create(
+        {"paid_on": jour_passe("06-15"), "method": "CASH", "partner_id": tier}
+    )
     assert sans_montant.status_code == 422
     # Sans tier : l'acompte doit désigner qui l'a versé.
-    sans_tier = deposits.create({"paid_on": "2026-06-15", "method": "CASH", "amount": 100_000})
+    sans_tier = deposits.create(
+        {"paid_on": jour_passe("06-15"), "method": "CASH", "amount": 100_000}
+    )
     assert sans_tier.status_code == 422
     # Tier fournisseur seulement : un acompte client se reçoit d'un client.
     fournisseur = client.post(
@@ -201,7 +206,7 @@ def test_trop_percu_sur_facture(client: TestClient, make_company: MakeCompany) -
     invoice_id = _facture_emise(sales, client, company, partner_id=tier)
     response = deposits.create(
         {
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "CASH",
             "amount": 3_640_000,
             "allocations": [{"document_id": invoice_id, "amount": 3_540_000}],
@@ -215,7 +220,7 @@ def test_trop_percu_sur_facture(client: TestClient, make_company: MakeCompany) -
     # Moins que la somme des affectations : refusé.
     refus = deposits.create(
         {
-            "paid_on": "2026-06-16",
+            "paid_on": jour_passe("06-16"),
             "method": "CASH",
             "amount": 1_000,
             "allocations": [{"document_id": invoice_id, "amount": 2_000}],
@@ -326,7 +331,8 @@ def test_remboursement_acompte(client: TestClient, make_company: MakeCompany) ->
     tier = _creer_tier(client, company)
     acompte = _acompte(deposits, tier, 800_000).json()
     refund = deposits.refund(
-        acompte["id"], {"refunded_on": "2026-06-20", "method": "BANK_TRANSFER", "amount": 300_000}
+        acompte["id"],
+        {"refunded_on": jour_passe("06-20"), "method": "BANK_TRANSFER", "amount": 300_000},
     )
     assert refund.status_code == 201, refund.text
     body = refund.json()
@@ -337,7 +343,7 @@ def test_remboursement_acompte(client: TestClient, make_company: MakeCompany) ->
     assert len(etat["refunds"]) == 1
     # Au-delà du disponible : refus.
     trop = deposits.refund(
-        acompte["id"], {"refunded_on": "2026-06-21", "method": "CASH", "amount": 600_000}
+        acompte["id"], {"refunded_on": jour_passe("06-21"), "method": "CASH", "amount": 600_000}
     )
     assert trop.status_code == 422
     # Suppression du remboursement : le disponible est restitué.
@@ -366,11 +372,11 @@ def test_remboursement_ne_mange_pas_les_affectations(
         == 200
     )
     trop = deposits.refund(
-        acompte["id"], {"refunded_on": "2026-06-20", "method": "CASH", "amount": 400_001}
+        acompte["id"], {"refunded_on": jour_passe("06-20"), "method": "CASH", "amount": 400_001}
     )
     assert trop.status_code == 422
     ok = deposits.refund(
-        acompte["id"], {"refunded_on": "2026-06-20", "method": "CASH", "amount": 400_000}
+        acompte["id"], {"refunded_on": jour_passe("06-20"), "method": "CASH", "amount": 400_000}
     )
     assert ok.status_code == 201, ok.text
     # Et l'affectation ultérieure ne peut plus consommer ce qui est remboursé :
@@ -386,7 +392,7 @@ def test_interlocks_suppression(client: TestClient, make_company: MakeCompany) -
     tier = _creer_tier(client, company)
     acompte = _acompte(deposits, tier, 500_000).json()
     refund = deposits.refund(
-        acompte["id"], {"refunded_on": "2026-06-20", "method": "CASH", "amount": 200_000}
+        acompte["id"], {"refunded_on": jour_passe("06-20"), "method": "CASH", "amount": 200_000}
     ).json()
     # Comptabilisation de l'acompte puis du remboursement (4191 → trésorerie).
     posted = deposits.post_payment(acompte["id"])
@@ -449,7 +455,7 @@ def test_comptabilisation_mixte_411_et_4191(client: TestClient, make_company: Ma
     invoice_id = _facture_emise(sales, client, company, partner_id=tier)
     payment = deposits.create(
         {
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "BANK_TRANSFER",
             "amount": 3_640_000,
             "allocations": [{"document_id": invoice_id, "amount": 3_540_000}],
@@ -532,7 +538,7 @@ def test_ecriture_remboursement(client: TestClient, make_company: MakeCompany) -
     tier = _creer_tier(client, company)
     acompte = _acompte(deposits, tier, 600_000).json()
     refund = deposits.refund(
-        acompte["id"], {"refunded_on": "2026-06-20", "method": "CASH", "amount": 250_000}
+        acompte["id"], {"refunded_on": jour_passe("06-20"), "method": "CASH", "amount": 250_000}
     ).json()
     # Règlement non comptabilisé : refus.
     assert deposits.post_refund_entry(refund["id"]).status_code == 409
@@ -610,7 +616,7 @@ def test_permissions_acomptes(
         client.post(
             f"/api/v1/companies/{company.id}/payments/{acompte['id']}/refund",
             headers=headers,
-            json={"refunded_on": "2026-06-20", "method": "CASH", "amount": 10_000},
+            json={"refunded_on": jour_passe("06-20"), "method": "CASH", "amount": 10_000},
         ).status_code
         == 403
     )

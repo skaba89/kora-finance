@@ -4,6 +4,23 @@ import { expect, type Page } from "@playwright/test";
 
 export const PASSWORD = "Mot-de-passe-E2E-2026";
 
+/**
+ * Année des dossiers E2E : `createCompany` garde le premier exercice proposé par
+ * l'écran de création (année civile en cours, même horloge que le serveur Next). Les
+ * dates saisies en découlent, au lieu d'une année en dur qui casse chaque 1er janvier.
+ */
+export const ANNEE = new Date().getFullYear();
+
+/** Date ISO « AAAA-MM-JJ » de l'exercice en cours, à partir de « MM-JJ ». */
+export function jour(moisJour: string) {
+  return `${ANNEE}-${moisJour}`;
+}
+
+/** Date affichée « JJ/MM/AAAA » de l'exercice en cours, à partir de « JJ/MM ». */
+export function jourAffiche(jourMois: string) {
+  return `${jourMois}/${ANNEE}`;
+}
+
 export function uniqueEmail(prefix = "e2e") {
   return `${prefix}-${randomUUID().slice(0, 8)}@exemple.gn`;
 }

@@ -2,7 +2,7 @@ import { deflateSync } from "node:zlib";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { createCompany, fillLine, registerAndLogin } from "./helpers";
+import { createCompany, fillLine, jour, registerAndLogin } from "./helpers";
 
 const PDF = Buffer.from("%PDF-1.4\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n");
 
@@ -51,7 +51,7 @@ test("pièces justificatives : envoi, consultation, retrait, conservation après
   const companyId = await createCompany(page, "Imprimerie de Dixinn SARL");
   await page.goto(`/dossiers/${companyId}/ecritures/nouvelle`);
   await page.getByRole("combobox", { name: "Journal" }).selectOption({ label: "AC — Achats" });
-  await page.getByLabel("Date").fill("2026-05-04");
+  await page.getByLabel("Date").fill(jour("05-04"));
   await page.getByRole("textbox", { name: "Libellé", exact: true }).fill("Achat de papier");
   await fillLine(page, 1, "601", "Débit", "2 300 000");
   await fillLine(page, 2, "401", "Crédit", "2 300 000");

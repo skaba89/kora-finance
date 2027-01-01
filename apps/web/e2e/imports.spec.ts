@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { createCompany, registerAndLogin } from "./helpers";
+import { ANNEE, createCompany, registerAndLogin } from "./helpers";
 
 test("précontrôle d'import équilibré et anomalie sans création d'écriture", async ({ page }) => {
   test.setTimeout(90_000);
@@ -9,14 +9,14 @@ test("précontrôle d'import équilibré et anomalie sans création d'écriture"
   await page.getByRole("link", { name: "Importer des écritures" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Importer des écritures");
   const header = "journal;ecriture;date;compte;libelle;debit;credit\n";
-  const first = "VT;1;2026-03-15;571;Vente;1500000;0\n";
+  const first = `VT;1;${ANNEE}-03-15;571;Vente;1500000;0\n`;
   const file = page.getByLabel("Fichier comptable (10 Mio maximum)");
   const submit = page.getByRole("button", { name: "Déposer et précontrôler" });
   await file.setInputFiles({ name: "desequilibre.csv", mimeType: "text/csv", buffer: Buffer.from(header + first) });
   await submit.click();
   await expect(page.getByRole("heading", { name: "Anomalies détectées — corrigez le fichier" })).toBeVisible();
   await expect(page.getByText("unbalanced_entry", { exact: true })).toBeVisible();
-  await file.setInputFiles({ name: "equilibre.csv", mimeType: "text/csv", buffer: Buffer.from(header + first + "VT;1;2026-03-15;701;Vente;0;1500000\n") });
+  await file.setInputFiles({ name: "equilibre.csv", mimeType: "text/csv", buffer: Buffer.from(header + first + `VT;1;${ANNEE}-03-15;701;Vente;0;1500000\n`) });
   await submit.click();
   await expect(page.getByRole("heading", { name: "Précontrôle réussi — aucune écriture créée" })).toBeVisible();
   await expect(page.getByText(/1\s500\s000 GNF/)).toHaveCount(2);
@@ -32,7 +32,7 @@ test("revue paginée du rapport conservé au-delà de 200 anomalies", async ({ p
   const header = "journal;ecriture;date;compte;libelle;debit;credit\n";
   const body = Array.from(
     { length: 210 },
-    (_, i) => `VT;${i + 1};2026-03-15;571;Vente;1000;0\n`,
+    (_, i) => `VT;${i + 1};${ANNEE}-03-15;571;Vente;1000;0\n`,
   ).join("");
   const file = page.getByLabel("Fichier comptable (10 Mio maximum)");
   await file.setInputFiles({ name: "volume.csv", mimeType: "text/csv", buffer: Buffer.from(header + body) });
@@ -54,10 +54,10 @@ test("confirmation d'un import : brouillons créés dans le journal, jamais vali
   await page.goto(`/dossiers/${companyId}/ecritures/importer`);
   const header = "journal;ecriture;date;compte;libelle;debit;credit\n";
   const lignes =
-    "VT;AC-2026-101;2026-03-15;571;Vente comptant;1500000;0\n" +
-    "VT;AC-2026-101;2026-03-15;701;Vente comptant;0;1500000\n" +
-    "VT;AC-2026-102;2026-03-20;571;Vente crédit;3000000;0\n" +
-    "VT;AC-2026-102;2026-03-20;411;Vente crédit;0;3000000\n";
+    `VT;AC-2026-101;${ANNEE}-03-15;571;Vente comptant;1500000;0\n` +
+    `VT;AC-2026-101;${ANNEE}-03-15;701;Vente comptant;0;1500000\n` +
+    `VT;AC-2026-102;${ANNEE}-03-20;571;Vente crédit;3000000;0\n` +
+    `VT;AC-2026-102;${ANNEE}-03-20;411;Vente crédit;0;3000000\n`;
   const file = page.getByLabel("Fichier comptable (10 Mio maximum)");
   const submit = page.getByRole("button", { name: "Déposer et précontrôler" });
   await file.setInputFiles({ name: "ventes.csv", mimeType: "text/csv", buffer: Buffer.from(header + lignes) });
@@ -89,10 +89,10 @@ test("validation en masse d'un import confirmé, en tâche de fond (L2)", async 
   const header = "journal;ecriture;date;compte;libelle;debit;credit\n";
   // Fichier volontairement non trié : la numérotation suit les dates.
   const lignes =
-    "VT;AC-2026-202;2026-03-20;571;Vente crédit;3000000;0\n" +
-    "VT;AC-2026-202;2026-03-20;411;Vente crédit;0;3000000\n" +
-    "VT;AC-2026-201;2026-03-15;571;Vente comptant;1500000;0\n" +
-    "VT;AC-2026-201;2026-03-15;701;Vente comptant;0;1500000\n";
+    `VT;AC-2026-202;${ANNEE}-03-20;571;Vente crédit;3000000;0\n` +
+    `VT;AC-2026-202;${ANNEE}-03-20;411;Vente crédit;0;3000000\n` +
+    `VT;AC-2026-201;${ANNEE}-03-15;571;Vente comptant;1500000;0\n` +
+    `VT;AC-2026-201;${ANNEE}-03-15;701;Vente comptant;0;1500000\n`;
   await page.getByLabel("Fichier comptable (10 Mio maximum)").setInputFiles({ name: "masse.csv", mimeType: "text/csv", buffer: Buffer.from(header + lignes) });
   await page.getByRole("button", { name: "Déposer et précontrôler" }).click();
   await expect(page.getByRole("heading", { name: "Précontrôle réussi — aucune écriture créée" })).toBeVisible({ timeout: 30_000 });
@@ -119,8 +119,8 @@ test("annulation d'un batch confirmé : brouillons supprimés puis reprise du m�
   await page.goto(`/dossiers/${companyId}/ecritures/importer`);
   const header = "journal;ecriture;date;compte;libelle;debit;credit\n";
   const lignes =
-    "VT;AN-2026-201;2026-03-15;571;Vente comptant;1500000;0\n" +
-    "VT;AN-2026-201;2026-03-15;701;Vente comptant;0;1500000\n";
+    `VT;AN-2026-201;${ANNEE}-03-15;571;Vente comptant;1500000;0\n` +
+    `VT;AN-2026-201;${ANNEE}-03-15;701;Vente comptant;0;1500000\n`;
   const contenu = Buffer.from(header + lignes);
   const file = page.getByLabel("Fichier comptable (10 Mio maximum)");
   const submit = page.getByRole("button", { name: "Déposer et précontrôler" });

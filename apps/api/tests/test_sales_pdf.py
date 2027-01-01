@@ -19,6 +19,7 @@ from fastapi.testclient import TestClient
 from pypdf import PdfReader
 
 from tests.conftest import CompanyFixture
+from tests.exercice_glissant import ANNEE, ANNEE_PASSEE, EXERCICE, numero
 from tests.test_sales import (
     Sales,
     _creer_tva,
@@ -55,7 +56,7 @@ def test_pdf_facture_contient_les_mentions_obligatoires(
     texte = _pdf(client, company, document_id)
     emetteur_nom: str = body["document"]["issuer_snapshot"]["nom"]
     assert "FACTURE" in texte
-    assert "FAC-2026-00001" in texte  # exercice 2026 (first_fiscal_year du dossier)
+    assert numero("FAC") in texte  # année de début de l'exercice glissant du dossier
     assert emetteur_nom in texte  # raison sociale de l'émetteur (instantané figé)
     assert "RCCM-KN-2026-B" in texte
     assert "NIF" in texte
@@ -71,7 +72,7 @@ def test_pdf_facture_contient_les_mentions_obligatoires(
     assert "540 000" in texte
     assert "3 540 000" in texte
     assert "Total toutes taxes comprises" in texte
-    assert "Référence de l'exercice : du 01/01/2026 au 31/12/2026" in texte
+    assert f"Référence de l'exercice : du 01/01/{ANNEE_PASSEE} au 31/12/{ANNEE}" in texte
     assert "montants exprimés en GNF" in texte
 
 
@@ -95,7 +96,7 @@ def test_pdf_devis_envoye_puis_timbre_refuse(client: TestClient, make_company: M
     sent = sales.send(quote_id).json()
     assert sent["document"]["number"] == 1
     texte = _pdf(client, company, quote_id)
-    assert "DEVIS DEV-2026-00001" in texte
+    assert f"DEVIS {numero('DEV')}" in texte
     assert "Valable jusqu'au" not in texte  # validité non saisie : mention omise
     sales.decision(quote_id, False)
     texte = _pdf(client, company, quote_id)
@@ -121,12 +122,12 @@ def test_pdf_avoir_annulateur_et_facture_annulee(
     )
     sales.issue(avoir_id)
     texte_avoir = _pdf(client, company, avoir_id)
-    assert "AVOIR AV-2026-00001" in texte_avoir
-    assert "Annule et remplace la facture FAC-2026-00001" in texte_avoir
+    assert f"AVOIR {numero('AV')}" in texte_avoir
+    assert f"Annule et remplace la facture {numero('FAC')}" in texte_avoir
     # La facture annulée porte son timbre : document sans valeur, numéro conservé.
     texte_facture = _pdf(client, company, invoice_id)
     assert "FACTURE ANNULÉE" in texte_facture
-    assert "FAC-2026-00001" in texte_facture  # numéro conservé, jamais réutilisé
+    assert numero("FAC") in texte_facture  # numéro conservé, jamais réutilisé
 
 
 def test_pdf_facture_avec_devis_d_origine(client: TestClient, make_company: MakeCompany) -> None:
@@ -139,7 +140,7 @@ def test_pdf_facture_avec_devis_d_origine(client: TestClient, make_company: Make
     invoice_id = sales.convert(quote_id).json()["id"]
     sales.issue(invoice_id)
     texte = _pdf(client, company, invoice_id)
-    assert "Devis d'origine : DEV-2026-00001" in texte
+    assert f"Devis d'origine : {numero('DEV')}" in texte
 
 
 def test_pdf_isolation_entre_dossiers(client: TestClient, make_company: MakeCompany) -> None:
@@ -195,7 +196,7 @@ def test_pdf_inscrit_au_journal_d_audit(client: TestClient, make_company: MakeCo
     assert len(exports) == 1
     assert exports[0]["entity_type"] == "sales_document"
     assert exports[0]["entity_id"] == document_id
-    assert exports[0]["payload"]["numero"] == "FAC-2026-00001"
+    assert exports[0]["payload"]["numero"] == numero("FAC")
 
 
 def test_regles_dures_emission_mentions_manquantes(
@@ -204,7 +205,8 @@ def test_regles_dures_emission_mentions_manquantes(
     """Facture et avoir naissent conformes ou ne naissent pas : l'émission est
     refusée (422) avant tout compteur — le devis, document commercial, reste
     averti sans être bloqué."""
-    company = make_company()  # dossier sans NIF ni adresse : non conforme
+    # Dossier sans NIF ni adresse : non conforme (exercice couvrant le jour présent).
+    company = make_company(first_fiscal_year=EXERCICE)
     sales = Sales(client, company)
     tva = _creer_tva(client, company)
     # Tier sans NIU/NCC ni adresse : deux mentions fiscales manquantes.

@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompany, postEntry, registerAndLogin } from "./helpers";
+import { createCompany, jour, postEntry, registerAndLogin } from "./helpers";
 
 test("F05d : marge commerciale et BFR du pilotage après une vente et un achat", async ({ page }) => {
   await registerAndLogin(page);
   const companyId = await createCompany(page, "Négoce de Kipé SARL");
   await postEntry(page, companyId, {
     journal: "VT — Ventes",
-    date: "2026-02-10",
+    date: jour("02-10"),
     label: "Vente de marchandises",
     debit: "411",
     credit: "701",
@@ -15,7 +15,7 @@ test("F05d : marge commerciale et BFR du pilotage après une vente et un achat",
   });
   await postEntry(page, companyId, {
     journal: "AC — Achats",
-    date: "2026-02-12",
+    date: jour("02-12"),
     label: "Achat de marchandises",
     debit: "601",
     credit: "401",

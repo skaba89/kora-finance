@@ -17,6 +17,7 @@ from sqlalchemy.exc import DBAPIError
 from kora.db.session import get_sessionmaker
 from kora.db.tenant import bind_tenant
 from tests.conftest import CompanyFixture, UserFixture
+from tests.exercice_glissant import jour_passe, numero
 from tests.test_purchases import _creer_fournisseur
 from tests.test_sales import _creer_tva, _dossier
 
@@ -63,8 +64,8 @@ class Orders:
 def _body(client: TestClient, company: CompanyFixture, tva_id: str) -> dict[str, object]:
     return {
         "partner_id": _creer_fournisseur(client, company),
-        "order_date": "2026-06-15",
-        "expected_on": "2026-06-30",
+        "order_date": jour_passe("06-15"),
+        "expected_on": jour_passe("06-30"),
         "reference": "Devis fournisseur D-118",
         "lines": [
             {
@@ -114,7 +115,7 @@ def test_cycle_complet_avec_separation_des_taches(
     submitted = orders.act(order["id"], "submit", headers=as_comptable)
     assert submitted.status_code == 200, submitted.text
     assert submitted.json()["status"] == "SUBMITTED"
-    assert submitted.json()["display_number"] == "BC-2026-00001"
+    assert submitted.json()["display_number"] == numero("BC", 1)
 
     # Le comptable n'a pas le droit d'approuver ; le dirigeant l'a.
     assert orders.act(order["id"], "approve", headers=as_comptable).status_code == 403
@@ -133,7 +134,7 @@ def test_cycle_complet_avec_separation_des_taches(
     assert invoice["status"] == "DRAFT"
     assert invoice["doc_kind"] == "supplier_invoice"
     assert invoice["total_ttc"] == "10530000"
-    assert invoice["notes"] == "Issue du bon de commande BC-2026-00001."
+    assert invoice["notes"] == f"Issue du bon de commande {numero('BC', 1)}."
     assert [line["label"] for line in invoice["lines"]] == [
         "Ciment CPA 42,5 (sac de 50 kg)",
         "Transport Conakry – Kindia",
@@ -186,7 +187,7 @@ def test_auto_validation_seulement_sans_autre_approbateur(
     ok = orders.act(second["id"], "approve", headers=associe.headers(client))
     assert ok.status_code == 200, ok.text
     assert ok.json()["self_approved"] is False
-    assert ok.json()["display_number"] == "BC-2026-00002"
+    assert ok.json()["display_number"] == numero("BC", 2)
 
 
 def test_refus_motif_obligatoire_et_definitif(
@@ -246,7 +247,7 @@ def test_brouillon_modifiable_puis_fige(client: TestClient, make_company: MakeCo
     assert client.delete(f"{orders.base}/{draft['id']}", headers=company.headers).status_code == 204
     assert orders.get(draft["id"]).status_code == 404
     third = orders.create(_body(client, company, tva)).json()
-    assert orders.act(third["id"], "submit").json()["display_number"] == "BC-2026-00002"
+    assert orders.act(third["id"], "submit").json()["display_number"] == numero("BC", 2)
 
 
 def _refused_by_database(company: CompanyFixture, statement: str, order_id: str) -> str:
@@ -324,7 +325,7 @@ def test_fournisseur_exige_et_dates_coherentes(
     ).json()["id"]
     body = _body(client, company, tva)
     assert orders.create({**body, "partner_id": client_only}).status_code == 422
-    assert orders.create({**body, "expected_on": "2026-06-01"}).status_code == 422
+    assert orders.create({**body, "expected_on": jour_passe("06-01")}).status_code == 422
     assert (
         orders.create({**body, "order_date": "2031-01-10", "expected_on": None}).status_code == 422
     )
