@@ -14,6 +14,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Query, status
 from pydantic import BaseModel, Field, model_validator
+from sqlalchemy.orm import Session
 
 from kora.accounting.entries import Actor
 from kora.api.v1.common import WRITE_ERRORS, Limit, Money, Offset, RequestBody, SignedMoney
@@ -78,6 +79,9 @@ class PurchaseDocumentOut(BaseModel):
     doc_kind: DocKindParam
     status: DocStatusParam
     number: int | None
+    # Numéro complet « FACH-2027-00042 » (année de début d'exercice), même calcul que
+    # l'écriture comptable. None pour un brouillon.
+    display_number: str | None = None
     issued_on: str | None
     due_on: str | None
     partner_id: uuid.UUID
@@ -211,6 +215,7 @@ def _line_out(line: PurchaseDocumentLine) -> PurchaseLineOut:
 
 def _out(
     document: PurchaseDocument,
+    numeros: dict[uuid.UUID, str],
     lettres: dict[uuid.UUID, int] | None = None,
 ) -> PurchaseDocumentOut:
     outstanding: int | None = None
@@ -224,6 +229,7 @@ def _out(
         doc_kind=document.doc_kind,
         status=document.status,
         number=document.number,
+        display_number=numeros.get(document.id),
         issued_on=document.issued_on.isoformat() if document.issued_on else None,
         due_on=document.due_on.isoformat() if document.due_on else None,
         partner_id=document.partner_id,
@@ -243,12 +249,14 @@ def _out(
 
 
 def _detail_out(
+    db: Session,
     document: PurchaseDocument,
     lines: list[PurchaseDocumentLine],
     lettres: dict[uuid.UUID, int] | None = None,
 ) -> PurchaseDocumentDetailOut:
+    numeros = service.display_numbers(db, document.tenant_id, [document])
     return PurchaseDocumentDetailOut(
-        **_out(document, lettres).model_dump(),
+        **_out(document, numeros, lettres).model_dump(),
         lines=[_line_out(line) for line in lines],
         partner_snapshot=document.partner_snapshot,
         issuer_snapshot=document.issuer_snapshot,
@@ -285,7 +293,8 @@ def list_documents(
         offset=offset,
     )
     lettres = payments.outstanding_for_documents(db, tenant.company_id, [d.id for d in items])
-    return PurchaseDocumentsOut(items=[_out(d, lettres) for d in items], total=total)
+    numeros = service.display_numbers(db, tenant.company_id, items)
+    return PurchaseDocumentsOut(items=[_out(d, numeros, lettres) for d in items], total=total)
 
 
 @router.post("/purchases", status_code=status.HTTP_201_CREATED, responses=WRITE_ERRORS)
@@ -294,7 +303,7 @@ def create_document(
 ) -> PurchaseDocumentDetailOut:
     created = service.create_document(db, _actor(tenant, ctx), _data(body))
     document, lines = service.get_document(db, tenant.company_id, created.id)
-    return _detail_out(document, lines, _lettres(db, tenant.company_id, document))
+    return _detail_out(db, document, lines, _lettres(db, tenant.company_id, document))
 
 
 @router.get("/purchases/{document_id}", responses={404: {"model": ErrorResponse}})
@@ -302,7 +311,7 @@ def get_document(
     document_id: uuid.UUID, tenant: PurchasesRead, db: DbSession
 ) -> PurchaseDocumentDetailOut:
     document, lines = service.get_document(db, tenant.company_id, document_id)
-    return _detail_out(document, lines, _lettres(db, tenant.company_id, document))
+    return _detail_out(db, document, lines, _lettres(db, tenant.company_id, document))
 
 
 @router.patch("/purchases/{document_id}", responses=WRITE_ERRORS)
@@ -329,7 +338,7 @@ def update_document(
         )
     updated = service.update_draft(db, _actor(tenant, ctx), document_id, changes)
     document, lines = service.get_document(db, tenant.company_id, updated.id)
-    return _detail_out(document, lines, _lettres(db, tenant.company_id, document))
+    return _detail_out(db, document, lines, _lettres(db, tenant.company_id, document))
 
 
 @router.delete("/purchases/{document_id}", status_code=204, responses=WRITE_ERRORS)
@@ -355,7 +364,7 @@ def issue_document(
     )
     _, lines = service.get_document(db, tenant.company_id, document.id)
     return PurchaseDocumentIssuedOut(
-        document=_detail_out(document, lines, _lettres(db, tenant.company_id, document)),
+        document=_detail_out(db, document, lines, _lettres(db, tenant.company_id, document)),
         warnings=warnings,
     )
 
@@ -368,7 +377,7 @@ def cancel_invoice(
     conservé."""
     cancelled = service.cancel_supplier_invoice(db, _actor(tenant, ctx), document_id)
     document, lines = service.get_document(db, tenant.company_id, cancelled.id)
-    return _detail_out(document, lines, _lettres(db, tenant.company_id, document))
+    return _detail_out(db, document, lines, _lettres(db, tenant.company_id, document))
 
 
 # --- Décaissements fournisseurs et lettrage commercial -------------------------
@@ -630,7 +639,7 @@ def post_document_entry(
         expense_account_id=body.expense_account_id,
     )
     document, lines = service.get_document(db, tenant.company_id, document_id)
-    return _detail_out(document, lines, _lettres(db, tenant.company_id, document))
+    return _detail_out(db, document, lines, _lettres(db, tenant.company_id, document))
 
 
 @router.post("/purchase-payments/{payment_id}/entry", responses=WRITE_ERRORS)

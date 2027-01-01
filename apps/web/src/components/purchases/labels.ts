@@ -41,8 +41,10 @@ export function purchasesDocPrefix(kind: string) {
   return kind === "supplier_credit_note" ? "AVF" : "FACH";
 }
 
-/** Numéro complet affiché (FACH-12, AVF-3) ou tiret si non numéroté. */
-export function purchasesDisplayNumber(kind: string, number: number | null) {
+/** Numéro affiché : le numéro complet renvoyé par l'API (« FACH-2027-00042 », même calcul
+ * que l'écriture comptable), sinon le raccourci (FACH-12, AVF-3), ou tiret si non numéroté. */
+export function purchasesDisplayNumber(kind: string, number: number | null, displayNumber?: string | null) {
+  if (displayNumber) return displayNumber;
   return number == null ? "—" : `${purchasesDocPrefix(kind)}-${number}`;
 }
 

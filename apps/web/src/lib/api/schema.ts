@@ -13112,6 +13112,8 @@ export interface components {
             created_at: string;
             /** Currency */
             currency: string;
+            /** Display Number */
+            display_number?: string | null;
             /**
              * Doc Kind
              * @enum {string}
@@ -13204,6 +13206,8 @@ export interface components {
             created_at: string;
             /** Currency */
             currency: string;
+            /** Display Number */
+            display_number?: string | null;
             /**
              * Doc Kind
              * @enum {string}
@@ -13470,6 +13474,8 @@ export interface components {
         PurchaseOrderInvoiceOut: {
             /** Created At */
             created_at: string;
+            /** Display Number */
+            display_number?: string | null;
             /**
              * Id
              * Format: uuid

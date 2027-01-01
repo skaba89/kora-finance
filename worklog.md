@@ -4923,3 +4923,11 @@ comptables de clients envoyées à un service DSIG distinct).
 - Tests : liste, détail et factures échues = numéro du PDF pour un exercice civil et un
   exercice décalé ; brouillon sans numéro ; brouillons IA citent le numéro complet.
 - Reste : les achats (`FACH-42`) gardent le raccourci — même traitement à faire.
+## 2027-01-01 — Numéro complet dans les écrans d'achats (#630, volet achats)
+
+- API : `display_number` (« FACH-2027-00042 ») sur `PurchaseDocumentOut` et sur les factures
+  d'un bon de commande ; calcul groupé `purchases.service.display_numbers` (même
+  `format_document_number` que l'écriture comptable).
+- Web : `purchasesDisplayNumber()` préfère le numéro complet (liste, règlements, formulaires,
+  détail du bon de commande).
+- Tests : détail et liste = référence de l'écriture d'achat ; vitest du libellé.

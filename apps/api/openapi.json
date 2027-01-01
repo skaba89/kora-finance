@@ -17388,6 +17388,17 @@
             "title": "Currency",
             "type": "string"
           },
+          "display_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Number"
+          },
           "doc_kind": {
             "enum": [
               "supplier_invoice",
@@ -17659,6 +17670,17 @@
           "currency": {
             "title": "Currency",
             "type": "string"
+          },
+          "display_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Number"
           },
           "doc_kind": {
             "enum": [
@@ -18506,6 +18528,17 @@
           "created_at": {
             "title": "Created At",
             "type": "string"
+          },
+          "display_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Number"
           },
           "id": {
             "format": "uuid",

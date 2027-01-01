@@ -27,6 +27,7 @@ module ventes (Phase 4B) :
 """
 
 import uuid
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 
@@ -43,6 +44,7 @@ from kora.core.errors import BusinessRuleError, ConflictError, NotFoundError
 from kora.models.accounting import TaxRate
 from kora.models.common import utcnow
 from kora.models.identity import Company
+from kora.models.organization import FiscalYear
 from kora.models.partners import Partner
 from kora.models.purchases import (
     PurchaseDocKind,
@@ -756,3 +758,26 @@ def format_document_number(doc_kind: str, fiscal_year_start: date, number: int) 
     AVF-année-00042 (avoir), sur le même principe que FAC/DEV/AV en ventes."""
     prefix = "FACH" if doc_kind == PurchaseDocKind.SUPPLIER_INVOICE.value else "AVF"
     return f"{prefix}-{fiscal_year_start.year}-{number:05d}"
+
+
+def display_numbers(
+    session: Session, company_id: uuid.UUID, documents: Iterable[PurchaseDocument]
+) -> dict[uuid.UUID, str]:
+    """Numéros d'affichage de plusieurs documents d'achat **numérotés** en une requête
+    (listes, détail) : même calcul que `format_document_number`. Brouillons absents."""
+    numerotes = [d for d in documents if d.number is not None]
+    if not numerotes:
+        return {}
+    debuts: dict[uuid.UUID, date] = {
+        fy_id: start
+        for fy_id, start in session.execute(
+            select(FiscalYear.id, FiscalYear.start_date).where(
+                FiscalYear.tenant_id == company_id,
+                FiscalYear.id.in_({d.fiscal_year_id for d in numerotes}),
+            )
+        )
+    }
+    return {
+        d.id: format_document_number(d.doc_kind, debuts[d.fiscal_year_id], d.number or 0)
+        for d in numerotes
+    }
