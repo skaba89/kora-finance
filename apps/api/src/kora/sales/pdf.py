@@ -76,14 +76,15 @@ def display_numbers(
     numerotes = [d for d in documents if d.number is not None]
     if not numerotes:
         return {}
-    debuts = dict(
-        session.execute(
+    debuts: dict[uuid.UUID, date] = {
+        fy_id: start
+        for fy_id, start in session.execute(
             select(FiscalYear.id, FiscalYear.start_date).where(
                 FiscalYear.tenant_id == company_id,
                 FiscalYear.id.in_({d.fiscal_year_id for d in numerotes}),
             )
-        ).tuples()
-    )
+        )
+    }
     return {
         d.id: format_document_number(d.doc_kind, debuts[d.fiscal_year_id], d.number or 0)
         for d in numerotes
