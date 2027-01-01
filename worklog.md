@@ -4903,3 +4903,11 @@ comptables de clients envoyées à un service DSIG distinct).
   mots entiers : un…seize, vingt…soixante, cent) comptent comme présents ; un autre
   chiffre reste refusé ; « dixième », « trentaine » ne comptent pas.
 - 3 tests. Logique Kora seulement : pas de changement de registre Contabo.
+
+## 2027-01-01 — Test de retour à 0008 robuste aux rôles métier
+
+- `test_migration_ferme_un_contournement_reproduit_sur_0008` : le `downgrade` était hors du
+  `try` ; bloqué par la garde de 0080 (rôle métier laissé par un autre test), il laissait
+  la base sur un schéma partiel → cascade de 473 erreurs (vu sur #626).
+- Le retour passe dans le `try` (remontée à head toujours faite) ; les rôles métier sont
+  mis de côté (lecteur) le temps du test puis restaurés à l'identique. Assertions inchangées.
