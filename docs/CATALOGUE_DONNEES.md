@@ -1475,6 +1475,7 @@ Modèle `FiscalYear` — Dossier (RLS). Exercice comptable du dossier : bornes, 
 | `closed_at` | TIMESTAMP WITH TIME ZONE | oui |  |
 | `closed_by_user_id` | UUID | oui | `users.id` |
 | `locked_until` | DATE | oui |  |
+| `renewal_reminded_on` | DATE | oui |  |
 | `created_at` | TIMESTAMP WITH TIME ZONE | non |  |
 
 ## Domaine `partners`

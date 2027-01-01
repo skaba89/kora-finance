@@ -23,6 +23,8 @@ import logging
 import time
 from datetime import UTC, date, datetime
 
+from dramatiq import Actor
+
 from kora.core.config import get_settings
 from kora.core.logging import configure_logging
 from kora.worker import broker as _broker  # noqa: F401  (enregistre le broker)
@@ -32,6 +34,7 @@ from kora.worker.tasks import (
     scan_ai_automations,
     scan_automatic_reminders,
     scan_export_purge,
+    scan_fiscal_year_renewal,
     scan_import_maintenance,
     scan_integrity_checks,
     scan_license_expiry,
@@ -64,6 +67,19 @@ def _probe_ai_engine() -> None:
         logger.exception("enfilage de la sonde du moteur IA impossible (réessai au tick)")
 
 
+def _daily(actor: Actor[..., None], done_on: date | None, now: datetime, label: str) -> date | None:
+    """Enfile `actor` une fois par jour à partir de `LICENSE_SCAN_HOUR_UTC` ; renvoie le
+    jour du dernier enfilage réussi (un échec sera réessayé au tick suivant)."""
+    if now.hour < LICENSE_SCAN_HOUR_UTC or done_on == now.date():
+        return done_on
+    try:
+        actor.send()
+    except Exception:
+        logger.exception("enfilage impossible (réessai au tick)", extra={"balayage": label})
+        return done_on
+    return now.date()
+
+
 def main() -> None:
     settings = get_settings()
     interval = settings.reminder_scan_interval_seconds
@@ -74,6 +90,7 @@ def main() -> None:
         extra={"intervalle_s": interval, "sonde_ia_s": monitor},
     )
     licenses_checked_on: date | None = None
+    fiscal_checked_on: date | None = None
     last_scan: float | None = None
     while True:
         if monitor is not None:
@@ -110,16 +127,16 @@ def main() -> None:
             scan_integrity_checks.send()
         except Exception:
             logger.exception("enfilage du contrôle d'intégrité impossible (réessai au tick)")
-        # D2-a : échéances de licence une fois par jour, à partir de 06 h UTC. Un
-        # redémarrage le même jour relance le balayage : il est idempotent (une alerte
-        # par palier, garantie en base).
+        # Balayages quotidiens, à partir de 06 h UTC. Un redémarrage le même jour les
+        # relance : ils sont idempotents (D2-a : une alerte par palier ; fin d'exercice :
+        # un rappel par exercice, garantis en base).
         now = datetime.now(UTC)
-        if now.hour >= LICENSE_SCAN_HOUR_UTC and licenses_checked_on != now.date():
-            try:
-                scan_license_expiry.send()
-                licenses_checked_on = now.date()
-            except Exception:
-                logger.exception("enfilage des échéances de licence impossible (réessai au tick)")
+        licenses_checked_on = _daily(
+            scan_license_expiry, licenses_checked_on, now, "échéances de licence"
+        )
+        fiscal_checked_on = _daily(
+            scan_fiscal_year_renewal, fiscal_checked_on, now, "rappels de fin d'exercice"
+        )
         time.sleep(tick)
 
 

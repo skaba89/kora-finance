@@ -101,6 +101,23 @@ describe("dossiers : création et fiche", () => {
     ]);
   });
 
+  it("alerte de fin d'exercice : création de l'exercice proposé par la route existante", async () => {
+    const sent = stubApi();
+    expect(await companies.createProposedFiscalYearAction(C, "2027-01-01", "2027-12-31", IDLE)).toEqual(saved);
+    expect(sent).toEqual([
+      { method: "POST", path: `${base}/fiscal-years`, body: { start_date: "2027-01-01", end_date: "2027-12-31" } },
+    ]);
+  });
+
+  it("exercice proposé refusé (409 chevauchement) : message de l'API", async () => {
+    stubApi(() => ({ status: 409, body: { detail: "Cet exercice chevauche un exercice existant.", code: "conflict" } }));
+    expect(await companies.createProposedFiscalYearAction(C, "2027-01-01", "2027-12-31", IDLE)).toEqual({
+      status: "error",
+      message: "Cet exercice chevauche un exercice existant.",
+      errors: [],
+    });
+  });
+
   it("exercice refusé (422) : messages de validation transmis", async () => {
     stubApi(() => ({ status: 422, body: { detail: [{ msg: "Value error, chevauchement" }] } }));
     const state = await companies.createFiscalYearAction(C, IDLE, form({ start_date: "2028-01-01", end_date: "2027-12-31" }));

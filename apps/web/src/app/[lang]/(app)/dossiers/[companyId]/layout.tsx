@@ -3,11 +3,16 @@ import { Suspense } from "react";
 
 import { CompanyNavigation } from "@/components/company-navigation";
 import { CompanySwitcher } from "@/components/company-switcher";
+import { FiscalYearBanner } from "@/components/fiscal-years/fiscal-year-banner";
 import { LicenseBanner } from "@/components/licenses/license-banner";
 import { companyNavigation } from "@/lib/company-navigation";
 import { PageSkeleton } from "@/components/page-header";
 import { Badge } from "@/components/ui/badge";
-import { administers, can, getCompany, getCompanies, getLicenseStanding, getModuleCapabilities } from "@/lib/dal";
+import { createProposedFiscalYearAction } from "@/lib/actions/companies";
+import {
+  administers, can, getCompany, getCompanies, getFiscalYearCoverage, getLicenseStanding, getModuleCapabilities,
+} from "@/lib/dal";
+import { fiscalYearBanner } from "@/lib/fiscal-year-banner";
 import { getDictionary } from "@/lib/i18n/server";
 import { licenseBannerMessage } from "@/lib/license-banner";
 
@@ -64,6 +69,22 @@ async function LicenseStandingBanner({ params }: { params: Params }) {
     reassurance={t.licenseBanner.reassurance} dismissLabel={t.licenseBanner.dismiss} />;
 }
 
+/** Alerte de fin d'exercice : sans exercice couvrant aujourd'hui, aucune pièce datée du
+ * jour ne peut être enregistrée. Création en un clic pour `fiscal_years:manage`. */
+async function FiscalYearCoverageBanner({ params }: { params: Params }) {
+  const { companyId } = await params;
+  const [{ t, locale }, company, coverage] = await Promise.all([
+    getDictionary(), getCompany(companyId), getFiscalYearCoverage(companyId),
+  ]);
+  const content = fiscalYearBanner(coverage, t.fiscalYearBanner, locale);
+  if (content === null || company.company.archived_at) return null;
+  const action = can(company, "fiscal_years:manage")
+    ? createProposedFiscalYearAction.bind(null, companyId, coverage.proposed_start, coverage.proposed_end)
+    : null;
+  return <FiscalYearBanner content={content} action={action} askManager={t.fiscalYearBanner.askManager}
+    keepOpen={t.fiscalYearBanner.keepOpen} pendingLabel={t.common.pending} />;
+}
+
 async function CompanySwitcherSlot({ params }: { params: Params }) {
   const { companyId } = await params;
   const [{ t }, companies] = await Promise.all([getDictionary(), getCompanies()]);
@@ -89,6 +110,9 @@ export default function CompanyLayout({ children, params }: LayoutProps<"/[lang]
         </div>
         <Suspense fallback={null}>
           <ArchivedBanner params={params} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <FiscalYearCoverageBanner params={params} />
         </Suspense>
         <Suspense fallback={null}>
           <LicenseStandingBanner params={params} />

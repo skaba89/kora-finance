@@ -2280,6 +2280,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/companies/{company_id}/fiscal-years/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fiscal Year Coverage
+         * @description Sans exercice couvrant la date du jour, aucune pièce datée d'aujourd'hui ne peut être
+         *     enregistrée : visible par tout membre du dossier, création réservée à
+         *     `fiscal_years:manage` (route de création existante).
+         */
+        get: operations["fiscal_year_coverage_api_v1_companies__company_id__fiscal_years_coverage_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/companies/{company_id}/fiscal-years/{fiscal_year_id}/closing": {
         parameters: {
             query?: never;
@@ -9310,6 +9332,51 @@ export interface components {
             on: string;
             /** Rules */
             rules: components["schemas"]["FiscalRuleOut"][];
+        };
+        /**
+         * FiscalYearCoverageOut
+         * @description Couverture de la date du jour par les exercices (alerte de fin d'exercice).
+         */
+        FiscalYearCoverageOut: {
+            /** Current End */
+            current_end: string | null;
+            /** Current Start */
+            current_start: string | null;
+            /**
+             * Days Left
+             * @description Jours restants jusqu'à la fin incluse
+             */
+            days_left: number | null;
+            /**
+             * Ending Soon Days
+             * @description Seuil d'alerte en jours
+             */
+            ending_soon_days: number;
+            /**
+             * Level
+             * @description ok ; ending = fin dans le seuil sans exercice suivant ; uncovered = aucun exercice ne couvre la date du jour
+             * @enum {string}
+             */
+            level: "ok" | "ending" | "uncovered";
+            /** Next Exists */
+            next_exists: boolean;
+            /**
+             * Proposed End
+             * Format: date
+             * @description Exercice suivant proposé : fin (12 mois)
+             */
+            proposed_end: string;
+            /**
+             * Proposed Start
+             * Format: date
+             * @description Exercice suivant proposé : début
+             */
+            proposed_start: string;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
         };
         /** FiscalYearIn */
         FiscalYearIn: {
@@ -25659,6 +25726,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    fiscal_year_coverage_api_v1_companies__company_id__fiscal_years_coverage_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identifiant du dossier d'entreprise */
+                company_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalYearCoverageOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
