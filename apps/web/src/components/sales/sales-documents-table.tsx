@@ -23,7 +23,7 @@ import {
 import { formatMoney } from "@/lib/format";
 import type { TableDensity } from "@/lib/table-preferences";
 import { cn } from "@/lib/utils";
-import { salesDocPrefix, salesKindLabel, salesStatusTone, salesStatusLabel } from "./labels";
+import { salesDocNumber, salesKindLabel, salesStatusTone, salesStatusLabel } from "./labels";
 import type { Dictionary, SalesDocumentsPage } from "./types";
 
 /** Liste des documents de vente (devis, factures, avoirs) : numérotation sans
@@ -67,7 +67,7 @@ export function SalesDocumentsTable({
               </span>
               <span className="text-muted-foreground text-xs">
                 {salesKindLabel(t.sales, document.doc_kind)}
-                {document.number != null && ` · ${salesDocPrefix(document.doc_kind)}-${document.number}`}
+                {document.number != null && ` · ${salesDocNumber(document)}`}
               </span>
               {document.issued_on && <span className="text-muted-foreground block text-xs">{t.sales.issuedLabel} {document.issued_on}</span>}
             </TableCell>

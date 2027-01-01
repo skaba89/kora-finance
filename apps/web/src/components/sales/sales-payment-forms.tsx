@@ -3,7 +3,7 @@ import { Field, SelectField } from "@/components/forms/field";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createDepositAction, createPaymentAction } from "@/lib/actions/sales";
 import { formatMoney } from "@/lib/format";
-import { SALES_PAYMENT_METHODS } from "./labels";
+import { SALES_PAYMENT_METHODS, salesDocNumber } from "./labels";
 import type { Dictionary, PartnersPage, SalesDocumentsPage } from "./types";
 
 function MethodSelect({ t }: { t: Dictionary }) {
@@ -57,7 +57,7 @@ export function SalesPaymentFormCard({
                   )
                   .map((document) => ({
                     value: document.id,
-                    label: `FAC-${document.number} — ${t.sales.outstandingLabel} ${formatMoney(document.outstanding_ttc ?? "0", document.currency)}`,
+                    label: `${salesDocNumber(document)} — ${t.sales.outstandingLabel} ${formatMoney(document.outstanding_ttc ?? "0", document.currency)}`,
                   })),
               ]}
             />

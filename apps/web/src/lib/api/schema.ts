@@ -8359,6 +8359,8 @@ export interface components {
             created_at: string;
             /** Currency */
             currency: string;
+            /** Display Number */
+            display_number?: string | null;
             /**
              * Doc Kind
              * @enum {string}
@@ -8505,6 +8507,8 @@ export interface components {
             created_at: string;
             /** Currency */
             currency: string;
+            /** Display Number */
+            display_number?: string | null;
             /**
              * Doc Kind
              * @enum {string}
@@ -11531,6 +11535,8 @@ export interface components {
             currency: string;
             /** Days Late */
             days_late: number;
+            /** Display Number */
+            display_number: string;
             /**
              * Document Id
              * Format: uuid
@@ -14102,6 +14108,11 @@ export interface components {
             currency: string;
             /** Days Late */
             days_late: number;
+            /**
+             * Display Number
+             * @description Numéro complet, comme sur le PDF et les e-mails
+             */
+            display_number: string;
             /**
              * Document Id
              * Format: uuid

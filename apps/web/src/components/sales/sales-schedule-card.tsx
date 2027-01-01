@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { updateScheduleAction } from "@/lib/actions/sales";
 import { formatMoney } from "@/lib/format";
+import { salesDocNumber } from "./labels";
 import type { Dictionary, SalesDocumentsPage, SalesSchedules } from "./types";
 
 const STATUS_VARIANTS = {
@@ -97,7 +98,7 @@ export function SalesScheduleCard({
                 { value: "", label: t.sales.schedulePick },
                 ...solvables.map((d) => ({
                   value: d.id,
-                  label: `FAC-${d.number} — ${formatMoney(d.outstanding_ttc ?? "0", d.currency)}`,
+                  label: `${salesDocNumber(d)} — ${formatMoney(d.outstanding_ttc ?? "0", d.currency)}`,
                 })),
               ]}
             />

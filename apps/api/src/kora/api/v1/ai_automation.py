@@ -16,6 +16,7 @@ from kora.auth.deps import Ctx, DbSession
 from kora.core.config import get_settings
 from kora.models.common import utcnow
 from kora.sales import ai_reminders
+from kora.sales import pdf as sales_pdf
 from kora.tenancy.deps import CompanyUpdate, EntriesRead, SalesRead
 from kora.tenancy.module_config import effective_modules
 from kora.tenancy.modules import Module, ModuleStatus
@@ -91,6 +92,7 @@ def update_automation(
 class ReminderDraftOut(BaseModel):
     document_id: uuid.UUID
     number: int | None
+    display_number: str = Field(description="Numéro complet, comme sur le PDF et les e-mails")
     partner_name: str
     outstanding_ttc: Money
     currency: str
@@ -104,10 +106,15 @@ class ReminderDraftOut(BaseModel):
 def list_reminder_drafts(tenant: SalesRead, db: DbSession) -> list[ReminderDraftOut]:
     """Messages de relance préparés par l'IA pour les factures encore échues, à relire
     avant de créer la relance. Rien n'est envoyé sans une personne."""
+    brouillons = ai_reminders.drafts(db, tenant.company_id, utcnow().date())
+    numeros = sales_pdf.display_numbers(
+        db, tenant.company_id, [d.invoice.document for d in brouillons]
+    )
     return [
         ReminderDraftOut(
             document_id=d.invoice.document.id,
             number=d.invoice.document.number,
+            display_number=numeros[d.invoice.document.id],
             partner_name=d.invoice.partner_name,
             outstanding_ttc=str(d.invoice.outstanding_ttc),
             currency=d.invoice.document.currency,
@@ -116,5 +123,5 @@ def list_reminder_drafts(tenant: SalesRead, db: DbSession) -> list[ReminderDraft
             message=d.message,
             created_at=d.created_at,
         )
-        for d in ai_reminders.drafts(db, tenant.company_id, utcnow().date())
+        for d in brouillons
     ]

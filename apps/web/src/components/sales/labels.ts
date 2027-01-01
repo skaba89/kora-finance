@@ -56,6 +56,14 @@ export function salesDocPrefix(kind: string) {
   return kind === "quote" ? "DEV" : kind === "credit_note" ? "AV" : "FAC";
 }
 
+/** Numéro affiché d'un document émis : le numéro complet renvoyé par l'API
+ * (« FAC-2027-00042 », même fonction que le PDF et les e-mails), sinon le raccourci. */
+export function salesDocNumber(document: { doc_kind?: string; number?: number | null; display_number?: string | null }) {
+  if (document.display_number) return document.display_number;
+  if (document.number == null) return "…";
+  return `${salesDocPrefix(document.doc_kind ?? "invoice")}-${document.number}`;
+}
+
 /** Taux de TVA actifs à la date du jour, prêts pour un menu de sélection. */
 export function activeRateOptions(
   rates: { id: string; label: string; rate_basis_points: number; valid_from: string; valid_to: string | null }[],
