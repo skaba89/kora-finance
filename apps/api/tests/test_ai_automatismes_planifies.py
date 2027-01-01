@@ -295,6 +295,9 @@ def test_relances_preparees_en_un_appel_sans_donnee_client(
     assert message.startswith("Bonjour Client Relancé-")
     assert "{" not in message
     assert "FAC-" in message
+    # Numéro complet (#630) : celui que le message cite, pas le raccourci FAC-1.
+    assert drafts[first]["display_number"].startswith("FAC-")
+    assert drafts[first]["display_number"] in message
     assert drafts[first]["level"] == 1
     # Rien n'est envoyé : aucune relance enregistrée.
     with _au_jour(client, company):

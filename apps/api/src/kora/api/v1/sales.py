@@ -52,6 +52,7 @@ from kora.sales import (
     schedules,
     service,
 )
+from kora.sales import pdf as sales_pdf
 from kora.sales.service import DocumentData, LineData
 from kora.tenancy.deps import EntriesPost, SalesCollect, SalesManage, SalesRead, TenantContext
 from kora.tenancy.module_config import effective_modules
@@ -104,6 +105,9 @@ class DocumentOut(BaseModel):
     doc_kind: DocKindParam
     status: DocStatusParam
     number: int | None
+    # Numéro complet « FAC-2027-00042 » (année de début d'exercice) : même fonction que
+    # le PDF, les e-mails et les exports. None pour un brouillon.
+    display_number: str | None = None
     issued_on: str | None
     due_on: str | None
     valid_until: str | None
@@ -243,6 +247,7 @@ def _line_out(line: SalesDocumentLine) -> LineOut:
 
 def _out(
     document: SalesDocument,
+    numeros: dict[uuid.UUID, str],
     lettres: dict[uuid.UUID, int] | None = None,
     relances: dict[uuid.UUID, int] | None = None,
 ) -> DocumentOut:
@@ -259,6 +264,7 @@ def _out(
         doc_kind=document.doc_kind,
         status=document.status,
         number=document.number,
+        display_number=numeros.get(document.id),
         issued_on=document.issued_on.isoformat() if document.issued_on else None,
         due_on=document.due_on.isoformat() if document.due_on else None,
         valid_until=document.valid_until.isoformat() if document.valid_until else None,
@@ -279,13 +285,15 @@ def _out(
 
 
 def _detail_out(
+    db: Session,
     document: SalesDocument,
     lines: list[SalesDocumentLine],
     lettres: dict[uuid.UUID, int] | None = None,
     relances: dict[uuid.UUID, int] | None = None,
 ) -> DocumentDetailOut:
+    numeros = sales_pdf.display_numbers(db, document.tenant_id, [document])
     return DocumentDetailOut(
-        **_out(document, lettres, relances).model_dump(),
+        **_out(document, numeros, lettres, relances).model_dump(),
         lines=[_line_out(line) for line in lines],
         partner_snapshot=document.partner_snapshot,
         issuer_snapshot=document.issuer_snapshot,
@@ -321,7 +329,8 @@ def list_documents(
     )
     lettres = payments.outstanding_for_documents(db, tenant.company_id, [d.id for d in items])
     relances = reminders.reminders_count_for_documents(db, tenant.company_id, [d.id for d in items])
-    return DocumentsOut(items=[_out(d, lettres, relances) for d in items], total=total)
+    numeros = sales_pdf.display_numbers(db, tenant.company_id, items)
+    return DocumentsOut(items=[_out(d, numeros, lettres, relances) for d in items], total=total)
 
 
 @router.post("/sales", status_code=status.HTTP_201_CREATED, responses=WRITE_ERRORS)
@@ -330,13 +339,14 @@ def create_document(
 ) -> DocumentDetailOut:
     created = service.create_document(db, _actor(tenant, ctx), _data(body))
     document, lines = service.get_document(db, tenant.company_id, created.id)
-    return _detail_out(document, lines, _lettres(db, tenant.company_id, document))
+    return _detail_out(db, document, lines, _lettres(db, tenant.company_id, document))
 
 
 @router.get("/sales/{document_id}", responses={404: {"model": ErrorResponse}})
 def get_document(document_id: uuid.UUID, tenant: SalesRead, db: DbSession) -> DocumentDetailOut:
     document, lines = service.get_document(db, tenant.company_id, document_id)
     return _detail_out(
+        db,
         document,
         lines,
         _lettres(db, tenant.company_id, document),
@@ -368,7 +378,7 @@ def update_document(
         )
     updated = service.update_draft(db, _actor(tenant, ctx), document_id, changes)
     document, lines = service.get_document(db, tenant.company_id, updated.id)
-    return _detail_out(document, lines, _lettres(db, tenant.company_id, document))
+    return _detail_out(db, document, lines, _lettres(db, tenant.company_id, document))
 
 
 @router.delete("/sales/{document_id}", status_code=204, responses=WRITE_ERRORS)
@@ -391,7 +401,7 @@ def issue_document(
     )
     _, lines = service.get_document(db, tenant.company_id, document.id)
     return DocumentIssuedOut(
-        document=_detail_out(document, lines, _lettres(db, tenant.company_id, document)),
+        document=_detail_out(db, document, lines, _lettres(db, tenant.company_id, document)),
         warnings=warnings,
     )
 
@@ -404,7 +414,7 @@ def send_quote(
     document, warnings = service.send_quote(db, _actor(tenant, ctx), document_id)
     _, lines = service.get_document(db, tenant.company_id, document.id)
     return DocumentIssuedOut(
-        document=_detail_out(document, lines, _lettres(db, tenant.company_id, document)),
+        document=_detail_out(db, document, lines, _lettres(db, tenant.company_id, document)),
         warnings=warnings,
     )
 
@@ -419,7 +429,7 @@ def decide_quote(
 ) -> DocumentDetailOut:
     decided = service.decide_quote(db, _actor(tenant, ctx), document_id, body.accepted)
     document, lines = service.get_document(db, tenant.company_id, decided.id)
-    return _detail_out(document, lines, _lettres(db, tenant.company_id, document))
+    return _detail_out(db, document, lines, _lettres(db, tenant.company_id, document))
 
 
 @router.post(
@@ -431,7 +441,7 @@ def convert_quote(
     """Convertit un devis accepté en facture brouillon (numérotée à son émission)."""
     created = service.convert_quote(db, _actor(tenant, ctx), document_id)
     document, lines = service.get_document(db, tenant.company_id, created.id)
-    return _detail_out(document, lines, _lettres(db, tenant.company_id, document))
+    return _detail_out(db, document, lines, _lettres(db, tenant.company_id, document))
 
 
 @router.post("/sales/{document_id}/cancel", responses=WRITE_ERRORS)
@@ -441,7 +451,7 @@ def cancel_invoice(
     """Annulation d'une facture émise sans avoir : le numéro est conservé."""
     cancelled = service.cancel_invoice(db, _actor(tenant, ctx), document_id)
     document, lines = service.get_document(db, tenant.company_id, cancelled.id)
-    return _detail_out(document, lines, _lettres(db, tenant.company_id, document))
+    return _detail_out(db, document, lines, _lettres(db, tenant.company_id, document))
 
 
 _PDF_FILE: dict[int | str, dict[str, Any]] = {
@@ -721,6 +731,7 @@ def post_document_entry(
     )
     document, lines = service.get_document(db, tenant.company_id, document_id)
     return _detail_out(
+        db,
         document,
         lines,
         _lettres(db, tenant.company_id, document),
@@ -922,6 +933,7 @@ class OverdueItemOut(BaseModel):
 
     document_id: uuid.UUID
     number: int
+    display_number: str
     partner_id: uuid.UUID
     partner_name: str
     partner_email: str | None
@@ -963,12 +975,14 @@ def receivables_overdue(
     historique de relances et adresse email du tier (absente : la fiche du tier
     doit être complétée avant toute relance)."""
     items = reminders.overdue_invoices(db, tenant.company_id, as_of or utcnow().date())
+    numeros = sales_pdf.display_numbers(db, tenant.company_id, [c.document for c in items])
     return OverdueOut(
         as_of=(as_of or utcnow().date()).isoformat(),
         items=[
             OverdueItemOut(
                 document_id=c.document.id,
                 number=c.document.number or 0,
+                display_number=numeros[c.document.id],
                 partner_id=c.document.partner_id,
                 partner_name=c.partner_name,
                 partner_email=c.partner_email,

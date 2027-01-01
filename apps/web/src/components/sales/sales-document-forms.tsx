@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createDocumentAction, sendDocumentEmailAction } from "@/lib/actions/sales";
 import { formatMoney } from "@/lib/format";
 import type { SalesPrefill } from "@/lib/sales-prefill";
-import { salesDocPrefix, salesKindLabel } from "./labels";
+import { salesDocNumber, salesKindLabel } from "./labels";
 import type { Dictionary, PartnersPage, SalesDocumentsPage } from "./types";
 
 /** Envoi du document par email (lien signé, note optionnelle). */
@@ -44,7 +44,7 @@ export function SalesEmailFormCard({
                   )
                   .map((document) => ({
                     value: document.id,
-                    label: `${salesDocPrefix(document.doc_kind)}-${document.number} — ${salesKindLabel(t.sales, document.doc_kind)} · ${formatMoney(document.total_ttc, document.currency)}`,
+                    label: `${salesDocNumber(document)} — ${salesKindLabel(t.sales, document.doc_kind)} · ${formatMoney(document.total_ttc, document.currency)}`,
                   })),
               ]}
             />

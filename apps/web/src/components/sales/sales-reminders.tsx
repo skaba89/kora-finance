@@ -16,6 +16,7 @@ import {
   updateReminderPolicyAction,
 } from "@/lib/actions/sales";
 import { formatMoney } from "@/lib/format";
+import { salesDocNumber } from "./labels";
 import type { AiReminderDrafts, Dictionary, SalesDocumentsPage, SalesOverdue, SalesReminderPolicy, SalesRemindersPage } from "./types";
 
 /** Factures échues : qui, combien, de combien de jours — base des relances. */
@@ -94,7 +95,7 @@ export function SalesOverdueCard({
                     .filter((item) => item.partner_email != null)
                     .map((item) => ({
                       value: item.document_id,
-                      label: `FAC-${item.number} — ${item.partner_name} · ${formatMoney(item.outstanding_ttc, item.currency)} · ${item.days_late} j · ${t.sales.reminderNext} ${item.next_level}`,
+                      label: `${item.display_number} — ${item.partner_name} · ${formatMoney(item.outstanding_ttc, item.currency)} · ${item.days_late} j · ${t.sales.reminderNext} ${item.next_level}`,
                     })),
                 ]}
               />
@@ -133,7 +134,7 @@ export function SalesAiDraftsCard({
         <ul className="space-y-4">
           {drafts.map((draft) => {
             const fieldId = `ai-draft-${draft.document_id}`;
-            const heading = `FAC-${draft.number} — ${draft.partner_name} · ${formatMoney(BigInt(draft.outstanding_ttc), draft.currency)} · ${draft.days_late} j · ${t.sales.reminderNext} ${draft.level}`;
+            const heading = `${draft.display_number} — ${draft.partner_name} · ${formatMoney(BigInt(draft.outstanding_ttc), draft.currency)} · ${draft.days_late} j · ${t.sales.reminderNext} ${draft.level}`;
             return (
               <li key={draft.document_id} className="rounded-lg border p-4">
                 {manage ? (
@@ -215,7 +216,7 @@ export function SalesRemindersHistoryCard({
                       const target = documents.items.find(
                         (document) => document.id === reminder.document_id,
                       );
-                      return target?.number != null ? `FAC-${target.number}` : "…";
+                      return target ? salesDocNumber(target) : "…";
                     })()}
                   </TableCell>
                   <TableCell>

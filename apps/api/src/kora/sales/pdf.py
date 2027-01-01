@@ -20,6 +20,8 @@ flottants — mêmes conventions d'arrondi que le reste du dépôt.
 import io
 import re
 import unicodedata
+import uuid
+from collections.abc import Iterable
 from datetime import date, datetime
 from typing import Any
 
@@ -28,6 +30,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from kora.core.errors import BusinessRuleError
@@ -63,6 +66,29 @@ def format_document_number(doc_kind: str, fiscal_year_start: date, number: int) 
     except KeyError as exc:
         raise BusinessRuleError(f"Type de document inconnu : {doc_kind!r}.") from exc
     return f"{prefix}-{fiscal_year_start:%Y}-{number:05d}"
+
+
+def display_numbers(
+    session: Session, company_id: uuid.UUID, documents: Iterable[SalesDocument]
+) -> dict[uuid.UUID, str]:
+    """Numéros d'affichage de plusieurs documents **numérotés** en une requête (listes) :
+    même calcul que `document_display_number`, sans N+1. Brouillons absents du résultat."""
+    numerotes = [d for d in documents if d.number is not None]
+    if not numerotes:
+        return {}
+    debuts: dict[uuid.UUID, date] = {
+        fy_id: start
+        for fy_id, start in session.execute(
+            select(FiscalYear.id, FiscalYear.start_date).where(
+                FiscalYear.tenant_id == company_id,
+                FiscalYear.id.in_({d.fiscal_year_id for d in numerotes}),
+            )
+        )
+    }
+    return {
+        d.id: format_document_number(d.doc_kind, debuts[d.fiscal_year_id], d.number or 0)
+        for d in numerotes
+    }
 
 
 def document_display_number(session: Session, document: SalesDocument) -> str:

@@ -549,7 +549,7 @@ def test_email_de_relance_compose_depuis_etat_persiste(
         assert "Kora Finance" in texte
 
 
-@pytest.mark.parametrize(
+_EXERCICES = pytest.mark.parametrize(
     "exercice",
     [
         # Exercice civil commencé le 1er janvier de l'année en cours.
@@ -560,6 +560,9 @@ def test_email_de_relance_compose_depuis_etat_persiste(
     ],
     ids=["exercice-civil", "exercice-decale-juillet-juin"],
 )
+
+
+@_EXERCICES
 def test_relance_et_pdf_portent_le_meme_numero(
     client: TestClient,
     make_company: MakeCompany,
@@ -588,3 +591,42 @@ def test_relance_et_pdf_portent_le_meme_numero(
     assert du_pdf == f"FAC-{annee_du_numero}-00001"
     assert du_pdf in email.subject
     assert du_pdf in email.text
+
+
+@_EXERCICES
+def test_ecrans_portent_le_numero_du_pdf(
+    client: TestClient,
+    make_company: MakeCompany,
+    exercice: tuple[str, str, int],
+) -> None:
+    """Liste des documents, détail et factures échues renvoient le numéro complet, égal
+    à celui du PDF (#630) ; un brouillon n'en a pas."""
+    debut, fin, annee_du_numero = exercice
+    company = make_company(
+        first_fiscal_year={"start_date": debut, "end_date": fin},
+        rccm=f"RCCM-KN-{ANNEE}-B-{uuid.uuid4().hex[:4].upper()}",
+        nif=f"NIF{uuid.uuid4().hex[:10].upper()}",
+        address="Ratoma, Conakry",
+        phone="+224 600 00 00 00",
+    )
+    sales = Sales(client, company)
+    relances = Reminders(client, company)
+    tier = _tier_avec_email(client, company, email="ecrans@client.gn")
+    invoice_id = _facture_echue(sales, client, company, partner_id=tier)
+    attendu = f"FAC-{annee_du_numero}-00001"
+    base = f"/api/v1/companies/{company.id}/sales"
+    with _au_jour(client, company):
+        assert _numero_du_pdf(client, company, invoice_id) == attendu
+        detail = client.get(f"{base}/{invoice_id}", headers=company.headers)
+        liste = client.get(base, headers=company.headers, params={"kind": "invoice"})
+        echues = relances.overdue()
+    assert detail.status_code == 200, detail.text
+    assert detail.json()["display_number"] == attendu
+    [ligne] = [d for d in liste.json()["items"] if d["id"] == invoice_id]
+    assert ligne["display_number"] == attendu
+    [echue] = [i for i in echues.json()["items"] if i["document_id"] == invoice_id]
+    assert echue["display_number"] == attendu
+    brouillon_id = _facture_brouillon(sales, _creer_tva(client, company), partner_id=tier)
+    brouillon = client.get(f"{base}/{brouillon_id}", headers=company.headers).json()
+    assert brouillon["number"] is None
+    assert brouillon["display_number"] is None
