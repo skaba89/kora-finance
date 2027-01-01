@@ -4802,3 +4802,12 @@ comptables de clients envoyées à un service DSIG distinct).
   (pièce + écriture). Tests : 16 sans base, 6 API (CI), 6 vitest.
 - Corpus A11 : 8 cas `kora.doc_answer` (`corpus/pieces_questions.py`, adaptateur sur le
   vrai chemin Kora) ; 135 cas sur neuf schémas, rapport 07 §7 mis à jour.
+
+## 2027-01-01 — A09 : nombres écrits en lettres dans les pièces
+
+- Essai réel sur la démo (qwen3:8b) : « Quel est le préavis pour résilier le bail ? » →
+  réponse refusée `chiffre_non_trouve`, le bail disant « trois mois » et la réponse « 3 ».
+- `doc_answering.check` : les nombres écrits en lettres dans les extraits cités (FR/EN,
+  mots entiers : un…seize, vingt…soixante, cent) comptent comme présents ; un autre
+  chiffre reste refusé ; « dixième », « trentaine » ne comptent pas.
+- 3 tests. Logique Kora seulement : pas de changement de registre Contabo.

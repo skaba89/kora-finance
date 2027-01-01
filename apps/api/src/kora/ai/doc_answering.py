@@ -41,6 +41,51 @@ _ANSWER_CHARS = 600
 
 _WORD = re.compile(r"\w+")
 _NUMBER = re.compile(r"\d[\d\s.,]*\d|\d")
+# Nombres écrits en lettres dans les pièces (« préavis de trois mois ») : la réponse peut
+# les donner en chiffres. Mots entiers seulement ; rien n'est déduit au-delà.
+_SPELLED = {
+    "un": "1",
+    "une": "1",
+    "deux": "2",
+    "trois": "3",
+    "quatre": "4",
+    "cinq": "5",
+    "six": "6",
+    "sept": "7",
+    "huit": "8",
+    "neuf": "9",
+    "dix": "10",
+    "onze": "11",
+    "douze": "12",
+    "treize": "13",
+    "quatorze": "14",
+    "quinze": "15",
+    "seize": "16",
+    "vingt": "20",
+    "trente": "30",
+    "quarante": "40",
+    "cinquante": "50",
+    "soixante": "60",
+    "cent": "100",
+    "one": "1",
+    "two": "2",
+    "three": "3",
+    "four": "4",
+    "five": "5",
+    "seven": "7",
+    "eight": "8",
+    "nine": "9",
+    "ten": "10",
+    "eleven": "11",
+    "twelve": "12",
+    "fifteen": "15",
+    "twenty": "20",
+    "thirty": "30",
+    "sixty": "60",
+    "ninety": "90",
+    "hundred": "100",
+}
+_LETTERS = re.compile(r"[^\W\d_]+")
 
 # Mots vides FR/EN (déjà sans accents) : ils ne servent pas à chercher.
 _STOP_WORDS = """
@@ -200,6 +245,11 @@ def _digits(text: str) -> set[str]:
     return {re.sub(r"\D", "", m) for m in _NUMBER.findall(text)}
 
 
+def _spelled(text: str) -> set[str]:
+    """Nombres écrits en lettres dans les extraits cités, convertis en chiffres."""
+    return {_SPELLED[w] for w in _LETTERS.findall(fold(text)) if w in _SPELLED}
+
+
 def check(value: DocAnswer, found: list[Excerpt]) -> dict[str, Any]:
     """Contrôle déterministe de la réponse de l'IA ; `DraftRejected` jamais levée ici
     sauf réponse vide incohérente (garde-fou)."""
@@ -215,7 +265,7 @@ def check(value: DocAnswer, found: list[Excerpt]) -> dict[str, Any]:
     if not kept:
         return {"answer": None, "citations": [], "checks": [*checks, "reponse_sans_source"]}
     cited = " ".join(e.text for e in kept)
-    if not _digits(answer) <= _digits(cited):
+    if not _digits(answer) <= _digits(cited) | _spelled(cited):
         return {"answer": None, "citations": [], "checks": [*checks, "chiffre_non_trouve"]}
     if len(answer) > _ANSWER_CHARS:  # pragma: no cover - borné par le schéma
         raise DraftRejected("too_long")
