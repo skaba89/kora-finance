@@ -549,7 +549,7 @@ def test_email_de_relance_compose_depuis_etat_persiste(
         assert "Kora Finance" in texte
 
 
-@pytest.mark.parametrize(
+_EXERCICES = pytest.mark.parametrize(
     "exercice",
     [
         # Exercice civil commencé le 1er janvier de l'année en cours.
@@ -560,6 +560,9 @@ def test_email_de_relance_compose_depuis_etat_persiste(
     ],
     ids=["exercice-civil", "exercice-decale-juillet-juin"],
 )
+
+
+@_EXERCICES
 def test_relance_et_pdf_portent_le_meme_numero(
     client: TestClient,
     make_company: MakeCompany,
@@ -590,6 +593,7 @@ def test_relance_et_pdf_portent_le_meme_numero(
     assert du_pdf in email.text
 
 
+@_EXERCICES
 def test_ecrans_portent_le_numero_du_pdf(
     client: TestClient,
     make_company: MakeCompany,
