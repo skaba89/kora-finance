@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompany, openCompanyMenu, registerAndLogin } from "./helpers";
+import { createCompany, jour, openCompanyMenu, registerAndLogin } from "./helpers";
 
 test("saisie guidée : vente encaissée avec TVA, aperçu puis validation", async ({ page }) => {
   await registerAndLogin(page);
@@ -11,7 +11,7 @@ test("saisie guidée : vente encaissée avec TVA, aperçu puis validation", asyn
   await page.getByRole("link", { name: /J'ai vendu et j'ai été payé/ }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("J'ai vendu et j'ai été payé");
 
-  await page.getByLabel("Date").fill("2026-06-10");
+  await page.getByLabel("Date").fill(jour("06-10"));
   await page.getByRole("textbox", { name: "Montant" }).fill("1 180 000");
   await page.getByRole("combobox", { name: "Nature de la recette" }).selectOption({ label: "Vente de marchandises (701)" });
   await page.getByRole("combobox", { name: "Encaissé sur" }).selectOption({ label: "571 — Caisse siège social" });
@@ -38,7 +38,7 @@ test("saisie guidée : facture fournisseur en brouillon et choix incohérent ref
   const companyId = await createCompany(page, "Atelier de Coyah SARL");
 
   await page.goto(`/dossiers/${companyId}/saisie-guidee?operation=FACTURE_FOURNISSEUR`);
-  await page.getByLabel("Date").fill("2026-06-12");
+  await page.getByLabel("Date").fill(jour("06-12"));
   await page.getByRole("textbox", { name: "Montant" }).fill("3000000");
   await page.getByRole("combobox", { name: "Nature de la dépense" }).selectOption({ label: "Loyer et charges locatives (622)" });
   await expect(page.getByRole("combobox", { name: "Compte fournisseur" })).toHaveValue(/[0-9a-f-]{36}/);
@@ -47,7 +47,7 @@ test("saisie guidée : facture fournisseur en brouillon et choix incohérent ref
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Modifier le brouillon");
 
   await page.goto(`/dossiers/${companyId}/saisie-guidee?operation=VIREMENT_INTERNE`);
-  await page.getByLabel("Date").fill("2026-06-12");
+  await page.getByLabel("Date").fill(jour("06-12"));
   await page.getByRole("textbox", { name: "Montant" }).fill("500000");
   await page.getByRole("combobox", { name: "Depuis" }).selectOption({ label: "571 — Caisse siège social" });
   await page.getByRole("combobox", { name: "Vers" }).selectOption({ label: "571 — Caisse siège social" });
@@ -78,7 +78,7 @@ test("saisie guidée : pré-remplissage par l'URL (7G), valeurs contrôlées et 
   const query = new URLSearchParams({
     operation: "VENTE_COMPTANT",
     montant: "1250000",
-    date: "2026-02-30", // date impossible : ignorée
+    date: jour("02-30"), // date impossible : ignorée
     tresorerie: cash ?? "",
     nature: "00000000-0000-4000-8000-000000000000", // hors des choix : ignorée
     libelle: "Vente comptoir",
@@ -89,5 +89,5 @@ test("saisie guidée : pré-remplissage par l'URL (7G), valeurs contrôlées et 
   await expect(page.getByRole("combobox", { name: "Encaissé sur" })).toHaveValue(cash ?? "");
   await expect(page.getByRole("combobox", { name: "Nature de la recette" })).toHaveValue("");
   await expect(page.getByRole("textbox", { name: "Libellé" })).toHaveValue("Vente comptoir");
-  await expect(page.getByLabel("Date")).not.toHaveValue("2026-02-30");
+  await expect(page.getByLabel("Date")).not.toHaveValue(jour("02-30"));
 });

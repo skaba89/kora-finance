@@ -2,14 +2,14 @@ import { readFile } from "node:fs/promises";
 
 import { expect, test } from "@playwright/test";
 
-import { createCompany, postEntry, registerAndLogin } from "./helpers";
+import { ANNEE, createCompany, jour, postEntry, registerAndLogin } from "./helpers";
 
 test("téléchargement de la balance en PDF et des états financiers en Excel", async ({ page }) => {
   await registerAndLogin(page);
   const companyId = await createCompany(page, "Café de Labé SARL");
   await postEntry(page, companyId, {
     journal: "VT — Ventes",
-    date: "2026-02-15",
+    date: jour("02-15"),
     label: "Ventes de café",
     debit: "571",
     credit: "701",
@@ -21,7 +21,7 @@ test("téléchargement de la balance en PDF et des états financiers en Excel", 
   const pdfDownload = page.waitForEvent("download");
   await balanceExport.getByRole("link", { name: "PDF" }).click();
   const pdf = await pdfDownload;
-  expect(pdf.suggestedFilename()).toMatch(/^balance-cafe-de-labe-sarl-20260101-20261231\.pdf$/);
+  expect(pdf.suggestedFilename()).toBe(`balance-cafe-de-labe-sarl-${ANNEE}0101-${ANNEE}1231.pdf`);
   const pdfContent = await readFile((await pdf.path())!);
   expect(pdfContent.subarray(0, 5).toString()).toBe("%PDF-");
 
@@ -40,7 +40,7 @@ test("L16b : balance préparée en arrière-plan par le worker, suivie puis tél
   const companyId = await createCompany(page, "Boulangerie de Kindia SARL");
   await postEntry(page, companyId, {
     journal: "VT — Ventes",
-    date: "2026-03-02",
+    date: jour("03-02"),
     label: "Ventes de pain",
     debit: "571",
     credit: "701",
@@ -63,7 +63,7 @@ test("L16b : balance préparée en arrière-plan par le worker, suivie puis tél
   const download = page.waitForEvent("download");
   await job.getByRole("link", { name: "Télécharger" }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toMatch(/^balance-boulangerie-de-kindia-sarl-20260101-20261231\.xlsx$/);
+  expect(file.suggestedFilename()).toBe(`balance-boulangerie-de-kindia-sarl-${ANNEE}0101-${ANNEE}1231.xlsx`);
   const content = await readFile((await file.path())!);
   expect(content.subarray(0, 2).toString()).toBe("PK");
 

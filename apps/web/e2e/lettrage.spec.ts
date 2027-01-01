@@ -1,13 +1,13 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompany, postEntry, registerAndLogin } from "./helpers";
+import { createCompany, jour, postEntry, registerAndLogin } from "./helpers";
 
 test("lettrage d'une facture client et de son règlement, puis délettrage", async ({ page }, testInfo) => {
   await registerAndLogin(page);
   const companyId = await createCompany(page, "Imprimerie de Kaloum SARL");
   await postEntry(page, companyId, {
     journal: "VT — Ventes",
-    date: "2026-02-10",
+    date: jour("02-10"),
     label: "Facture F-12 Hôtel Riviera",
     debit: "411",
     credit: "701",
@@ -15,7 +15,7 @@ test("lettrage d'une facture client et de son règlement, puis délettrage", asy
   });
   await postEntry(page, companyId, {
     journal: "BQ — Banque",
-    date: "2026-03-02",
+    date: jour("03-02"),
     label: "Règlement F-12",
     debit: "521",
     credit: "411",

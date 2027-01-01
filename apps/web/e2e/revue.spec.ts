@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompany, openCompanyMenu, postEntry, registerAndLogin } from "./helpers";
+import { createCompany, jour, openCompanyMenu, postEntry, registerAndLogin } from "./helpers";
 
 test("revue automatique : doublon probable et caisse créditrice signalés, rien n'est modifié (L5a)", async ({ page }) => {
   test.setTimeout(120_000);
@@ -23,7 +23,7 @@ test("revue automatique : doublon probable et caisse créditrice signalés, rien
   await expect(runs.getByRole("listitem")).toContainText("Réussi");
 
   // Même achat saisi deux fois, payé en espèces sans entrée de caisse préalable.
-  const achat = { journal: "AC — Achats", date: "2026-03-05", label: "Achat de ciment", debit: "601", credit: "571", amount: "250 000" };
+  const achat = { journal: "AC — Achats", date: jour("03-05"), label: "Achat de ciment", debit: "601", credit: "571", amount: "250 000" };
   await postEntry(page, companyId, achat);
   await postEntry(page, companyId, achat);
 

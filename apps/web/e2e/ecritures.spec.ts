@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompany, fillLine, openCompanyMenu, registerAndLogin } from "./helpers";
+import { createCompany, fillLine, jour, openCompanyMenu, registerAndLogin } from "./helpers";
 
 test("saisie d'une écriture équilibrée, validation numérotée puis contre-passation", async ({ page }, testInfo) => {
   test.setTimeout(90_000);
@@ -16,7 +16,7 @@ test("saisie d'une écriture équilibrée, validation numérotée puis contre-pa
   await expect(page).toHaveURL(/\/ecritures\/nouvelle$/);
 
   await page.getByRole("combobox", { name: "Journal" }).selectOption({ label: "VT — Ventes" });
-  await page.getByLabel("Date").fill("2026-03-15");
+  await page.getByLabel("Date").fill(jour("03-15"));
   await page.getByLabel("Libellé", { exact: true }).fill("Ventes comptant du jour");
   await page.getByRole("textbox", { name: "Pièce", exact: true }).fill("Z-0315");
   await fillLine(page, 1, "571", "Débit", "1 500 000");
@@ -31,7 +31,7 @@ test("saisie d'une écriture équilibrée, validation numérotée puis contre-pa
   await expect(page.getByRole("row").filter({ hasText: "Totaux" })).toContainText("1 500 000 GNF");
 
   page.once("dialog", (dialog) => void dialog.accept());
-  await page.getByLabel("Date de la contre-passation").fill("2026-03-16");
+  await page.getByLabel("Date de la contre-passation").fill(jour("03-16"));
   await page.getByRole("button", { name: "Contre-passer" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/^VT n° 2 — Contre-passation VT n° 1/);
   await expect(page.getByRole("link", { name: "Contre-passation de l'écriture VT n° 1" })).toBeVisible();
@@ -82,7 +82,7 @@ test("un brouillon déséquilibré s'enregistre mais ne se valide pas", async ({
   const companyId = await createCompany(page, "Quincaillerie de Kindia SARL");
   await page.goto(`/dossiers/${companyId}/ecritures/nouvelle`);
   await page.getByLabel("Libellé", { exact: true }).fill("Achat de ciment");
-  await page.getByLabel("Date").fill("2026-04-02");
+  await page.getByLabel("Date").fill(jour("04-02"));
   await fillLine(page, 1, "601", "Débit", "800000");
   await fillLine(page, 2, "401", "Crédit", "750000");
 

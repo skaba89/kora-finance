@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompany, openCompanyMenu, postEntry, registerAndLogin } from "./helpers";
+import { createCompany, jour, openCompanyMenu, postEntry, registerAndLogin } from "./helpers";
 
 test("balance générale et grand livre après deux écritures", async ({ page, isMobile }, testInfo) => {
   // Tableau sur grand écran, une fiche par compte ou mouvement sur téléphone.
@@ -9,7 +9,7 @@ test("balance générale et grand livre après deux écritures", async ({ page, 
   const companyId = await createCompany(page, "Boutique de Dixinn SARL");
   await postEntry(page, companyId, {
     journal: "AN — À-nouveaux",
-    date: "2026-01-01",
+    date: jour("01-01"),
     label: "Apport en capital",
     debit: "521",
     credit: "101",
@@ -17,7 +17,7 @@ test("balance générale et grand livre après deux écritures", async ({ page, 
   });
   await postEntry(page, companyId, {
     journal: "AC — Achats",
-    date: "2026-02-10",
+    date: jour("02-10"),
     label: "Achat de marchandises",
     debit: "601",
     credit: "521",

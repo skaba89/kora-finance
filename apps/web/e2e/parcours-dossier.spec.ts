@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompany, openCompanyMenu, registerAndLogin } from "./helpers";
+import { ANNEE, createCompany, openCompanyMenu, registerAndLogin } from "./helpers";
 
 test("inscription, création d'un dossier et paramétrage comptable", async ({ page }, testInfo) => {
   await registerAndLogin(page);
@@ -46,12 +46,12 @@ test("inscription, création d'un dossier et paramétrage comptable", async ({ p
   // Exercice suivant, puis refus d'un chevauchement.
   await openCompanyMenu(page);
   await page.getByRole("link", { name: "Exercices" }).click();
-  await page.getByLabel("Début").fill("2027-01-01");
-  await page.getByLabel("Fin").fill("2027-12-31");
+  await page.getByLabel("Début").fill(`${ANNEE + 1}-01-01`);
+  await page.getByLabel("Fin").fill(`${ANNEE + 1}-12-31`);
   await page.getByRole("button", { name: "Ajouter" }).click();
-  await expect(page.getByRole("region", { name: /^01\/01\/2027/ })).toBeVisible();
-  await page.getByLabel("Début").fill("2027-06-01");
-  await page.getByLabel("Fin").fill("2028-05-31");
+  await expect(page.getByRole("region", { name: new RegExp(`^01/01/${ANNEE + 1}`) })).toBeVisible();
+  await page.getByLabel("Début").fill(`${ANNEE + 1}-06-01`);
+  await page.getByLabel("Fin").fill(`${ANNEE + 2}-05-31`);
   await page.getByRole("button", { name: "Ajouter" }).click();
   await expect(page.getByRole("alert").filter({ hasText: "chevauche" })).toBeVisible();
 

@@ -22,6 +22,7 @@ from httpx2 import Response
 
 from kora.models.common import utcnow
 from tests.conftest import CompanyFixture
+from tests.exercice_glissant import AVANT_EXERCICE, jour_passe
 from tests.test_sales import (
     Sales,
     _creer_tier,
@@ -88,7 +89,7 @@ def _reglement(
     invoice_id: str,
     montant: int,
     *,
-    paid_on: str = "2026-06-15",
+    paid_on: str = jour_passe("06-15"),
     method: str = "MOBILE_MONEY",
 ) -> Response:
     return payments_api.create(
@@ -127,7 +128,7 @@ def test_reglement_partiel_et_multi_factures(client: TestClient, make_company: M
     assert sales.issue(b).status_code == 200
     response = reglements.create(
         {
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "CASH",
             "allocations": [
                 {"document_id": a, "amount": 1_000_000},
@@ -145,7 +146,7 @@ def test_reglement_partiel_et_multi_factures(client: TestClient, make_company: M
     # Un règlement ne s'affecte qu'une fois à une même facture.
     doublon = reglements.create(
         {
-            "paid_on": "2026-06-16",
+            "paid_on": jour_passe("06-16"),
             "method": "CASH",
             "allocations": [
                 {"document_id": a, "amount": 100},
@@ -218,7 +219,7 @@ def test_tier_mixte_et_methode_inconnue_refuses(
     b = _facture_emise(sales, client, company)  # tier B (helpers créent à chaque fois)
     reponse = reglements.create(
         {
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "CASH",
             "allocations": [
                 {"document_id": a, "amount": 100},
@@ -235,7 +236,7 @@ def test_date_hors_exercice_refusee(client: TestClient, make_company: MakeCompan
     sales = Sales(client, company)
     reglements = Payments(client, company)
     invoice_id = _facture_emise(sales, client, company)
-    reponse = _reglement(reglements, invoice_id, 100, paid_on="2025-12-31")
+    reponse = _reglement(reglements, invoice_id, 100, paid_on=AVANT_EXERCICE)
     assert reponse.status_code == 422
 
 
@@ -327,7 +328,7 @@ def test_lecteur_lit_mais_ne_reglemente_pas(
         f"/api/v1/companies/{company.id}/payments",
         headers=headers,
         json={
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "CASH",
             "allocations": [{"document_id": invoice_id, "amount": 100}],
         },
@@ -406,12 +407,12 @@ def test_liste_reglements_filtree(client: TestClient, make_company: MakeCompany)
     reglements = Payments(client, company)
     a = _facture_emise(sales, client, company)
     b = _facture_emise(sales, client, company)
-    _reglement(reglements, a, 100, paid_on="2026-06-15")
-    _reglement(reglements, b, 200, paid_on="2026-07-15")
+    _reglement(reglements, a, 100, paid_on=jour_passe("06-15"))
+    _reglement(reglements, b, 200, paid_on=jour_passe("07-15"))
     assert reglements.list().json()["total"] == 2
     assert reglements.list(document_id=a).json()["total"] == 1
-    assert reglements.list(date_from="2026-07-01").json()["total"] == 1
-    assert reglements.list(date_to="2026-06-30").json()["total"] == 1
+    assert reglements.list(date_from=jour_passe("07-01")).json()["total"] == 1
+    assert reglements.list(date_to=jour_passe("06-30")).json()["total"] == 1
     assert reglements.list(partner_id=uuid.uuid4()).json()["total"] == 0
 
 
@@ -447,7 +448,9 @@ def test_reglements_concurrents_sans_excedent(
 
     def regler() -> None:
         try:
-            reponse = _reglement(reglements, invoice_id, 1_000, paid_on="2026-06-15", method="CASH")
+            reponse = _reglement(
+                reglements, invoice_id, 1_000, paid_on=jour_passe("06-15"), method="CASH"
+            )
             with verrou:
                 resultats.append(str(reponse.status_code))
         except BaseException as exc:  # pragma: no cover - diagnostic de course
