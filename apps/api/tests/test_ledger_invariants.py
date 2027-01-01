@@ -381,6 +381,40 @@ def test_changement_de_parent_interdit(
         assert line.entry_id == source
 
 
+_BASE_ROLES = ["PME_DIRIGEANT", "PME_COMPTABLE", "PME_LECTEUR"]
+# Requêtes écrites en entier pour chaque table (aucun nom de table interpolé).
+_SELECT_PARKED = {
+    "company_memberships": text(
+        "SELECT id::text, role FROM company_memberships WHERE NOT (role = ANY(:base))"
+    ),
+    "invitations": text("SELECT id::text, role FROM invitations WHERE NOT (role = ANY(:base))"),
+}
+_SET_ROLE = {
+    "company_memberships": text(
+        "UPDATE company_memberships SET role = :role WHERE id = CAST(:id AS uuid)"
+    ),
+    "invitations": text("UPDATE invitations SET role = :role WHERE id = CAST(:id AS uuid)"),
+}
+
+
+def _park_business_roles() -> list[tuple[str, str, str]]:
+    """Passe en lecture seule les lignes portant un rôle métier ; renvoie de quoi les
+    restaurer (table, id, rôle). Base dédiée aux tests uniquement."""
+    parked: list[tuple[str, str, str]] = []
+    with get_engine().begin() as connection:
+        for table, select_rows in _SELECT_PARKED.items():
+            for row_id, role in connection.execute(select_rows, {"base": _BASE_ROLES}).all():
+                connection.execute(_SET_ROLE[table], {"role": "PME_LECTEUR", "id": row_id})
+                parked.append((table, row_id, role))
+    return parked
+
+
+def _restore_business_roles(parked: list[tuple[str, str, str]]) -> None:
+    with get_engine().begin() as connection:
+        for table, row_id, role in parked:
+            connection.execute(_SET_ROLE[table], {"role": role, "id": row_id})
+
+
 def test_migration_ferme_un_contournement_reproduit_sur_0008(book: Book) -> None:
     """La transaction d'attaque est annulée ; seule la base dédiée aux tests est utilisée."""
     source, target = _draft(book), _draft(book)
@@ -388,8 +422,11 @@ def test_migration_ferme_un_contournement_reproduit_sur_0008(book: Book) -> None
     with book.session() as session:
         entries.post_entry(session, book.actor(), target)
     cfg = alembic_config()
-    command.downgrade(cfg, "0008")
+    # Les rôles métier (0080) laissés par d'autres tests bloquent le retour sous 0080 :
+    # mis de côté le temps du test, puis restaurés à l'identique.
+    parked = _park_business_roles()
     try:
+        command.downgrade(cfg, "0008")
         with get_engine().connect() as connection:
             connection.execute(
                 text("SELECT set_config('app.tenant_id', :t, true)"),
@@ -407,7 +444,10 @@ def test_migration_ferme_un_contournement_reproduit_sur_0008(book: Book) -> None
             assert debit != credit
             connection.rollback()
     finally:
+        # Toujours remonter, même si le retour a échoué en route : sinon toute la suite
+        # tourne sur un schéma partiel (cascade d'erreurs « column does not exist »).
         command.upgrade(cfg, "head")
+        _restore_business_roles(parked)
     with book.session() as session, pytest.raises(DBAPIError, match="rattachement"):
         session.execute(
             text("UPDATE journal_lines SET entry_id=:target, line_no=3 WHERE id=:line"),
