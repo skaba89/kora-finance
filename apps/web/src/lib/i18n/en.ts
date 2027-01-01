@@ -235,6 +235,14 @@ export const en: typeof fr = {
     reassurance: "Your data stays available: contact DSIG Consulting to continue.",
     dismiss: "Hide for today",
   },
+  fiscalYearBanner: {
+    ending: "The current financial year ends on {date} ({days} day(s) left) and the next one has not been created yet.",
+    uncovered: "No financial year covers today: you can no longer record any document dated today.",
+    createYear: "Create the {year} financial year",
+    createRange: "Create the financial year {start} – {end}",
+    keepOpen: "Creating the next year does not close the current one.",
+    askManager: "Ask the managing director or the accountant to create the next financial year.",
+  },
   archive: {
     badge: "Archived",
     banner: "Archived company: read-only. Data can still be viewed and exported.",

@@ -35,6 +35,8 @@ class FiscalYear(Base):
     # Période verrouillée : aucune écriture datée de ce jour ou avant ne peut être créée,
     # modifiée ou validée (déclaration de TVA faite, mois arrêté…).
     locked_until: Mapped[date | None] = mapped_column(Date)
+    # Rappel de fin d'exercice envoyé (une fois par exercice, migration 0083).
+    renewal_reminded_on: Mapped[date | None] = mapped_column(Date)
     created_at: Mapped[datetime] = created_at_column()
 
     __table_args__ = (

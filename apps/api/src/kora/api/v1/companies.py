@@ -16,7 +16,7 @@ from kora.models.audit import AuditEvent
 from kora.models.common import utcnow
 from kora.models.identity import Company, Invitation, LegalForm
 from kora.models.organization import FiscalYear
-from kora.organization import invitations, service
+from kora.organization import fiscal_coverage, fiscal_reminders, invitations, service
 from kora.organization.service import CompanyData, TenantLike
 from kora.tenancy.access import accessible_companies
 from kora.tenancy.deps import (
@@ -190,6 +190,23 @@ class FiscalYearOut(BaseModel):
         return cls.model_validate(fiscal_year, from_attributes=True)
 
 
+class FiscalYearCoverageOut(BaseModel):
+    """Couverture de la date du jour par les exercices (alerte de fin d'exercice)."""
+
+    today: date
+    level: Literal["ok", "ending", "uncovered"] = Field(
+        description="ok ; ending = fin dans le seuil sans exercice suivant ; "
+        "uncovered = aucun exercice ne couvre la date du jour"
+    )
+    current_start: date | None
+    current_end: date | None
+    days_left: int | None = Field(description="Jours restants jusqu'à la fin incluse")
+    next_exists: bool
+    proposed_start: date = Field(description="Exercice suivant proposé : début")
+    proposed_end: date = Field(description="Exercice suivant proposé : fin (12 mois)")
+    ending_soon_days: int = Field(description="Seuil d'alerte en jours")
+
+
 class AuditEventOut(BaseModel):
     seq: int
     occurred_at: datetime
@@ -342,6 +359,25 @@ def revoke_invitation(
 @router.get("/{company_id}/fiscal-years", responses=TENANT_ERRORS)
 def list_fiscal_years(tenant: FiscalYearsRead, db: DbSession) -> list[FiscalYearOut]:
     return [FiscalYearOut.of(fy) for fy in service.list_fiscal_years(db, tenant.company_id)]
+
+
+@router.get("/{company_id}/fiscal-years/coverage", responses=TENANT_ERRORS)
+def fiscal_year_coverage(tenant: CompanyRead, db: DbSession) -> FiscalYearCoverageOut:
+    """Sans exercice couvrant la date du jour, aucune pièce datée d'aujourd'hui ne peut être
+    enregistrée : visible par tout membre du dossier, création réservée à
+    `fiscal_years:manage` (route de création existante)."""
+    cov = fiscal_reminders.company_coverage(db, tenant.company_id, utcnow().date())
+    return FiscalYearCoverageOut(
+        today=cov.today,
+        level=cov.level,
+        current_start=cov.current.start if cov.current else None,
+        current_end=cov.current.end if cov.current else None,
+        days_left=cov.days_left,
+        next_exists=cov.next_exists,
+        proposed_start=cov.proposed.start,
+        proposed_end=cov.proposed.end,
+        ending_soon_days=fiscal_coverage.ENDING_SOON_DAYS,
+    )
 
 
 @router.post(

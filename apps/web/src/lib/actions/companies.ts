@@ -80,6 +80,24 @@ export async function createFiscalYearAction(
   return response.ok ? ok() : failure(error);
 }
 
+/** Alerte de fin d'exercice : crée l'exercice proposé par le serveur (dates liées côté
+ * serveur), par la route de création existante (permission, chevauchement, audit). */
+export async function createProposedFiscalYearAction(
+  companyId: string,
+  startDate: string,
+  endDate: string,
+  _: ActionState,
+): Promise<ActionState> {
+  const { error, response } = await (await api()).POST(
+    "/api/v1/companies/{company_id}/fiscal-years",
+    {
+      params: { path: { company_id: companyId } },
+      body: { start_date: startDate, end_date: endDate },
+    },
+  );
+  return response.ok ? ok() : failure(error);
+}
+
 export async function createAccountAction(
   companyId: string,
   _: ActionState,

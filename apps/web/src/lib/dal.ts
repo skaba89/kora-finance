@@ -61,6 +61,14 @@ export const getLicenseStanding = cache(async (companyId: string) =>
   ),
 );
 
+export const getFiscalYearCoverage = cache(async (companyId: string) =>
+  read(
+    (await api()).GET("/api/v1/companies/{company_id}/fiscal-years/coverage", {
+      params: { path: { company_id: companyId } },
+    }),
+  ),
+);
+
 export const getCompany = cache(async (companyId: string) =>
   read(
     (await api()).GET("/api/v1/companies/{company_id}", {

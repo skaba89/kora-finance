@@ -3,6 +3,36 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2027-01-01 — Alerte de fin d'exercice
+
+Cas réel du jour : le dossier de production n'avait que l'exercice 2026, plus aucune
+facture ni écriture datée du 1er janvier ne pouvait être enregistrée.
+
+- API : `GET /companies/{id}/fiscal-years/coverage` (`company:read`, tout membre) —
+  niveau `ok` / `ending` / `uncovered`, exercice couvrant aujourd'hui, jours restants,
+  existence d'un exercice suivant, exercice proposé (lendemain de la fin du dernier
+  exercice, 12 mois, fin de mois bornée). Logique pure `organization/fiscal_coverage.py`
+  (seuils documentés : bandeau à 45 jours, rappel à 30 jours).
+- Création en un clic : la route existante `POST /fiscal-years` (`fiscal_years:manage`,
+  chevauchement, durée maximale, audit `fiscal_year.created`) avec les dates proposées ;
+  aucune règle nouvelle, aucune clôture automatique.
+- Web : bandeau sur toutes les pages du dossier (layout, sous Suspense) : orange quand
+  l'exercice finit dans ≤ 45 jours sans suivant, rouge quand aucun exercice ne couvre
+  aujourd'hui ; bouton « Créer l'exercice 2027 » (ou les dates si l'exercice n'est pas
+  civil) pour `fiscal_years:manage`, sinon « Demandez au dirigeant ou au comptable… » ;
+  masqué sur un dossier archivé. FR/EN.
+- Rappel e-mail : balayage quotidien du planificateur (06 h UTC, à côté de D2-a),
+  `check_fiscal_year_renewal` par dossier actif (tenant lié, outbox), une seule fois par
+  exercice 30 jours avant la fin si aucun exercice suivant, aux membres actifs dont le rôle
+  a `fiscal_years:manage` (dirigeant, comptable) ; unicité par mise à jour conditionnelle
+  de `fiscal_years.renewal_reminded_on` (**migration 0083**), audit
+  `fiscal_year.renewal_reminded`. Les collaborateurs de cabinet (accès par affectation)
+  ne reçoivent pas ce rappel : le bandeau les prévient.
+- Tests : pytest pur (niveaux, seuils, proposition, exercice décalé, bissextile, trou de
+  plusieurs années) et parcours base/worker (création, permissions, 404 inter-dossiers,
+  rappel unique, audit) en CI ; vitest du bandeau et de l'action. Dates relatives à la
+  date réelle : aucun test ne dépend de l'année.
+
 ## 2027-01-01 — CI : suite de tests indépendante du changement d'année
 
 Au 1er janvier 2027, la CI de main (1ed3755, verte la veille) a cassé : 183 tests API en

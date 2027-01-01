@@ -43,6 +43,26 @@ _TEMPLATES: dict[str, dict[Locale, _Template]] = {
             ),
         ),
     },
+    "fiscal_year_renewal": {
+        "fr": _Template(
+            subject="Kora Finance — exercice à créer pour {company}",
+            intro="Bonjour,\n\n{situation}\n\nDossier : {company}",
+            action="Créer l'exercice suivant",
+            outro=(
+                "Créer l'exercice suivant ne clôture pas l'exercice en cours : vous pourrez "
+                "encore y enregistrer les opérations de fin d'année avant la clôture."
+            ),
+        ),
+        "en": _Template(
+            subject="Kora Finance — financial year to create for {company}",
+            intro="Hello,\n\n{situation}\n\nCompany: {company}",
+            action="Create the next financial year",
+            outro=(
+                "Creating the next year does not close the current one: you can still record "
+                "year-end operations in it before closing."
+            ),
+        ),
+    },
     "license_expiry_internal": {
         "fr": _Template(
             subject="Échéance de licence — {company}",

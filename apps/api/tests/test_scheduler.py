@@ -19,6 +19,7 @@ def test_tick_planificateur(monkeypatch: pytest.MonkeyPatch, failure: bool) -> N
     monkeypatch.setattr("kora.worker.scheduler.sweep_email_outbox.send", outbox)
     licenses = Mock()
     monkeypatch.setattr("kora.worker.scheduler.scan_license_expiry.send", licenses)
+    monkeypatch.setattr("kora.worker.scheduler.scan_fiscal_year_renewal.send", Mock())
     monkeypatch.setattr("kora.worker.scheduler.time.sleep", sleep)
 
     with pytest.raises(RuntimeError, match="fin du test"):
@@ -55,6 +56,8 @@ def test_echeances_de_licence_une_fois_par_jour_apres_6h(
         monkeypatch.setattr(f"kora.worker.scheduler.{name}.send", Mock())
     licenses = Mock()
     monkeypatch.setattr("kora.worker.scheduler.scan_license_expiry.send", licenses)
+    fiscal = Mock()
+    monkeypatch.setattr("kora.worker.scheduler.scan_fiscal_year_renewal.send", fiscal)
     monkeypatch.setattr("kora.worker.scheduler.datetime", _Horloge)
     ticks = Mock(side_effect=[None, None, RuntimeError("fin du test")])
     monkeypatch.setattr("kora.worker.scheduler.time.sleep", ticks)
@@ -63,3 +66,5 @@ def test_echeances_de_licence_une_fois_par_jour_apres_6h(
         scheduler.main()
 
     assert licenses.call_count == expected
+    # Rappel de fin d'exercice : même créneau quotidien, une fois par jour.
+    assert fiscal.call_count == expected
