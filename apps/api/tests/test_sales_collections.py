@@ -5,8 +5,8 @@ que la balance âgée 4C — encours, part échue, retard moyen pondéré, DSO e
 jours de ventes (borné à la fenêtre), taux de recouvrement (encaissements nets
 des remboursements ÷ factures émises de la fenêtre, en points de base) et top
 débiteurs. Les dates du jeu de données sont toutes **relatives au jour
-présent** (aucun jour calendaire en dur) ; l'exercice de test couvre 2026 et
-les règlements y sont datés en dur comme dans les tests 4C/B-3.
+présent** (aucun jour calendaire en dur) ; l'exercice glissant du dossier de test
+(`tests.exercice_glissant`) couvre l'année précédente et l'année en cours.
 
 L'export PDF/Excel de la balance âgée reproduit exactement la répartition de
 la route JSON (mêmes buckets, mêmes soldes), sous quota d'exports (KF-13) et

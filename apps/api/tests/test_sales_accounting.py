@@ -22,6 +22,7 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 
 from tests.conftest import CompanyFixture, UserFixture
+from tests.exercice_glissant import ANNEE_PASSEE, DEBUT, FIN, jour_passe
 from tests.test_sales import (
     Sales,
     _creer_tier,
@@ -71,7 +72,7 @@ class Entries:
         return self.client.post(
             f"{self.base}/entries/{entry_id}/reversal",
             headers=self.company.headers,
-            json={"entry_date": "2026-12-31"},
+            json={"entry_date": FIN},
         )
 
 
@@ -86,7 +87,7 @@ def _tva_avec_compte(client: TestClient, company: CompanyFixture) -> str:
             "label": "TVA 18 %",
             "kind": "TVA",
             "rate_basis_points": 1800,
-            "valid_from": "2026-01-01",
+            "valid_from": DEBUT,
             "collected_account_number": "4431",
         },
     )
@@ -140,7 +141,7 @@ def test_comptabilisation_facture_ecriture_ventes(
     assert ecriture["journal_code"] == "VT"
     assert int(ecriture["total_debit"]) == TTC
     assert int(ecriture["total_credit"]) == TTC
-    assert ecriture["reference"].startswith("FAC-2026-"), ecriture["reference"]
+    assert ecriture["reference"].startswith(f"FAC-{ANNEE_PASSEE}-"), ecriture["reference"]
     lignes = _lignes_avec_comptes(ecriture)
     assert lignes["411"] == (TTC, 0), lignes
     assert lignes["701"] == (0, HT), lignes
@@ -306,7 +307,7 @@ def test_comptabilisation_reglement_caisse_et_mobile_money(
         f"/api/v1/companies/{company.id}/payments",
         headers=company.headers,
         json={
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "CASH",
             "allocations": [{"document_id": invoice_id, "amount": TTC}],
         },
@@ -327,7 +328,7 @@ def test_comptabilisation_reglement_caisse_et_mobile_money(
         f"/api/v1/companies/{company.id}/payments",
         headers=company.headers,
         json={
-            "paid_on": "2026-06-16",
+            "paid_on": jour_passe("06-16"),
             "method": "MOBILE_MONEY",
             "allocations": [{"document_id": invoice_2, "amount": TTC}],
         },
@@ -348,7 +349,7 @@ def test_double_comptabilisation_reglement_409(
         f"/api/v1/companies/{company.id}/payments",
         headers=company.headers,
         json={
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "BANK_TRANSFER",
             "allocations": [{"document_id": invoice_id, "amount": TTC}],
         },
@@ -368,7 +369,7 @@ def test_suppression_reglement_comptabilise_refusee_puis_liberee_apres_contrepas
         f"/api/v1/companies/{company.id}/payments",
         headers=company.headers,
         json={
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "CASH",
             "allocations": [{"document_id": invoice_id, "amount": TTC}],
         },
@@ -421,7 +422,7 @@ def test_exercice_verrouille_refuse_la_comptabilisation(
     locked = client.post(
         f"/api/v1/companies/{company.id}/fiscal-years/{fiscal_year_id}/lock",
         headers=company.headers,
-        json={"locked_until": "2026-12-31"},
+        json={"locked_until": FIN},
     )
     assert locked.status_code == 200, locked.text
     response = api.post_document(invoice_id)
@@ -486,7 +487,7 @@ def test_garde_fou_sans_action_aucune_ecriture(
         f"/api/v1/companies/{company.id}/payments",
         headers=company.headers,
         json={
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "CASH",
             "allocations": [{"document_id": invoice_id, "amount": TTC}],
         },

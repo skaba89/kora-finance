@@ -1,7 +1,7 @@
 import axe, { type AxeResults } from "axe-core";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
-import { createCompany, postEntry, registerAndLogin } from "./helpers";
+import { createCompany, jour, postEntry, registerAndLogin } from "./helpers";
 
 /**
  * V10b : qualification responsive et accessibilité des écrans livrés en décembre
@@ -44,7 +44,7 @@ test("budgets et panneau Pilotage : reflow de 360 à 1440 px et accessibilité",
   test.slow();
   await registerAndLogin(page);
   const companyId = await createCompany(page, "Responsive Pilotage SARL");
-  await postEntry(page, companyId, { journal: "AC — Achats", date: "2026-02-10", label: "Achat de fournitures", debit: "601", credit: "521", amount: "250000" });
+  await postEntry(page, companyId, { journal: "AC — Achats", date: jour("02-10"), label: "Achat de fournitures", debit: "601", credit: "521", amount: "250000" });
 
   await page.goto(`/dossiers/${companyId}/budgets`);
   const accounts = page.getByRole("combobox", { name: "Compte de charges" });

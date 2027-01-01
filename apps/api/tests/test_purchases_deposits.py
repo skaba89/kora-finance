@@ -21,6 +21,7 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 
 from tests.conftest import CompanyFixture
+from tests.exercice_glissant import jour_passe
 from tests.test_purchases import Purchases, _creer_fournisseur, _facture_achat_brouillon
 from tests.test_sales import _creer_tva, _dossier
 
@@ -106,7 +107,7 @@ class Advances:
 def _avance(advances: Advances, partner_id: str, montant: int) -> Response:
     return advances.create(
         {
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "BANK_TRANSFER",
             "amount": montant,
             "partner_id": partner_id,
@@ -167,7 +168,7 @@ def test_trop_vers_et_affectation_ulterieure(client: TestClient, make_company: M
     facture = _facture_achat_emise(purchases, client, company, partner_id=fournisseur)
     payment = advances.create(
         {
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "BANK_TRANSFER",
             "amount": 3_640_000,
             "allocations": [{"document_id": facture, "amount": 3_540_000}],
@@ -200,12 +201,13 @@ def test_remboursement_avance(client: TestClient, make_company: MakeCompany) -> 
     fournisseur = _creer_fournisseur(client, company)
     avance = _avance(advances, fournisseur, 900_000).json()
     refund = advances.refund(
-        avance["id"], {"refunded_on": "2026-06-20", "method": "BANK_TRANSFER", "amount": 350_000}
+        avance["id"],
+        {"refunded_on": jour_passe("06-20"), "method": "BANK_TRANSFER", "amount": 350_000},
     )
     assert refund.status_code == 201, refund.text
     assert advances.get(avance["id"]).json()["unallocated"] == 550_000
     trop = advances.refund(
-        avance["id"], {"refunded_on": "2026-06-21", "method": "CASH", "amount": 600_000}
+        avance["id"], {"refunded_on": jour_passe("06-21"), "method": "CASH", "amount": 600_000}
     )
     assert trop.status_code == 422
     body = refund.json()
@@ -273,7 +275,8 @@ def test_ecriture_remboursement_achat(client: TestClient, make_company: MakeComp
     fournisseur = _creer_fournisseur(client, company)
     avance = _avance(advances, fournisseur, 500_000).json()
     refund = advances.refund(
-        avance["id"], {"refunded_on": "2026-06-20", "method": "BANK_TRANSFER", "amount": 200_000}
+        avance["id"],
+        {"refunded_on": jour_passe("06-20"), "method": "BANK_TRANSFER", "amount": 200_000},
     ).json()
     assert advances.post_refund_entry(refund["id"]).status_code == 409
     assert advances.post_payment(avance["id"]).status_code == 200
@@ -303,7 +306,7 @@ def test_isolation_rls_avances(client: TestClient, make_company: MakeCompany) ->
     )
     assert (
         theirs.refund(
-            avance["id"], {"refunded_on": "2026-06-20", "method": "CASH", "amount": 1}
+            avance["id"], {"refunded_on": jour_passe("06-20"), "method": "CASH", "amount": 1}
         ).status_code
         == 404
     )

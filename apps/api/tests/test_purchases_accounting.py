@@ -23,6 +23,7 @@ from fastapi.testclient import TestClient
 from httpx2 import Response
 
 from tests.conftest import CompanyFixture, UserFixture
+from tests.exercice_glissant import ANNEE_PASSEE, DEBUT, FIN, jour_passe
 from tests.test_purchases import Purchases, _facture_achat_brouillon
 from tests.test_sales import _creer_tva, _dossier
 
@@ -69,7 +70,7 @@ class PEntries:
         return self.client.post(
             f"{self.base}/entries/{entry_id}/reversal",
             headers=self.company.headers,
-            json={"entry_date": "2026-12-31"},
+            json={"entry_date": FIN},
         )
 
 
@@ -85,7 +86,7 @@ def _tva_avec_comptes(client: TestClient, company: CompanyFixture) -> str:
             "label": "TVA 18 %",
             "kind": "TVA",
             "rate_basis_points": 1800,
-            "valid_from": "2026-01-01",
+            "valid_from": DEBUT,
             "collected_account_number": "4431",
             "deductible_account_number": "4452",
         },
@@ -136,7 +137,7 @@ def test_comptabilisation_facture_ecriture_achats(
     assert ecriture["journal_code"] == "AC"
     assert int(ecriture["total_debit"]) == TTC
     assert int(ecriture["total_credit"]) == TTC
-    assert ecriture["reference"].startswith("FACH-2026-"), ecriture["reference"]
+    assert ecriture["reference"].startswith(f"FACH-{ANNEE_PASSEE}-"), ecriture["reference"]
     lignes = _lignes_avec_comptes(ecriture)
     assert lignes["601"] == (HT, 0), lignes
     assert lignes["4452"] == (TVA, 0), lignes
@@ -193,7 +194,7 @@ def test_comptabilisation_avoir_ecriture_inverse(
     assert entry_id is not None
     ecriture = api.entry(entry_id).json()
     assert ecriture["journal_code"] == "AC"
-    assert ecriture["reference"].startswith("AVF-2026-"), ecriture["reference"]
+    assert ecriture["reference"].startswith(f"AVF-{ANNEE_PASSEE}-"), ecriture["reference"]
     lignes = _lignes_avec_comptes(ecriture)
     assert lignes["401"] == (590_000, 0), lignes
     assert lignes["601"] == (0, 500_000), lignes
@@ -249,7 +250,7 @@ def test_garde_fou_aucune_ecriture_sans_action(
         f"/api/v1/companies/{company.id}/purchase-payments",
         headers=company.headers,
         json={
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "CASH",
             "allocations": [{"document_id": invoice_id, "amount": 100_000}],
         },
@@ -326,7 +327,7 @@ def test_comptabilisation_reglement_caisse_banque_et_mobile_money(
             f"/api/v1/companies/{company.id}/purchase-payments",
             headers=company.headers,
             json={
-                "paid_on": "2026-06-15",
+                "paid_on": jour_passe("06-15"),
                 "method": method,
                 "allocations": [{"document_id": invoice_id, "amount": 10_000}],
             },
@@ -357,7 +358,7 @@ def test_suppression_reglement_comptabilise_refusee_puis_liberee_apres_contrepas
         f"/api/v1/companies/{company.id}/purchase-payments",
         headers=company.headers,
         json={
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "CASH",
             "allocations": [{"document_id": invoice_id, "amount": 1_000}],
         },
@@ -417,7 +418,7 @@ def test_exercice_verrouille_refuse_la_comptabilisation(
     locked = client.post(
         f"/api/v1/companies/{company.id}/fiscal-years/{fiscal_year_id}/lock",
         headers=company.headers,
-        json={"locked_until": "2026-12-31"},
+        json={"locked_until": FIN},
     )
     assert locked.status_code == 200, locked.text
     response = api.post_document(invoice_id)

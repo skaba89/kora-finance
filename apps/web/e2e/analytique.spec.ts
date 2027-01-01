@@ -1,6 +1,6 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
 
-import { createCompany, openCompanyMenu, postEntry, registerAndLogin, uniqueEmail } from "./helpers";
+import { createCompany, jour, openCompanyMenu, postEntry, registerAndLogin, uniqueEmail } from "./helpers";
 
 const ADMIN_EMAIL = "admin@recette.kora.gn";
 const ADMIN_PASSWORD = "Recette-Plateforme-2026!";
@@ -36,7 +36,7 @@ test("analytique : invisible par défaut, activée par la plateforme, ventilatio
   const companyId = await createCompany(page, name);
   await postEntry(page, companyId, {
     journal: "AC — Achats",
-    date: "2026-02-10",
+    date: jour("02-10"),
     label: "Achat de marchandises",
     debit: "601",
     credit: "521",
@@ -104,7 +104,7 @@ test("analytique par axe : marge rapprochée du grand livre, correction historis
     await registerAndLogin(page, uniqueEmail("axes"));
     const name = `0 Axes E2E ${Date.now().toString(36)} SARL`;
     const companyId = await createCompany(page, name);
-    await postEntry(page, companyId, { journal: "AC — Achats", date: "2026-02-10", label: "Achat chantier", debit: "601", credit: "521", amount: "1001" });
+    await postEntry(page, companyId, { journal: "AC — Achats", date: jour("02-10"), label: "Achat chantier", debit: "601", credit: "521", amount: "1001" });
     await enableAnalytics(browser, name);
 
     await page.goto(`/dossiers/${companyId}/analytique`);

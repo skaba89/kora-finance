@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompany, registerAndLogin } from "./helpers";
+import { createCompany, jour, registerAndLogin } from "./helpers";
 
 test("catégorisation : le compte déjà choisi pour un libellé proche est proposé, jamais appliqué seul (L5b)", async ({
   page,
@@ -25,7 +25,7 @@ test("catégorisation : le compte déjà choisi pour un libellé proche est prop
   // Premier loyer : le compte est choisi à la main, aucun historique à proposer.
   await form.getByLabel("Type de mouvement").selectOption({ label: "Retrait" });
   await form.getByLabel("Montant (GNF)", { exact: true }).fill("3000000");
-  await form.getByLabel("Date", { exact: true }).fill("2026-01-05");
+  await form.getByLabel("Date", { exact: true }).fill(jour("01-05"));
   await form.getByLabel("Libellé", { exact: true }).fill("Loyer bureau janvier");
   await counterpart.selectOption({ label: "622 — Locations et charges locatives" });
   await expect(suggestions).toHaveCount(0);
@@ -37,7 +37,7 @@ test("catégorisation : le compte déjà choisi pour un libellé proche est prop
   // Deuxième loyer : la proposition apparaît, expliquée, sans toucher à la liste.
   await form.getByLabel("Type de mouvement").selectOption({ label: "Retrait" });
   await form.getByLabel("Montant (GNF)", { exact: true }).fill("3000000");
-  await form.getByLabel("Date", { exact: true }).fill("2026-02-05");
+  await form.getByLabel("Date", { exact: true }).fill(jour("02-05"));
   const before = await counterpart.inputValue();
   await form.getByLabel("Libellé", { exact: true }).fill("Loyer bureau février");
   await expect(suggestions).toBeVisible();

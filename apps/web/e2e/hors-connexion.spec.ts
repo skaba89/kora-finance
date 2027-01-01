@@ -1,6 +1,6 @@
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 
-import { createCompany, fillLine, openCompanyMenu, registerAndLogin } from "./helpers";
+import { createCompany, fillLine, jour, openCompanyMenu, registerAndLogin } from "./helpers";
 
 // Service worker, IndexedDB chiffrée et WebCrypto exigent un contexte sécurisé : la pile
 // E2E est servie en http://web:3000, que Chromium traite ici comme sécurisée (HTTPS en
@@ -46,7 +46,7 @@ test("saisie sans réseau, synchronisation en brouillons, correction d'un refus 
 
   await goOffline(context, page);
   // Saisie libre.
-  await page.getByLabel("Date").fill("2026-06-08");
+  await page.getByLabel("Date").fill(jour("06-08"));
   await page.getByLabel("Libellé", { exact: true }).fill("Achat de riz au marché");
   await fillLine(page, 1, "601", "Débit", "2 400 000");
   await fillLine(page, 2, "571", "Crédit", "2 400 000");
@@ -62,7 +62,7 @@ test("saisie sans réseau, synchronisation en brouillons, correction d'un refus 
   await page.getByRole("combobox", { name: "Type de saisie" }).selectOption({ label: "Saisie guidée" });
   await page.getByRole("combobox", { name: "Opération" }).selectOption({ label: "J'ai vendu et j'ai été payé" });
   await expect(page.getByRole("button", { name: "Voir l'écriture" })).toHaveCount(0);
-  await page.getByLabel("Date").fill("2026-06-09");
+  await page.getByLabel("Date").fill(jour("06-09"));
   await page.getByRole("textbox", { name: "Montant" }).fill("1 180 000");
   await page.getByRole("combobox", { name: "Nature de la recette" }).selectOption({ label: "Vente de marchandises (701)" });
   await page.getByRole("combobox", { name: "Encaissé sur" }).selectOption({ label: "571 — Caisse siège social" });
@@ -94,7 +94,7 @@ test("saisie sans réseau, synchronisation en brouillons, correction d'un refus 
   await rejected.getByRole("link", { name: "Corriger" }).click();
   await expect(page.getByText("Correction d'une saisie refusée")).toBeVisible();
   await expect(page.getByLabel("Libellé", { exact: true })).toHaveValue("Transport de marchandises");
-  await page.getByLabel("Date").fill("2026-06-10");
+  await page.getByLabel("Date").fill(jour("06-10"));
   await page.getByRole("button", { name: "Enregistrer sur l'appareil" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saisie enregistrée sur l'appareil" })).toBeVisible();
   await page.goto(`/dossiers/${companyId}/hors-connexion`);
@@ -171,7 +171,7 @@ test("photos de pièces prises sans réseau, jointes au brouillon à la synchron
   await prepareDevice(page, companyId);
 
   await goOffline(context, page);
-  await page.getByLabel("Date").fill("2026-06-11");
+  await page.getByLabel("Date").fill(jour("06-11"));
   await page.getByLabel("Libellé", { exact: true }).fill("Carburant du groupe électrogène");
   await fillLine(page, 1, "601", "Débit", "450 000");
   await fillLine(page, 2, "571", "Crédit", "450 000");
