@@ -8125,6 +8125,96 @@
         "title": "FiscalRulesOut",
         "type": "object"
       },
+      "FiscalYearCoverageOut": {
+        "description": "Couverture de la date du jour par les exercices (alerte de fin d'exercice).",
+        "properties": {
+          "current_end": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current End"
+          },
+          "current_start": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Start"
+          },
+          "days_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Jours restants jusqu'à la fin incluse",
+            "title": "Days Left"
+          },
+          "ending_soon_days": {
+            "description": "Seuil d'alerte en jours",
+            "title": "Ending Soon Days",
+            "type": "integer"
+          },
+          "level": {
+            "description": "ok ; ending = fin dans le seuil sans exercice suivant ; uncovered = aucun exercice ne couvre la date du jour",
+            "enum": [
+              "ok",
+              "ending",
+              "uncovered"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "next_exists": {
+            "title": "Next Exists",
+            "type": "boolean"
+          },
+          "proposed_end": {
+            "description": "Exercice suivant proposé : fin (12 mois)",
+            "format": "date",
+            "title": "Proposed End",
+            "type": "string"
+          },
+          "proposed_start": {
+            "description": "Exercice suivant proposé : début",
+            "format": "date",
+            "title": "Proposed Start",
+            "type": "string"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          }
+        },
+        "required": [
+          "today",
+          "level",
+          "current_start",
+          "current_end",
+          "days_left",
+          "next_exists",
+          "proposed_start",
+          "proposed_end",
+          "ending_soon_days"
+        ],
+        "title": "FiscalYearCoverageOut",
+        "type": "object"
+      },
       "FiscalYearIn": {
         "additionalProperties": false,
         "properties": {
@@ -39236,6 +39326,87 @@
           }
         ],
         "summary": "Create Fiscal Year",
+        "tags": [
+          "dossiers"
+        ]
+      }
+    },
+    "/api/v1/companies/{company_id}/fiscal-years/coverage": {
+      "get": {
+        "description": "Sans exercice couvrant la date du jour, aucune pièce datée d'aujourd'hui ne peut être\nenregistrée : visible par tout membre du dossier, création réservée à\n`fiscal_years:manage` (route de création existante).",
+        "operationId": "fiscal_year_coverage_api_v1_companies__company_id__fiscal_years_coverage_get",
+        "parameters": [
+          {
+            "description": "Identifiant du dossier d'entreprise",
+            "in": "path",
+            "name": "company_id",
+            "required": true,
+            "schema": {
+              "description": "Identifiant du dossier d'entreprise",
+              "format": "uuid",
+              "title": "Company Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiscalYearCoverageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Fiscal Year Coverage",
         "tags": [
           "dossiers"
         ]

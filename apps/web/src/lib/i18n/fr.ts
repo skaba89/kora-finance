@@ -233,6 +233,14 @@ export const fr = {
     reassurance: "Vos données restent accessibles : contactez DSIG Consulting pour la suite.",
     dismiss: "Masquer pour aujourd'hui",
   },
+  fiscalYearBanner: {
+    ending: "L'exercice en cours se termine le {date} (il reste {days} jour(s)) et l'exercice suivant n'est pas encore créé.",
+    uncovered: "Aucun exercice ne couvre la date du jour : vous ne pouvez plus enregistrer de pièce datée d'aujourd'hui.",
+    createYear: "Créer l'exercice {year}",
+    createRange: "Créer l'exercice du {start} au {end}",
+    keepOpen: "Créer l'exercice suivant ne clôture pas l'exercice en cours.",
+    askManager: "Demandez au dirigeant ou au comptable de créer l'exercice suivant.",
+  },
   archive: {
     badge: "Archivé",
     banner: "Dossier archivé : lecture seule. Les données restent consultables et exportables.",
