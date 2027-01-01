@@ -139,3 +139,31 @@ def test_schema_enregistre_pour_la_passerelle() -> None:
     assert dsig_structured.schema_ref(da.DocAnswer) == ("kora.doc_answer", 1)
     schema = dsig_structured.json_schema(da.DocAnswer)
     assert schema["additionalProperties"] is False
+
+
+PREAVIS = "Article 7 - Préavis : chaque partie peut résilier le bail avec un préavis de trois mois."
+
+
+def test_nombre_en_lettres_dans_la_piece_accepte_en_chiffres() -> None:
+    # Essai réel du 01-01 : « trois mois » dans le bail, « 3 mois » dans la réponse.
+    found = da.excerpts([_doc(PREAVIS)], ["preavis"])
+    value = da.DocAnswer(answerable=True, answer="Le préavis est de 3 mois.", citations=["E1"])
+    result = da.check(value, found)
+    assert result["answer"] == "Le préavis est de 3 mois."
+    assert result["checks"] == []
+
+
+def test_nombre_en_lettres_ne_couvre_pas_un_autre_chiffre() -> None:
+    found = da.excerpts([_doc(PREAVIS)], ["preavis"])
+    value = da.DocAnswer(answerable=True, answer="Le préavis est de 6 mois.", citations=["E1"])
+    result = da.check(value, found)
+    assert result["answer"] is None
+    assert "chiffre_non_trouve" in result["checks"]
+
+
+def test_mot_contenant_un_nombre_ignore() -> None:
+    # « sixième », « dixième » ou « trentaine » ne valent pas 6, 10 ou 30.
+    text = "Le préavis est indiqué au dixième alinéa, pour une trentaine de jours."
+    found = da.excerpts([_doc(text)], ["preavis"])
+    value = da.DocAnswer(answerable=True, answer="Le préavis est de 30 jours.", citations=["E1"])
+    assert da.check(value, found)["answer"] is None
