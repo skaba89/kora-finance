@@ -94,6 +94,22 @@ def test_trou_de_plusieurs_annees_proposition_contigue() -> None:
     assert cov.proposed == Period(date(2025, 1, 1), date(2025, 12, 31))
 
 
+def test_exercice_futur_jamais_chevauche() -> None:
+    """Trou avant un exercice futur : la proposition s'arrête la veille de son début."""
+    future = Period(date(2027, 3, 1), date(2028, 2, 29))
+    cov = coverage([Y2026, future], date(2027, 1, 15))
+    assert cov.level == "uncovered"
+    assert cov.proposed == Period(date(2027, 1, 1), date(2027, 2, 28))
+
+
+def test_premier_exercice_pas_encore_commence() -> None:
+    """Dossier créé avant le début de son premier exercice : aucune date passée proposée."""
+    first = Period(date(2026, 7, 1), date(2027, 6, 30))
+    cov = coverage([first], date(2026, 6, 15))
+    assert cov.level == "uncovered"
+    assert cov.proposed == Period(date(2026, 6, 15), date(2026, 6, 30))
+
+
 @pytest.mark.parametrize(
     ("days_left", "due"), [(REMINDER_DAYS + 1, False), (REMINDER_DAYS, True), (0, True)]
 )

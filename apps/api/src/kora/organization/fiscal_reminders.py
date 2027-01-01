@@ -88,6 +88,10 @@ def notify(session: Session, *, company_id: uuid.UUID, today: date) -> list[Outg
     current = cov.current
     if current is None or not fiscal_coverage.reminder_due(cov):
         return []
+    recipients = _recipients(session, company_id)
+    if not recipients:
+        # Personne pour agir aujourd'hui : rien n'est consommé, nouvel essai demain.
+        return []
     marked = session.execute(
         update(FiscalYear)
         .where(
@@ -101,7 +105,6 @@ def notify(session: Session, *, company_id: uuid.UUID, today: date) -> list[Outg
     ).scalar_one_or_none()
     if marked is None:
         return []
-    recipients = _recipients(session, company_id)
     record_event(
         session,
         action="fiscal_year.renewal_reminded",

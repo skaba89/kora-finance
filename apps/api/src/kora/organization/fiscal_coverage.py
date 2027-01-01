@@ -77,11 +77,20 @@ def coverage(periods: list[Period], today: date) -> Coverage:
             level=level,
         )
     before = [p for p in ordered if p.end < today]
+    after = [p for p in ordered if p.start > today]
     if before:
         proposed = propose_after(max(p.end for p in before))
+    elif after:
+        # Dossier dont le premier exercice n'a pas encore commencé : combler à partir
+        # d'aujourd'hui (jamais avant, aucune date passée inventée).
+        proposed = Period(start=today, end=_add_months(today, PROPOSED_MONTHS) - timedelta(days=1))
     else:
-        # Aucun exercice antérieur (cas théorique : un dossier naît avec son exercice).
+        # Aucun exercice (cas théorique : un dossier naît avec son exercice).
         proposed = Period(start=date(today.year, 1, 1), end=date(today.year, 12, 31))
+    if after and proposed.end >= after[0].start:
+        # Un exercice futur existe : la proposition s'arrête la veille de son début
+        # (aucun chevauchement, contiguïté des deux côtés ; le service refuserait sinon).
+        proposed = Period(start=proposed.start, end=after[0].start - timedelta(days=1))
     return Coverage(
         today=today,
         current=None,
