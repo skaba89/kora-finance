@@ -18,19 +18,21 @@ Convention temporelle : une facture est créée ÉMISE avec une échéance à J+
 est donc de 20 jours, quel que soit le jour d'exécution de la suite.
 """
 
+import re
 import threading
 import uuid
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from datetime import timedelta
 
+import pytest
 import time_machine
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
 from kora.models.common import utcnow
 from tests.conftest import CompanyFixture, Mailbox
-from tests.exercice_glissant import ANNEE
+from tests.exercice_glissant import ANNEE, numero
 from tests.test_sales import (
     Sales,
     _creer_tva,
@@ -147,6 +149,17 @@ def _facture_echue(
     body = sales.issue(invoice_id).json()
     assert body["document"]["status"] == "ISSUED", body
     return invoice_id
+
+
+def _numero_du_pdf(client: TestClient, company: CompanyFixture, document_id: str) -> str:
+    """Numéro porté par le PDF de la facture (nom du fichier téléchargé)."""
+    response = client.get(
+        f"/api/v1/companies/{company.id}/sales/{document_id}/pdf", headers=company.headers
+    )
+    assert response.status_code == 200, response.text
+    found = re.search(r"FAC-\d{4}-\d{5}", response.headers["content-disposition"])
+    assert found is not None, response.headers["content-disposition"]
+    return found[0]
 
 
 def _relance(
@@ -523,9 +536,10 @@ def test_email_de_relance_compose_depuis_etat_persiste(
         emails = mailbox.deliver()
         [email] = [e for e in emails if e.to == "awa@client.gn"]
         assert "Relance n°1" in email.subject
-        # Le courriel de relance date le numéro par l'année d'émission (ici le jour
-        # présent), et non par l'année de début d'exercice comme le PDF.
-        assert f"FAC-{ANNEE}-00001" in email.subject
+        # Même numéro que le PDF : année de DÉBUT d'exercice (exercice glissant commencé
+        # l'an passé), pas l'année d'émission.
+        assert numero("FAC") in email.subject
+        assert _numero_du_pdf(client, company, invoice_id) == numero("FAC")
         texte = email.text
         assert "3 540 000" in texte
         assert "GNF" in texte
@@ -533,3 +547,44 @@ def test_email_de_relance_compose_depuis_etat_persiste(
         assert echeance in texte  # échéance
         assert "Orange Money" in texte  # message personnalisé
         assert "Kora Finance" in texte
+
+
+@pytest.mark.parametrize(
+    "exercice",
+    [
+        # Exercice civil commencé le 1er janvier de l'année en cours.
+        (f"{ANNEE}-01-01", f"{ANNEE + 1}-12-31", ANNEE),
+        # Exercice décalé (1er juillet → 30 juin), premier exercice de 24 mois : l'année
+        # du numéro est celle du début d'exercice, pas celle de l'émission.
+        (f"{ANNEE - 1}-07-01", f"{ANNEE + 1}-06-30", ANNEE - 1),
+    ],
+    ids=["exercice-civil", "exercice-decale-juillet-juin"],
+)
+def test_relance_et_pdf_portent_le_meme_numero(
+    client: TestClient,
+    make_company: MakeCompany,
+    mailbox: Mailbox,
+    exercice: tuple[str, str, int],
+) -> None:
+    """Le numéro de la facture dans l'e-mail de relance est exactement celui du PDF,
+    quel que soit le calendrier de l'exercice (source unique :
+    `sales.pdf.document_display_number`)."""
+    debut, fin, annee_du_numero = exercice
+    company = make_company(
+        first_fiscal_year={"start_date": debut, "end_date": fin},
+        rccm=f"RCCM-KN-{ANNEE}-B-{uuid.uuid4().hex[:4].upper()}",
+        nif=f"NIF{uuid.uuid4().hex[:10].upper()}",
+        address="Ratoma, Conakry",
+        phone="+224 600 00 00 00",
+    )
+    sales = Sales(client, company)
+    relances = Reminders(client, company)
+    tier = _tier_avec_email(client, company, email="numero@client.gn")
+    invoice_id = _facture_echue(sales, client, company, partner_id=tier)
+    with _au_jour(client, company) as jour:
+        assert _relance(relances, invoice_id, jour).status_code == 201
+        [email] = [e for e in mailbox.deliver() if e.to == "numero@client.gn"]
+        du_pdf = _numero_du_pdf(client, company, invoice_id)
+    assert du_pdf == f"FAC-{annee_du_numero}-00001"
+    assert du_pdf in email.subject
+    assert du_pdf in email.text

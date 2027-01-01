@@ -2,7 +2,8 @@
 
 Crée, via les mêmes services que l'application (aucune écriture directe en base) :
 utilisateurs, dossier, exercice, sous-comptes clients/fournisseurs, comptes financiers,
-puis sept mois d'opérations réalistes (avril → novembre 2026) : factures clients et
+puis sept mois d'opérations réalistes (avril → novembre de l'année du scénario,
+voir `scenario_year`) : factures clients et
 fournisseurs, ventes et dépenses comptant, encaissements et règlements tracés comme
 mouvements de trésorerie, virements internes, frais bancaires, lettrage automatique.
 
@@ -55,7 +56,13 @@ from kora.models.identity import Company, User
 from kora.models.ledger import Journal, JournalEntry
 from kora.models.organization import FiscalYear
 from kora.models.treasury import FinancialMovement
-from kora.organization.service import CompanyData, TenantLike, add_member, create_company
+from kora.organization.service import (
+    CompanyData,
+    TenantLike,
+    add_member,
+    create_company,
+    create_fiscal_year,
+)
 from kora.tenancy.roles import Role
 from kora.treasury import service as treasury_service
 from kora.treasury.service import AccountData, MovementData, TransferData
@@ -110,13 +117,27 @@ USERS: tuple[tuple[str, str, Role], ...] = (
     ("lecteur", "Aïssatou Baldé", Role.PME_LECTEUR),
 )
 
-FISCAL_YEAR = (date(2026, 1, 1), date(2026, 12, 31))
+
+def scenario_year(today: date | None = None) -> int:
+    """Année du scénario (avril → novembre), relative au jour d'exécution : l'année en
+    cours dès le 1er octobre (la fenêtre de démonstration est atteinte), l'année
+    précédente sinon. Le scénario est ainsi toujours passé ou en cours, jamais futur,
+    et le jeu ne se fige plus sur une année écrite en dur (changement d'année)."""
+    jour = today or date.today()  # noqa: DTZ011 — scénario calé sur le jour local
+    return jour.year if jour.month >= 10 else jour.year - 1
+
+
+ANNEE = scenario_year()
+# Exercice du scénario (civil), suivi de l'exercice courant quand l'année a changé :
+# la saisie du jour reste possible dans la démonstration.
+FISCAL_YEAR = (date(ANNEE, 1, 1), date(ANNEE, 12, 31))
+CURRENT_FISCAL_YEAR = (date(ANNEE + 1, 1, 1), date(ANNEE + 1, 12, 31))
 
 # Jour « aujourd'hui » de la démonstration : la date réelle d'exécution quand elle
-# tombe dans la fenêtre du scénario (octobre-novembre 2026), sinon la date de
-# référence documentée — les échéances futures restent dans l'exercice ouvert.
-DEMO_TODAY_FALLBACK = date(2026, 11, 13)
-DEMO_WINDOW = (date(2026, 10, 1), date(2026, 11, 30))
+# tombe dans la fenêtre du scénario (octobre-novembre), sinon la date de référence
+# documentée — les échéances futures restent dans l'exercice du scénario.
+DEMO_TODAY_FALLBACK = date(ANNEE, 11, 13)
+DEMO_WINDOW = (date(ANNEE, 10, 1), date(ANNEE, 11, 30))
 
 # Sous-comptes de tiers et de trésorerie créés sous le référentiel SYSCOHADA préchargé.
 SUB_ACCOUNTS: tuple[tuple[str, str], ...] = (
@@ -133,14 +154,14 @@ SUB_ACCOUNTS: tuple[tuple[str, str], ...] = (
 
 # Relevés fictifs : opérations présentes à la banque mais absentes de la comptabilité.
 ANOMALIES_BANQUE_OCTOBRE = (
-    (date(2026, 10, 9), -182_500, "AGIOS ET COMMISSIONS TRIMESTRE", None),
-    (date(2026, 10, 21), 9_800_000, "REMISE CHEQUE 000341 - SAHEL AGRO", "CHQ-000341"),
-    (date(2026, 10, 27), -25_000, "FRAIS ALERTE SMS", None),
+    (date(ANNEE, 10, 9), -182_500, "AGIOS ET COMMISSIONS TRIMESTRE", None),
+    (date(ANNEE, 10, 21), 9_800_000, "REMISE CHEQUE 000341 - SAHEL AGRO", "CHQ-000341"),
+    (date(ANNEE, 10, 27), -25_000, "FRAIS ALERTE SMS", None),
 )
 ANOMALIES_BANQUE_NOVEMBRE = (
-    (date(2026, 11, 5), -145_000, "COMMISSION DOSSIER RECOUVREMENT", None),
+    (date(ANNEE, 11, 5), -145_000, "COMMISSION DOSSIER RECOUVREMENT", None),
 )
-ANOMALIES_MM = ((date(2026, 10, 8), -12_000, "COMMISSION DEPOT AGENT KOULOUBA", None),)
+ANOMALIES_MM = ((date(ANNEE, 10, 8), -12_000, "COMMISSION DEPOT AGENT KOULOUBA", None),)
 
 # --- Petits utilitaires -------------------------------------------------------
 
@@ -204,7 +225,11 @@ DEMO_PHASING: tuple[str, tuple[int, ...]] | None = (
 def apply_budgets(session: Session, directeur: User, company: Company) -> None:
     """Budgets, révision et profil saisonnier, via les services de l'application."""
     bind_tenant(session, company.id)
-    year_id = session.scalars(select(FiscalYear.id).where(FiscalYear.tenant_id == company.id)).one()
+    year_id = session.scalars(
+        select(FiscalYear.id).where(
+            FiscalYear.tenant_id == company.id, FiscalYear.start_date == FISCAL_YEAR[0]
+        )
+    ).one()
     budget_ids: dict[str, uuid.UUID] = {}
     for number, amount in DEMO_BUDGETS:
         budget_ids[number] = create_budget(
@@ -369,6 +394,22 @@ def create_demo_company(session: Session, directeur: User) -> Company:
     return company
 
 
+def create_current_fiscal_year(session: Session, directeur: User, company: Company) -> None:
+    """Exercice courant après celui du scénario, quand l'année a changé : ouvert par
+    le service (mêmes contrôles et même audit qu'à l'écran)."""
+    if date.today() < CURRENT_FISCAL_YEAR[0]:  # noqa: DTZ011 — jour local de démonstration
+        return
+    create_fiscal_year(
+        session,
+        TenantLike(company_id=company.id, user_id=directeur.id),
+        CURRENT_FISCAL_YEAR[0],
+        CURRENT_FISCAL_YEAR[1],
+        RequestContext(user_agent="seed-demo"),
+    )
+    bind_tenant(session, company.id)
+    print(f"Exercice courant ouvert ({CURRENT_FISCAL_YEAR[0]} → {CURRENT_FISCAL_YEAR[1]}).")
+
+
 def create_memberships(session: Session, company: Company, comptable: User, lecteur: User) -> None:
     tenant = TenantLike(company.id, comptable.id)
     for user, role in ((comptable, Role.PME_COMPTABLE), (lecteur, Role.PME_LECTEUR)):
@@ -453,7 +494,7 @@ def apply_guided_operations(session: Session, actor: Actor, accounts: dict[str, 
         # Ventes comptant en caisse (la caisse n'a pas de relevé : pas de mouvement).
         g(
             op.VENTE_COMPTANT,
-            date(2026, 4, 21),
+            date(ANNEE, 4, 21),
             1_500_000,
             "Vente comptant marché Madina",
             nature_account_id=acc("701"),
@@ -461,7 +502,7 @@ def apply_guided_operations(session: Session, actor: Actor, accounts: dict[str, 
         ),
         g(
             op.VENTE_COMPTANT,
-            date(2026, 6, 18),
+            date(ANNEE, 6, 18),
             2_950_000,
             "Vente comptant gros Matam",
             nature_account_id=acc("701"),
@@ -470,7 +511,7 @@ def apply_guided_operations(session: Session, actor: Actor, accounts: dict[str, 
         ),
         g(
             op.VENTE_COMPTANT,
-            date(2026, 8, 8),
+            date(ANNEE, 8, 8),
             5_900_000,
             "Vente comptant fin de mois",
             nature_account_id=acc("701"),
@@ -479,7 +520,7 @@ def apply_guided_operations(session: Session, actor: Actor, accounts: dict[str, 
         ),
         g(
             op.VENTE_COMPTANT,
-            date(2026, 9, 12),
+            date(ANNEE, 9, 12),
             900_000,
             "Vente comptant accès boutique",
             nature_account_id=acc("706"),
@@ -488,117 +529,117 @@ def apply_guided_operations(session: Session, actor: Actor, accounts: dict[str, 
         # Factures clients (journal VT), TVA 18 % incluse quand le montant le permet.
         g(
             op.FACTURE_CLIENT,
-            date(2026, 4, 9),
+            date(ANNEE, 4, 9),
             23_600_000,
             "Marchandises diverses — Sahel Agro",
-            reference="FAC-2026-001",
+            reference=f"FAC-{ANNEE}-001",
             nature_account_id=acc("701"),
             party_account_id=acc("4111"),
             vat_included=True,
         ),
         g(
             op.FACTURE_CLIENT,
-            date(2026, 4, 23),
+            date(ANNEE, 4, 23),
             9_000_000,
             "Produits de première nécessité — Kalan",
-            reference="FAC-2026-002",
+            reference=f"FAC-{ANNEE}-002",
             nature_account_id=acc("701"),
             party_account_id=acc("4112"),
         ),
         g(
             op.FACTURE_CLIENT,
-            date(2026, 5, 5),
+            date(ANNEE, 5, 5),
             11_800_000,
             "Marchandises — Niaga Services",
-            reference="FAC-2026-003",
+            reference=f"FAC-{ANNEE}-003",
             nature_account_id=acc("701"),
             party_account_id=acc("4113"),
             vat_included=True,
         ),
         g(
             op.FACTURE_CLIENT,
-            date(2026, 5, 19),
+            date(ANNEE, 5, 19),
             17_700_000,
             "Commande saisonnière — Sahel Agro",
-            reference="FAC-2026-004",
+            reference=f"FAC-{ANNEE}-004",
             nature_account_id=acc("701"),
             party_account_id=acc("4111"),
             vat_included=True,
         ),
         g(
             op.FACTURE_CLIENT,
-            date(2026, 6, 9),
+            date(ANNEE, 6, 9),
             14_250_000,
             "Matériaux livrés — Fouta BTP",
-            reference="FAC-2026-005",
+            reference=f"FAC-{ANNEE}-005",
             nature_account_id=acc("701"),
             party_account_id=acc("4114"),
         ),
         g(
             op.FACTURE_CLIENT,
-            date(2026, 6, 25),
+            date(ANNEE, 6, 25),
             5_900_000,
             "Réassort mensuel — Kalan",
-            reference="FAC-2026-006",
+            reference=f"FAC-{ANNEE}-006",
             nature_account_id=acc("701"),
             party_account_id=acc("4112"),
             vat_included=True,
         ),
         g(
             op.FACTURE_CLIENT,
-            date(2026, 7, 14),
+            date(ANNEE, 7, 14),
             8_850_000,
             "Marchandises — Niaga Services",
-            reference="FAC-2026-007",
+            reference=f"FAC-{ANNEE}-007",
             nature_account_id=acc("701"),
             party_account_id=acc("4113"),
             vat_included=True,
         ),
         g(
             op.FACTURE_CLIENT,
-            date(2026, 8, 4),
+            date(ANNEE, 8, 4),
             29_500_000,
             "Conteneur revendu — Sahel Agro",
-            reference="FAC-2026-008",
+            reference=f"FAC-{ANNEE}-008",
             nature_account_id=acc("701"),
             party_account_id=acc("4111"),
             vat_included=True,
         ),
         g(
             op.FACTURE_CLIENT,
-            date(2026, 8, 26),
+            date(ANNEE, 8, 26),
             6_000_000,
             "Chantier expédié — Fouta BTP",
-            reference="FAC-2026-009",
+            reference=f"FAC-{ANNEE}-009",
             nature_account_id=acc("701"),
             party_account_id=acc("4114"),
         ),
         g(
             op.FACTURE_CLIENT,
-            date(2026, 9, 17),
+            date(ANNEE, 9, 17),
             13_570_000,
             "Commande rentrée — Kalan",
-            reference="FAC-2026-010",
+            reference=f"FAC-{ANNEE}-010",
             nature_account_id=acc("701"),
             party_account_id=acc("4112"),
             vat_included=True,
         ),
         g(
             op.FACTURE_CLIENT,
-            date(2026, 10, 6),
+            date(ANNEE, 10, 6),
             10_620_000,
             "Marchandises — Niaga Services",
-            reference="FAC-2026-011",
+            reference=f"FAC-{ANNEE}-011",
             nature_account_id=acc("701"),
             party_account_id=acc("4113"),
             vat_included=True,
         ),
         g(
             op.FACTURE_CLIENT,
-            date(2026, 10, 15),
+            date(ANNEE, 10, 15),
             7_080_000,
             "Réassort — Sahel Agro",
-            reference="FAC-2026-012",
+            reference=f"FAC-{ANNEE}-012",
             nature_account_id=acc("701"),
             party_account_id=acc("4111"),
             vat_included=True,
@@ -606,65 +647,65 @@ def apply_guided_operations(session: Session, actor: Actor, accounts: dict[str, 
         # Factures fournisseurs (journal AC).
         g(
             op.FACTURE_FOURNISSEUR,
-            date(2026, 4, 15),
+            date(ANNEE, 4, 15),
             17_700_000,
             "Conteneur riz — Mamaya",
-            reference="FAC-F-2026-014",
+            reference=f"FAC-F-{ANNEE}-014",
             nature_account_id=acc("601"),
             party_account_id=acc("4011"),
             vat_included=True,
         ),
         g(
             op.FACTURE_FOURNISSEUR,
-            date(2026, 5, 22),
+            date(ANNEE, 5, 22),
             6_000_000,
             "Fournitures bureau — Conakry F.",
-            reference="FAC-F-2026-021",
+            reference=f"FAC-F-{ANNEE}-021",
             nature_account_id=acc("601"),
             party_account_id=acc("4012"),
         ),
         g(
             op.FACTURE_FOURNISSEUR,
-            date(2026, 6, 11),
+            date(ANNEE, 6, 11),
             23_600_000,
             "Marchandises générales — Mamaya",
-            reference="FAC-F-2026-033",
+            reference=f"FAC-F-{ANNEE}-033",
             nature_account_id=acc("601"),
             party_account_id=acc("4011"),
             vat_included=True,
         ),
         g(
             op.FACTURE_FOURNISSEUR,
-            date(2026, 7, 29),
+            date(ANNEE, 7, 29),
             4_130_000,
             "Éclairage entrepôt — Soleil Élec",
-            reference="FAC-F-2026-047",
+            reference=f"FAC-F-{ANNEE}-047",
             nature_account_id=acc("601"),
             party_account_id=acc("4013"),
             vat_included=True,
         ),
         g(
             op.FACTURE_FOURNISSEUR,
-            date(2026, 9, 9),
+            date(ANNEE, 9, 9),
             9_500_000,
             "Emballages — Conakry F.",
-            reference="FAC-F-2026-062",
+            reference=f"FAC-F-{ANNEE}-062",
             nature_account_id=acc("601"),
             party_account_id=acc("4012"),
         ),
         g(
             op.FACTURE_FOURNISSEUR,
-            date(2026, 10, 19),
+            date(ANNEE, 10, 19),
             15_000_000,
             "Stock fin de saison — Mamaya",
-            reference="FAC-F-2026-078",
+            reference=f"FAC-F-{ANNEE}-078",
             nature_account_id=acc("601"),
             party_account_id=acc("4011"),
         ),
         # Dépenses comptant en caisse (sans relevé bancaire).
         g(
             op.ACHAT_COMPTANT,
-            date(2026, 4, 25),
+            date(ANNEE, 4, 25),
             300_000,
             "Carburant groupe électrogène",
             nature_account_id=acc("605"),
@@ -672,7 +713,7 @@ def apply_guided_operations(session: Session, actor: Actor, accounts: dict[str, 
         ),
         g(
             op.ACHAT_COMPTANT,
-            date(2026, 6, 20),
+            date(ANNEE, 6, 20),
             850_000,
             "Fournitures bureau",
             nature_account_id=acc("604"),
@@ -680,7 +721,7 @@ def apply_guided_operations(session: Session, actor: Actor, accounts: dict[str, 
         ),
         g(
             op.ACHAT_COMPTANT,
-            date(2026, 10, 30),
+            date(ANNEE, 10, 30),
             460_000,
             "Électricité boutique",
             nature_account_id=acc("605"),
@@ -705,84 +746,91 @@ def apply_treasury_operations(
     banque, caisse, mobile = accounts["banque"], accounts["caisse"], accounts["mobile"]
 
     deposits = [  # (compte, date, montant, libellé, contrepartie, référence)
-        (banque, date(2026, 4, 6), 120_000_000, "Capital social versé", "101", None),
-        (caisse, date(2026, 4, 6), 8_000_000, "Fonds de caisse initial", "101", None),
-        (mobile, date(2026, 4, 8), 3_000_000, "Alimentation Orange Money", "101", None),
+        (banque, date(ANNEE, 4, 6), 120_000_000, "Capital social versé", "101", None),
+        (caisse, date(ANNEE, 4, 6), 8_000_000, "Fonds de caisse initial", "101", None),
+        (mobile, date(ANNEE, 4, 8), 3_000_000, "Alimentation Orange Money", "101", None),
         (
             banque,
-            date(2026, 4, 28),
+            date(ANNEE, 4, 28),
             23_600_000,
             "Virement client Sahel Agro",
             "4111",
-            "FAC-2026-001",
+            f"FAC-{ANNEE}-001",
         ),
         (
             banque,
-            date(2026, 5, 14),
+            date(ANNEE, 5, 14),
             9_000_000,
             "Virement client Kalan Supermarché",
             "4112",
-            "FAC-2026-002",
+            f"FAC-{ANNEE}-002",
         ),
         (
             mobile,
-            date(2026, 6, 2),
+            date(ANNEE, 6, 2),
             8_000_000,
             "Orange Money client Niaga Services",
             "4113",
-            "FAC-2026-003",
+            f"FAC-{ANNEE}-003",
         ),
         (
             banque,
-            date(2026, 6, 30),
+            date(ANNEE, 6, 30),
             17_700_000,
             "Virement client Sahel Agro",
             "4111",
-            "FAC-2026-004",
+            f"FAC-{ANNEE}-004",
         ),
         (
             mobile,
-            date(2026, 8, 11),
+            date(ANNEE, 8, 11),
             15_000_000,
             "Orange Money client Sahel Agro",
             "4111",
-            "FAC-2026-008",
+            f"FAC-{ANNEE}-008",
         ),
         (
             banque,
-            date(2026, 9, 5),
+            date(ANNEE, 9, 5),
             5_900_000,
             "Virement client Kalan Supermarché",
             "4112",
-            "FAC-2026-006",
+            f"FAC-{ANNEE}-006",
         ),
         (
             banque,
-            date(2026, 10, 9),
+            date(ANNEE, 10, 9),
             14_500_000,
             "Virement client Sahel Agro",
             "4111",
-            "FAC-2026-008",
+            f"FAC-{ANNEE}-008",
         ),
-        (mobile, date(2026, 10, 8), 4_720_000, "Dépôts ventes boutique octobre", "701", None),
+        (mobile, date(ANNEE, 10, 8), 4_720_000, "Dépôts ventes boutique octobre", "701", None),
         (
             mobile,
-            date(2026, 10, 22),
+            date(ANNEE, 10, 22),
             4_000_000,
             "Orange Money client Niaga Services",
             "4113",
-            "FAC-2026-007",
+            f"FAC-{ANNEE}-007",
         ),
         (
             banque,
-            date(2026, 10, 16),
+            date(ANNEE, 10, 16),
             10_620_000,
             "Virement client Niaga Services",
             "4113",
-            "FAC-2026-011",
+            f"FAC-{ANNEE}-011",
         ),
-        (mobile, date(2026, 11, 9), 2_360_000, "Dépôts ventes boutique novembre", "701", None),
-        (banque, date(2026, 11, 4), 6_000_000, "Virement client Fouta BTP", "4114", "FAC-2026-009"),
+        (mobile, date(ANNEE, 11, 9), 2_360_000, "Dépôts ventes boutique novembre", "701", None),
+        (
+            banque,
+            date(ANNEE, 11, 4),
+            6_000_000,
+            "Virement client Fouta BTP",
+            "4114",
+            f"FAC-{ANNEE}-009",
+        ),
     ]
     for account_id, day, amount, label, counterpart, reference in deposits:
         treasury_service.record_movement(
@@ -800,68 +848,68 @@ def apply_treasury_operations(
         )
 
     withdrawals = [  # (compte, date, montant, libellé, contrepartie, référence)
-        (banque, date(2026, 4, 10), 4_720_000, "Achat marchandises Mamaya", "601", None),
+        (banque, date(ANNEE, 4, 10), 4_720_000, "Achat marchandises Mamaya", "601", None),
         (
             banque,
-            date(2026, 4, 29),
+            date(ANNEE, 4, 29),
             10_000_000,
             "Règlement fournisseur Mamaya",
             "4011",
-            "FAC-F-2026-014",
+            f"FAC-F-{ANNEE}-014",
         ),
-        (banque, date(2026, 5, 8), 1_180_000, "Forfaits télécom", "628", None),
+        (banque, date(ANNEE, 5, 8), 1_180_000, "Forfaits télécom", "628", None),
         (
             banque,
-            date(2026, 5, 30),
+            date(ANNEE, 5, 30),
             6_000_000,
             "Règlement fournisseur Conakry F.",
             "4012",
-            "FAC-F-2026-021",
+            f"FAC-F-{ANNEE}-021",
         ),
         (
             banque,
-            date(2026, 6, 26),
+            date(ANNEE, 6, 26),
             12_000_000,
             "Règlement fournisseur Mamaya",
             "4011",
-            "FAC-F-2026-033",
+            f"FAC-F-{ANNEE}-033",
         ),
-        (banque, date(2026, 7, 7), 3_540_000, "Transport livraisons", "618", None),
+        (banque, date(ANNEE, 7, 7), 3_540_000, "Transport livraisons", "618", None),
         (
             banque,
-            date(2026, 8, 5),
+            date(ANNEE, 8, 5),
             4_130_000,
             "Règlement fournisseur Soleil Élec",
             "4013",
-            "FAC-F-2026-047",
+            f"FAC-F-{ANNEE}-047",
         ),
-        (banque, date(2026, 9, 24), 5_310_000, "Réparation camionnette", "624", None),
+        (banque, date(ANNEE, 9, 24), 5_310_000, "Réparation camionnette", "624", None),
         (
             banque,
-            date(2026, 10, 8),
+            date(ANNEE, 10, 8),
             9_500_000,
             "Règlement fournisseur Conakry F.",
             "4012",
-            "FAC-F-2026-062",
+            f"FAC-F-{ANNEE}-062",
         ),
-        (banque, date(2026, 10, 12), 990_000, "Honoraires comptable", "632", None),
-        (banque, date(2026, 10, 21), 3_540_000, "Transport distribution octobre", "618", None),
+        (banque, date(ANNEE, 10, 12), 990_000, "Honoraires comptable", "632", None),
+        (banque, date(ANNEE, 10, 21), 3_540_000, "Transport distribution octobre", "618", None),
         (
             banque,
-            date(2026, 10, 27),
+            date(ANNEE, 10, 27),
             7_770_000,
             "Règlement fournisseur Mamaya",
             "4011",
-            "FAC-F-2026-033",
+            f"FAC-F-{ANNEE}-033",
         ),
-        (mobile, date(2026, 11, 6), 790_000, "Divers imprévus boutique", "638", None),
+        (mobile, date(ANNEE, 11, 6), 790_000, "Divers imprévus boutique", "638", None),
         (
             banque,
-            date(2026, 11, 3),
+            date(ANNEE, 11, 3),
             3_000_000,
             "Règlement fournisseur Mamaya",
             "4011",
-            "FAC-F-2026-078",
+            f"FAC-F-{ANNEE}-078",
         ),
     ]
     for account_id, day, amount, label, counterpart, reference in withdrawals:
@@ -882,12 +930,12 @@ def apply_treasury_operations(
     # Loyers mensuels réglés par banque (libellés déjà en français, sans strftime).
     mois_fr = {5: "mai", 6: "juin", 7: "juillet", 8: "août", 9: "septembre", 10: "octobre"}
     for day in (
-        date(2026, 5, 3),
-        date(2026, 6, 3),
-        date(2026, 7, 3),
-        date(2026, 8, 3),
-        date(2026, 9, 3),
-        date(2026, 10, 3),
+        date(ANNEE, 5, 3),
+        date(ANNEE, 6, 3),
+        date(ANNEE, 7, 3),
+        date(ANNEE, 8, 3),
+        date(ANNEE, 9, 3),
+        date(ANNEE, 10, 3),
     ):
         treasury_service.record_movement(
             session,
@@ -904,13 +952,13 @@ def apply_treasury_operations(
 
     # Frais bancaires et Mobile Money (compte 631).
     for day, amount in (
-        (date(2026, 4, 30), 175_000),
-        (date(2026, 5, 31), 210_000),
-        (date(2026, 6, 30), 240_000),
-        (date(2026, 7, 31), 250_000),
-        (date(2026, 8, 31), 195_000),
-        (date(2026, 9, 30), 205_000),
-        (date(2026, 10, 31), 205_000),
+        (date(ANNEE, 4, 30), 175_000),
+        (date(ANNEE, 5, 31), 210_000),
+        (date(ANNEE, 6, 30), 240_000),
+        (date(ANNEE, 7, 31), 250_000),
+        (date(ANNEE, 8, 31), 195_000),
+        (date(ANNEE, 9, 30), 205_000),
+        (date(ANNEE, 10, 31), 205_000),
     ):
         treasury_service.record_movement(
             session,
@@ -931,7 +979,7 @@ def apply_treasury_operations(
         MovementData(
             kind="FRAIS",
             amount=85_000,
-            movement_date=date(2026, 10, 31),
+            movement_date=date(ANNEE, 10, 31),
             label="Commissions Orange Money octobre",
             counterpart_account_id=acc("631").id,
         ),
@@ -939,15 +987,33 @@ def apply_treasury_operations(
 
     # Virements internes (une écriture, deux mouvements liés).
     transfers = (
-        (mobile, banque, date(2026, 5, 6), 5_000_000, "Transfert encaissements Orange vers banque"),
-        (banque, caisse, date(2026, 5, 6), 4_000_000, "Alimentation caisse"),
-        (mobile, banque, date(2026, 7, 1), 6_500_000, "Transfert encaissements Orange vers banque"),
-        (mobile, banque, date(2026, 9, 1), 8_000_000, "Transfert encaissements Orange vers banque"),
-        (banque, caisse, date(2026, 9, 1), 4_000_000, "Alimentation caisse"),
         (
             mobile,
             banque,
-            date(2026, 11, 5),
+            date(ANNEE, 5, 6),
+            5_000_000,
+            "Transfert encaissements Orange vers banque",
+        ),
+        (banque, caisse, date(ANNEE, 5, 6), 4_000_000, "Alimentation caisse"),
+        (
+            mobile,
+            banque,
+            date(ANNEE, 7, 1),
+            6_500_000,
+            "Transfert encaissements Orange vers banque",
+        ),
+        (
+            mobile,
+            banque,
+            date(ANNEE, 9, 1),
+            8_000_000,
+            "Transfert encaissements Orange vers banque",
+        ),
+        (banque, caisse, date(ANNEE, 9, 1), 4_000_000, "Alimentation caisse"),
+        (
+            mobile,
+            banque,
+            date(ANNEE, 11, 5),
             7_000_000,
             "Transfert encaissements Orange vers banque",
         ),
@@ -977,7 +1043,7 @@ def create_draft_example(
         actor,
         EntryData(
             journal_id=od.id,
-            entry_date=date(2026, 10, 28),
+            entry_date=date(ANNEE, 10, 28),
             label="Caution eau-électricité versée (à régulariser)",
             reference="CAUT-001",
             lines=[
@@ -1092,7 +1158,7 @@ def apply_forecast_echeances(
             journal_id=bq.id,
             entry_date=day(25),
             label="Règlement Soleil Élec prévu (brouillon — à valider au paiement)",
-            reference="REG-F-2026-051",
+            reference=f"REG-F-{ANNEE}-051",
             lines=[
                 LineData(
                     account_id=accounts_gl["4013"],
@@ -1120,7 +1186,7 @@ def apply_forecast_echeances(
             day(-5),
             14_750_000,
             "Réassort fin de saison — Mamaya",
-            reference="FAC-F-2026-052",
+            reference=f"FAC-F-{ANNEE}-052",
             nature_account_id=_account_number(session, actor.company_id, "601").id,
             party_account_id=accounts_gl["4011"],
             vat_included=True,
@@ -1129,7 +1195,7 @@ def apply_forecast_echeances(
     print(
         "Échéances de prévision créées : chèque postdaté reçu +10 j (ENGAGE),"
         " chèque remis au fournisseur +20 j (tension), brouillon de règlement"
-        " +25 j, facture à régler (FAC-F-2026-052)."
+        f" +25 j, facture à régler (FAC-F-{ANNEE}-052)."
     )
 
 
@@ -1270,26 +1336,26 @@ def write_statements(
     créés (cohérence garantie) plus les opérations absentes de la comptabilité."""
     out_dir.mkdir(parents=True, exist_ok=True)
     bank = _movements(
-        session, company_id, accounts["banque"], date(2026, 10, 1), date(2026, 10, 31)
+        session, company_id, accounts["banque"], date(ANNEE, 10, 1), date(ANNEE, 10, 31)
     )
     bank_nov = _movements(
-        session, company_id, accounts["banque"], date(2026, 11, 1), date(2026, 11, 12)
+        session, company_id, accounts["banque"], date(ANNEE, 11, 1), date(ANNEE, 11, 12)
     )
     mobile = _movements(
-        session, company_id, accounts["mobile"], date(2026, 10, 1), date(2026, 11, 12)
+        session, company_id, accounts["mobile"], date(ANNEE, 10, 1), date(ANNEE, 11, 12)
     )
 
     bank_rows = _bank_rows(bank, ANOMALIES_BANQUE_OCTOBRE)
     bank_nov_rows = _bank_rows(bank_nov, ANOMALIES_BANQUE_NOVEMBRE)
     mobile_rows = _bank_rows(mobile, ANOMALIES_MM)
 
-    initial_oct = _solde_initial(session, company_id, accounts["banque"], date(2026, 10, 1))
-    initial_nov = _solde_initial(session, company_id, accounts["banque"], date(2026, 11, 1))
+    initial_oct = _solde_initial(session, company_id, accounts["banque"], date(ANNEE, 10, 1))
+    initial_nov = _solde_initial(session, company_id, accounts["banque"], date(ANNEE, 11, 1))
 
     files: list[Path] = []
-    bank_csv = out_dir / "releve-banque-fouta-2026-10.csv"
+    bank_csv = out_dir / f"releve-banque-fouta-{ANNEE}-10.csv"
     write_csv(bank_csv, bank_rows, with_balance=True, initial_balance=initial_oct)
-    bank_ofx = out_dir / "releve-banque-fouta-2026-11.ofx"
+    bank_ofx = out_dir / f"releve-banque-fouta-{ANNEE}-11.ofx"
     write_ofx(
         bank_ofx,
         bank_nov_rows,
@@ -1297,7 +1363,7 @@ def write_statements(
         bank_id="FOUTAGN",
         acct_id="0004037",
     )
-    mobile_csv = out_dir / "releve-orange-money-2026-10-11.csv"
+    mobile_csv = out_dir / f"releve-orange-money-{ANNEE}-10-11.csv"
     write_csv(mobile_csv, mobile_rows, with_balance=False)
     files.extend((bank_csv, bank_ofx, mobile_csv))
 
@@ -1423,6 +1489,7 @@ def main(argv: list[str] | None = None) -> int:
         apply_forecast_echeances(session, actor, accounts_gl)
         apply_lettering(session, actor, accounts_gl)
         apply_budgets(session, directeur, company)
+        create_current_fiscal_year(session, directeur, company)
 
         files = write_statements(session, company.id, accounts_fin, out_dir)
         print_summary(session, company, accounts_fin, files)

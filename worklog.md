@@ -3,6 +3,34 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2027-01-01 — Numéro de facture unique (PDF = relance) et jeux de données relatifs à l'année
+
+Défaut de production repéré lors du changement d'année : l'e-mail de relance datait le
+numéro par l'**année d'émission** (`reminders._numero_affichage`), le PDF par l'**année de
+début d'exercice**. Sur l'exercice glissant 2026-2027, une facture émise en 2027 portait
+FAC-2026-00001 sur le PDF et FAC-2027-00001 dans la relance ; idem pour tout exercice
+décalé. La balance âgée exportée écrivait « FAC-00001 », sans exercice.
+
+- Source unique : `kora.sales.pdf.format_document_number` (préfixe, année de début
+  d'exercice, cinq chiffres) et sa nouvelle enveloppe `document_display_number(session,
+  document)` qui lit l'exercice du document. Utilisée par : PDF et nom du fichier, e-mail
+  d'envoi, e-mail de relance, brouillons de relance IA (`ai_reminders._fill`), écriture
+  comptable (référence), avoir (numéro d'origine), export balance âgée PDF/Excel
+  (`AgingRow.display_number`). `reminders._numero_affichage` supprimée.
+- Tests : `test_email_de_relance_compose_depuis_etat_persiste` exige désormais le numéro
+  du PDF (et le compare au nom du fichier PDF) ; nouveau
+  `test_relance_et_pdf_portent_le_meme_numero` (exercice civil et exercice décalé
+  juillet-juin) ; l'export Excel de la balance âgée doit contenir les numéros complets.
+- Écrans : les listes de relances et de règlements affichent un raccourci « FAC-42 » sans
+  année (pas de numéro contradictoire, mais abrégé) ; laissé en l'état, l'API ne renvoie
+  pas encore de numéro d'affichage pour ces listes.
+- Seeds : `seed_demo` calcule l'année du scénario (`scenario_year` : année en cours à
+  partir du 1er octobre, précédente sinon), date tout le scénario depuis `ANNEE`, et ouvre
+  l'exercice courant par le service après le scénario quand l'année a changé ;
+  `seed_platform_recette` crée un premier exercice de 24 mois (année précédente + année
+  en cours). Aucun 29 février (contrôlé par `test_seed_annee_relative`). Mot de passe
+  fictif et RCCM fictif inchangés. docs/DEMO.md mis à jour (AAAA = année du scénario).
+
 ## 2027-01-01 — Alerte de fin d'exercice
 
 Cas réel du jour : le dossier de production n'avait que l'exercice 2026, plus aucune

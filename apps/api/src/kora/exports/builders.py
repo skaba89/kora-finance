@@ -353,7 +353,7 @@ def receivables_aging(session: Session, company: Company, as_of: date) -> Docume
         ):
             sous_total += row.outstanding_ttc
             section.add(
-                f"FAC-{row.number:05d}",
+                row.display_number,
                 row.partner_name,
                 row.issued_on,
                 row.due_on,

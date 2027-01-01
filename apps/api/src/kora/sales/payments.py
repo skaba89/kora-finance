@@ -46,6 +46,7 @@ from kora.accounting.entries import Actor, _fiscal_year_for, reversal_id_of
 from kora.audit.service import record_event
 from kora.core.errors import BusinessRuleError, ConflictError, NotFoundError
 from kora.models.identity import Company
+from kora.models.organization import FiscalYear
 from kora.models.partners import Partner
 from kora.models.sales import (
     DocKind,
@@ -56,6 +57,7 @@ from kora.models.sales import (
     SalesPaymentAllocation,
     SalesRefund,
 )
+from kora.sales import pdf as sales_pdf
 
 # Statut de paiement dérivé du solde, calculé en lecture (jamais stocké).
 PaymentStatus = Literal["none", "partial", "paid"]
@@ -800,6 +802,8 @@ class AgingRow:
 
     document_id: uuid.UUID
     number: int
+    # Numéro d'affichage (FAC-année d'exercice-00042), même fonction que le PDF.
+    display_number: str
     partner_id: uuid.UUID
     partner_name: str
     issued_on: date
@@ -845,6 +849,15 @@ def receivables_aging_rows(session: Session, company_id: uuid.UUID, as_of: date)
             )
         ).scalars()
     }
+    debuts = {
+        fy.id: fy.start_date
+        for fy in session.execute(
+            select(FiscalYear).where(
+                FiscalYear.tenant_id == company_id,
+                FiscalYear.id.in_({i.fiscal_year_id for i in invoices}),
+            )
+        ).scalars()
+    }
     rows: list[AgingRow] = []
     for invoice in invoices:
         solde = invoice.total_ttc - lettres.get(invoice.id, 0)
@@ -865,6 +878,9 @@ def receivables_aging_rows(session: Session, company_id: uuid.UUID, as_of: date)
             AgingRow(
                 document_id=invoice.id,
                 number=invoice.number or 0,
+                display_number=sales_pdf.format_document_number(
+                    invoice.doc_kind, debuts[invoice.fiscal_year_id], invoice.number or 0
+                ),
                 partner_id=invoice.partner_id,
                 partner_name=noms.get(invoice.partner_id, "?"),
                 issued_on=invoice.issued_on or as_of,

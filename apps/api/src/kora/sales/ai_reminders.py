@@ -36,6 +36,7 @@ from kora.core.config import get_settings
 from kora.core.errors import KoraError
 from kora.models.ai import AiReminderDraft
 from kora.models.identity import CompanyMembership
+from kora.sales import pdf as sales_pdf
 from kora.sales import reminders
 from kora.tenancy.module_config import effective_modules
 from kora.tenancy.modules import Module, ModuleStatus
@@ -179,12 +180,12 @@ def prepare(session: Session, company_id: uuid.UUID, today: date) -> int:
     return _request(session, company_id, user_id, todo, trigger="reminder_drafts") or 0
 
 
-def _fill(invoice: reminders.OverdueInvoice, template: str) -> str:
+def _fill(session: Session, invoice: reminders.OverdueInvoice, template: str) -> str:
     due = invoice.document.due_on
     return reminder_drafting.fill(
         template,
         client=invoice.partner_name,
-        facture=reminders._numero_affichage(invoice.document),
+        facture=sales_pdf.document_display_number(session, invoice.document),
         echeance=due.strftime("%d/%m/%Y") if due else "",
     )
 
@@ -216,7 +217,7 @@ def for_automatic(
     ):
         done = _drafted(session, company_id, due)
     messages = {
-        key: _fill(invoice, done[key].message)
+        key: _fill(session, invoice, done[key].message)
         for invoice in due
         if (key := (invoice.document.id, invoice.next_level)) in done
     }
@@ -234,6 +235,6 @@ def drafts(session: Session, company_id: uuid.UUID, today: date) -> list[Draft]:
         row = done.get((invoice.document.id, invoice.next_level))
         if row is None:
             continue
-        message = _fill(invoice, row.message)
+        message = _fill(session, invoice, row.message)
         ready.append(Draft(invoice=invoice, message=message, created_at=row.created_at))
     return ready

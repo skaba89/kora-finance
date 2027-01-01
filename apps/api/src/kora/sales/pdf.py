@@ -28,6 +28,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
+from sqlalchemy.orm import Session
 
 from kora.core.errors import BusinessRuleError
 from kora.exports.document import currency_decimals, format_amount, format_date
@@ -62,6 +63,14 @@ def format_document_number(doc_kind: str, fiscal_year_start: date, number: int) 
     except KeyError as exc:
         raise BusinessRuleError(f"Type de document inconnu : {doc_kind!r}.") from exc
     return f"{prefix}-{fiscal_year_start:%Y}-{number:05d}"
+
+
+def document_display_number(session: Session, document: SalesDocument) -> str:
+    """Numéro d'affichage d'un document émis, calculé depuis **son exercice** : source
+    unique partagée par le PDF, les e-mails (envoi, relance) et les exports. L'année
+    est celle du début de l'exercice, pas celle de l'émission (exercice décalé)."""
+    fiscal_year = session.get_one(FiscalYear, document.fiscal_year_id)
+    return format_document_number(document.doc_kind, fiscal_year.start_date, document.number or 0)
 
 
 def format_quantity(milli: int) -> str:

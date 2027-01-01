@@ -70,7 +70,11 @@ RENEWAL = "A Recette Licences Renouvellement"
 CONFLICT_SUSPENSION = "A Recette Licences Conflit Suspension"
 CONFLICT_RENEWAL = "A Recette Licences Conflit Renouvellement"
 ACTIVATION = "A Recette Licences Activation"
-FISCAL_YEAR = (date(2026, 1, 1), date(2026, 12, 31))
+# Premier exercice de 24 mois (plafond admis) : année précédente et année en cours,
+# relatif au jour d'exécution. La recette reste saisissable à la date du jour après
+# un changement d'année, sans exercice écrit en dur.
+_ANNEE = datetime.now(UTC).year
+FISCAL_YEAR = (date(_ANNEE - 1, 1, 1), date(_ANNEE, 12, 31))
 RESET_REASON = "Remise à l'état initial du jeu de recette E2E (SEC-1)."
 CTX = RequestContext(user_agent="seed-recette-plateforme")
 

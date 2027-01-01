@@ -13,15 +13,18 @@ la route JSON (mêmes buckets, mêmes soldes), sous quota d'exports (KF-13) et
 journalisé (`export.generated`).
 """
 
+import io
 import uuid
 from collections.abc import Callable
 from datetime import timedelta
 
+import openpyxl
 from fastapi.testclient import TestClient
 from httpx2 import Response
 
 from kora.models.common import utcnow
 from tests.conftest import CompanyFixture
+from tests.exercice_glissant import numero
 from tests.test_sales import (
     Sales,
     _creer_tier,
@@ -288,6 +291,17 @@ def test_export_balance_agee_pdf_et_excel(client: TestClient, make_company: Make
     xlsx = recouvrement.export("xlsx", as_of=situation)
     assert xlsx.status_code == 200, xlsx.text
     assert xlsx.content[:2] == b"PK", "l'Excel n'est pas un OOXML valide"
+    # Numéros des factures : même convention que le PDF de chaque facture (année de
+    # début d'exercice), et non un « FAC-00001 » sans exercice.
+    classeur = openpyxl.load_workbook(io.BytesIO(xlsx.content), read_only=True)
+    cellules = {
+        str(valeur)
+        for feuille in classeur.worksheets
+        for ligne in feuille.iter_rows(values_only=True)
+        for valeur in ligne
+        if valeur is not None
+    }
+    assert {numero("FAC", 1), numero("FAC", 2)} <= cellules, sorted(cellules)[:20]
 
     # La traçabilité : chaque export est au journal d'audit.
     journal = client.get(

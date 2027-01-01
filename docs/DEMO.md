@@ -2,7 +2,8 @@
 
 Ce guide décrit le jeu de données de démonstration « **Djouma Distribution SARL** » :
 une PME commerciale fictive de Conakry (Guinée, GNF), sept mois d'activité réalistes
-(avril → novembre 2026), trois comptes financiers et trois relevés bancaires fictifs
+(avril → novembre de l'**année du scénario** : l'année en cours à partir du
+1er octobre, l'année précédente sinon), trois comptes financiers et trois relevés bancaires fictifs (AAAA = année du scénario)
 à importer. Toutes les données sont inventées — les noms d'entreprises, RCCM et NIF
 ne correspondent à aucune entité réelle.
 
@@ -21,7 +22,8 @@ Le script crée :
   - `directeur@demo.kora.gn` — Fatoumata Diallo — **PME_DIRIGEANT** (créateur du dossier)
   - `comptable@demo.kora.gn` — Mamadou Sylla — **PME_COMPTABLE**
   - `lecteur@demo.kora.gn` — Aïssatou Baldé — **PME_LECTEUR**
-- le dossier « Djouma Distribution SARL » (SARL, GNF, exercice 2026), avec plan
+- le dossier « Djouma Distribution SARL » (SARL, GNF, exercice civil de l'année du scénario, puis l'exercice courant
+quand l'année a changé), avec plan
   SYSCOHADA préchargé, taxes (TVA 18 %) et journaux par défaut ;
 - des sous-comptes de tiers (4111-4114 clients, 4011-4013 fournisseurs) et de
   trésorerie (5211 banque, 5212 Orange Money) ;
@@ -30,8 +32,8 @@ Le script crée :
 - 74 écritures validées + 1 brouillon, dont 36 mouvements de trésorerie ;
 - un lettrage automatique des factures entièrement réglées ;
 - trois **relevés bancaires fictifs** dans le dossier courant (`./demo` dans le
-  conteneur) : `releve-banque-fouta-2026-10.csv`, `releve-banque-fouta-2026-11.ofx`
-  et `releve-orange-money-2026-10-11.csv`.
+  conteneur) : `releve-banque-fouta-AAAA-10.csv`, `releve-banque-fouta-AAAA-11.ofx`
+  et `releve-orange-money-AAAA-10-11.csv`.
 
 Ouvrir l'application sur http://localhost:3100 et se connecter avec l'un des comptes.
 
@@ -44,10 +46,10 @@ Ouvrir l'application sur http://localhost:3100 et se connecter avec l'un des com
 3. **Écriture en brouillon** : la « caution eau-électricité » (1 500 000 GNF, OD)
    attend une validation depuis l'écran Écritures.
 4. **Lettrage** : les comptes clients/fournisseurs montrent des factures lettrées
-   (règlement complet) et non lettrées (règlements partiels — exemple : FAC-2026-003).
+   (règlement complet) et non lettrées (règlements partiels — exemple : FAC-AAAA-003).
 5. **Import de relevé (3B)** : Trésorerie → compte Banque Fouta Express →
-   « Importer un relevé » → charger `releve-banque-fouta-2026-10.csv`, puis
-   `releve-banque-fouta-2026-11.ofx` (format OFX) et le relevé Orange Money (CSV).
+   « Importer un relevé » → charger `releve-banque-fouta-AAAA-10.csv`, puis
+   `releve-banque-fouta-AAAA-11.ofx` (format OFX) et le relevé Orange Money (CSV).
    Le double import du même fichier est refusé (déduplication).
 6. **Rapprochement assisté (3C)** : ouvrir le rapprochement du compte — chaque
    opération connue reçoit un candidat proposé, classé par score ; la confirmation
@@ -71,11 +73,11 @@ Ouvrir l'application sur http://localhost:3100 et se connecter avec l'un des com
    Mamaya Import-Export (réassort trimestriel, 195 000 000 GNF, encaissé le
    3 décembre) fait plonger la prévision sous zéro — statut **CRITIQUE**,
    première date critique = 3 décembre, point bas ≈ −6 900 000 GNF. La séance
-   démontre la lecture de la tension et les leviers (encaisser FAC-F-2026-052,
+   démontre la lecture de la tension et les leviers (encaisser FAC-F-AAAA-052,
    reporter ou échelonner le chèque). Flux engagés fournis : chèque postdaté
    reçu de Sahel Agro +12 500 000 GNF à +10 j ; brouillon de règlement Soleil
    Élec à +25 j (visible dans « Brouillons futurs exclus ») ; facture fournisseur
-   à régler FAC-F-2026-052 (14 750 000 GNF, non lettrée).
+   à régler FAC-F-AAAA-052 (14 750 000 GNF, non lettrée).
 10. **Seuils d'alerte (3E)** : sur l'écran Prévision (rôle dirigeant), bouton
     « Seuils d'alerte » → régler le seuil critique (ex. 10 000 000 GNF) et le
     seuil de surveillance (ex. 25 000 000 GNF), l'horizon et le scénario par
@@ -92,7 +94,7 @@ Ouvrir l'application sur http://localhost:3100 et se connecter avec l'un des com
 
 ### Budgets (Suivi budgétaire)
 
-Le jeu crée sept budgets de charges sur l'exercice 2026, calibrés sur le réalisé de la
+Le jeu crée sept budgets de charges sur l'exercice du scénario, calibrés sur le réalisé de la
 démonstration pour montrer chaque état du suivi :
 
 | Compte | Budget annuel | Ce qu'il illustre |
