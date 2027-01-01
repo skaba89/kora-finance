@@ -4911,3 +4911,15 @@ comptables de clients envoyées à un service DSIG distinct).
   la base sur un schéma partiel → cascade de 473 erreurs (vu sur #626).
 - Le retour passe dans le `try` (remontée à head toujours faite) ; les rôles métier sont
   mis de côté (lecteur) le temps du test puis restaurés à l'identique. Assertions inchangées.
+
+## 2027-01-01 — Numéro complet dans les écrans de ventes (#630)
+
+- API : `display_number` (« FAC-2027-00042 », année de début d'exercice) ajouté à
+  `DocumentOut`/`DocumentDetailOut`, `OverdueItemOut` et `ReminderDraftOut`. Calcul par
+  `sales.pdf.display_numbers` (une requête pour une liste, même fonction que le PDF,
+  les e-mails et les exports) ; None pour un brouillon.
+- Web : `salesDocNumber()` remplace les raccourcis `FAC-42` (liste, formulaires, règlements,
+  relances, brouillons IA, échéanciers).
+- Tests : liste, détail et factures échues = numéro du PDF pour un exercice civil et un
+  exercice décalé ; brouillon sans numéro ; brouillons IA citent le numéro complet.
+- Reste : les achats (`FACH-42`) gardent le raccourci — même traitement à faire.

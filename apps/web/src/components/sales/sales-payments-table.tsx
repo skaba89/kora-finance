@@ -20,6 +20,7 @@ import {
   refundPaymentAction,
 } from "@/lib/actions/sales";
 import { formatMoney } from "@/lib/format";
+import { salesDocNumber } from "./labels";
 import type { Dictionary, SalesDocumentsPage, SalesPaymentsPage } from "./types";
 
 /** Règlements clients : affectations aux factures, remboursements et actes
@@ -78,7 +79,7 @@ export function SalesPaymentsTable({
                   const target = documents.items.find(
                     (document) => document.id === allocation.document_id,
                   );
-                  return target?.number != null ? `FAC-${target.number}` : "…";
+                  return target ? salesDocNumber(target) : "…";
                 })
                 .join(", ")}
             </TableCell>
@@ -132,7 +133,7 @@ export function SalesPaymentsTable({
                         )
                         .map((document) => ({
                           value: document.id,
-                          label: `FAC-${document.number} — ${t.sales.outstandingLabel} ${formatMoney(document.outstanding_ttc ?? "0", document.currency)}`,
+                          label: `${salesDocNumber(document)} — ${t.sales.outstandingLabel} ${formatMoney(document.outstanding_ttc ?? "0", document.currency)}`,
                         }))}
                     />
                     <Field

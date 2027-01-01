@@ -5726,6 +5726,17 @@
             "title": "Currency",
             "type": "string"
           },
+          "display_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Number"
+          },
           "doc_kind": {
             "enum": [
               "quote",
@@ -6130,6 +6141,17 @@
           "currency": {
             "title": "Currency",
             "type": "string"
+          },
+          "display_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Number"
           },
           "doc_kind": {
             "enum": [
@@ -13347,6 +13369,10 @@
             "title": "Days Late",
             "type": "integer"
           },
+          "display_number": {
+            "title": "Display Number",
+            "type": "string"
+          },
           "document_id": {
             "format": "uuid",
             "title": "Document Id",
@@ -13404,6 +13430,7 @@
         "required": [
           "document_id",
           "number",
+          "display_number",
           "partner_id",
           "partner_name",
           "partner_email",
@@ -20197,6 +20224,11 @@
             "title": "Days Late",
             "type": "integer"
           },
+          "display_number": {
+            "description": "Numéro complet, comme sur le PDF et les e-mails",
+            "title": "Display Number",
+            "type": "string"
+          },
           "document_id": {
             "format": "uuid",
             "title": "Document Id",
@@ -20237,6 +20269,7 @@
         "required": [
           "document_id",
           "number",
+          "display_number",
           "partner_name",
           "outstanding_ttc",
           "currency",
