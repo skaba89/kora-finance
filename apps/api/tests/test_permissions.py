@@ -17,6 +17,7 @@ from kora.tenancy.modules import Module
 from kora.tenancy.permissions import ROLE_PERMISSIONS, Permission, render_markdown
 from kora.tenancy.roles import COMPANY_ROLES, Role
 from tests.conftest import CompanyFixture, UserFixture
+from tests.exercice_glissant import ANNEE, DEBUT, EXERCICE, EXERCICE_SUIVANT, jour_passe
 from tests.ledger_helpers import account_id, entry_body
 
 MakeCompany = Callable[..., CompanyFixture]
@@ -38,7 +39,8 @@ def _scenario(
     role: Role, client: TestClient, make_user: MakeUser, make_company: MakeCompany
 ) -> Scenario:
     if role in COMPANY_ROLES:
-        company = make_company()
+        # Exercice couvrant le jour présent : les sondes créent des pièces datées du jour.
+        company = make_company(first_fiscal_year=EXERCICE)
         if role == Role.PME_DIRIGEANT:
             return Scenario(company.id, company.headers, company.headers)
         member = make_user()
@@ -53,7 +55,7 @@ def _scenario(
     admin = make_user()
     admin_headers = admin.headers(client)
     firm = client.post("/api/v1/firms", headers=admin_headers, json={"name": "Cabinet Test"}).json()
-    company = make_company(owner=admin, firm_id=firm["id"])
+    company = make_company(owner=admin, firm_id=firm["id"], first_fiscal_year=EXERCICE)
     if role == Role.CABINET_ADMIN:
         return Scenario(company.id, admin_headers, admin_headers)
     collaborator = make_user()
@@ -95,7 +97,7 @@ def _probe(permission: Permission, client: TestClient, s: Scenario, make_user: M
             client.post(
                 f"{base}/fiscal-years",
                 headers=s.headers,
-                json={"start_date": "2027-01-01", "end_date": "2027-12-31"},
+                json=EXERCICE_SUIVANT,
             ).status_code
         ),
         Permission.ACCOUNTS_READ: lambda: (
@@ -120,7 +122,7 @@ def _probe(permission: Permission, client: TestClient, s: Scenario, make_user: M
                     "label": "Test",
                     "kind": "AUTRE",
                     "rate_basis_points": 100,
-                    "valid_from": "2026-01-01",
+                    "valid_from": DEBUT,
                 },
             ).status_code
         ),
@@ -197,7 +199,7 @@ def _probe(permission: Permission, client: TestClient, s: Scenario, make_user: M
                 json={
                     "matricule": f"P-{uuid.uuid4().hex[:6]}",
                     "full_name": "Sonde de matrice",
-                    "hired_on": "2026-01-01",
+                    "hired_on": DEBUT,
                 },
             ).status_code
         ),
@@ -263,7 +265,7 @@ def _sales_collect_probe(client: TestClient, base: str, s: Scenario) -> int:
         f"{base}/payments",
         headers=s.headers,
         json={
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "CASH",
             "amount": "1000",
             "partner_id": tier.json()["id"],
@@ -330,7 +332,7 @@ def _purchases_approve_probe(client: TestClient, base: str, s: Scenario) -> int:
             headers=preparer,
             json={
                 "partner_id": fournisseur.json()["id"],
-                "order_date": "2026-06-15",
+                "order_date": jour_passe("06-15"),
                 "lines": [
                     {
                         "label": "Sonde de matrice",
@@ -353,20 +355,28 @@ def _purchases_approve_probe(client: TestClient, base: str, s: Scenario) -> int:
 
 
 def _close_probe(client: TestClient, base: str, s: Scenario) -> int:
-    """Clôture d'un exercice vide (2030) dont le suivant (2031) existe."""
-    for year in (2030, 2031):
+    """Clôture d'un exercice vide (dans cinq ans) dont le suivant existe."""
+    for year in (ANNEE + 5, ANNEE + 6):
         client.post(
             f"{base}/fiscal-years",
             headers=s.headers,
             json={"start_date": f"{year}-01-01", "end_date": f"{year}-12-31"},
         )
     years = client.get(f"{base}/fiscal-years", headers=s.owner).json()
-    target = next((y["id"] for y in years if y["start_date"] == "2030-01-01"), years[0]["id"])
+    target = next(
+        (y["id"] for y in years if y["start_date"] == f"{ANNEE + 5}-01-01"), years[0]["id"]
+    )
     return client.post(f"{base}/fiscal-years/{target}/closing", headers=s.headers).status_code
 
 
 def _create_draft(client: TestClient, base: str, s: Scenario) -> Any:
-    body = entry_body(client, base, s.owner, [("571", 1000, 0), ("701", 0, 1000)])
+    body = entry_body(
+        client,
+        base,
+        s.owner,
+        [("571", 1000, 0), ("701", 0, 1000)],
+        entry_date=jour_passe("03-15"),
+    )
     return client.post(f"{base}/entries", headers=s.headers, json=body)
 
 

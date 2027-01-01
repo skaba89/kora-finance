@@ -30,6 +30,7 @@ from kora.db.session import get_sessionmaker
 from kora.db.tenant import bind_tenant
 from kora.models.sales import DocumentSequence
 from tests.conftest import CompanyFixture
+from tests.exercice_glissant import ANNEE, AVANT_EXERCICE, DEBUT, EXERCICE
 
 MakeCompany = Callable[..., CompanyFixture]
 
@@ -98,6 +99,7 @@ def _dossier(make_company: MakeCompany) -> CompanyFixture:
     """Dossier émetteur conforme (4B-bis) : NIF et adresse de l'émetteur exigés à
     l'émission d'une facture ou d'un avoir (règle dure des mentions fiscales)."""
     return make_company(
+        first_fiscal_year=EXERCICE,  # couvre toujours le jour présent (changement d'année)
         rccm=f"RCCM-KN-2026-B-{uuid.uuid4().hex[:4].upper()}",
         nif=f"NIF{uuid.uuid4().hex[:10].upper()}",
         address="Ratoma, Conakry",
@@ -133,7 +135,7 @@ def _creer_tva(client: TestClient, company: CompanyFixture, bp: int = 1800) -> s
             "label": f"TVA {bp / 100:.0f} %",
             "kind": "TVA",
             "rate_basis_points": bp,
-            "valid_from": "2026-01-01",
+            "valid_from": DEBUT,
         },
     )
     assert response.status_code == 201, response.text
@@ -513,7 +515,7 @@ def test_taux_ou_exoneration_exigee(client: TestClient, make_company: MakeCompan
             "label": "TVA future",
             "kind": "TVA",
             "rate_basis_points": 1800,
-            "valid_from": "2027-01-01",
+            "valid_from": f"{ANNEE + 1}-01-01",
         },
     ).json()["id"]
     response = sales.create(
@@ -560,8 +562,8 @@ def test_echeance_avant_emission_refusee(client: TestClient, make_company: MakeC
     sales = Sales(client, company)
     tva = _creer_tva(client, company)
     document_id = _facture_brouillon(sales, tva)
-    assert sales.patch(document_id, {"due_on": "2026-01-01"}).status_code == 200
-    # L'échéance (1er janvier) est antérieure à l'émission du jour : refusée.
+    assert sales.patch(document_id, {"due_on": DEBUT}).status_code == 200
+    # L'échéance (début d'exercice) est antérieure à l'émission du jour : refusée.
     response = sales.issue(document_id)
     assert response.status_code == 422
     assert "échéance" in response.json()["detail"].lower()
@@ -572,7 +574,7 @@ def test_emission_hors_exercice_refusee(client: TestClient, make_company: MakeCo
     sales = Sales(client, company)
     tva = _creer_tva(client, company)
     document_id = _facture_brouillon(sales, tva)
-    response = sales.issue(document_id, issued_on="2025-12-31")
+    response = sales.issue(document_id, issued_on=AVANT_EXERCICE)
     assert response.status_code == 422
 
 

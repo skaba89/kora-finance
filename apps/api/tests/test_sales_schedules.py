@@ -21,6 +21,7 @@ from httpx2 import Response
 
 from kora.models.common import utcnow
 from tests.conftest import CompanyFixture
+from tests.exercice_glissant import jour_passe
 from tests.test_sales import (
     Sales,
     _creer_tva,
@@ -73,12 +74,12 @@ def _reglement(
     client: TestClient, company: CompanyFixture, invoice_id: str, montant: int
 ) -> Response:
     """Encaissement sur la facture, daté dans l'exercice ouvert du dossier
-    (l'exercice du jeu de données de test couvre 2026)."""
+    (l'exercice glissant du dossier de test couvre l'année précédente et l'année en cours)."""
     return client.post(
         f"/api/v1/companies/{company.id}/payments",
         headers=company.headers,
         json={
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "CASH",
             "allocations": [{"document_id": invoice_id, "amount": montant}],
         },

@@ -21,6 +21,7 @@ from httpx2 import Response
 
 from kora.models.common import utcnow
 from tests.conftest import CompanyFixture
+from tests.exercice_glissant import jour_passe
 from tests.test_purchases import Purchases, _facture_achat_brouillon
 from tests.test_sales import _creer_tva, _dossier
 
@@ -68,7 +69,7 @@ def _decaissement(
     document_id: str,
     amount: int,
     *,
-    paid_on: str = "2026-06-15",
+    paid_on: str = jour_passe("06-15"),
     method: str = "BANK_TRANSFER",
 ) -> Response:
     return client.post(
@@ -94,7 +95,7 @@ def test_montant_recalcule_somme_des_affectations(
         f"/api/v1/companies/{company.id}/purchase-payments",
         headers=company.headers,
         json={
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "CASH",
             "allocations": [
                 {"document_id": invoice_id, "amount": 4_000},
@@ -222,7 +223,7 @@ def test_decaissement_devise_et_tier_controles(
         f"/api/v1/companies/{company.id}/purchase-payments",
         headers=company.headers,
         json={
-            "paid_on": "2026-06-15",
+            "paid_on": jour_passe("06-15"),
             "method": "CASH",
             "allocations": [
                 {"document_id": f1, "amount": 500},

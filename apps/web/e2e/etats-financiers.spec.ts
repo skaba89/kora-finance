@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createCompany, openCompanyMenu, postEntry, registerAndLogin } from "./helpers";
+import { createCompany, jour, openCompanyMenu, postEntry, registerAndLogin } from "./helpers";
 
 test("bilan équilibré, compte de résultat et flux de trésorerie", async ({ page, isMobile }, testInfo) => {
   const item = isMobile ? "listitem" : "row";
@@ -8,7 +8,7 @@ test("bilan équilibré, compte de résultat et flux de trésorerie", async ({ p
   const companyId = await createCompany(page, "Savonnerie de Boké SARL");
   await postEntry(page, companyId, {
     journal: "AN — À-nouveaux",
-    date: "2026-01-01",
+    date: jour("01-01"),
     label: "Apport en capital",
     debit: "521",
     credit: "101",
@@ -16,7 +16,7 @@ test("bilan équilibré, compte de résultat et flux de trésorerie", async ({ p
   });
   await postEntry(page, companyId, {
     journal: "VT — Ventes",
-    date: "2026-02-15",
+    date: jour("02-15"),
     label: "Ventes de savon",
     debit: "571",
     credit: "701",

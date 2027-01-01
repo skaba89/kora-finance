@@ -31,6 +31,7 @@ from kora.tenancy.module_config import set_module_override
 from kora.tenancy.modules import Module
 from kora.tenancy.roles import Role
 from tests.conftest import CompanyFixture, Mailbox, UserFixture
+from tests.exercice_glissant import DEBUT, EXERCICE
 
 MakeCompany = Callable[..., CompanyFixture]
 MakeUser = Callable[..., UserFixture]
@@ -142,7 +143,7 @@ class Dossier:
                 "label": "TVA test",
                 "kind": "TVA",
                 "rate_basis_points": 1800,
-                "valid_from": "2026-01-01",
+                "valid_from": DEBUT,
             },
         )
         assert rate.status_code == 201, rate.text
@@ -153,7 +154,7 @@ class Dossier:
 def dossier(
     client: TestClient, make_company: MakeCompany, module_ia: Callable[[CompanyFixture], None]
 ) -> Dossier:
-    company = make_company()
+    company = make_company(first_fiscal_year=EXERCICE)  # couvre toujours le jour présent
     module_ia(company)
     return Dossier(client, company)
 
