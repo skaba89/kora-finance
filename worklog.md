@@ -30,6 +30,10 @@ envoi, brouillons, échéances relatives, exercice proposé par l'écran de cré
 - Production (signalé, non modifié) : un dossier sans exercice couvrant le jour ne peut
   plus émettre ni saisir au jour même (créer l'exercice 2027) ; `seed_demo.py` et
   `seed_platform_recette.py` créent un exercice 2026 en dur.
+- Production (signalé, non modifié) : le courriel de relance date le numéro par l'année
+  d'émission (`sales/reminders.py` `_numero_affichage`), le PDF par l'année de début
+  d'exercice (`sales/pdf.py`) : numéros différents pour une même facture dès que
+  l'exercice n'est pas l'année civile (premier exercice de 24 mois, exercice décalé).
 - Limite connue, antérieure : les tests de relance qui sautent à J+30 touchent l'année
   suivante après le 1er décembre (déjà noté dans test_sales_reminders).
 
