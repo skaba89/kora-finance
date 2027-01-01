@@ -21,6 +21,7 @@ from kora.core.errors import ErrorResponse
 from kora.models.organization import FiscalYear
 from kora.models.purchases import PurchaseDocument, PurchaseOrder, PurchaseOrderLine
 from kora.purchases import orders
+from kora.purchases import service as purchases_service
 from kora.purchases.orders import Invoicing, OrderData
 from kora.purchases.service import LineData
 from kora.tenancy.deps import PurchasesApprove, PurchasesManage, PurchasesRead, TenantContext
@@ -94,6 +95,8 @@ class PurchaseOrderInvoiceOut(BaseModel):
     id: uuid.UUID
     status: Literal["DRAFT", "ISSUED", "CANCELLED"]
     number: int | None
+    # Numéro complet « FACH-2027-00042 » ; None pour un brouillon.
+    display_number: str | None = None
     total_ttc: Money
     created_at: str
 
@@ -234,11 +237,14 @@ def _line_out(line: PurchaseOrderLine) -> PurchaseOrderLineOut:
     )
 
 
-def _invoice_out(document: PurchaseDocument) -> PurchaseOrderInvoiceOut:
+def _invoice_out(
+    document: PurchaseDocument, numeros: dict[uuid.UUID, str]
+) -> PurchaseOrderInvoiceOut:
     return PurchaseOrderInvoiceOut(
         id=document.id,
         status=document.status,
         number=document.number,
+        display_number=numeros.get(document.id),
         total_ttc=document.total_ttc,
         created_at=document.created_at.isoformat(),
     )
@@ -248,10 +254,12 @@ def _detail(db: DbSession, company_id: uuid.UUID, order_id: uuid.UUID) -> Purcha
     order, lines = orders.get_order(db, company_id, order_id)
     starts = _year_starts(db, company_id, {order.fiscal_year_id})
     invoicing = orders.invoicing_for(db, company_id, [order.id]).get(order.id)
+    factures = orders.order_invoices(db, company_id, order.id)
+    numeros = purchases_service.display_numbers(db, company_id, factures)
     return PurchaseOrderDetailOut(
         **_out(order, starts.get(order.fiscal_year_id), invoicing),
         lines=[_line_out(line) for line in lines],
-        invoices=[_invoice_out(d) for d in orders.order_invoices(db, company_id, order.id)],
+        invoices=[_invoice_out(d, numeros) for d in factures],
     )
 
 

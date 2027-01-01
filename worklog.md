@@ -4911,3 +4911,12 @@ comptables de clients envoyées à un service DSIG distinct).
   la base sur un schéma partiel → cascade de 473 erreurs (vu sur #626).
 - Le retour passe dans le `try` (remontée à head toujours faite) ; les rôles métier sont
   mis de côté (lecteur) le temps du test puis restaurés à l'identique. Assertions inchangées.
+
+## 2027-01-01 — Numéro complet dans les écrans d'achats (#630, volet achats)
+
+- API : `display_number` (« FACH-2027-00042 ») sur `PurchaseDocumentOut` et sur les factures
+  d'un bon de commande ; calcul groupé `purchases.service.display_numbers` (même
+  `format_document_number` que l'écriture comptable).
+- Web : `purchasesDisplayNumber()` préfère le numéro complet (liste, règlements, formulaires,
+  détail du bon de commande).
+- Tests : détail et liste = référence de l'écriture d'achat ; vitest du libellé.

@@ -3,7 +3,7 @@ import { Field, SelectField } from "@/components/forms/field";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createAdvanceAction, createPurchasePaymentAction } from "@/lib/actions/purchases";
 import { formatMoney } from "@/lib/format";
-import { PURCHASE_PAYMENT_METHODS } from "./labels";
+import { PURCHASE_PAYMENT_METHODS, purchasesDisplayNumber } from "./labels";
 import type { Dictionary, PartnersPage, PurchaseDocumentsPage } from "./types";
 
 function MethodSelect({ t, id }: { t: Dictionary; id: string }) {
@@ -61,7 +61,7 @@ export function PurchasesPaymentFormCard({
                   )
                   .map((document) => ({
                     value: document.id,
-                    label: `FACH-${document.number} — ${t.purchases.outstandingLabel} ${formatMoney(document.outstanding_ttc ?? "0", document.currency)}`,
+                    label: `${purchasesDisplayNumber(document.doc_kind, document.number, document.display_number)} — ${t.purchases.outstandingLabel} ${formatMoney(document.outstanding_ttc ?? "0", document.currency)}`,
                   })),
               ]}
             />

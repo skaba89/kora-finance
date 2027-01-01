@@ -4,7 +4,7 @@ import { DataTable } from "@/components/data-table";
 import { ActionForm } from "@/components/forms/action-form";
 import { Field } from "@/components/forms/field";
 import { InlineAction } from "@/components/forms/inline-action";
-import { purchasesStatusLabel } from "@/components/purchases/labels";
+import { purchasesDisplayNumber, purchasesStatusLabel } from "@/components/purchases/labels";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -148,7 +148,7 @@ export function PurchaseOrderInvoicesCard({
             {order.invoices.map((invoice) => (
               <li key={invoice.id} className="flex flex-wrap items-center gap-3 text-sm">
                 <span className="font-medium">
-                  {invoice.number != null ? `FACH-${invoice.number}` : po.invoiceDraft}
+                  {invoice.number != null ? purchasesDisplayNumber("supplier_invoice", invoice.number, invoice.display_number) : po.invoiceDraft}
                 </span>
                 <Badge variant={invoice.status === "CANCELLED" ? "destructive" : invoice.status === "DRAFT" ? "secondary" : "default"}>
                   {purchasesStatusLabel(t.purchases, invoice.status)}

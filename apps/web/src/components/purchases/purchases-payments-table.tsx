@@ -20,6 +20,7 @@ import {
   refundPurchasePaymentAction,
 } from "@/lib/actions/purchases";
 import { formatMoney } from "@/lib/format";
+import { purchasesDisplayNumber } from "./labels";
 import type { Dictionary, PurchaseDocumentsPage, PurchasePaymentsPage } from "./types";
 
 /** Décaissements fournisseurs : affectations aux factures, remboursements et
@@ -77,7 +78,7 @@ export function PurchasesPaymentsTable({
                   const target = documents.items.find(
                     (document) => document.id === allocation.document_id,
                   );
-                  return target?.number != null ? `FACH-${target.number}` : "…";
+                  return target?.number != null ? purchasesDisplayNumber(target.doc_kind, target.number, target.display_number) : "…";
                 })
                 .join(", ")}
             </TableCell>
@@ -125,7 +126,7 @@ export function PurchasesPaymentsTable({
                         )
                         .map((document) => ({
                           value: document.id,
-                          label: `FACH-${document.number} — ${t.purchases.outstandingLabel} ${formatMoney(document.outstanding_ttc ?? "0", document.currency)}`,
+                          label: `${purchasesDisplayNumber(document.doc_kind, document.number, document.display_number)} — ${t.purchases.outstandingLabel} ${formatMoney(document.outstanding_ttc ?? "0", document.currency)}`,
                         }))}
                     />
                     <Field

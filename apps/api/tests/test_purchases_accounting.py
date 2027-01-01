@@ -445,3 +445,21 @@ def test_lecteur_ne_comptabilise_pas(
         json={},
     )
     assert response.status_code == 403, response.text
+
+
+def test_numero_complet_egal_a_la_reference_comptable(
+    client: TestClient, make_company: MakeCompany
+) -> None:
+    """Détail et liste renvoient le numéro complet (FACH-année-00001), identique à la
+    référence de l'écriture d'achat : une seule convention (#630, volet achats)."""
+    company = _dossier(make_company)
+    purchases = Purchases(client, company)
+    api = PEntries(client, company)
+    invoice_id = _facture_emise_avec_tva(purchases, client, company)
+    numero = purchases.get(invoice_id).json()["display_number"]
+    assert numero == f"FACH-{ANNEE_PASSEE}-00001"
+    [ligne] = [d for d in purchases.list().json()["items"] if d["id"] == invoice_id]
+    assert ligne["display_number"] == numero
+    response = api.post_document(invoice_id)
+    assert response.status_code == 200, response.text
+    assert api.entry(response.json()["entry_id"]).json()["reference"] == numero

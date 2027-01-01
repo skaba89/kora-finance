@@ -59,7 +59,7 @@ export function PurchasesDocumentsTable({
             <TableCell className="min-w-0 whitespace-normal max-md:col-span-2">
               <span className="block font-medium wrap-anywhere">{partnerNames.get(document.partner_id) ?? `${t.purchases.partnerLabel} · ${document.partner_id}`}</span>
               <span className="font-mono text-xs">
-              {purchasesDisplayNumber(document.doc_kind, document.number)}
+              {purchasesDisplayNumber(document.doc_kind, document.number, document.display_number)}
               </span>
               {document.entry_id != null && (
                 <span className="ml-2">
