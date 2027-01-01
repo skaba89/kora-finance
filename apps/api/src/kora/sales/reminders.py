@@ -45,6 +45,7 @@ from kora.models.sales import (
     SalesReminder,
 )
 from kora.sales import payments
+from kora.sales import pdf as sales_pdf
 
 
 @dataclass(frozen=True)
@@ -359,7 +360,7 @@ def prepare_email(session: Session, reminder_id: uuid.UUID) -> OutgoingEmail:
         to=reminder.email_to,
         partner_name=partner.name,
         company=company.legal_name or company.trade_name or "",
-        number=_numero_affichage(invoice),
+        number=sales_pdf.document_display_number(session, invoice),
         days=str(jours),
         due_on=due,
         amount=montant,
@@ -367,10 +368,3 @@ def prepare_email(session: Session, reminder_id: uuid.UUID) -> OutgoingEmail:
         level=str(reminder.level),
         note_extra=message,
     )
-
-
-def _numero_affichage(invoice: SalesDocument) -> str:
-    """Numéro d'affichage d'une facture : FAC-année-00042 (même convention que
-    le front et le PDF)."""
-    annee = invoice.issued_on.year if invoice.issued_on else ""
-    return f"FAC-{annee}-{invoice.number:05d}" if invoice.number is not None else "FAC"
