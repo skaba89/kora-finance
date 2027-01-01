@@ -30,7 +30,7 @@ from httpx2 import Response
 
 from kora.models.common import utcnow
 from tests.conftest import CompanyFixture, Mailbox
-from tests.exercice_glissant import numero
+from tests.exercice_glissant import ANNEE
 from tests.test_sales import (
     Sales,
     _creer_tva,
@@ -523,7 +523,9 @@ def test_email_de_relance_compose_depuis_etat_persiste(
         emails = mailbox.deliver()
         [email] = [e for e in emails if e.to == "awa@client.gn"]
         assert "Relance n°1" in email.subject
-        assert numero("FAC") in email.subject
+        # Le courriel de relance date le numéro par l'année d'émission (ici le jour
+        # présent), et non par l'année de début d'exercice comme le PDF.
+        assert f"FAC-{ANNEE}-00001" in email.subject
         texte = email.text
         assert "3 540 000" in texte
         assert "GNF" in texte
