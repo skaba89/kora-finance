@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Alerte d'exploitation (KF-12) : instanciée par OnFailure= (nom de l'unité en
 # argument, %i). Trace locale horodatée, puis email d'exploitation via le conteneur
-# backup (`kora.scripts.notify`, destinataire KORA_ALERT_EMAIL). Anti-tempête : au
+# worker (`kora.scripts.notify`, destinataire KORA_ALERT_EMAIL). Anti-tempête : au
 # plus un email par unité défaillante et par tranche de 4 h ; la trace, elle, est
 # toujours écrite.
 set -euo pipefail
@@ -25,7 +25,11 @@ if [[ -f "${state}" ]]; then
 fi
 printf '%s' "${stamp}" > "${state}"
 
-docker compose --profile backup run --rm --no-deps backup \
+# Envoi par le service worker : il reçoit la configuration SMTP et KORA_ALERT_EMAIL
+# (x-api-env). Le conteneur backup ne les reçoit pas (KF-09, secrets de sauvegarde
+# seulement) : l'envoi y échouait sur la configuration incomplète (essai du 02-01-2027).
+# --no-deps : l'alerte part même si la pile applicative est arrêtée.
+docker compose run --rm --no-deps worker \
   python -m kora.scripts.notify \
   "Kora Finance : échec de ${unit}" \
   "L'unité systemd ${unit} a échoué le ${now} UTC sur $(hostname).

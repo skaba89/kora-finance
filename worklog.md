@@ -3,6 +3,27 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2027-01-02 — Alertes d'exploitation : elles ne partaient pas
+
+Essai volontaire en production (`./alert.sh essai-alerte-manuel-20270102`) : **échec**.
+`alert.sh` lançait `kora.scripts.notify` dans le conteneur `backup`, qui ne reçoit que
+les secrets de sauvegarde (KF-09) ; `get_settings()` y échoue (base, Redis, JWT, S3
+absents) avant tout envoi. Aucune alerte de sauvegarde, de fraîcheur ou de sonde n'a
+donc pu partir depuis KF-12 ; seule la trace locale `backups/alertes/journal.log`
+était écrite. La CI vérifiait la présence des chaînes, pas la configuration reçue par
+le service d'envoi.
+
+- `alert.sh` : envoi par `docker compose run --rm --no-deps worker` (configuration
+  `x-api-env` : SMTP, `KORA_ALERT_EMAIL`) ; `--no-deps` pour alerter même pile arrêtée.
+- `check-supervision.py` : refuse un envoi depuis `backup`, exige `KORA_ALERT_EMAIL`,
+  `KORA_EMAIL_BACKEND` et `KORA_SMTP_HOST` dans `x-api-env` et le worker branché dessus
+  (vérifié en cassant volontairement chacun des deux points).
+- Prouvé en production avant la PR : envoi par le service worker → « Alerte envoyée ».
+- Même jour : restauration réelle de la sauvegarde pré-migration 20270102T065325Z dans
+  une base jetable sans réseau (données, 61 événements d'audit et empreinte finale,
+  déclencheurs identiques à la production ; seuls écarts attendus : version 0080 et la
+  table `ai_doc_questions` de 0082).
+
 ## 2027-01-02 — A11 : lecture des pièces corrigée d'après la première qualification réelle
 
 Première exécution réelle du corpus A11 sur la démo (93b0c21, qwen3:8b sur Contabo,
