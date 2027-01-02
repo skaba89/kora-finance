@@ -23,7 +23,7 @@ export default defineConfig({
       // (lignes 49,48 %, instructions 48,69 %, fonctions 43,07 %, branches 36,8 %).
       // Il interdit la baisse ; il ne qualifie pas la couverture de suffisante.
       // À relever à chaque gain mesuré, jamais à abaisser pour faire passer la CI.
-      thresholds: { lines: 49, statements: 48, functions: 43, branches: 36 },
+      thresholds: { lines: 60, statements: 59, functions: 51, branches: 45 },
     },
   },
 });
