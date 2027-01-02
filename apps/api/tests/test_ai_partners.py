@@ -185,9 +185,11 @@ def test_moteur_non_pret_enregistre_sans_appel(
     mailbox: Mailbox,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    asked = _ask(client, company)
-    assert asked.status_code == 202
-    monkeypatch.setattr(get_settings(), "anthropic_api_key", None)
+    with mailbox.retenue():
+        asked = _ask(client, company)
+        assert asked.status_code == 202
+        # Clé retirée entre la demande et l'exécution : le worker n'appelle rien.
+        monkeypatch.setattr(get_settings(), "anthropic_api_key", None)
     mailbox.deliver()
     data = client.get(
         f"{_base(company)}/ai/partner-drafts/{asked.json()['id']}", headers=company.headers

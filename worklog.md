@@ -3,6 +3,19 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2027-01-02 — Test instable : course entre le worker de test et le changement de réglage
+
+CI de `main` rouge sur 8e3bf66 (PR de documentation #635) : 1 échec sur 3 258,
+`test_ai_guided.py::test_moteur_non_pret_enregistre_sans_appel`. La fixture `mailbox`
+démarre un worker réel qui consomme dès la mise en file ; le test retirait la clé du
+moteur APRÈS la demande, mais le worker avait parfois déjà exécuté la tâche (statut
+`succeeded`). Même schéma dans `test_ai_partners.py`.
+
+- `Mailbox.retenue()` (conftest) : suspend le worker (`Worker.pause`, qui attend la
+  suspension effective de chaque fil) pendant la demande et le changement de réglage.
+- Les deux tests l'utilisent ; l'assertion est inchangée et vérifie toujours le cas réel
+  « clé retirée avant l'exécution ».
+
 ## 2027-01-02 — Matrice de maturité recalculée : 85/100 (pas de GO)
 
 `docs/audits/final99/cap99-agentic/15_MATRICE_MATURITE_20270102.md` : Infrastructure 4 → 6
