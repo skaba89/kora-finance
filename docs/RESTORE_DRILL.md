@@ -51,3 +51,6 @@ Pour fermer le blocage de production KF-10, répéter ensuite sur une infrastruc
 isolée représentative du VPS, avec les copies hors site, l'accès aux clés prévu par
 l'exploitation, une release connue et des mesures documentées. Aucune restauration
 ni suppression de données de production n'est autorisée par ce script.
+
+Première restauration réelle d'une sauvegarde de production (base seule, hôte isolé
+sans réseau, chronométrée) : `docs/PRA_REEL_20270102.md`.
