@@ -544,13 +544,122 @@ def test_recu_paye_donne_un_achat_comptant() -> None:
     assert proposal["checks"] == []
 
 
-def test_date_absente_du_texte_non_preremplie() -> None:
-    """Qualification qwen3 du 27-12 : « 05/12/2026 » relu en « 0512-06-20 »."""
+def test_date_mal_formee_reprise_de_la_piece() -> None:
+    """Qualification qwen3 (27-12, puis A11 du 02-01) : « 05/12/2026 » relu en
+    « 0512-06-20 ». Le jour et le mois ouvrent la réponse et désignent une seule date
+    de la pièce : elle est reprise et signalée."""
     proposal = drafting.build_proposal(
         _extraction(document_date="0512-06-20"), text=OCR_TEXT, natures=NATURES, decimals=0
     )
+    assert proposal["entry_date"] == "2026-12-05"
+    assert [c["code"] for c in proposal["checks"]] == ["date_corrigee"]
+
+
+def test_date_absente_du_texte_non_preremplie() -> None:
+    proposal = drafting.build_proposal(
+        _extraction(document_date="0312-06-20"), text=OCR_TEXT, natures=NATURES, decimals=0
+    )
     assert proposal["entry_date"] is None
     assert [c["code"] for c in proposal["checks"]] == ["date_absente_du_texte"]
+
+
+def test_date_mal_formee_ambigue_laissee_vide() -> None:
+    text = OCR_TEXT + "\nDate de livraison : 05/12/2025"
+    proposal = drafting.build_proposal(
+        _extraction(document_date="0512-06-20"), text=text, natures=NATURES, decimals=0
+    )
+    assert proposal["entry_date"] is None
+    assert [c["code"] for c in proposal["checks"]] == ["date_absente_du_texte"]
+
+
+@pytest.mark.parametrize(
+    ("kind", "extra", "operation", "code"),
+    [
+        ("paid_receipt", "\nPayable à 30 jours", "FACTURE_FOURNISSEUR", "operation_corrigee"),
+        (
+            "paid_receipt",
+            "\nÀ régler avant le 20/12/2026",
+            "FACTURE_FOURNISSEUR",
+            "operation_corrigee",
+        ),
+        ("paid_receipt", "\nPayment terms: 30 days", "FACTURE_FOURNISSEUR", "operation_corrigee"),
+        ("paid_receipt", "\nPayable à 30 jours\nPayé espèces", "ACHAT_COMPTANT", None),
+        ("supplier_invoice", "\nPayé par Orange Money", "ACHAT_COMPTANT", "operation_corrigee"),
+        ("supplier_invoice", "\nDEVIS N° D-551", None, "pas_une_depense"),
+        ("paid_receipt", "\nRELEVÉ DE COMPTE", None, "pas_une_depense"),
+        ("supplier_invoice", "", "FACTURE_FOURNISSEUR", None),
+    ],
+)
+def test_type_de_piece_corrige_par_les_mentions_de_paiement(
+    kind: str, extra: str, operation: str | None, code: str | None
+) -> None:
+    proposal = drafting.build_proposal(
+        _extraction(document_kind=kind),
+        text=OCR_TEXT + extra,
+        natures=NATURES,
+        decimals=0,
+    )
+    assert proposal["operation"] == operation
+    assert [c["code"] for c in proposal["checks"]] == ([code] if code else [])
+
+
+def test_piece_illisible_n_est_pas_une_depense() -> None:
+    proposal = drafting.build_proposal(
+        _extraction(
+            document_kind="paid_receipt",
+            supplier_name=None,
+            document_number=None,
+            document_date=None,
+            total_ttc=None,
+            total_ht=None,
+            total_vat=None,
+            nature_code=None,
+        ),
+        text="### ## ill1sible ## / .. 4",
+        natures=NATURES,
+        decimals=0,
+    )
+    assert proposal["operation"] is None
+    assert [c["code"] for c in proposal["checks"]] == ["pas_une_depense"]
+
+
+@pytest.mark.parametrize(
+    ("ht", "vat", "expected_ht", "expected_vat", "codes"),
+    [
+        ("1 250 000", "225 000", "1250000", "225000", []),
+        ("1 475 000", "0", None, None, []),  # HT recopié du TTC, TVA nulle
+        ("1 200 000", "275 000", None, None, ["detail_absent_du_texte"]),
+        ("1 250 000", "225 001", "1250000", None, ["detail_absent_du_texte"]),
+    ],
+)
+def test_hors_taxes_et_tva_absents_du_texte_non_preremplis(
+    ht: str, vat: str, expected_ht: str | None, expected_vat: str | None, codes: list[str]
+) -> None:
+    proposal = drafting.build_proposal(
+        _extraction(total_ht=ht, total_vat=vat),
+        text=OCR_TEXT,
+        natures=NATURES,
+        decimals=0,
+    )
+    assert (proposal["amount_ht"], proposal["amount_vat"]) == (expected_ht, expected_vat)
+    assert [c["code"] for c in proposal["checks"]] == codes
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Subtotal: 900,000 GNF", True),
+        ("MONTANTHT2500000GNF", True),
+        ("Total 1.250.000", True),
+        ("Total 12 500 000", False),
+        ("Aucun montant", False),
+    ],
+)
+def test_montant_ecrit_dans_la_piece(text: str, expected: bool) -> None:
+    value = {"Subtotal: 900,000 GNF": 900_000, "MONTANTHT2500000GNF": 2_500_000}.get(
+        text, 1_250_000
+    )
+    assert drafting._amount_written(value, text) is expected
 
 
 @pytest.mark.parametrize(
