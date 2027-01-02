@@ -3,6 +3,14 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2027-01-02 — Matrice de maturité recalculée : 85/100 (pas de GO)
+
+`docs/audits/final99/cap99-agentic/15_MATRICE_MATURITE_20270102.md` : Infrastructure 4 → 6
+sur preuves datées (test d'alerte réel qui a révélé et fait corriger #634, e-mail reçu ;
+restauration réelle chronométrée d'une sauvegarde de production, `docs/PRA_REEL_20270102.md`).
+Couverture web non remesurée sur ce SHA : aucun point. Prochaines actions sans accès ni
+dépense : couverture web mesurée et complétée, import de 100 000 lignes en CI.
+
 ## 2027-01-02 — Alertes d'exploitation : elles ne partaient pas
 
 Essai volontaire en production (`./alert.sh essai-alerte-manuel-20270102`) : **échec**.
