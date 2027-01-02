@@ -4,6 +4,7 @@
 import functools
 import uuid
 from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -93,6 +94,18 @@ class Mailbox:
         broker.join("default", timeout=10_000, fail_fast=True)
         self._worker.join()
         return list(OUTBOX)
+
+    @contextmanager
+    def retenue(self) -> Iterator[None]:
+        """Suspend le worker : les tâches mises en file pendant le bloc attendent sa fin.
+        Sert aux tests qui changent un réglage ENTRE la demande et l'exécution ; sans
+        cela, le worker réel peut exécuter la tâche avant le changement (course vue en
+        CI le 02-01-2027 sur test_moteur_non_pret_enregistre_sans_appel)."""
+        self._worker.pause()
+        try:
+            yield
+        finally:
+            self._worker.resume()
 
     def last_to(self, email: str) -> OutgoingEmail:
         sent = [m for m in self.deliver() if m.to == email]

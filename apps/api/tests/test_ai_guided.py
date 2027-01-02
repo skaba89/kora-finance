@@ -184,10 +184,11 @@ def test_module_du_dossier_requis(
 def test_moteur_non_pret_enregistre_sans_appel(
     ledger: Ledger, ia: _FakeEngine, mailbox: Mailbox, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    asked = _ask(ledger)
-    assert asked.status_code == 202
-    # Clé retirée entre la demande et l'exécution : le worker n'appelle rien.
-    monkeypatch.setattr(get_settings(), "anthropic_api_key", None)
+    with mailbox.retenue():
+        asked = _ask(ledger)
+        assert asked.status_code == 202
+        # Clé retirée entre la demande et l'exécution : le worker n'appelle rien.
+        monkeypatch.setattr(get_settings(), "anthropic_api_key", None)
     mailbox.deliver()
     data = ledger.client.get(
         f"{ledger.base}/ai/guided-drafts/{asked.json()['id']}", headers=ledger.company.headers
