@@ -118,8 +118,26 @@ def main() -> int:
     require(
         "deploy/vps/alert.sh",
         read(VPS / "alert.sh"),
-        [pin, "kora.scripts.notify", "backups/alertes/journal.log", "4 * 3600"],
+        [
+            pin,
+            "run --rm --no-deps worker",
+            "kora.scripts.notify",
+            "backups/alertes/journal.log",
+            "4 * 3600",
+        ],
     )
+    # L'alerte doit partir d'un service qui reçoit la configuration d'envoi : le
+    # conteneur backup ne la reçoit pas (KF-09) et l'envoi y échouait (02-01-2027).
+    if "--no-deps backup" in read(VPS / "alert.sh"):
+        raise SystemExit("deploy/vps/alert.sh : kora.scripts.notify ne doit pas tourner dans backup")
+    compose = read(VPS / "compose.yml")
+    api_env = compose.split("x-api-env: &api-env", 1)[1].split("\nservices:", 1)[0]
+    for variable in ("KORA_ALERT_EMAIL", "KORA_EMAIL_BACKEND", "KORA_SMTP_HOST"):
+        if f"  {variable}:" not in api_env:
+            raise SystemExit(f"deploy/vps/compose.yml : {variable} absent de x-api-env (worker)")
+    worker = compose.split("\n  worker:\n", 1)[1].split("\n  scheduler:", 1)[0]
+    if "environment: *api-env" not in worker:
+        raise SystemExit("deploy/vps/compose.yml : le worker doit recevoir x-api-env")
     require(
         "deploy/vps/probe.sh",
         read(VPS / "probe.sh"),

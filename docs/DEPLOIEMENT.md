@@ -188,8 +188,10 @@ Quatre unités systemd supervisent l'exploitation ; elles s'installent d'un gest
 
 - **Alertes** : `alert.sh` écrit toujours une trace horodatée
   (`deploy/vps/backups/alertes/journal.log`), puis envoie un email au destinataire
-  `KORA_ALERT_EMAIL` (à renseigner dans `.env`) via le conteneur `backup`
-  (`python -m kora.scripts.notify`). Anti-tempête : au plus un email par unité
+  `KORA_ALERT_EMAIL` (à renseigner dans `.env`) via un conteneur ponctuel du service
+  `worker`, qui reçoit la configuration SMTP (`python -m kora.scripts.notify`). Le
+  conteneur `backup` ne la reçoit pas (KF-09) : jusqu'au 02-01-2027, l'envoi y échouait
+  sans qu'aucune alerte ne parte (corrigé, contrôlé par `scripts/check-supervision.py`). Anti-tempête : au plus un email par unité
   défaillante et par 4 h. Sans `KORA_ALERT_EMAIL` ou avec `KORA_EMAIL_BACKEND=disabled`,
   l'alerte n'est pas prétendue envoyée : elle reste tracée et visible dans
   `journalctl -u kora-alert`.
