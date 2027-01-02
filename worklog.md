@@ -3,6 +3,25 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2027-01-02 — Couverture web : 50,35 % → 60,68 % des lignes
+
+Seuil fixé à l'avance dans la matrice de maturité (15_MATRICE_MATURITE_20270102) :
++1 point Qualité à 60 % des lignes mesurées par la CI. Mesure locale, identique à
+la CI jusqu'ici (run 53331001299 : 50,35 % local comme CI).
+
+- 133 fichiers, 1 019 tests (contre 993 avant les composants hors connexion) ; tous verts.
+- Lignes 60,68 % (3 715/6 122), instructions 59,79 %, fonctions 51,31 %, branches 45,34 %.
+- Nouveaux tests : Server Actions (budgets, achats, prospects, modules, exports,
+  intégrité, immobilisations, sécurité, tiers, saisie guidée, périmètres commerciaux,
+  assistant IA 7D/7E/7F/7G/7H, cycle des licences), saisie hors connexion (page de
+  saisie, appareil, synchronisation, photos, déconnexion, hooks), thème, menu du
+  dossier, choix de la saisie guidée, réduction des photos.
+- Aucun test supprimé ou affaibli, aucun fichier exclu de la mesure.
+- Seuils de non-régression relevés (vitest.config.mts) : lignes 49 → 60,
+  instructions 48 → 59, fonctions 43 → 51, branches 36 → 45.
+- Non couverts : `lib/offline/store.ts` (IndexedDB, pas de simulacre installé —
+  couvert par l'E2E hors connexion) et les pages serveur (couvertes par l'E2E).
+
 ## 2027-01-02 — Matrice de maturité recalculée : 85/100 (pas de GO)
 
 `docs/audits/final99/cap99-agentic/15_MATRICE_MATURITE_20270102.md` : Infrastructure 4 → 6

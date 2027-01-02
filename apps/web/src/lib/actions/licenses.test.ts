@@ -118,3 +118,48 @@ describe("première attribution d’une licence (C03)", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 });
+
+describe("cycle de vie d'une période de licence (M6c10)", () => {
+  const base = "/api/v1/platform/module-clients/k1/licenses/l1";
+  const REFUS = { status: 409, body: { detail: "État modifié entre-temps.", code: "stale" } };
+
+  it("suspension : état affiché transmis comme état attendu, dans les deux sens", async () => {
+    const sent = stubApi();
+    await licenses.changeLicenseSuspensionAction("k1", "l1", false, IDLE, form({ reason: "Impayé" }));
+    await licenses.changeLicenseSuspensionAction("k1", "l1", true, IDLE, form({ reason: "Réglé" }));
+    expect(sent).toEqual([
+      { method: "PUT", path: `${base}/suspension`, body: { suspended: true, expected_suspended: false, reason: "Impayé" } },
+      { method: "PUT", path: `${base}/suspension`, body: { suspended: false, expected_suspended: true, reason: "Réglé" } },
+    ]);
+    expect(refresh).toHaveBeenCalledTimes(2);
+  });
+
+  it("activation d'un essai : motif seul transmis", async () => {
+    const sent = stubApi();
+    expect(await licenses.activateLicenseAction("k1", "l1", IDLE, form({ reason: "Contrat signé" }))).toMatchObject({ status: "success" });
+    expect(sent[0]).toEqual({ method: "PUT", path: `${base}/activation`, body: { reason: "Contrat signé" } });
+  });
+
+  it("renouvellement : payant par défaut, essai sur demande, début jamais transmis", async () => {
+    const sent = stubApi(() => ({ status: 201, body: {} }));
+    await licenses.renewLicenseAction("k1", "l1", IDLE, form({ ends_on: "2027-12-31", reason: "Reconduction", starts_on: "2020-01-01" }));
+    await licenses.renewLicenseAction("k1", "l1", IDLE, form({ ends_on: "2027-03-31", kind: "trial", reason: "Prolongation" }));
+    expect(sent.map((r) => r.body)).toEqual([
+      { ends_on: "2027-12-31", kind: "paid", reason: "Reconduction" },
+      { ends_on: "2027-03-31", kind: "trial", reason: "Prolongation" },
+    ]);
+    expect(sent[0]?.path).toBe(`${base}/renewals`);
+  });
+
+  it("refus de l'API rendu sans rafraîchir la page", async () => {
+    stubApi(() => REFUS);
+    for (const result of [
+      await licenses.changeLicenseSuspensionAction("k1", "l1", false, IDLE, form({})),
+      await licenses.activateLicenseAction("k1", "l1", IDLE, form({})),
+      await licenses.renewLicenseAction("k1", "l1", IDLE, form({})),
+    ]) {
+      expect(result).toMatchObject({ status: "error", message: "État modifié entre-temps." });
+    }
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
