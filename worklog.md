@@ -3,6 +3,38 @@
 Entrées datées, les plus récentes en haut. Chaque session y note ce qui a été fait,
 vérifié, et ce qui reste.
 
+## 2027-01-02 — A11 : lecture des pièces corrigée d'après la première qualification réelle
+
+Première exécution réelle du corpus A11 sur la démo (93b0c21, qwen3:8b sur Contabo,
+30 cas sur 135, données fictives) : `kora.piece_extraction` **0 pièce sur 25
+entièrement juste**, date juste 33 %, type d'opération 36 %, non-invention 59 %.
+Trois défauts systématiques, corrigés de façon déterministe dans `ai/drafting.py`
+(schéma et registre DSIG inchangés) :
+
+- **Date** : le modèle écrit « 1412-06-20 » pour « 14/12/2026 » (jour et mois en tête).
+  Kora écartait déjà la date, le champ restait vide. Désormais, si les quatre premiers
+  chiffres renvoyés sont le jour et le mois d'une **seule** date écrite dans la pièce,
+  elle est reprise et signalée (`date_corrigee`) ; ambiguë ou absente, elle reste vide.
+- **Type d'opération** : le modèle répond « reçu payé » pour des factures « payable à
+  30 jours », « à régler avant », « paiement sous ». Mentions de délai sans mention de
+  paiement effectué → facture fournisseur ; l'inverse → achat comptant
+  (`operation_corrigee`) ; devis, relevé de compte, facture de vente, ou pièce sans
+  montant, date ni fournisseur → pas une dépense. Une réponse « pas une dépense » du
+  modèle n'est jamais retournée en dépense (une facture de vente deviendrait une charge).
+- **Montants inventés** : HT ou TVA absents du texte, TVA nulle, HT recopié du TTC sans
+  TVA → non pré-remplis (`detail_absent_du_texte` quand le montant est absent du texte).
+
+Mesure : les **mêmes 25 réponses brutes** rejouées (`scoring.evaluate_record`) donnent
+12/25 entièrement justes, champs 65 % → 86 %, non-invention 59 % → 92 %, date 33 % →
+100 %, opération 36 % → 96 %. Réserve : les règles ont été écrites en voyant ces 25 cas ;
+le gain réel se mesurera sur les 110 autres cas et sur de vraies pièces. Restent des
+erreurs du modèle (totaux non lus sur piece-001 et piece-015, références tronquées).
+Tests : `test_ai_propositions.py` (date reprise, ambiguë, absente ; type corrigé ;
+pièce illisible ; HT/TVA absents ; montant écrit avec séparateurs).
+L'ancien test « date absente » attendait un champ vide pour « 0512-06-20 » face à
+« 05/12/2026 » : c'est précisément le cas désormais repris et signalé ; le cas absent
+est gardé avec une autre date.
+
 ## 2027-01-01 — Numéro de facture unique (PDF = relance) et jeux de données relatifs à l'année
 
 Défaut de production repéré lors du changement d'année : l'e-mail de relance datait le
